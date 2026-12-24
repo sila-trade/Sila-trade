@@ -121,6 +121,10 @@ export const AD_MONITORING_UI = {
 
 export const AD_ORGANISATIONS_UI = {
   add: b("Add", "إضافة"),
+  // (payments switched off for one company: its files open free; the owner, 24 December 2026)
+  paymentsOff: b("Switch payments off", "أوقفوا الدفع"),
+  paymentsOn: b("Switch payments on", "شغّلوا الدفع"),
+  paymentsAreOff: b("Payments off: its files open free", "الدفع موقوف: تُفتح ملفاته مجاناً"),
   addABank: b("Add a bank", "أضيفوا بنكاً"),
   addACarrierOrAgent: b("Add a carrier or agent", "أضيفوا ناقلاً أو وكيلاً"),
   addAGovernmentAgency: b("Add a government agency", "أضيفوا جهة حكومية"),

@@ -32,12 +32,13 @@ export const transportDoc = (m: Mode, bill?: string, kind: { bulk?: boolean; mul
   // (a common noun inside the form's sentences: "the road consignment note (CMR) confirms them")
   return { en: lowerFirst(n.en), ar: n.ar };
 };
-export type Step = "supplier" | "goods" | "deal" | "transport" | "broker";
-export const STEP_NAME: Record<Step, Bi> = { supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
+export type Step = "supplier" | "goods" | "deal" | "transport" | "broker" | "payment";
+export const STEP_NAME: Record<Step, Bi> = { payment: b("Payment", "الدفع"), supplier: b("Supplier", "المورد"), goods: b("Goods", "البضاعة"), deal: b("Deal", "الصفقة"), transport: b("Transport", "النقل"), broker: b("Broker", "المخلّص") };
 /** The payments a shipment from several suppliers goes under: no credit or collection (one beneficiary, one drawer). */
 export const SEVERAL: string[] = OUTSIDE_BANKS;
 // (the one rule every form reads: review.ts; audit t1-05)
 import { isEmail } from "./review";
+import { fileFee, payerOf } from "./billing";
 export { isEmail };
 
 /** The form's answers: kept in this browser until the file opens (lib/drafts.ts). */
@@ -99,7 +100,10 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const forClient = !!by && by !== importer;
   // (the buyer's own words said of the client where its broker opens the file)
   const WIZARD_UI = wizardUiFor(st, importer, by);
-  const keys: Step[] = forClient ? ["supplier", "goods", "deal", "transport"] : ["supplier", "goods", "deal", "transport", "broker"];
+  // (the last page where the opener pays for the file: its free files, the fee, a code; billing.ts. None where nothing
+  // is charged, or payments are off for the company: the owner, 24 December 2026)
+  const payer = payerOf(st, importer, by), paying = !!payer && payer === (by ?? importer) && fileFee(st, payer).kind !== "off";
+  const keys: Step[] = [...(forClient ? ["supplier", "goods", "deal", "transport"] as Step[] : ["supplier", "goods", "deal", "transport", "broker"] as Step[]), ...(paying ? ["payment" as Step] : [])];
   // (the payments and the bills the file may be opened on)
   const pays = PAYMENTS.filter((p) => opensOn(st, importer, { payment: p.k }));
   const bills = billChoices().filter((k) => opensOn(st, importer, { payment: (f.payment || undefined) as Payment | undefined, billKind: k.k }));
@@ -303,6 +307,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     deal: !!mode && !!incoterm && !!f.payment && (!others.length || SEVERAL.includes(f.payment)) && (mode !== "sea" || !!f.bill) && (!asksInsured || !!f.insured),
     transport: !!post && fwdOk,
     broker: brokerOk,
+    payment: true,
   };
   const valid = keys.map((k) => ok[k]);
   // what each step still waits for, by its questions' own words: the step's Continue says it (components/ui.tsx Btn
@@ -318,6 +323,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
       [mode === "sea" && !f.bill, WIZARD_UI.whichTransportDocument], [asksInsured && !f.insured, WIZARD_UI.didYouInsureTheGoods]]),
     transport: needOf([[!post, WIZARD_UI.arrivingAt], [newFwd_ && !f.fwdName.trim(), WIZARD_UI.forwarderSCompanyName], [newFwd_ && (!isEmail(f.fwdEmail) || !f.fwdCountry), WIZARD_UI.yourForwarder]]),
     broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),
+    payment: null,
   };
   return { clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found, asksInsured };
 }

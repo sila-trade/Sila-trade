@@ -21,6 +21,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { billing, fileFee, payerOf } from "@/lib/sila/billing";
 import { clientPaysWords, fileFeeWords } from "@/lib/sila/billing-words";
 import { PaymentBack, PayButton, usePaymentReturn } from "./billing";
+import { PAYMENT_STEP_UI } from "@/lib/sila/billing-ui";
 import { appointBroker, appointBrokerByEmail, createShipment, inviteOrg } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { emptyForm, type Other, SEVERAL, STEP_NAME, transportDoc, type WizardForm as Form, wizardModel, wizardUiFor } from "@/lib/sila/wizard-page";
@@ -78,6 +79,8 @@ function Wizard({ client }: { client: string }) {
   const [supQuery, setSupQuery] = useState("");
   const paidBack = usePaymentReturn();
   const [f, setF] = useState<Form>(() => ({ ...emptyForm(), ...(saved?.f ?? {}) }));
+  // (a code from Sila opens this one file without its fee: the server checks it; billing.ts codeOpens)
+  const [code, setCode] = useState("");
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
   useTariff();
   const org = me?.org.id;
@@ -101,7 +104,7 @@ function Wizard({ client }: { client: string }) {
   // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
   // its view carries no client's account: readiness audit ws4-02, ws4-07)
   const payer = payerOf(st, importer, me.org.id), clientPays = !!payer && payer !== me.org.id;
-  const fee = clientPays ? { kind: "off" as const } : fileFee(st, payer);
+  const fee = clientPays ? { kind: "off" as const } : fileFee(st, payer, code);
   const at = keys[step];
   // (the parties by name, in the reader's language)
   const setOther = (k: number, x: Partial<Other>) => set({ others: others.map((o, j) => (j === k ? { ...o, ...x } : o)) });
@@ -137,7 +140,7 @@ function Wizard({ client }: { client: string }) {
       ...(forClient ? { importer } : {}),
       mode: mode!, country, from: leaves || undefined, ...(fromZone ? { freeZone: true } : {}), post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       // (the rule alone: the place follows from it as the file opens, catalog.ts openingPlace)
-      currency: f.currency, incoterm, codes: f.codes, value: parseAmount(f.value) || undefined,
+      currency: f.currency, incoterm, codes: f.codes, value: parseAmount(f.value) || undefined, ...(code.trim() ? { code: code.trim() } : {}),
       // with a broker still to accept, the file is shared once they do
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
       // (the clearance left to another party: the importer's own answer, for the broker it names)
@@ -263,7 +266,7 @@ function Wizard({ client }: { client: string }) {
           <button onClick={() => { clearDraft(me.org.id); setF(emptyForm()); setStep(0); setResumed(false); }} className={cx(tap, "font-medium text-accent-text hover:underline")}>{say(WIZARD_UI.startOver)}</button></p>
       )}
 
-      <ol className={cx("mb-5 grid gap-1.5 sm:gap-2", keys.length === 4 ? "grid-cols-4" : "grid-cols-5")} aria-label={say(WIZARD_UI.steps)}>
+      <ol className={cx("mb-5 grid gap-1.5 sm:gap-2", keys.length === 4 ? "grid-cols-4" : keys.length === 5 ? "grid-cols-5" : "grid-cols-6")} aria-label={say(WIZARD_UI.steps)}>
         {keys.map((k, i) => (
           <li key={i}>
             <button disabled={i === step || !(i < step || valid.slice(0, i).every(Boolean))} aria-current={i === step ? "step" : undefined} onClick={() => setStep(i)} className="block w-full text-start disabled:cursor-default pointer-coarse:min-h-11">
@@ -649,9 +652,18 @@ function Wizard({ client }: { client: string }) {
 
           {/* what setting up the file takes, where Sila charges (billing.ts): short of the fee, a payment first */}
           {step === last && clientPays && billing() && <p className="mt-6 text-[13px] text-muted">{say(clientPaysWords(st, payer!))}</p>}
-          {step === last && fee.kind !== "off" && <div className="mt-6 space-y-2 text-[13px]">
+          {at === "payment" && fee.kind !== "off" && <div className="space-y-4">
+            <div>
+              <h2 className="text-[15px] font-semibold text-fg">{say(PAYMENT_STEP_UI.title)}</h2>
+              <p className="mt-1 text-[13px] text-muted">{say(PAYMENT_STEP_UI.lead)}</p>
+            </div>
             <PaymentBack state={paidBack} />
-            <p className={fee.kind === "short" ? "text-warn" : "text-muted"}>{say(fileFeeWords(fee)!)}</p>
+            <p className={cx("text-[13px]", fee.kind === "short" ? "text-warn" : "text-fg")}>{say(fileFeeWords(fee)!)}</p>
+            {fee.kind !== "free" && <div className="max-w-xs">
+              <label htmlFor="pay-code" className="block text-[12.5px] font-medium text-fg">{say(PAYMENT_STEP_UI.code)}</label>
+              <input id="pay-code" value={code} maxLength={TEXT_MAX.paperNo} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr mt-1 font-mono")} />
+              <p className="mt-1 text-[12px] text-muted">{say(PAYMENT_STEP_UI.codeHint)}</p>
+            </div>}
           </div>}
           <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
             {step > 0 ? <button onClick={() => setStep(step - 1)} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(WIZARD_UI.back)}</button> : <span />}

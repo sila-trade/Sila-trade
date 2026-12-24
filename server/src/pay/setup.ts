@@ -19,7 +19,7 @@ export function usePayments(config: Config) {
   if (config.PAYMENTS === "sim") current = simGateway();
   else if (config.PAYMENTS === "tap" && config.TAP_SECRET_KEY) current = tapGateway({ key: config.TAP_SECRET_KEY, api: config.TAP_API, merchant: config.TAP_MERCHANT_ID });
   else return;
-  setEnv({ billing: { fee: config.PAYMENT_FEE_FILS, free: config.PAYMENT_FREE } });
+  setEnv({ billing: { fee: config.PAYMENT_FEE_FILS, free: config.PAYMENT_FREE }, billingCode: config.PAYMENT_CODE });
 }
 
 /** The test routes' switch: charging on against a stand-in for Tap's API on this machine, or off again (routes/test.ts). */

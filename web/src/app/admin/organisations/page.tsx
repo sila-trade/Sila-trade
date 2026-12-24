@@ -10,8 +10,9 @@ import { countriesBy, COUNTRY, DOC, POSTS, PROFILE } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
 import { api, ApiError } from "@/lib/live/api";
 import { problemWords } from "@/components/live/auth";
-import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, suspendOrg } from "@/lib/sila/store";
-import { canAddOrg, canAddPersonAt, canDeleteAccount, canEditOrg, canRemoveOrg, canRemovePersonAt, canSuspendOrg } from "@/lib/sila/policy";
+import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, setPayments, suspendOrg } from "@/lib/sila/store";
+import { canAddOrg, canAddPersonAt, canDeleteAccount, canEditOrg, canRemoveOrg, canRemovePersonAt, canSetPayments, canSuspendOrg } from "@/lib/sila/policy";
+import { paymentsOff } from "@/lib/sila/billing";
 import { MODES, type CarrierProvider, type Mode, type Org, type OrgKind, TEXT_MAX } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
@@ -121,11 +122,13 @@ export default function Organisations() {
               {(staffed(o) || (canDeleteAccount(st, me.actor) && people(o.id) > 0)) && <div className="mt-1 flex gap-4">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className={cx(act, "text-accent-text")}>{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}
                 {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.people)}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
+              {paymentsOff(o) && <div className="text-muted">{say(AD_ORGANISATIONS_UI.paymentsAreOff)}</div>}
               {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
                 {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.edit)}</button>}
                 {canSuspendOrg(st, me.actor) && (o.suspended
                   ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className={cx(act, "text-ok")}>{say(AD_ORGANISATIONS_UI.reinstate)}</button>
                   : <button onClick={() => { setWhy(""); setSuspend(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.suspend)}</button>)}
+                {canSetPayments(st, me.actor, o) && <button onClick={() => setPayments(me.actor, o.id, !!paymentsOff(o))} className={cx(act, "text-fg hover:text-accent-text")}>{say(paymentsOff(o) ? AD_ORGANISATIONS_UI.paymentsOn : AD_ORGANISATIONS_UI.paymentsOff)}</button>}
                 {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.remove)}</button>}
               </div>}
             </li>
@@ -149,6 +152,7 @@ export default function Organisations() {
                     {canSuspendOrg(st, me.actor) && (o.suspended
                       ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className={cx(act, "text-ok")}>{say(AD_ORGANISATIONS_UI.reinstate)}</button>
                       : <button onClick={() => { setWhy(""); setSuspend(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.suspend)}</button>)}
+                    {canSetPayments(st, me.actor, o) && <button onClick={() => setPayments(me.actor, o.id, !!paymentsOff(o))} className={cx(act, "text-fg hover:text-accent-text")}>{say(paymentsOff(o) ? AD_ORGANISATIONS_UI.paymentsOn : AD_ORGANISATIONS_UI.paymentsOff)}</button>}
                     {canRemoveOrg(st, me.actor, o.id) && <button onClick={() => { setWhy(""); setRemove(o); }} className={cx(act, "text-muted hover:text-bad")}>{say(AD_ORGANISATIONS_UI.remove)}</button>}
                   </div>}</Td>
                 </tr>

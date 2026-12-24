@@ -86,6 +86,9 @@ export type Env = {
    * gateway's account is open).
    */
   billing?: { fee: number; free: number };
+  /** The code that opens one file without its fee (the owner, 24 December 2026: 1377), held by the server alone: never
+   * sent to a browser, which leaves the check to the server (billing.ts fileFee). */
+  billingCode?: string;
 };
 
 /**
@@ -143,6 +146,7 @@ export const sideShared = (body?: string) => deskActs(body) && !!env.agencySideS
 export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => env.help !== false;
 export const billingSet = () => env.billing;
+export const billingCodeSet = () => env.billingCode;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

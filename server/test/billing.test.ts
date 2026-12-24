@@ -108,3 +108,37 @@ describe("the payment simulation (the owner, 10 December)", () => {
     expect((await g.read("SIM_unknown")).state).toBe("failed");
   });
 });
+
+describe("the payment step: five free files, a code, payments off by Sila's admin (the owner, 24 December 2026)", () => {
+  const openWith = (code?: string) => COMMANDS.createShipment(st, imp, {
+    mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+    codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-12-20", eta: "2027-01-10", ...(code ? { code } : {}),
+  } as NewShipment) as string;
+  const admin = () => ({ org: "sila", person: Object.values(st.people).find((p) => p.org === "sila" && !p.left)!.id });
+  it("five free files per company, then the fee", () => {
+    setEnv({ billing: { fee: 10000, free: 5 }, billingCode: "1377" });
+    for (let i = 0; i < 5; i++) openWith();
+    expect(accountOf(st.orgs.gulf).files).toBe(5);
+    expect(() => openWith()).toThrow(expect.objectContaining({ code: "payment_needed" }));
+  });
+  it("the code opens one file without its fee, recorded as such; the next file asks again", () => {
+    setEnv({ billing: { fee: 10000, free: 0 }, billingCode: "1377" });
+    const id = openWith("1377");
+    expect(st.charges![0]).toMatchObject({ id: `FEE-${id}`, kind: "code", amount: 0 });
+    expect(() => openWith()).toThrow(expect.objectContaining({ code: "payment_needed" }));
+  });
+  it("a wrong code is refused, saying so", () => {
+    setEnv({ billing: { fee: 10000, free: 0 }, billingCode: "1377" });
+    expect(() => openWith("1234")).toThrow(expect.objectContaining({ code: "bad_code" }));
+  });
+  it("payments off for a company: its files open free and uncounted, until switched on again", () => {
+    setEnv({ billing: { fee: 10000, free: 0 }, billingCode: "1377" });
+    expect(() => COMMANDS.setPayments(st, imp, "gulf", false)).toThrow();
+    COMMANDS.setPayments(st, admin(), "gulf", false);
+    expect(fileFee(st, "gulf")).toEqual({ kind: "off" });
+    openWith(); openWith();
+    expect(accountOf(st.orgs.gulf).files).toBe(0);
+    COMMANDS.setPayments(st, admin(), "gulf", true);
+    expect(() => openWith()).toThrow(expect.objectContaining({ code: "payment_needed" }));
+  });
+});

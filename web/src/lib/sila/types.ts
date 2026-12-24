@@ -83,7 +83,7 @@ export type Org = {
   kyb?: Kyb;
   /** Its account with Sila, where Sila charges per file (billing.ts): the files set up since charging began, and its
    * balance in fils. The company's own: no one else reads it. */
-  billing?: { files: number; balance: number };
+  billing?: { files: number; balance: number; off?: { at: string; by: string } };
   /** What sanctions screening found on a company that isn't verified as a foreign company (its own checks hold its alerts). */
   alerts?: KybAlert[];
   /** Sila's due diligence on the party (docs/adr/0021): what the automatic checks found, for Sila's reviewers only. */
@@ -1661,7 +1661,7 @@ export type Charge = {
   id: string;
   org: string;
   at: string;
-  kind: "free" | "file" | "topup";
+  kind: "free" | "file" | "topup" | "code";
   amount: number;
   balance: number;
   shipment?: string;

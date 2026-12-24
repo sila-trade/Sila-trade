@@ -1344,6 +1344,8 @@ export const canAddOrg = (st: St, a: Actor) => staffCan(st, a, "companies");
 /** Sila's staff acts, each shown only to a seat holding its permission, as each command needs it (audit CR3-007, CR10-008). */
 export const canEditOrg = (st: St, a: Actor) => staffCan(st, a, "companies");
 export const canSuspendOrg = (st: St, a: Actor) => staffCan(st, a, "remove");
+/** Switching payments off or on for a company that pays for its files (an importer, a brokerage): Sila's admin. */
+export const canSetPayments = (st: St, a: Actor, o: Pick<Org, "kind">) => staffCan(st, a, "remove") && (o.kind === "trading" || o.kind === "broker");
 export const canDecideVerification = (st: St, a: Actor) => staffCan(st, a, "companies");
 export const canDecideAlert = (st: St, a: Actor) => staffCan(st, a, "companies");
 export const canEditRules = (st: St, a: Actor) => staffCan(st, a, "rules");

@@ -187,6 +187,8 @@ export const TYPED = {
     others: z.array(z.object({ exporter: id, codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()).max(9).optional(),
     // the customs clearance left to the importer's forwarder, the shipping line (on Sila or by its e-mail) or the supplier
     clearance: z.object({ as: z.enum(["forwarder", "line", "supplier"]), org: z.union([id, newParty]).optional() }).strict().optional(),
+    // a code that opens this one file without its fee (billing.ts codeOpens; checked here, never sent to a browser)
+    code: z.string().trim().max(40).optional(),
   }).strict()), (a, actor) => {
     const d = a[0] as { importer?: string; exporter?: string; forwarder?: string; broker?: string; awaitingBroker?: string; clearance?: { as: string; org?: unknown }; credit?: string; others?: { exporter: string }[] };
     const importer = d.importer ?? actor.org;
@@ -526,6 +528,8 @@ export const TYPED = {
     return { orgs: [a[0] as string], verificationsOf: [a[0] as string], papersOf: [a[0] as string], twinsOf: [a[0] as string], people: r.person ? [r.person] : [], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] };
   }, { system: true }),
   // (with its files not cancelled: the importer and the broker on each are told)
+  // Sila's admin: payments off, or on again, for one company (the owner, 24 December 2026)
+  setPayments: spec(t(id, z.boolean()), (a) => ({ orgs: [a[0] as string] })),
   suspendOrg: spec(t(id, text(T.note).nullable()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "parties @> $1::text[] and not cancelled", params: [[a[0] as string]] }] })),
   // the company, its appointments, and every open file it is on (its own are cancelled, the others' parties told)
   removeOrg: spec(t(id, text(T.note)), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "($1 = any(parties) or awaiting_broker = $1) and not cancelled", params: [a[0]] }] })),

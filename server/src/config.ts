@@ -166,8 +166,11 @@ const Schema = z.object({
   PAYMENTS: z.enum(["off", "tap", "sim"]).default("off"),
   /** the fee per file, in fils (the owner, 10 December: KD 10, 10000) */
   PAYMENT_FEE_FILS: z.coerce.number().int().min(1000).max(1_000_000).default(10000),
-  /** the files each company sets up free before the fee applies */
-  PAYMENT_FREE: z.coerce.number().int().min(0).max(100).default(3),
+  /** the files each company sets up free before the fee applies (the owner, 24 December 2026: 5 per company) */
+  PAYMENT_FREE: z.coerce.number().int().min(0).max(100).default(5),
+  /** the code that opens one file without its fee, at the new file's payment step (the owner, 24 December 2026: 1377);
+   * checked by the server, never sent to a browser */
+  PAYMENT_CODE: z.string().trim().min(3).max(40).default("1377"),
   TAP_SECRET_KEY: z.string().regex(/^sk_(test|live)_[A-Za-z0-9]{8,}$/, "TAP_SECRET_KEY is Tap's secret key, sk_test_… or sk_live_…").optional(),
   TAP_API: z.string().url().default("https://api.tap.company/v2"),
   TAP_MERCHANT_ID: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).optional(),

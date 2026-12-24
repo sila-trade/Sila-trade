@@ -4,6 +4,14 @@ import type { Bi } from "../i18n";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
+/** The new file's payment page (components/sila/new-shipment.tsx, the step "payment"). */
+export const PAYMENT_STEP_UI = {
+  title: b("Payment", "الدفع"),
+  lead: b("Each shipment file is paid once, as it opens; your first five are free.", "يُدفع رسم كل ملف شحنة مرة واحدة عند فتحه؛ ملفاتكم الخمسة الأولى مجانية."),
+  code: b("Code (if you have one)", "الرمز (إن وُجد)"),
+  codeHint: b("A code from Sila opens this file without its fee.", "رمز من صلة يفتح هذا الملف دون رسمه."),
+};
+
 export const A_BILLING_UI = {
   title: b("Billing", "الفوترة"),
   amount: b("Amount to add (KWD)", "المبلغ المراد إضافته (د.ك)"),

@@ -19,14 +19,15 @@ export function fileFeeWords(f: FileFee): Bi | undefined {
     case "free": return renderBi(msg("billing.fileFree", { nth: { n: f.nth }, of: { n: f.of } }));
     case "fee": return renderBi(msg("billing.fileFee", { fee: kwd(f.fee), balance: kwd(f.balance) }));
     case "short": return renderBi(msg("billing.short", { fee: kwd(f.fee), balance: kwd(f.balance) }));
+    case "code": return renderBi(msg("billing.fileCode"));
   }
 }
 /** A line of the statement: a free file, a file's fee, or a payment received. */
-export function chargeWords(c: { kind: "free" | "file" | "topup"; shipment?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
+export function chargeWords(c: { kind: "free" | "file" | "topup" | "code"; shipment?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
   // (a payment made in the simulation moved no money: said so, never "Paid by KNET"; readiness audit ws2-12)
   if (c.kind === "topup" && c.pay?.gateway === "sim") return renderBi(msg("billing.paidSim", { ref: { code: c.pay.ref } }));
   if (c.kind === "topup") return renderBi(msg(c.pay?.method === "knet" ? "billing.paidKnet" : "billing.paidCard", { ref: { code: c.pay?.ref ?? "" } }));
-  return renderBi(msg(c.kind === "free" ? "billing.lineFree" : "billing.lineFee", { file: { code: c.shipment ?? "" } }));
+  return renderBi(msg(c.kind === "free" ? "billing.lineFree" : c.kind === "code" ? "billing.lineCode" : "billing.lineFee", { file: { code: c.shipment ?? "" } }));
 }
 /** The amount a top-up is for. */
 export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amount: kwd(fils) }));

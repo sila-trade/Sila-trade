@@ -16,7 +16,7 @@ import { decisionsOf, type ResearchRecord } from "./regulation/research";
 import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/scope";
 import { placeBi, placeCheck, placeInArabic, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
-import { chargeFile, fileFee, payerOf, topUp } from "./billing";
+import { chargeFile, codeOpens, fileFee, payerOf, setPaymentsOff, topUp } from "./billing";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState, sideShared } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyScope, goodsFor, itemOnSila, previewDesk, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
@@ -1104,6 +1104,8 @@ export type NewShipment = {
    * line (on Sila, or named by its e-mail), or the supplier under D terms (Shipment.clearance)
    */
   clearance?: { as: ClearanceBy; org?: string | NewParty };
+  /** a code that opens this one file without its fee (billing.ts codeOpens) */
+  code?: string;
 };
 
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
@@ -1313,7 +1315,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     renderBi(msg("refuse.noCreditToDraw", { lc: { docType: "LC", a: true } })));
   // where Sila charges per file (billing.ts; OD-42): the payer's free files, or the fee from its balance; short of it, the
   // file waits for a payment (the draft kept: the new file's last step offers it)
-  const payer = payerOf(st, importer, a.org), fee = fileFee(st, payer);
+  // (or a code the owner gives, which opens this one file without its fee: the owner, 24 December 2026)
+  need(!d.code?.trim() || codeOpens(d.code), "bad_code", catalogued("refuse.paymentCode"));
+  const payer = payerOf(st, importer, a.org), fee = fileFee(st, payer, d.code);
   // (whoever opens the file pays for it, the importer or its broker: billing.ts payerOf, the owner, 22 December)
   needSaid(fee.kind !== "short", "payment_needed", fee.kind === "short" ? msg("billing.short", { fee: { money: fee.fee / 1000, fils: true }, balance: { money: fee.balance / 1000, fils: true } }) : msg("billing.short", { fee: { money: 0, fils: true }, balance: { money: 0, fils: true } }));
   // the server numbers files from a sequence; the demo counts its own
@@ -1408,7 +1412,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // (the file given to a broker at once: one only asked hears of it in the ask, and gets it once it accepts)
   tell(st, "file.opened", { s, by: a.org });
   audit(st, a, wsOf(st, a.org), renderBi(importer !== a.org ? msg("audit.createShipment.openedFor", { id: { code: id }, importer: { org: importer } }) : msg("audit.createShipment.opened", { id: { code: id } }), { st }));
-  chargeFile(st, payer, id, now(), a.person || undefined);
+  chargeFile(st, payer, id, now(), a.person || undefined, d.code);
   return id;
 }
 
@@ -9431,6 +9435,16 @@ function settled(st: State, v: Verification, approve: boolean, note: string) {
 }
 
 /** Sila suspends a company (its licence lapsed, a registry problem) or reinstates it. Everyone on its files is told. */
+/** Sila's admin switches payments off for a company, or back on (the owner, 24 December 2026): off, every file it opens
+ * is free and uncounted; its free files and balance wait for payments to be on again. */
+export function setPayments(st: State, a: Actor, org: string, on: boolean) {
+  needPerm(st, a, "remove");
+  const o = st.orgs[org];
+  need(o && (o.kind === "trading" || o.kind === "broker"), "not_paying", catalogued("refuse.notPaying"));
+  setPaymentsOff(st, org, !on, now(), a.person);
+  audit(st, a, "admin", renderBi(msg(on ? "audit.paymentsOn" : "audit.paymentsOff", { org: { org } }), { st }));
+}
+
 export function suspendOrg(st: State, a: Actor, id: string, reason: string | null) {
   needPerm(st, a, "remove");
   const o = st.orgs[id];
@@ -9779,7 +9793,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 export const VIA_ARG = { submitDocument: 3, addDocument: 5, sendAdvice: 4 } as const satisfies Partial<Record<keyof typeof COMMANDS, number>>;
 
 const RAW = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, recordSurrenderAccepted, correctFiling, correctRelease, correctCourier, withdrawAdvance, restoreCancelled, changeDischarge, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, recordSurrenderAccepted, correctFiling, correctRelease, correctCourier, withdrawAdvance, restoreCancelled, changeDischarge, setPayments, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, askCreditAmendment, setCreditTerms, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,

@@ -1,5 +1,5 @@
 import type { Charge, Org, State } from "./types";
-import { billingSet } from "./env";
+import { billingCodeSet, billingSet } from "./env";
 
 // What an importer pays Sila (OD-42; the owner, 6 December): a fee per shipment file, charged once as the file is set up,
 // however often it changes after; the first files of a company free; no refund when a file is closed or deleted. Paid
@@ -13,16 +13,23 @@ export const billing = () => billingSet();
 
 /** A company's account with Sila: the files it has set up since charging began, and its balance in fils. */
 export const accountOf = (o: Pick<Org, "billing"> | undefined) => ({ files: o?.billing?.files ?? 0, balance: o?.billing?.balance ?? 0 });
+/** Payments switched off for the company by Sila's admin: its files are free and not counted (the owner, 24 December). */
+export const paymentsOff = (o: Pick<Org, "billing"> | undefined) => o?.billing?.off;
+/** Whether a code given at the last step opens the file without its fee: checked against the server's code; a browser,
+ * which never holds it, lets the server decide (env.ts billingCode). */
+export const codeOpens = (code?: string) => { const c = (code ?? "").trim(); if (!c) return false; const real = billingCodeSet(); return real === undefined ? true : c === real; };
 
 /** What setting up one more file takes from the company: nothing (charging is off), a free file (the nth of the free
  * ones), or the fee from its balance; "short" where its balance doesn't cover the fee. */
-export type FileFee = { kind: "off" } | { kind: "free"; nth: number; of: number } | { kind: "fee"; fee: number; balance: number } | { kind: "short"; fee: number; balance: number };
+export type FileFee = { kind: "off" } | { kind: "free"; nth: number; of: number } | { kind: "fee"; fee: number; balance: number } | { kind: "short"; fee: number; balance: number }
+  | { kind: "code"; fee: number };
 
-export function fileFee(st: Pick<State, "orgs">, org: string | undefined): FileFee {
+export function fileFee(st: Pick<State, "orgs">, org: string | undefined, code?: string): FileFee {
   const b = billing();
-  if (!b || !org) return { kind: "off" };
+  if (!b || !org || paymentsOff(st.orgs[org])) return { kind: "off" };
   const { files, balance } = accountOf(st.orgs[org]);
   if (files < b.free) return { kind: "free", nth: files + 1, of: b.free };
+  if (codeOpens(code)) return { kind: "code", fee: b.fee };
   return balance >= b.fee ? { kind: "fee", fee: b.fee, balance } : { kind: "short", fee: b.fee, balance };
 }
 
@@ -38,13 +45,19 @@ export const payerOf = (st: Pick<State, "orgs">, importer: string, opener?: stri
 };
 
 /** Take a new file's fee (or one of the free files) from the payer's account, and record it on its statement. */
-export function chargeFile(st: State, payer: string | undefined, file: string, at: string, by?: string) {
-  const f = fileFee(st, payer);
+export function chargeFile(st: State, payer: string | undefined, file: string, at: string, by?: string, code?: string) {
+  const f = fileFee(st, payer, code);
   if (!payer || f.kind === "off" || f.kind === "short") return;
   const o = st.orgs[payer], acc = accountOf(o);
   const amount = f.kind === "fee" ? -f.fee : 0, balance = acc.balance + amount;
-  st.orgs[payer] = { ...o, billing: { files: acc.files + 1, balance } };
-  addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: f.kind === "fee" ? "file" : "free", amount, balance, shipment: file, ...(by ? { by } : {}) });
+  st.orgs[payer] = { ...o, billing: { ...o.billing, files: acc.files + 1, balance } };
+  addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: f.kind === "fee" ? "file" : f.kind === "code" ? "code" : "free", amount, balance, shipment: file, ...(by ? { by } : {}) });
+}
+
+/** Sila's admin switches payments off for a company, or on again: off, its files open free and uncounted. */
+export function setPaymentsOff(st: State, org: string, off: boolean, at: string, by: string) {
+  const o = st.orgs[org], acc = accountOf(o);
+  st.orgs[org] = { ...o, billing: { files: acc.files, balance: acc.balance, ...(off ? { off: { at, by } } : {}) } };
 }
 
 /** A payment received through the gateway, added to the company's balance; once per payment (its reference). A payment
@@ -53,7 +66,7 @@ export function topUp(st: State, org: string, p: { ref: string; amount: number; 
   const id = `PAY-${p.ref}`;
   if ((st.charges ?? []).some((c) => c.id === id)) return false;
   const o = st.orgs[org], acc = accountOf(o), balance = acc.balance + p.amount;
-  st.orgs[org] = { ...o, billing: { files: acc.files, balance } };
+  st.orgs[org] = { ...o, billing: { ...o.billing, files: acc.files, balance } };
   addCharge(st, { id, org, at, kind: "topup", amount: p.amount, balance, pay: { gateway: p.ref.startsWith("SIM_") ? "sim" : "tap", ref: p.ref, method: p.method, ...(p.receipt ? { receipt: p.receipt } : {}) }, ...(p.by ? { by: p.by } : {}) });
   return true;
 }
