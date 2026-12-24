@@ -5,7 +5,7 @@ import { paperExpiresWords, papersNeededWords, renewPaperWords } from "./account
 import { creditOf } from "./bank";
 import { bankFileLine, setStandingWords, toActOn } from "./bank-words";
 import { POSTS } from "./catalog";
-import { DAY, cmpDate, namesFile } from "./engine";
+import { cmpDate, namesFile } from "./engine";
 import { dueAcross, liveFiles, whereNow, yours } from "./desk-card";
 import { signAppointmentWords } from "./org-words";
 import type { PageBlock } from "./page";

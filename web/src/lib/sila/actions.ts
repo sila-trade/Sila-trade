@@ -7745,7 +7745,7 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
   if (first) { kybRound(st); papersRound(st); }
   const ours = page && new Set(page);
   const files = ours ? st.shipments.filter((s) => ours.has(s.id)) : st.shipments;
-  const at = clock(), soon = PERIODS.reminderWindowDays * DAY, again = PERIODS.reminderGapHours * 3_600_000;
+  const at = clock(), again = PERIODS.reminderGapHours * 3_600_000;
   // an accepted draft falling due (it runs past the declaration): the importer a week and a day ahead, until it has told
   // its bank to pay it; the collecting bank on the day, to record whether it was paid (URC 522 Art. 26(c)(iii))
   for (const set of st.bankSets ?? []) {
