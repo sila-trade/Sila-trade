@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { PDFDocument } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resetEnv } from "@core/env";
+import { resetEnv, setEnv } from "@core/env";
 import type { Brief } from "@core/types";
 import { buildApp } from "../src/app";
 import { createSession } from "../src/auth/sessions";
@@ -50,7 +50,10 @@ describe("the monthly integrity brief", () => {
     month = r.rows[0].m;
     const [y, m] = month.split("-").map(Number);
     now = Date.parse(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01T07:30:00+03:00`);
-    const made = await makeBriefs(pool, { publicUrl: "https://sila.example", seal: null, now }, (c) => publish.push(c));
+    // (on the rules' day, as the daily round and the manual runs' clock have it: no day given, SIM-S3-203)
+    setEnv({ now: () => now });
+    const made = await makeBriefs(pool, { publicUrl: "https://sila.example", seal: null }, (c) => publish.push(c));
+    resetEnv(); installServerEnv();
     const id = `BRF-SHUWAIKH-${month}`;
     expect(made).toContain(id);
     brief = (await pool.query<{ data: Brief }>("select data from briefs where id = $1", [id])).rows[0].data;

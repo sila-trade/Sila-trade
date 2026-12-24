@@ -12,6 +12,7 @@ import { briefPdf } from "../pdf/brief";
 import type { Seal } from "../pdf/seal";
 import { homeAt } from "../../../web/src/lib/format";
 import { OPERATOR } from "@core/gov";
+import { nowIso } from "@core/env";
 
 // Each post's integrity brief for the month just ended, made at the start of the next (in the daily round): counted
 // from the files shared with the post during the month, as its head sees them, made into a PDF, kept with its
@@ -21,7 +22,8 @@ import { OPERATOR } from "@core/gov";
 const SYSTEM = systemCaller("system");
 
 export async function makeBriefs(pool: Pool, o: { publicUrl: string; seal: Seal | null; now?: number }, publish: (c: Change) => void): Promise<string[]> {
-  const now = o.now ?? Date.now();
+  // (the rules' day, as the round's reminders have it: a manual run's moved clock reaches the month's end, SIM-S3-203)
+  const now = o.now ?? Date.parse(nowIso());
   const month = monthBefore(monthOf(now));
   // the month at home: from its first day's midnight there to the next month's
   const from = homeAt(`${month}-01`), to = homeAt(`${monthOf(Date.parse(from) + 32 * 86_400_000)}-01`);
