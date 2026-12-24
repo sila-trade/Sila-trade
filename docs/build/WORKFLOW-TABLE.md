@@ -41,7 +41,7 @@ against them. Sources: docs/build/TRADE-FLOWS.md.
 | P3.8 | the bank releases the documents against the accepted draft | the importer pays, accepts the draft or settles | paid by collection, against acceptance | URC 522 Art. 7; TRADE-FLOWS P3.8 |
 | P3.9 | the bank remits the proceeds to the seller | the bank releases the documents to the importer, or the accepted draft is paid, at maturity or before, or the bank releases the documents to the party the seller names, on its instruction | paid by collection | URC 522 Art. 16(a); TRADE-FLOWS P3.9 |
 | S6 | the exporting country's phytosanitary certificate is in | the permits the goods need before they ship are in | always | GCC Common Agricultural Quarantine Law, Art. 15(2) |
-| S6 | the exporting country's veterinary certificate is in | the permits the goods need before they ship are in | always | GCC Common Agricultural Quarantine Law, Art. 15(2) |
+| S6 | the exporting country's veterinary certificate is in | the permits the goods need before they ship are in | always | GCC Common Veterinary Quarantine Law, Arts. 3 and 5 |
 | S6 | the seller's shipping documents are in | the seller is asked for its shipping documents | always | TRADE-FLOWS S6, S11 |
 | P4.9 | the documents the credit calls for are in | the seller is asked for its shipping documents | paid by credit | UCP 600 Art. 14(c); TRADE-FLOWS P4.9 |
 | S5–S8 | the goods are loaded | the seller's proforma invoice is in | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4 |

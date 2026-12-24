@@ -131,7 +131,9 @@ const CASES: [string, Caller, string, unknown[]][] = [
 ];
 
 describe("commands on a slice match the whole state", () => {
-  for (const [what, caller, name, args] of CASES) it(what, async () => { await both(caller, name, args); });
+  // (the dates a sender read go with its change of them, as its form sends them: registry.ts updateDates, audit R3-4-005)
+  const read = (name: string, args: unknown[]) => { if (name !== "updateDates" || args.length > 3) return args; const s = world.shipments.find((x) => x.id === args[0])!; return [...args, { etd: s.etd, eta: s.eta }]; };
+  for (const [what, caller, name, args] of CASES) it(what, async () => { await both(caller, name, read(name, args)); });
   it("a Kuwaiti company the importer asked a document of by e-mail claims its account: the importer's link vouches for it", async () => {
     // (the server reads the requests sent to the company and who sent them: core/slice.ts requestsTo)
     await both(seat("trade", "gulf", "p-fatima"), "askDocument", ["SF-26-0412", "OTHER", { name: "Gulf Inspection Co", email: "tests@gulf-inspection.example", country: "KW" }, "Test report"]);
@@ -190,7 +192,8 @@ describe("commands on a slice match the whole state", () => {
     const a = { org: "gulf", person: "p-fatima" };
     const s = world.shipments.find((x) => x.importer === "gulf" && x.checklist.some((i) => canReturn(world, a, x, i)))!;
     const it = s.checklist.find((i) => canReturn(world, a, s, i))!;
-    await both(seat("trade", "gulf", "p-fatima"), "returnItem", [s.id, it.key, { en: "Weights don't match the invoice", ar: "الأوزان لا تطابق الفاتورة" }]);
+    // (with the version its sender read: registry.ts returnItem, audit R3-4-005)
+    await both(seat("trade", "gulf", "p-fatima"), "returnItem", [s.id, it.key, { en: "Weights don't match the invoice", ar: "الأوزان لا تطابق الفاتورة" }, it.doc]);
     expect(world.shipments.find((x) => x.id === s.id)!.checklist.find((i) => i.key === it.key)!.state).toBe("needs_correction");
   });
   it("the agency's laboratory results and inspection, on the tests its goods are checked for", async () => {
@@ -248,11 +251,11 @@ describe("commands on a slice match the whole state", () => {
     } finally { deterministic(); }
   });
   it("a link can't reach another file", async () => {
-    await expect(execute(pool, link("SF-26-0412", "ningbo", "p-chen"), "updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"], "scope")).rejects.toMatchObject({ code: "outside_the_link" });
+    await expect(execute(pool, link("SF-26-0412", "ningbo", "p-chen"), "updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z", {}], "scope")).rejects.toMatchObject({ code: "outside_the_link" });
   });
   it("a file a seat has no part in reads as one that doesn't exist: file numbers can't be probed", async () => {
     const outsider = seat("trade", "siam", "p-somchai");
-    const args = (id: string) => [id, "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"];
+    const args = (id: string) => [id, "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z", {}];
     await expect(execute(pool, outsider, "updateDates", args("SF-26-0412"), "probe-1")).rejects.toMatchObject({ status: 404, code: "not_found" });
     await expect(execute(pool, outsider, "updateDates", args("SF-26-9999"), "probe-2")).rejects.toMatchObject({ status: 404, code: "not_found" });
   });

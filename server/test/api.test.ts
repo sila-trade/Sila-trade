@@ -452,7 +452,7 @@ describe("request links", () => {
     expect((await s.cmd("submitDocument", ["SF-26-0412", "PL"])).json().error).toBe("invalid_arguments");
     expect((await s.cmd("submitDocument", ["SF-26-0412", "PL", null, null, null, { date: "2026-09-28", number: "NB-PL-26-1", packages: 10, grossKg: 100, lines: packed(10, 100) }])).json().changed).toBe(true);
     expect((await s.cmd("confirmCodes", ["SF-26-0412"])).json().error).toBe("not_from_a_link");
-    expect((await s.cmd("updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z"])).json().error).toBe("outside_the_link");
+    expect((await s.cmd("updateDates", ["SF-26-0361", "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z", {}])).json().error).toBe("outside_the_link");
     s.link = "t-not-a-real-link";
     expect((await s.call("GET", "/api/state")).statusCode).toBe(404);
   });
