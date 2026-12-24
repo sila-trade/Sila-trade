@@ -1,5 +1,6 @@
 import { PDFDocument } from "pdf-lib";
-import { CHECK_STATE, COUNTRY, docNamed } from "@core/catalog";
+import { CHECK_STATE, docNamed } from "@core/catalog";
+import { originsNamed } from "@core/engine";
 import { modeTerms } from "@core/mode-words";
 import { roleOn } from "@core/parties-card";
 import { currentDocs } from "@core/view";
@@ -30,7 +31,7 @@ export async function recordPdf(st: State, s: Shipment, viewer: string, when: Da
   w.rule();
   const facts: [string, string][] = [
     [w2("Importer", "المستورد"), org(s.importer)],
-    [w2("Origin", "المنشأ"), COUNTRY[s.origin.country] ? t2(COUNTRY[s.origin.country]) : s.origin.country],
+    [w2("Origin", "المنشأ"), t2(originsNamed(s))],
     [w2("Transport", "النقل"), t2(modeTerms(s.mode).name)],
     [w2("Opened", "فُتح"), s.events[0] ? day(s.events[0].at) : "-"],
   ];

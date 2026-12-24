@@ -164,8 +164,7 @@ describe("I15-09 (corrected) the WCO dataset follows the corrected transport doc
 });
 
 describe("U-09 the integrity brief counts what the files show (07 §8.2; brief.ts)", () => {
-  // (open: R3-3-012)
-  it.fails("the goods' origin as the confirmed invoice states it, not the country typed at opening", async () => {
+  it("the goods' origin as the confirmed invoice states it, not the country typed at opening", async () => {
     const { briefOf } = await import("@core/brief");
     const st = fresh(), id = fileWith(st, [{ hs: HS, value: 100, origin: "TR" }, { hs: HS, value: 50, origin: "TR" }]), s = ship(st, id);
     expect(s.origin.country).toBe("CN");

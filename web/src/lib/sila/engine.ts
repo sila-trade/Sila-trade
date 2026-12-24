@@ -605,6 +605,21 @@ export function itemFor(r: Rule, s: Shipment, kw?: KwLine[]): ChecklistItem {
  * own lines, the invoice's as it states them; before any invoice, the importer's. (Of an invoice shipped in partial
  * shipments, the part this file carries, once its packing list is in.)
  */
+/**
+ * The goods' origins as the file's lines state them, which the confirmed invoice sets (the declaration's box 24 reads
+ * them); the country chosen at opening only while no line states one. Every output that names the origin reads it
+ * here: the brief, the check report, the bank set and the Record read the country typed at opening, while box 24 read
+ * the invoice's (audit R3-3-012).
+ */
+export function goodsOrigins(s: Pick<Shipment, "lines" | "origin">): string[] {
+  const cs = [...new Set(s.lines.map((l) => l.origin).filter((c): c is string => !!c))];
+  return cs.length ? cs : [s.origin.country];
+}
+/** The goods' origins in words, one or several ("Türkiye", "China, Türkiye"). */
+export const originsNamed = (s: Pick<Shipment, "lines" | "origin">): Bi => {
+  const cs = goodsOrigins(s).map((c) => COUNTRY[c] ?? { en: c, ar: c });
+  return { en: cs.map((c) => c.en).join(", "), ar: cs.map((c) => c.ar).join("، ") };
+};
 export function goodsLines(st: Pick<State, "docs">, s: Shipment): Line[] {
   const inv = shippedInvoice(st, s);
   // (each with its origin, whichever lines stand: an invoice that states none takes the certificate of origin's, as the

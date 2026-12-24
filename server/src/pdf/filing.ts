@@ -1,8 +1,8 @@
 import { PDFDocument } from "pdf-lib";
 import { valuesSaid } from "@core/value";
-import { COUNTRY, docNamed, POSTS } from "@core/catalog";
+import { docNamed, POSTS } from "@core/catalog";
 import { modeTerms } from "@core/mode-words";
-import { declarationOf, docOf, goodsLines, shippedInvoice } from "@core/engine";
+import { declarationOf, docOf, goodsLines, originsNamed, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
@@ -38,7 +38,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   w.text(w2("Check report", "تقرير فحص صلة"), { size: 17, font: f.b, gap: 2 });
   w.text(report, { size: 10, font: f.m, color: MUTED, gap: 4 });
   w.rule();
-  const post = POSTS[s.post]?.name ?? { en: s.post, ar: s.post }, from = COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country };
+  const post = POSTS[s.post]?.name ?? { en: s.post, ar: s.post }, from = originsNamed(s);
   const facts: [string, string][] = [
     [w2("Shipment file", "ملف الشحنة"), s.id],
     [w2("Importer", "المستورد"), named(imp, imp?.ids.cr)],

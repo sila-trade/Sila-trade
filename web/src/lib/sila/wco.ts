@@ -2,7 +2,7 @@ import { docOn, incotermOf, originGroup, POSTS, TRANSPORT_ITEMS } from "./catalo
 import { HOME } from "./home";
 import { nowIso } from "./env";
 import { docOf, exportDeclOf, goodsLines, leavesFrom, shippedInvoice } from "./engine";
-import { filingDocs, marksDoc, type Packed, packedLines, producerOf, sheetDuty, tariffQty, tariffUnitNamed } from "./filing";
+import { filingDocs, importerIds, marksDoc, type Packed, packedLines, producerOf, sheetDuty, tariffQty, tariffUnitNamed } from "./filing";
 import { atRates, hasRate, lineOf, toKwd } from "./tariff";
 import { declRates } from "./stage";
 import type { Doc, DocType, Line, Shipment, State } from "./types";
@@ -97,7 +97,8 @@ export function wcoDataset(st: State, s: Shipment) {
       Declarant: party(s.broker, true),
       Agent: s.broker ? { ...party(s.broker, true), FunctionCode: "2" } : undefined,
       Exporter: party(s.exporter),
-      Importer: { ...party(s.importer), ImportLicenceID: st.orgs[s.importer]?.ids.importLicence, CustomsCodeID: st.orgs[s.importer]?.ids.customsCode },
+      // (the numbers the declaration states: filing.ts importerIds)
+      Importer: { ...party(s.importer), ImportLicenceID: importerIds(st, s).importLicence, CustomsCodeID: importerIds(st, s).customsCode },
       BorderTransportMeans: { ModeCode: MODE[s.mode], ID: s.refs.vessel ?? s.refs.flight ?? s.refs.plate, JourneyID: s.refs.voyage },
       GoodsShipment: {
         ExportCountry: { ID: s.origin.from ?? s.origin.country },

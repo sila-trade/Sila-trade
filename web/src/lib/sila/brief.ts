@@ -1,7 +1,7 @@
 import { type Bi } from "../i18n";
 import { meanOf } from "./stats";
 import { atCustoms } from "./policy";
-import { arrivalAhead, type CountStage, countStage, customsReview, customsSide, docOf, goodsLines, isDone, noticeDays, reachedCustomsAt } from "./engine";
+import { arrivalAhead, type CountStage, countStage, customsReview, customsSide, docOf, goodsLines, goodsOrigins, isDone, noticeDays, reachedCustomsAt } from "./engine";
 import { kybStatus } from "./kyb";
 import { dutyAtStake, signalsOf } from "./signals";
 import type { Shipment, State } from "./types";
@@ -82,7 +82,8 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   const all = files.map((s) => signalsOf(st, s, now));
   const kinds = all.map((x) => x.map((y) => y.key.replace(/-.*/, "")));
   const signals = Object.fromEntries(Object.keys(SIGNALS).map((k) => [k, kinds.filter((x) => x.includes(k)).length])) as Record<SignalKind, number>;
-  const origins = Object.entries(files.reduce<Record<string, number>>((a, s) => ({ ...a, [s.origin.country]: (a[s.origin.country] ?? 0) + 1 }), {})).sort((a, c) => c[1] - a[1]);
+  // (by the goods' origins the lines state, as the declaration's box 24: engine.ts goodsOrigins)
+  const origins = Object.entries(files.reduce<Record<string, number>>((a, s) => { for (const c of goodsOrigins(s)) a[c] = (a[c] ?? 0) + 1; return a; }, {})).sort((a, c) => c[1] - a[1]);
   const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
   const byChapter = new Map<string, [number, number]>();
   files.forEach((s, i) => {

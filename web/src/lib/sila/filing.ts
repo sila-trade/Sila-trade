@@ -4,7 +4,7 @@ import { HOME, isHome } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, GCC, docNamed, docOn, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
+import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, goodsOrigins, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { bodyName, INSTRUMENT } from "./law";
@@ -92,6 +92,17 @@ export const producerOwed = (s: Pick<Shipment, "bulk">, packages?: number) => !(
 /** The groups whose duty-free origin claim fails (its certificate doesn't bear it out): each line of such a group is
  * estimated at the tariff's rate and says so beside it (`claimFails`), as the summary does; a line of the other group keeps its 0%. */
 export const claimsUnmet = (st: State, s: Shipment): ReadonlySet<ClaimGroup> => new Set(originClaims(st, s).filter((c) => c.state === "fail").map((c) => c.group));
+
+/**
+ * The importer's numbers the declaration states: once approved, the numbers it was approved with (kept on it, audit
+ * DT-03); before, the import licence on the file where one is, else the account's. The sheet and the WCO data read them
+ * here: the WCO data read the account's, so a licence renewed after approval reached a declared file's data while its
+ * sheet kept the declared one (audit R3-6-010).
+ */
+export function importerIds(st: State, s: Shipment): { cr?: string; importLicence?: string; customsCode?: string } {
+  const kept = keptParties(s), imp = st.orgs[s.importer], il = docOf(st, s, "IL");
+  return { cr: kept ? kept.cr : imp?.ids.cr, importLicence: kept ? kept.importLicence : il?.number ?? imp?.ids.importLicence, customsCode: kept ? kept.customsCode : imp?.ids.customsCode };
+}
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
 function sheetDutyNow(st: State, s: Shipment, unshown: ClaimGroup[] = []) {
@@ -251,7 +262,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
   const papers = [...new Map([...filingDocs(st, s), ...forAgency].map((d) => [d.id, d])).values()]
     .filter((d) => !CARRIAGE_TYPES.includes(d.type) && !NOT_PAPERS.includes(d.type));
   // (the numbers the declaration was approved with, kept on it: audit DT-03)
-  const kept = keptParties(s);
+  const kept = keptParties(s), ids = importerIds(st, s);
   const rows: Omit<SheetRow, "group">[][] = [
     [
       { k: inLang(tx, msg("filing.x4")), v: inLang(tx, msg("filing.x5")), box: ["3"] },
@@ -261,10 +272,10 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
     ],
     [
       { k: inLang(tx, msg("partiesCard.t1")), v: L(imp.name), box: ["6"] },
-      { k: L(docOn(s, "CR")), v: (kept ? kept.cr : imp.ids.cr) ?? "—", id: true, box: ["12"] },
-      { k: L(docOn(s, "IL")), v: il?.number ?? (kept ? kept.importLicence : imp.ids.importLicence) ?? "—", from: il, id: true },
+      { k: L(docOn(s, "CR")), v: ids.cr ?? "—", id: true, box: ["12"] },
+      { k: L(docOn(s, "IL")), v: ids.importLicence ?? "—", from: il, id: true },
       // the code the declaration names the importer by in Kuwait Customs' system, from its account
-      { k: inLang(tx, msg("filing.x8")), v: (kept ? kept.customsCode : imp.ids.customsCode) ?? "—", id: true, box: ["43"] },
+      { k: inLang(tx, msg("filing.x8")), v: ids.customsCode ?? "—", id: true, box: ["43"] },
       // its GCC authorised economic operator certificate, where it holds one (audit LKW-014)
       ...((kept ? kept.aeo : imp.ids.aeo) ? [{ k: inLang(tx, msg("filing.x9")), v: `${(kept ? kept.aeo : imp.ids.aeo)!} · ${country((kept ? kept.aeoBy : imp.ids.aeoBy) ?? "")}`, id: true, box: ["44"] as FormBox[] }] : []),
       // (each invoice's seller: a file with two suppliers has two exporters)
@@ -305,7 +316,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
     ],
     [
       // (goods of more than one origin: each item's is on its line)
-      { k: inLang(tx, msg("filing.x22")), v: (() => { const cs = [...new Set(s.lines.map((l) => l.origin).filter(Boolean))]; return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0] ?? s.origin.country); })(), from: coo ?? inv, box: ["24"] },
+      { k: inLang(tx, msg("filing.x22")), v: (() => { const cs = goodsOrigins(s); return cs.length > 1 ? inLang(tx, msg("filing.origin.byItem", { cs: { list: cs.map((c) => ({ text: COUNTRY[c] ?? { en: c, ar: c } })), join: "bare" } })) : country(cs[0]); })(), from: coo ?? inv, box: ["24"] },
       { k: inLang(tx, msg("filing.x23")), v: s.bulk && packedAll.total.grossKg && !packedAll.total.packages ? `${inLang(tx, msg("filing.inBulk"))} · ${n(packedAll.total.grossKg)} ${unitIn("kg", lang)} · ${packedAll.total.netKg ? `${n(packedAll.total.netKg)} ${unitIn("kg", lang)}` : "—"}`
         : packedAll.total.packages || packedAll.total.grossKg ? `${packagesIn(packedAll.total.packages ?? 0, kind, lang)} · ${n(packedAll.total.grossKg ?? 0)} ${unitIn("kg", lang)} · ${n(packedAll.total.netKg ?? 0)} ${unitIn("kg", lang)}` : "—", from: packed ?? bulkWeight?.doc, box: ["16", "10", "7"] },
       ...(outturn ? [{ k: inLang(tx, msg("filing.landedAsReleased", { do: { docType: "DO" } }), { s }),

@@ -7395,7 +7395,8 @@ export const keptRatesNow = (st: State, s: Shipment) => {
   const codes = [...new Set([...s.lines, ...goodsLines(st, s)].map((l) => (l.hs ?? "").replace(/\D/g, "")).filter(Boolean))];
   const lines = Object.fromEntries(codes.flatMap((c) => { const k = lineOf(c); return k ? [[c, k]] : []; }));
   const imp = st.orgs[s.importer], broker = s.broker ? st.orgs[s.broker] : undefined;
-  const parties = { cr: imp?.ids.cr, customsCode: imp?.ids.customsCode, importLicence: imp?.ids.importLicence, brokerLicence: broker?.ids.brokerLicence, ...(imp?.ids.aeo ? { aeo: imp.ids.aeo, aeoBy: imp.ids.aeoBy } : {}) };
+  // (the licence as the sheet states it while prepared: the one on the file where one is, filing.ts importerIds)
+  const parties = { cr: imp?.ids.cr, customsCode: imp?.ids.customsCode, importLicence: docOf(st, s, "IL")?.number ?? imp?.ids.importLicence, brokerLicence: broker?.ids.brokerLicence, ...(imp?.ids.aeo ? { aeo: imp.ids.aeo, aeoBy: imp.ids.aeoBy } : {}) };
   const kept = Object.keys(lines).length ? { lines } : {};
   return { ...(r ? { rates: { ...r, ...kept } } : Object.keys(kept).length ? { rates: { kwd: {}, date: "", source: "", ...kept } } : {}), parties };
 };

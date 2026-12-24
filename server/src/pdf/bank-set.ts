@@ -2,8 +2,8 @@ import { PDFDocument } from "pdf-lib";
 import { collectionDue, creditCurrency, creditOf, setFooter, setTransport, tenorText } from "@core/bank";
 import { fmtMoney } from "../../../web/src/lib/format";
 import { unpaidDo } from "@core/bank-words";
-import { COUNTRY, docNamed, POSTS } from "@core/catalog";
-import { docOf } from "@core/engine";
+import { docNamed, POSTS } from "@core/catalog";
+import { docOf, originsNamed } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
 import { type Keep, A4, both, type Bytes, day, type Fonts, inParts, M, MUTED, shortHash, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -64,7 +64,7 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
     [w2("Terms of sale", "شروط البيع"), s.incoterm || "-"],
     ...(k?.latestShipment ? [[w2("Latest shipment", "آخر موعد للشحن"), day(k.latestShipment)]] as [string, string][] : []),
     ...(k?.expiry ? [[w2("Expiry", "تاريخ الانتهاء"), day(k.expiry)]] as [string, string][] : []),
-    [w2("Goods", "البضاعة"), (() => { const c = COUNTRY[s.origin.country] ?? { en: s.origin.country, ar: s.origin.country }, p = POSTS[s.post]?.name ?? { en: s.post, ar: s.post };
+    [w2("Goods", "البضاعة"), (() => { const c = originsNamed(s), p = POSTS[s.post]?.name ?? { en: s.post, ar: s.post };
       return t2({ en: `${s.goods.en} · ${c.en} to ${p.en}`, ar: `${s.goods.ar} · من ${c.ar} إلى ${p.ar}` }); })()],
     [w2("Shipment file", "ملف الشحنة"), s.id],
     // a collection goes with the seller's instruction (URC 522, Art. 4): how the documents are released, the charges,
