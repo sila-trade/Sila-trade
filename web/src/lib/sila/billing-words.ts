@@ -31,5 +31,7 @@ export function chargeWords(c: { kind: "free" | "file" | "topup" | "code"; shipm
 }
 /** The amount a top-up is for. */
 export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amount: kwd(fils) }));
+/** An amount due, alone: the fee beside what it is for. */
+export const amountWords = (fils: number): Bi => renderBi(msg("billing.amount", { amount: kwd(fils) }));
 /** A file a broker opens for its client on Sila: the client pays, from its own account (never its numbers to the broker). */
 export const clientPaysWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("billing.clientPays", { org: { org } }), { st });

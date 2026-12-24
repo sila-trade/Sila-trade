@@ -34,7 +34,7 @@ export function PaymentBack({ state }: { state: "paid" | "pending" | "failed" | 
 }
 
 /** Start a payment: the payer goes to the gateway's page, and comes back to `back`. */
-async function pay(amount: number, method: "knet" | "card", back: string): Promise<string | null> {
+export async function pay(amount: number, method: "knet" | "card", back: string): Promise<string | null> {
   try { const r = await api<{ url: string }>("POST", "/api/pay/start", { amount, method, back }); window.location.assign(r.url); return null; }
   catch (e) { return e instanceof ApiError ? e.code : "error"; }
 }

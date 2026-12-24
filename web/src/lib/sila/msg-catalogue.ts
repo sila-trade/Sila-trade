@@ -2474,6 +2474,7 @@ export const MESSAGES = {
   "billing.paidSim": { en: "Test payment, no money moved ({ref})", ar: "دفعة تجريبية، لم تُحوَّل أموال ({ref})", p: { ref: "code" } },
   "billing.paidKnet": { en: "Paid by KNET ({ref})", ar: "دُفع عبر كي نت ({ref})", p: { ref: "code" } },
   "billing.paidCard": { en: "Paid by card ({ref})", ar: "دُفع ببطاقة ({ref})", p: { ref: "code" } },
+  "billing.amount": { en: "{amount}", ar: "{amount}", p: { amount: "money" } },
   "billing.pay": { en: "Pay {amount}", ar: "ادفعوا {amount}", p: { amount: "money" } },
   "refuse.bankByContact": { en: "Sila's team opens a bank's account: write to {contact}", ar: "يفتح فريق صلة حسابات البنوك: راسلونا على {contact}", p: { contact: "code" } },
   "refuse.joinDomainOnly": { en: "This link takes addresses at {domain} only", ar: "لا يقبل هذا الرابط إلا العناوين في {domain}", p: { domain: "code" } },
