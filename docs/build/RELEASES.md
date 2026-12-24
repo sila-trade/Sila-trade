@@ -4,20 +4,20 @@ Two platforms since 2 November. **Production** (`sila-trading.com`) runs `main`;
 runs `sila-redesign`; work collects on the work branch first. This page says what each one runs and what waits, and is
 updated with every release.
 
-## Now (21 December, Production at batch RR, Test at batch WW)
+## Now (24 December, Production at batch RR, Test at batch YY)
 
 | | Branch | Commit live | What it carries |
 |---|---|---|---|
 | **Production** | `main` (at 9dce87df) | 9dce87df (app and sign-in, 16 Dec) | Test's version: batches A–RR, shipped on the owner's command (16 Dec, after release run 49607952226); the sign-in's realm change since W (the server's service account may read sign-in events, view-events) made through its admin API before the deploy |
-| **Test** | `sila-redesign` (at 3260dac7, batch WW) | 3260dac7 (app, 21 Dec, release run 489 passed; sign-in at c7df7046, unchanged) | Batches A–WW, with SANDBOX on (the agencies' desks in preview, view only) (21 Dec: a heap raised to 340 MB was undone the same hour: the server was then killed at the 512 MB limit, the reader's OCR beside it) and PAYMENTS=sim (the test payment page in place of Tap's, KD 10 a file after the first 3 free) |
-| **Work branch** | `wip/seats-2026-12-14` | b9baa0e4 | WW on Test; waiting: the A to Z audit's Phase A as it lands (b9baa0e4: the customs value read one way, e-mail never dropped, a round's reminders as one) |
+| **Test** | `sila-redesign` (at 7bf56825, batch YY) | 7bf56825 (app and sign-in, 24 Dec, release run 508 passed; the sign-in's realm password policy applied through its admin API first) | Batches A–YY, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=sim. The ledger check on Test after the deploy (FB-112): 9 rows written outside Sila's commands, all Test's own history: the 2 turmeric measures deleted on the owner's word (21 Dec), 6 agency officers added by a script on 29 Nov, 1 broker's person changed outside a command |
+| **Work branch** | `wip/fix-r2-2026-12-23` | 7bf56825 | YY on Test; waiting: nothing |
 
 **Bans and measures in force** (the platform health page's "Bans and measures in force" line; audit t6-01): **Test**
 575 from the 75 decisions of the research, each read from its own text and recorded by Sila's reviewer on 21 December
 (KGAC 213, PAFN 362). A turmeric measure from India (PAFN-M-2026-044 and 048), entered by hand in a run on 6 November with no circular behind it, was deleted from Test's database on 21 December on the owner's word; such an entry is now withdrawn by Sila's reviewer as entered in error. **Production**: none yet; the same 75 are recorded there at
 launch, on the owner's word.
 
-## Batches, in order (SS, TT, UU, VV and WW wait for Production)
+## Batches, in order (SS to YY wait for Production)
 
 | Batch | Commit | Fixes | CI release run | On Test | Owner checked |
 |---|---|---|---|---|---|
@@ -93,6 +93,8 @@ launch, on the owner's word.
 | UU | c7df7046 | The Kuwait readiness audit of 21 December (docs/build/AUDIT-KW-2026-12-21.md) and the owner's answers to it: only a Kuwaiti importer opens its own file; a broker's file for a client off Sila is charged to no one, one for a client on Sila is the client's; an eBL switched to paper before the bank held it is a paper presentation; a collection returned to the seller holds the importer's and broker's clearance steps; duplicate companies (a second brokerage recording a client, an invitation to an address on Sila, a rejected impostor's CR); the GCC certificate of origin asked of the GCC supplier only; dates refused leave no day; nameless checks named; Arabic port and company names; the admin alone changes the customs code, AEO and industrial certificates; no top-up before verification; the broker chooses per file whether customs sees a client-off-Sila file; the boycott law's countries left out of a new company's list; the no-refund clause in the terms; Keycloak's password page in Arabic and Sila's words; about 30 wording fixes in both languages | run 483 (481 failed on two live checks reading the pre-decision behaviour and the coverage floor, fixed) | 21 Dec | |
 | VV | 91a4c231 | Test running out of memory under the A to Z audit (t2-01, t4-01): whole reads made two at a time, kept as their text only, 24 MB in all; Kuwait's January 2027 holidays as the Cabinet moved them (3 and 7 January) | run 486 | 21 Dec | |
 | WW | 3260dac7 | The real cause of Test's memory crashes (a PDF, a package or a brief read every file on the platform: now its own files, one at a time); the tests box on every agency desk and on customs' file: only the tests this shipment's goods and origin call for, under the decision, a measure said once; PAFN's inspection names the product's packaging; the old certificates card's dead logic removed; signing in again from the signing panel never asks twice (release run 488 found it) | run 489 | 21 Dec | |
+| XX | 5085f726 | The readiness audit's fixes of 22 December: who opens a file pays for it; a top-up is the admin's alone; no sentence tells a party another body decides in its own system; screens and e-mails in the reader's language, each thing said once; Arabic goods names under their subheading; a recorded client that registers takes up its broker's record; agency desks hear of new files; the law corpus branch (testing and release); MOH's nicotine-pouch ban from 1 January 2027; release run 496's coverage | run 498 | 23 Dec | |
+| YY | 7bf56825 | Readiness audit round 2 (149 findings and the circulars): each fixed at its cause with a test that fails on the old code (land declarations lapse after 30 days, PAI's notices as rules, the bank's signing code to the officer on the file, the who-may-act table, one definition per fact, screens on touch screens and on paper, and the rest); the checks over each class of defect (M1 to M12); release run 499's finds: the demo's agency booking by Kuwait's day, the live steps as the screens are now, the coverage floor | run 508 (499, 502, 504 and 506 found the live steps, the demo's booking day, the coverage floor and the live suites' race, each fixed) | 24 Dec | |
 
 Each batch includes the ones above it. Production takes one commit, never a mix.
 
