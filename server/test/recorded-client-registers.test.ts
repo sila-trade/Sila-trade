@@ -37,6 +37,19 @@ describe("a recorded client registering itself", () => {
     expect(v.evidence.find((e) => e.label.en === "Recorded by its broker")?.note.en).toMatch(/^Takes up the record Al-Mirqab.* made of it as a client, with its 1 file: they open to it once you verify it$/);
   });
 
+  it("its import licence given again by the company itself is its own, signed by it: no longer the broker's copy (the simulation, SIM-S3-204)", () => {
+    COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "561207", licence: "IL-2026-561207", customsCode: "118734", authorization: auth },
+      { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" });
+    const { org } = COMMANDS.registerCompany(st, null, reg("561207")) as { org: string };
+    const me = { org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id };
+    const was = st.docs[st.papers.find((p) => p.org === org && p.type === "IL")!.doc];
+    expect(was).toMatchObject({ submittedBy: "mirqab", addedFor: org });
+    COMMANDS.addPaper(st, me, "IL", { name: "IL-own.pdf", size: 1000, sha256: "c".repeat(64) }, { number: "IL-2026-561207", validUntil: "2027-12-31" });
+    const now = st.docs[st.papers.find((p) => p.org === org && p.type === "IL")!.doc];
+    expect(now).toMatchObject({ version: 2, supersedes: was.id, submittedBy: org, person: me.person });
+    expect(now.addedFor).toBeUndefined();
+  });
+
   it("a registration under another commercial registration is a company of its own", () => {
     const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "561207", licence: "IL-2026-561207", customsCode: "118734", authorization: auth },
       { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;

@@ -6248,7 +6248,9 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   const old = st.docs[p.doc];
   const id = uid("DOC");
   const valid = !fabricating() ? undefined : old?.validUntil ? addDays(now(), PERIODS.renewedPaperDays) : undefined;
-  st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: file?.sha256 ?? digest(id + now()), validUntil: valid, person: a.person, ...(file ? { file } : {}) };
+  // (the company's own paper now, given and signed by it: a copy its broker recorded for it is not carried on, SIM-S3-204)
+  st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: file?.sha256 ?? digest(id + now()), validUntil: valid, submittedBy: a.org, person: a.person, ...(file ? { file } : {}) };
+  delete st.docs[id].addedFor;
   applyEntered(st.docs[id], entered);
   p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
   if (st.docs[id].issuingBody) p.issuedBy = st.docs[id].issuingBody!;
