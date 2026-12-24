@@ -1,5 +1,7 @@
 import { listed, msg, renderBi } from "./msg";
 import { type Bi, lowerFirst, noStop } from "../i18n";
+import { roundTo } from "../format";
+import { HOME } from "./home";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
 import { kgPer } from "./units";
@@ -92,7 +94,8 @@ export function valuationOf(l: Line, s: Pick<Shipment, "currency"> & { uplift?: 
   if (bm.usdUnit && bm.unit && UNIT_OF[l.unit] === bm.unit && l.qty) measures.push({ per: bm.unit, declared: cif / l.qty, benchmark: kwd(bm.usdUnit), qty: l.qty });
   const m = measures.reduce((a, x) => ((side === "under" ? x.declared / x.benchmark > a.declared / a.benchmark : x.declared / x.benchmark < a.declared / a.benchmark) ? x : a));
   const rate = s.rate ?? dutyLine(l, s).rate;
-  const stake = Math.round(Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100) * 1000) / 1000;
+  // (to the fils, half up as every duty is: a bare Math.round on the float took 0.0565 down to 0.056, audit R3-3-007)
+  const stake = roundTo(HOME.currency.code, Math.max(0, m.benchmark - m.declared) * m.qty * (rate / 100));
   // both sides go through the same rate, so the ratio is the invoice's own: rounded clear of the conversion's float
   // noise, a price at exactly half (or three times) the benchmark stands where the rule puts it, not just under it
   const ratio = Math.round((m.declared / m.benchmark) * 1e9) / 1e9;

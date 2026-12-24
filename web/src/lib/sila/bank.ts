@@ -4,7 +4,7 @@ import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS, DOC } from "./catalog";
 import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
-import { closedOn, fmtAmount, fmtMoney, kwDay, kwDays } from "../format";
+import { closedOn, fmtAmount, fmtMoney, halfUnit, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { byHand, titleNext, type TitleStep } from "./parties";
@@ -481,9 +481,9 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     : ic !== k.currency
       ? { label: catalogued("bankWords.t79"), ok: false, detail: renderBi(msg("bankRules.amount.currency", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` } })), docs: [inv.id, k.doc] }
       : !drawn.length
-      ? { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= creditCeiling(k)! + 0.005, detail: renderBi(msg("bankRules.amount.within", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" } })), docs: [inv.id, k.doc] }
+      ? { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= creditCeiling(k)! + halfUnit(k.currency), detail: renderBi(msg("bankRules.amount.within", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" } })), docs: [inv.id, k.doc] }
       // (drawn on the importer's other files too: what they draw comes off it, partial shipments, UCP 600 Art. 31 a)
-      : { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= left + 0.005,
+      : { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= left + halfUnit(k.currency),
         detail: renderBi(msg("bankRules.amount.drawn", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" },
           drawn: { code: fmt(drawnSum) }, on: { code: drawnOn }, left: { code: fmt(left) } })), docs: [inv.id, k.doc] });
   // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
@@ -767,7 +767,7 @@ export function askVsInvoice(st: Pick<State, "docs">, s: Pick<Shipment, "collect
   const invoiced = invs.reduce((n, d) => n + d.total!, 0);
   const draft = docs.find((d) => d.type === "BOE" && d.total !== undefined);
   const ask = set.advice ? { currency: set.advice.currency, amount: set.advice.amount } : draft ? { currency: draft.currency ?? cur, amount: draft.total! } : undefined;
-  if (!ask || ask.currency.trim().toUpperCase() !== cur || Math.abs(ask.amount - invoiced) < 0.005) return undefined;
+  if (!ask || ask.currency.trim().toUpperCase() !== cur || Math.abs(ask.amount - invoiced) < halfUnit(cur)) return undefined;
   // more than the invoice where the charges are the importer's: the bank's charges, which its request states, not a
   // difference to settle with the seller (manual run E6, F5)
   if (set.advice && ask.amount > invoiced && chargesOnImporter(s, set)) return undefined;

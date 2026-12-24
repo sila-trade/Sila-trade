@@ -16,7 +16,7 @@ import { type Who, agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, t
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
-import { dayStart, fmtAmount, fmtPrice, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
+import { dayStart, fmtAmount, fmtPrice, halfUnit, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
 import { authority, authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, noExpiry, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -2658,11 +2658,11 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (!d?.total) checks.push({ key: "repair", label, state: "pending", detail: renderBi(msg("lead.planOf.552", { order: { docType: "REPAIR" }, agentName: { org: s.exporter } }), { st, s }), docs: [] });
       else checks.push({ key: "repair", label, docs: [d.id], ...(dc !== cur
         ? { state: "warn" as const, detail: renderBi(msg("check.repair.currency", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, cur: { code: dc }, inv: { code: cur } })) }
-        : Math.abs(d.total - ex.added) > 0.005
+        : Math.abs(d.total - ex.added) > halfUnit(cur)
           ? { state: "warn" as const, detail: renderBi(msg("check.repair.differs", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur }, recorded: { money: ex.added, currency: cur } })) }
           // (a repair dearer than the goods' declared value: the duty falls on the repair's, and the goods' value is
           // worth a look; audit t5-10)
-          : goodsValue !== undefined && d.total > goodsValue + 0.005
+          : goodsValue !== undefined && d.total > goodsValue + halfUnit(cur)
             ? { state: "warn" as const, detail: renderBi(msg("check.repair.above", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur }, value: { money: goodsValue, currency: cur } })) }
             : { state: "pass" as const, detail: renderBi(msg("check.repair.same", { doc: { docType: "REPAIR" }, number: { code: d.number ?? "" }, amount: { money: d.total, currency: cur } })) }) });
     }
@@ -3051,8 +3051,8 @@ export function madeOutTo(st: Partial<Pick<State, "orgs">>, s: Shipment, inv?: D
 export function coverShort(s: Pick<Shipment, "currency">, ins: Pick<Doc, "total" | "currency">, inv: Pick<Doc, "total" | "currency"> | undefined) {
   if (ins.total === undefined || !inv?.total) return undefined;
   const contract = inv.currency?.trim().toUpperCase() || s.currency, has = ins.currency?.trim().toUpperCase() || contract;
-  const min = Math.round(inv.total * 110) / 100;
-  return { total: ins.total, min, contract, currency: has !== contract ? has : undefined, short: has === contract && ins.total + 0.005 < min };
+  const min = roundTo(contract, inv.total * 110 / 100);
+  return { total: ins.total, min, contract, currency: has !== contract ? has : undefined, short: has === contract && ins.total + halfUnit(contract) < min };
 }
 /** The file's insurance document (added beside its checklist too: the latest certificate or policy). */
 export const insuranceDoc = (st: Pick<State, "docs">, s: Shipment) =>
@@ -3069,9 +3069,9 @@ export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | u
   const out: { ok: boolean; m: Bi }[] = [], cur = credit.currency;
   const fmt = (n: number) => fmtAmount(n, cur, "en");
   if (ins.total !== undefined && inv?.total) {
-    const pct = credit.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = Math.round(inv.total * pct) / 100;
+    const pct = credit.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = roundTo(cur, inv.total * pct / 100);
     if (nc !== cur) out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.1", { nc: { code: `${nc}` }, cur: { code: `${cur}` } })) });
-    else if (ins.total + 0.005 < min) out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.2", { total: { money: ins.total, currency: nc }, pct: { n: pct }, min: { money: min, currency: cur } })) });
+    else if (ins.total + halfUnit(cur) < min) out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.2", { total: { money: ins.total, currency: nc }, pct: { n: pct }, min: { money: min, currency: cur } })) });
     else out.push({ ok: true, m: fragment(msg("engine.insuranceAgainst.3", { nc: { code: `${nc}` }, total: { code: `${fmt(ins.total)}` } })) });
   }
   if (tr?.date && ins.date && kwDay(ins.date) > kwDay(shippedOn(tr))) {
@@ -3107,13 +3107,13 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
     else if (lc.total !== undefined) {
       const others = drawnElsewhere(st, s).filter((x) => x.amount > 0), drawn = others.reduce((n, x) => n + x.amount, 0);
       const left = Math.max(0, lc.total * (1 + (lc.tolerance ?? 0) / 100) - drawn), on = listIn(others.map((x) => x.file), "en", { and: false });
-      if ((inv.total ?? 0) > left + 0.005) bad.push({ m: others.length
+      if ((inv.total ?? 0) > left + halfUnit(cur)) bad.push({ m: others.length
         ? fragment(msg("engine.credit.drawn", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${cur}` }, drawn: { code: fmt(drawn) }, credit: { code: fmt(lc.total) },
           tol: { code: lc.tolerance ? `${lc.tolerance}` : "" }, on: { code: on }, left: { code: fmt(left) } }))
         : fragment(msg("engine.credit.over", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${cur}` }, credit: { code: fmt(lc.total) }, tol: { code: lc.tolerance ? `${lc.tolerance}` : "" } })), doc: inv.id });
       // (an invoice over the credit's amount within its tolerance is within the amount and the tolerance: said so; run C14)
       else if (others.length) good.push(fragment(msg("engine.creditCheck.2", { cur: { code: `${cur}` }, left: { code: `${fmt(left)}` } })));
-      else { const more = (inv.total ?? 0) > lc.total + 0.005;
+      else { const more = (inv.total ?? 0) > lc.total + halfUnit(cur);
         good.push(fragment(msg("engine.creditCheck.3", { cur: { code: `${cur}` }, total: { code: fmt(more ? left : lc.total) }, credit: { code: fmt(lc.total) }, tol: { code: `${lc.tolerance ?? 0}` }, more: { key: more ? "yes" : "no" } }))); }
     }
     const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
@@ -3259,7 +3259,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   // (on the customs value, as the declaration sheet charges it: the freight and insurance the price leaves out added
   // once their documents are in, value.ts valueUplift; run C2, 14 December: the stake was the invoice's alone)
   const cv = customsValue(st, s), uplift = cv.complete && cv.rated ? valueUplift(cv) : 1;
-  const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }), c = l.currency ?? cur.currency, kwd = toKwd(l.value, c) * uplift; return { l, rate, kwd: Math.round(kwd * rate * 10) / 1000, value: Math.round(toKwd(l.value, c) * 1000) / 1000 }; });
+  const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }), c = l.currency ?? cur.currency, kwd = toKwd(l.value, c) * uplift; return { l, rate, kwd: roundTo(HOME.currency.code, kwd * rate / 100), value: roundTo(HOME.currency.code, toKwd(l.value, c)) }; });
   const stake = Math.round(goods.reduce((a, g) => a + g.kwd, 0));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const exp = st.orgs[s.exporter];
@@ -3544,7 +3544,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   if (left.length) {
     const each = left.slice(0, 2).map((l) => {
       const arab = originGroup(l.origin) === "arab" && coo.form !== "arab";
-      const duty = Math.round(toKwd(l.value, l.currency ?? invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) * 10) / 1000;
+      const duty = roundTo(HOME.currency.code, toKwd(l.value, l.currency ?? invoiceCurrency(st, s)) * stakeRate(st, s)({ ...l, origin: "" }) / 100);
       return fragment(msg("engine.origin.leftOut", { goods: { goods: l }, land: { text: landIn(l.origin) }, form: { key: coo.form === "gcc" ? "gcc" : "arab" }, coo: { docType: "COO" }, arab: { key: arab ? "yes" : "no" },
         priced: { key: duty ? "yes" : "no" }, due: { money: duty, digits: 0 } }));
     });
@@ -3614,7 +3614,7 @@ export function exportGaps(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State
     const rate = rateOf(first);
     return { hs, desc: first.desc, unit: first.unit, exportQty, invoiceQty, exportValue, invoiceValue, exportKwd, invoiceKwd, rate, apart,
       qtyApart: e.length > 0 && i.length > 0 && units.size === 1 && Math.abs(exportQty - invoiceQty) >= round,
-      stake: apart && gap < 0 ? Math.round(Math.max(0, exportKwd - invoiceKwd) * rate) / 100 : 0 };
+      stake: apart && gap < 0 ? roundTo(HOME.currency.code, Math.max(0, exportKwd - invoiceKwd) * rate / 100) : 0 };
   });
   const values = groups.filter((g) => g.apart);
   return { doc: ed, inv, groups, rules, valued, values, under: values.filter((g) => g.invoiceValue < g.exportValue), qty: groups.filter((g) => g.qtyApart) };

@@ -94,7 +94,7 @@ export const producerOwed = (s: Pick<Shipment, "bulk">, packages?: number) => !(
 export const claimsUnmet = (st: State, s: Shipment): ReadonlySet<ClaimGroup> => new Set(originClaims(st, s).filter((c) => c.state === "fail").map((c) => c.group));
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */
-function sheetDutyNow(st: State, s: Shipment) {
+function sheetDutyNow(st: State, s: Shipment, unshown: ClaimGroup[] = []) {
   const inv = docOf(st, s, "INV");
   // (goods returned after repair abroad: the duty falls on the value the repair added, as a share of the invoice's; a
   // repair dearer than the goods' declared value is charged on the whole of it, never capped at the goods' value: GCC
@@ -106,7 +106,7 @@ function sheetDutyNow(st: State, s: Shipment) {
   // (box 28 once: the items' values add up to the value row's, audit DT-07; goods repaired abroad declare the whole value
   // and pay on a share of it, so their items keep their own)
   const v = customsValue(st, s);
-  const est = dutyEstimate(lines, { currency: cur }, up * share, ex && ex.basis !== "repaired" ? ex.codes : [], makers(st, s), claimsUnmet(st, s), share === 1 && v.rated && v.invoice ? v.kwd : undefined);
+  const est = dutyEstimate(lines, { currency: cur }, up * share, ex && ex.basis !== "repaired" ? ex.codes : [], makers(st, s), unshown.length ? new Set([...claimsUnmet(st, s), ...unshown]) : claimsUnmet(st, s), share === 1 && v.rated && v.invoice ? v.kwd : undefined);
   // (duty paid at the goods' first point of entry into the GCC: none here)
   const entry = !!paidAtEntry(st, s), fils = (x: number) => roundTo(HOME.currency.code, x);
   // each item as the customs declaration states it (declaration-form.ts): its value in dinars with the freight and
@@ -116,7 +116,9 @@ function sheetDutyNow(st: State, s: Shipment) {
   const each = est.each.map((x, i) => {
     const kwd = entry ? 0 : x.kwd, value = toKwd(lines[i].value, lines[i].currency ?? cur);
     // (each duty from the item's value in dinars, as box 28 states it, rounded half up: audit DT-06)
-    const antiDumpingKwd = entry || !x.antiDumping ? 0 : Math.min(kwd, fils(fils(value * up * share) * x.antiDumping.rate / 100));
+    // (box 37B on the item's own box 28, as box 31 is: audit R3-3-004, where it was worked on the value again before box
+    // 28's rounding and came a fils off)
+    const antiDumpingKwd = entry || !x.antiDumping ? 0 : Math.min(kwd, x.adKwd);
     // (the measure by its bulletin where Sila holds it, and always by the instrument applying it, for the broker to look up)
     return { ...x, kwd, cifKwd: share === 1 ? x.cifKwd : fils(value * up), antiDumpingKwd, dutyKwd: fils(kwd - antiDumpingKwd),
       bulletin: x.antiDumping?.bulletin, measure: x.antiDumping ? INSTRUMENT[x.antiDumping.law]?.short : undefined };
@@ -167,7 +169,11 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   if (!met && !est.rated) return undefined;
   // (a claim the certificate fails: the sheet's own estimate of its lines, one figure on the sheet and here, audit 4 RL-03;
   // a claim not yet shown: what it would cost if it failed, the claim's stake)
-  const owed = est.each.reduce((a, x) => a + (x.claimFails ? x.kwd : 0), 0) + unmet.filter((c) => c.state !== "fail").reduce((a, c) => a + c.stake, 0);
+  // (both on the sheet's own items, box 28 and its rates: the claim's stake, rounded to the dinar, was said to the fils
+  // beside the sheet's figure, audit R3-3-008)
+  const unshown = unmet.filter((c) => c.state !== "fail").map((c) => c.group);
+  const would = unshown.length ? sheetDutyNow(st, s, unshown) : all;
+  const owed = roundTo(HOME.currency.code, would.each.reduce((a, x) => a + (x.claimFails ? (part === "customs" ? x.dutyKwd : x.kwd) : 0), 0));
   // (two suppliers' certificates read together carry both numbers: "under certificates A and B", never "certificate A, B";
   // audit of 15 November)
   const nums = (coo?.number ?? "").split(/\s*,\s*/).filter(Boolean);
@@ -553,7 +559,9 @@ export function filingDocs(st: State, s: Shipment): Doc[] {
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
 export const dutyOnFiling = (st: State, s: Shipment): Bi => atRates(declRates(s), () => dutyOnFilingNow(st, s));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
-export const sheetDuty = (st: State, s: Shipment) => atRates(declRates(s), () => sheetDutyNow(st, s));
+/** `unshown`: groups whose duty-free claim the certificate doesn't show yet, estimated as if it failed (what the claim
+ * would cost) */
+export const sheetDuty = (st: State, s: Shipment, unshown: ClaimGroup[] = []) => atRates(declRates(s), () => sheetDutyNow(st, s, unshown));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
 export const dutySaid = (st: State, s: Shipment, w: Words, part: "all" | "customs" = "all") => atRates(declRates(s), () => dutySaidNow(st, s, w, part));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */

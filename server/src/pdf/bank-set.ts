@@ -1,5 +1,6 @@
 import { PDFDocument } from "pdf-lib";
-import { creditCurrency, creditOf, setFooter, setTransport, tenorText } from "@core/bank";
+import { collectionDue, creditCurrency, creditOf, setFooter, setTransport, tenorText } from "@core/bank";
+import { fmtMoney } from "../../../web/src/lib/format";
 import { unpaidDo } from "@core/bank-words";
 import { COUNTRY, docNamed, POSTS } from "@core/catalog";
 import { docOf } from "@core/engine";
@@ -56,7 +57,10 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
     })()],
     [lc ? w2("Applicant", "طالب الاعتماد") : w2("Drawee", "المسحوب عليه"), named(s.importer)],
     [lc ? w2("Beneficiary", "المستفيد") : w2("Drawer", "الساحب"), named(s.exporter)],
-    [w2("Amount", "المبلغ"), amount ? `${creditCurrency(st, s)} ${amount.toLocaleString("en-GB", { maximumFractionDigits: 2 })}` : "-"],
+    // (under a credit, its amount; a collection, what the bank's request asks: the draft's amount, else the invoice's, as
+    // the set's documents state it, bank.ts collectionDue: audit R3-3-001. Each to its currency's own decimals, the
+    // dinar's fils kept: R3-3-002)
+    [w2("Amount", "المبلغ"), lc ? (amount ? fmtMoney(amount, creditCurrency(st, s), "en") : "-") : collectionDue(st, set) || "-"],
     [w2("Terms of sale", "شروط البيع"), s.incoterm || "-"],
     ...(k?.latestShipment ? [[w2("Latest shipment", "آخر موعد للشحن"), day(k.latestShipment)]] as [string, string][] : []),
     ...(k?.expiry ? [[w2("Expiry", "تاريخ الانتهاء"), day(k.expiry)]] as [string, string][] : []),

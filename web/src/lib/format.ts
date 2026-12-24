@@ -178,6 +178,10 @@ export function roundTo(currency: string | undefined, n: number) {
   return Math.round(Number((n * f).toPrecision(12))) / f;
 }
 
+/** Half the currency's smallest unit: two amounts closer than it are the same amount once written (half a fils for the
+ * dinar, half a cent for the dollar; a fixed half cent let a dinar invoice 4 fils over its credit pass, audit R3-3-006). */
+export const halfUnit = (currency?: string) => 0.5 / 10 ** minorUnits(currency ?? "");
+
 /** An amount in a currency as documents write it: whole, or with the currency's own decimals once it has a fraction
  * ("EUR 11,640", "EUR 3,166.40", never "3,166.4"; manual run 11, M145). */
 export function fmtAmount(n: number, currency: string, lang: Lang) {

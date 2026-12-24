@@ -1,5 +1,7 @@
 import { counted, msg, renderBi, fragment,  } from "./msg";
 import { type Bi, listBi, noStop } from "../i18n";
+import { roundTo } from "../format";
+import { HOME } from "./home";
 import { atCustoms } from "./policy";
 import { clock } from "./env";
 import { docOf, noticeDays, exportGaps, gateOf, goodsLines, invoiceCurrency, isOpen, land, originClaim, paidAtEntry, postNotice, shipped, shippedInvoice, stakeRate, withOrigin, CHECK, meant, measureBody, wholeBan } from "./engine";
@@ -123,11 +125,11 @@ export function valueReview(st: State, s: Shipment) {
     }
     return { line: l, bench };
   });
-  const exportStake = Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000;
+  const exportStake = roundTo(HOME.currency.code, exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0);
   const exportFinding: ValueFinding = !exported ? { state: "none", text: catalogued("signals.t2") }
     : exported.under.length ? { state: "bad", text: renderBi(msg("signals.underExport", { decl: { docType: "EXPORTDECL" }, number: { code: exported.doc.number ?? "" }, staked: { key: exportStake ? "yes" : "no" }, stake: { money: exportStake, digits: 0 } })), ...(exportStake ? { stake: exportStake } : {}) }
       : { state: "ok", text: renderBi(msg("signals.valueReview.5", { number: { code: `${exported.doc.number}` } })) };
-  const stake = Math.round((lines.reduce((a, x) => a + (x.bench.stake ?? 0), 0) + exportStake) * 1000) / 1000;
+  const stake = roundTo(HOME.currency.code, lines.reduce((a, x) => a + (x.bench.stake ?? 0), 0) + exportStake);
   return { lines, export: exportFinding, stake };
 }
 
@@ -153,7 +155,7 @@ export function signalsOf(st: State, s: Shipment, now = clock()): Signal[] {
     // (an origin flag is the duty-free claim's, goods no certificate of origin covers, or an invoice not stating the origin)
     const found = c.key === CHECK.origin ? originClaim(st, s) : undefined;
     const claim = found?.state === "fail" || found?.state === "warn" ? found : undefined;
-    const stake = claim ? claim.stake : c.key === CHECK.export ? Math.round((exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) * 1000) / 1000 : 0;
+    const stake = claim ? claim.stake : c.key === CHECK.export ? roundTo(HOME.currency.code, exported?.under.reduce((a, g) => a + g.stake, 0) ?? 0) : 0;
     // a duty-free claim the certificate doesn't back weighs as a failed check, though it only flags
     const [level, why]: [Level, Bi] = claim?.state === "fail" ? ["high", catalogued("signals.t3")]
       : c.state === "warn" && claim ? ["medium", catalogued("signals.t4")]

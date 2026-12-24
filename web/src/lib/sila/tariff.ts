@@ -1217,6 +1217,8 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
     tariff: t, gcc, arab, free, claimFails, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad, cifKwd: cif,
     uninstructed, uninstructedKwd: uninstructed ? roundTo(HOME.currency.code, cif * uninstructed.rate / 100) : 0,
+    // (the anti-dumping duty apart, box 37B, on the same box 28 as the customs duty: audit R3-3-004)
+    adKwd: roundTo(HOME.currency.code, cif * (ad?.rate ?? 0) / 100),
     kwd: roundTo(HOME.currency.code, roundTo(HOME.currency.code, cif * rate / 100) + roundTo(HOME.currency.code, cif * (ad?.rate ?? 0) / 100)),
   };
 }
@@ -1240,7 +1242,7 @@ export type Who = { names: string[]; day: string; from?: string };
  * theirs, are estimated at the tariff's rate.
  */
 export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplift = 1, exempt: string[] = [], who?: Who | ((l: Line, at: number) => Who), unmet: ReadonlySet<ClaimGroup> = NO_CLAIM_FAILS, total?: number) {
-  const cifs = total === undefined ? undefined : cifsTo(lines.map((l) => toKwd(l.value, l.currency ?? s.currency) * uplift), total);
+  const cifs = total === undefined ? undefined : cifsTo(lines.map((l) => toKwd(l.value, l.currency ?? s.currency) * uplift), total, lines.map((l) => `${l.hs ?? ""}|${l.origin ?? ""}|${l.desc?.en ?? ""}`));
   const each = lines.map((l, i) => dutyLine(l, s, exempt.some((c) => !!l.hs && l.hs.startsWith(c)), typeof who === "function" ? who(l, i) : who, unmet, uplift, cifs?.[i]));
   return { kwd: roundTo(HOME.currency.code, each.reduce((a, x) => a + x.kwd, 0)), unknown: each.filter((x) => !x.tariff).length, each, rated: lines.every((l) => hasRate(l.currency ?? s.currency)) && hasRate(s.currency) };
 }
@@ -1249,13 +1251,15 @@ export function dutyEstimate(lines: Line[], s: Pick<Shipment, "currency">, uplif
  * Each item's value in dinars to the fils, adding up to the total box 28 states (`total`, already to the fils): the
  * difference the rounding leaves goes to the largest item, so the declaration states one box 28 (audit DT-07).
  */
-export function cifsTo(raw: number[], total: number): number[] {
+export function cifsTo(raw: number[], total: number, keys?: string[]): number[] {
   const each = raw.map((x) => roundTo(HOME.currency.code, x));
   if (!each.length || !raw.every(Number.isFinite)) return each;
   const off = roundTo(HOME.currency.code, total - each.reduce((a, x) => a + x, 0));
   // (only the rounding's own difference, a few fils: anything more is another sum, left as it is)
   if (!off || Math.abs(off) > 0.001 * each.length) return each;
-  const big = raw.indexOf(Math.max(...raw));
+  // (of items equally large, the same one whatever order the invoice lists them in, by what each is: two lines at
+  // different rates otherwise paid a fils more or less as their order went, audit R3-3-005)
+  const most = Math.max(...raw), big = raw.reduce((k, x, i) => (x !== most ? k : k < 0 || (keys && keys[i] < keys[k]) ? i : k), -1);
   each[big] = roundTo(HOME.currency.code, each[big] + off);
   return each;
 }
