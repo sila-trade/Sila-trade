@@ -151,8 +151,9 @@ const Schema = z.object({
   /** the schema Keycloak's tables are in, in the app's own database (the test platform: `keycloak`) */
   TEST_SIGN_IN_SCHEMA: z.string().regex(/^[a-z_][a-z0-9_]{0,62}$/).default("keycloak"),
   /** eBLs issued, received and passed on in Sila (core env.ts); production keeps them off until Sila's eBL rulebook is in
-   * force, and a file's bill is then on paper or a sea waybill */
-  EBL: z.enum(["off", "on"]).default("on"),
+   * force, and a file's bill is then on paper or a sea waybill. Left unset: off on Production, on elsewhere (the owner, 24
+   * December: "until further notice, on Production we don't enable eBL") */
+  EBL: z.enum(["off", "on"]).optional(),
   // agency desks in preview: the agencies act on their own desks and nothing they do reaches anyone else (core env.ts);
   // on a sandbox (Test) unless set, never on a deployment with real companies' data
   AGENCY_PREVIEW: z.enum(["off", "on", "sandbox"]).default("sandbox"),
@@ -259,6 +260,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Configuration is incomplete:\n${lines}`);
   }
   const c = parsed.data;
+  if (!c.EBL) c.EBL = onProduction(c) ? "off" : "on";
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
   // test data only (ADR 0017): on Production's address or database whatever NODE_ENV and the rest say (final audit FB-02)
   if (c.TEST_ROUTES && onProduction(c)) throw new Error("TEST_ROUTES is refused on Production");

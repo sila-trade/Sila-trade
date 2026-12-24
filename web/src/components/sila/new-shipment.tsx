@@ -1,5 +1,5 @@
 "use client";
-import { agenciesOn } from "@/lib/sila/env";
+import { agenciesOn, eblOn } from "@/lib/sila/env";
 import { BULK_CARGO, forwarderArrangesWords, modeTerms } from "@/lib/sila/mode-words";
 import { knownLaterWords } from "@/lib/sila/entry-words";
 import { useEffect, useRef, useState } from "react";
@@ -459,9 +459,9 @@ function Wizard({ client }: { client: string }) {
                     : say(wizardWords.asAgreed(supplierBi))}</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     {bills.map((k) => (
-                      <button key={k.k} onClick={() => set({ bill: k.k })} aria-pressed={f.bill === k.k} className={choiceCard(f.bill === k.k)}>
+                      <Btn key={k.k} onClick={() => set({ bill: k.k })} aria-pressed={f.bill === k.k} wait={k.k === "ebl" && !eblOn() && WIZARD_UI.eblNotYet} className={cx(choiceCard(f.bill === k.k), k.k === "ebl" && !eblOn() && "cursor-not-allowed opacity-50")}>
                         <span className="block font-medium text-fg">{L(k.name)}</span><span className="mt-0.5 block text-[12px] text-muted">{L(billHint(k.k, f.payment || undefined))}</span>
-                      </button>
+                      </Btn>
                     ))}
                   </div>
                   {/* the goods in containers under the line's bill, or in bulk on a chartered vessel (UCP 600 Art. 22: on whatever

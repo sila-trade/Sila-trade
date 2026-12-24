@@ -123,6 +123,8 @@ export const WIZARD_UI = {
   theBillOfLadingIs2: b("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا."),
   theCompanySellingYouThe: b("The company selling you the goods. It gets one request for exactly the documents this shipment needs.", "الشركة التي تبيعكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط."),
   theShippingLineOrIts: b("The shipping line or its agent", "الخط الملاحي أو وكيله"),
+  // (an eBL where eBLs are off: shown, faded, not chosen; the owner, 24 December)
+  eblNotYet: b("Not available yet", "غير متاح بعد"),
   theAirlineSAirWaybill: b("The airline's air waybill, or its agent's.", "وثيقة الشحن الجوي من شركة الطيران أو وكيلها."),
   theSupplier: b("The supplier", "المورد"),
   theSupplierBooksTheTransport: b("The supplier books the transport", "يحجز المورد النقل"),

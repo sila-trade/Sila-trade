@@ -1,6 +1,6 @@
 import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { modeTerms } from "./mode-words";
-import { billChoices, COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
+import { BILL_KINDS, COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
 import { creditsToDraw, customsConsentDefault, opensOn } from "./policy";
 import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { BUYER_INSURANCE, buyerCarries, insuresAtChoice } from "./incoterms";
@@ -106,7 +106,8 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const keys: Step[] = [...(forClient ? ["supplier", "goods", "deal", "transport"] as Step[] : ["supplier", "goods", "deal", "transport", "broker"] as Step[]), ...(paying ? ["payment" as Step] : [])];
   // (the payments and the bills the file may be opened on)
   const pays = PAYMENTS.filter((p) => opensOn(st, importer, { payment: p.k }));
-  const bills = billChoices().filter((k) => opensOn(st, importer, { payment: (f.payment || undefined) as Payment | undefined, billKind: k.k }));
+  // (every kind shown; an eBL where eBLs are off is shown faded and can't be chosen: the owner, 24 December)
+  const bills = BILL_KINDS.filter((k) => opensOn(st, importer, { payment: (f.payment || undefined) as Payment | undefined, billKind: k.k }));
   const last = keys.length - 1;
 
   // what the company already has on Sila

@@ -85,7 +85,7 @@ describe("I17-08: a switch's default is what its documentation says Production r
   // config.ts:153 "production keeps them off until Sila's eBL rulebook is in force"; LAUNCH.md §3 step 7: counsel writes
   // the eBL rulebook, the product carries placeholders until then. With EBL unset, a deployment issues eBLs.
   // (held for the owner: R3-6-004, the eBL's default; it matters only if Production leaves EBL unset)
-  it.fails("EBL left unset is off where real companies work", () => {
+  it("EBL left unset is off where real companies work (the owner, 24 December)", () => {
     const { EBL: _e, ...unset } = PRODUCTION;
     expect(load({}, unset).EBL).toBe("off");
   });
