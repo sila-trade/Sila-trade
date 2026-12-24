@@ -115,14 +115,13 @@ describe("I3-05 the same goods invoiced in dinars give the same value and duty (
 describe("I3-10 carriage after import shown apart is not in the value, whatever the rule that brings it (WTO Valuation Agreement note to Art. 1, GCC Rules Art. 1 I.5, I.8)", () => {
   // a CIP price to a place inside Kuwait, by road from Saudi Arabia: the invoice shows USD 500 for the carriage from the
   // border post to Kuwait City apart; the value is USD 10,000 (KWD 3,069.500), as it is under DAP
-  // (open: R3-3-003, the inland carriage under C rules)
-  it.fails("CIP Kuwait City with the inland carriage apart is valued as DAP Kuwait City is", () => {
+  it("CIP Kuwait City with the inland carriage apart is valued as DAP Kuwait City is", () => {
     const st0 = fresh(), id = fileWith(st0, [{ hs: HS, value: 7000 }, { hs: HS, value: 3000 }]);
     const under = (rule: string) => { const { st, s } = vary(st0, id, (s, inv) => { s.incoterm = `${rule} Kuwait City` as Shipment["incoterm"]; inv.incoterm = `${rule} Kuwait City`; inv.afterImport = 500; inv.total = 10500; }); return customsValue(st, s).kwd; };
     expect(under("DAP")).toBe(3069.5);
     expect(under("CIP")).toBe(3069.5);
   });
-  it.fails("the same CIP invoice adds up: its lines and the carriage beside them make its total (the arithmetic check)", () => {
+  it("the same CIP invoice adds up: its lines and the carriage beside them make its total (the arithmetic check)", () => {
     const st0 = fresh(), id = fileWith(st0, [{ hs: HS, value: 7000 }, { hs: HS, value: 3000 }]);
     const math = (rule: string) => { const { st, s } = vary(st0, id, (s, inv) => { s.incoterm = `${rule} Kuwait City` as Shipment["incoterm"]; inv.incoterm = `${rule} Kuwait City`; inv.afterImport = 500; inv.total = 10500; }); return runChecks(st, s).find((c) => c.key === "math")?.state; };
     expect({ DAP: math("DAP"), CIP: math("CIP"), CPT: math("CPT") }).toEqual({ DAP: "pass", CIP: "pass", CPT: "pass" });

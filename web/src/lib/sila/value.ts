@@ -1,4 +1,4 @@
-import { incotermOf, insuranceInPrice, insuresAtChoice, sellerCarries, termsOf } from "./catalog";
+import { chargesAfterImport, incotermOf, insuranceInPrice, insuresAtChoice, sellerCarries, termsOf } from "./catalog";
 import { HOME } from "./home";
 import { docOf, shippedInvoice } from "./engine";
 import { atRates, hasRate, toKwd } from "./tariff";
@@ -74,7 +74,7 @@ export function shownAfterImport(d: Pick<Doc, "afterImport" | "total" | "incoter
   if (!d) return 0;
   const rule = incotermOf(d.incoterm).rule || incotermOf(s.incoterm).rule;
   const off = d.afterImport, total = d.total ?? 0;
-  return /^D/.test(rule) && off !== undefined && off > 0 && off < total ? off : 0;
+  return chargesAfterImport(rule) && off !== undefined && off > 0 && off < total ? off : 0;
 }
 
 function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {

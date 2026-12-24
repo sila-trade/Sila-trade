@@ -47,6 +47,14 @@ export const buyerCarries = (x?: string) => termsOf(x)?.carriage === "buyer";
 /** The rules under which the buyer contracts the main carriage (E and F). */
 export const BUYER_CARRIES = INCOTERMS.filter((r) => INCOTERM_RULES[r].carriage === "buyer");
 
+/**
+ * The rules whose price may carry costs after the goods are imported, which the customs value leaves out (WTO Valuation
+ * Agreement Art. 8(2)(a), the GCC's valuation rules): the D rules, delivered in Kuwait, and CPT and CIP, carriage paid
+ * to a named place, which may be inside Kuwait. CFR and CIF end at the port of discharge. Until 24 December only the D
+ * rules: a CIP price to Kuwait City with the inland carriage shown apart was valued with it (audit R3-3-003).
+ */
+export const chargesAfterImport = (rule: string) => /^D/.test(rule) || rule === "CPT" || rule === "CIP";
+
 /** An incoterm as a document states it, split into its rule (when it is one of Incoterms 2020) and its place. */
 export const incotermOf = (x?: string) => {
   const [rule = "", ...place] = (x ?? "").trim().split(/\s+/);
