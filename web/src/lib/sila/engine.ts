@@ -2894,6 +2894,20 @@ const cameFirst = (st: Pick<State, "docs">, o: Shipment, theirs: Doc, s: Shipmen
   return a !== b ? a < b : o.createdAt < s.createdAt;
 };
 /**
+ * Two transport documents of one number issued by the same carrier, whoever sent each: an air waybill's number names its
+ * airline (its prefix, IATA Resolution 600a); a bill of lading's is the carrier's own for one vessel and voyage, a road
+ * consignment note's for one truck. The supplier who sends a bill is recorded as its sender, never the carrier, so a
+ * bill copied onto another importer's file from another supplier passed (audit R3-4-008).
+ */
+const sameCarriage = (x: Doc, xs: Shipment, y: Doc, ys: Shipment) => {
+  if (!CARRIAGE_TYPES.includes(x.type) || !CARRIAGE_TYPES.includes(y.type)) return false;
+  if (x.type === "AWB" && y.type === "AWB") return true;
+  // (the vessel and voyage, or the truck, the document states, else its file's)
+  const of = (d: Doc, s: Shipment) => ({ vessel: refOf(d.vessel ?? s.refs.vessel), voyage: refOf(d.voyage ?? s.refs.voyage), plate: refOf(d.plate ?? s.refs.plate) });
+  const a = of(x, xs), c = of(y, ys);
+  return (!!a.vessel && !!a.voyage && a.vessel === c.vessel && a.voyage === c.voyage) || (!!a.plate && a.plate === c.plate);
+};
+/**
  * Each paper on the file issued for one consignment that another live file carried first (cameFirst): the same kind and
  * number, from the same supplier, or from the same issuer where both name it (a chamber's certificate, a carrier's bill).
  * Another supplier's invoice that happens to carry the same number is no duplicate; nor is an invoice both files ship in
@@ -2911,7 +2925,7 @@ export function reusedOn(st: Pick<State, "docs" | "shipments">, s: Shipment): { 
       const d = i.doc ? st.docs[i.doc] : undefined;
       if (!d || isAsk(i) || !sameKind(i.type, item.type) || !issuedOnce(o, i.type) || refOf(d.number) !== refOf(doc.number)) return false;
       if (item.type === "INV" && doc.partial && d.partial) return false;
-      return (o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body)) && cameFirst(st, o, d, s, doc);
+      return (o.exporter === s.exporter || (!!body && refOf(d.issuingBody?.en) === body) || sameCarriage(doc, s, d, o)) && cameFirst(st, o, d, s, doc);
     }));
     if (other) out.push({ item, doc, other });
   }
