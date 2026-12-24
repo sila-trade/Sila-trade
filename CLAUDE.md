@@ -43,9 +43,9 @@ Every product, design and engineering decision should move us toward that goal. 
   it there, and the owner said to ship it.
 - **Every change passes its own CI run before it joins `sila-redesign`; one release at a time, on the owner's word**
   (the owner, 24 December: "change the rule, establish a system much better, more efficient"). Work goes on a `wip/...`
-  branch. A push there starts the **change run**, about 15 minutes: the quick checks (types, lint, the build, the core
+  branch. A push there starts the **change run**, about 25 minutes: the quick checks (types, lint, the build, the core
   and database tests), the **covering walks** (every value of every choice at least once, every party's screens at every
-  step, three jobs) and the **coverage floor** (four jobs, the floor read over all four even when a test failed). Push a
+  step, four jobs) and the **coverage floor** (four jobs, the floor read over all four even when a test failed). Push a
   coherent change, not every commit: a push is paid minutes. Before pushing, locally: typecheck and the tests of the
   files the change touches, seconds to minutes; never the whole suite on the machine. `scripts/promote.mjs <commit>`
   brings a commit into `sila-redesign` only once its change run passed, as a fast-forward; nothing is pushed to

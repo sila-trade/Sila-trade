@@ -4,8 +4,8 @@ name: CI
 # - every commit pushed to a work branch (wip/**) or main, and every pull request: the change run, the gate a change
 #   passes before it joins sila-redesign (scripts/promote.mjs reads it): the quick checks (types, lint, the build, the
 #   server's core tests on a fixed fifth of the walks and its database tests, the secret scan, the audits), the walks
-#   that bring every value of every choice at least once with each party's screens at every step (`covering`, three
-#   jobs side by side), and the coverage floor (`coverage`, four jobs and the floor over them); about 15 minutes; docs
+#   that bring every value of every choice at least once with each party's screens at every step (`covering`, four
+#   jobs side by side), and the coverage floor (`coverage`, four jobs and the floor over them), the database tests in two; about 25 minutes; docs
 #   and notes start none. sila-redesign takes only a commit whose change run passed, so a push there starts none;
 # - the release run, started by hand (Run workflow) on the commit to deploy, once per release: every walk with each
 #   party's screens at every step (in six jobs side by side), the database tests (in two), what each party is told, the
@@ -50,8 +50,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.release) && '[1, 2]' || '[1]') }}
-    name: server${{ (github.event_name == 'workflow_dispatch' && inputs.release) && format(' ({0} of 2)', matrix.part) || '' }}
+        part: [1, 2]
+    name: server (${{ matrix.part }} of 2)
     defaults:
       run:
         working-directory: server
@@ -95,11 +95,16 @@ jobs:
       # on a push every test: the core tests on every core with the walks without each party's screens (a fixed fifth of
       # them), the database tests one file at a time beside them (scripts/test.mjs); at the release this job's half of
       # the database tests here, and the core tests with every walk in the six `walks` jobs beside this one
-      - run: node scripts/test.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.release) && 'db' || 'both' }}
+      # (the database tests in two jobs, on a change run as at the release: the core tests run in the coverage jobs on a
+      # change run and in the walks jobs at the release; one job with both took past its 40 minutes, change run 519)
+      - run: node scripts/test.mjs db
         env:
           SILA_WALKS: quick
-          SILA_DB_PART: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) && format('{0}/2', matrix.part) || '' }}
+          SILA_DB_PART: ${{ format('{0}/2', matrix.part) }}
           TEST_DATABASE_URL: postgresql://sila:sila@127.0.0.1:5432/sila_test
+      # (the volume measures, which the coverage jobs leave out: uninstrumented, on a change run)
+      - if: matrix.part == 1 && github.event_name != 'workflow_dispatch'
+        run: npx vitest run test/volume.test.ts
       # how long each database file took at the release, kept with the run: test/weights.json deals the two parts by it
       # (node scripts/weights.mjs walks-*/sila-part-*.json server-*/sila-db-part-*.json)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -197,8 +202,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
-    name: covering (${{ matrix.shard }} of 3)
+        shard: [1, 2, 3, 4]
+    name: covering (${{ matrix.shard }} of 4)
     defaults:
       run:
         working-directory: server
@@ -212,7 +217,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - name: The walks reaching every choice, every step's screens checked
-        run: npx vitest run --fileParallelism --shard=${{ matrix.shard }}/3 test/journeys.test.ts test/journeys-paths.test.ts test/journeys-turns-*.test.ts test/journeys-pairs-*.test.ts test/journeys-regulated-*.test.ts test/journeys-deals-*.test.ts test/journeys-outsiders-*.test.ts
+        run: npx vitest run --fileParallelism --shard=${{ matrix.shard }}/4 test/journeys.test.ts test/journeys-paths.test.ts test/journeys-turns-*.test.ts test/journeys-pairs-*.test.ts test/journeys-regulated-*.test.ts test/journeys-deals-*.test.ts test/journeys-outsiders-*.test.ts
         env:
           SILA_WALKS: full
           SILA_PREFLIGHT: "1"
