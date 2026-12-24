@@ -1,7 +1,7 @@
 import { msg, renderBi } from "./msg";
 import { mandateTone } from "./tones";
 import type { Bi } from "../i18n";
-import { fmtDate } from "../format";
+import { fmtDate, kwDays } from "../format";
 import { clientsOf, stillNeededDocsWords, youOweWords } from "./broker-words";
 import { DOC, HS_NAME } from "./catalog";
 import { filesWords, openFilesWords } from "./count-words";
@@ -50,8 +50,9 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
     // (the client's papers reach its broker while appointed: ended, they went with the appointment, never "none yet")
     papersNone: m?.state === "ended" ? BROKER_CLIENTS_UI.papersWentWithAppointment : BROKER_CLIENTS_UI.noneYet,
     papers: st.papers.filter((p) => p.org === id).map((p) => {
-      const left = p.validUntil ? new Date(p.validUntil).getTime() - now : Infinity;
-      return { data: { doc: p.doc, soon: left < PERIODS.paperExpiryWarnDays * DAY }, name: DOC[p.type].short,
+      // (by Kuwait's days, as the papers page counts them: audit R3-5-006, CR6-002)
+      const left = p.validUntil ? kwDays(p.validUntil, now) : Infinity;
+      return { data: { doc: p.doc, soon: left < PERIODS.paperExpiryWarnDays }, name: DOC[p.type].short,
         until: p.validUntil ? b(fmtDate(p.validUntil, "en"), fmtDate(p.validUntil, "ar")) : b("no expiry", "دون انتهاء") };
     }),
     suppliers: [...new Set(c.files.map((s) => s.exporter))].filter((x) => !!st.orgs[x]),

@@ -7794,7 +7794,9 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
     if (isClosed(s)) continue;
     const owed = new Map<string, ChecklistItem[]>();
     for (const it of s.checklist) {
-      if (!isOpen(it) || !it.owner || !st.orgs[it.owner] || !it.dueAt || Date.parse(it.dueAt) - at > soon) continue;
+      // (due within the window by Kuwait's days, as the free time and the unpaid collection are counted: items due the
+      // same day were reminded on different days by the hour each was stored at, audit R3-V-001)
+      if (!isOpen(it) || !it.owner || !st.orgs[it.owner] || !it.dueAt || kwDays(it.dueAt, at) > PERIODS.reminderWindowDays) continue;
       if (it.remindedAt && at - Date.parse(it.remindedAt) < again) continue;
       // the delivery order is issued once the goods have arrived: no reminder before
       if (it.type === "DO" && !arrivalCome(s.eta, now())) continue;

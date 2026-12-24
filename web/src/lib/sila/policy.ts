@@ -1190,7 +1190,9 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
   for (const o of [...st.shipments].sort((x, y) => x.createdAt.localeCompare(y.createdAt))) {
     if (o.importer !== importer || o.exporter !== exporter || o.payment !== "lc" || isCancelled(o)) continue;
     const k = creditOf(st, o), d = k ? st.docs[k.doc] : undefined;
-    if (!k?.ref || !d || !k.partials || (k.expiry && kwDay(k.expiry) < today) || out.some((x) => x.ref === k.ref)) continue;
+    // (to the day its expiry is carried to where that day the bank is closed, UCP 600 Art. 29(a), bank.ts lastDayOf:
+    // audit R3-5-003, a credit expiring on a Friday was no longer offered on it)
+    if (!k?.ref || !d || !k.partials || (k.expiry && kwDay(lastDayOf(k, k.expiry)) < today) || out.some((x) => x.ref === k.ref)) continue;
     out.push({ file: o.id, ref: k.ref });
   }
   return out;

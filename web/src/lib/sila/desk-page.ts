@@ -1,5 +1,6 @@
 import { msg, fragment, renderBi } from "./msg";
 import type { Bi } from "../i18n";
+import { kwDays } from "../format";
 import { paperExpiresWords, papersNeededWords, renewPaperWords } from "./account-words";
 import { creditOf } from "./bank";
 import { bankFileLine, setStandingWords, toActOn } from "./bank-words";
@@ -112,7 +113,8 @@ export function deskPage(me: Me, now: number): PageBlock[] {
       line: pending?.invitedBy === m.broker ? b("It invited you to Sila.", "دعاكم إلى صلة.") : b("It registered on Sila.", "سجّل في صلة.") };
   });
   // company papers about to expire also need the importer
-  const papers: Row[] = carrier || broker ? [] : st.papers.filter((p) => p.org === org.id && p.validUntil && new Date(p.validUntil).getTime() - now < PERIODS.paperExpiryWarnDays * DAY)
+  const papers: Row[] = carrier || broker ? [] : // (by Kuwait's days, as the papers page counts them: audit R3-5-006, CR6-002)
+    st.papers.filter((p) => p.org === org.id && p.validUntil && kwDays(p.validUntil, now) < PERIODS.paperExpiryWarnDays)
     .map((p) => ({ kind: "paper", key: p.doc, heading: renewPaperWords(p.type), line: paperExpiresWords(p.validUntil!, now) }));
   const mine: Row[] = files.filter((s) => plans.get(s.id)!.mine).sort((a, z) => cmpDate(a.eta, z.eta)).map((s) => {
     const p = plans.get(s.id)!.p;
