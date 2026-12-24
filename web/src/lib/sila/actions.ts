@@ -8547,9 +8547,12 @@ export function liftReaches(st: State, _a: Actor | null, ids: string[] | undefin
   const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), refs = [...new Set(ms.map((m) => m.ref))];
   const what = renderBi(msg("act.measureLifted", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, codes: { list: refs.map((x) => ({ code: x })), join: "bare" } }), { st });
   papersIndexed(st, () => {
-    for (const s of onPage(st, ids).filter((x) => ms.some((m) => measureCovers(st, x, m)))) {
+    // (the files the ban reached: not cancelled and not released, declared or not, regulation/impact.ts filesUnder. The
+    // lift was told only to files not yet declared, and checked again the ones released under the ban, which the server
+    // never pages: audit R3-2-004, R3-2-005)
+    for (const s of onPage(st, ids).filter((x) => !x.cancelled && !isReleased(x) && ms.some((m) => measureCovers(st, x, m)))) {
       const still = measuresFor(st, s).some((m) => keptIds.includes(m.id));
-      if (!still && !isClosed(s) && !s.cancelled) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
+      if (!still) { addEvent(s, now(), what, short, "gov"); tell(st, "measure.lifted", { s, kind: measureKind(ms), body: short, ref, what }); }
       recheck(st, s);
     }
   });
@@ -8589,8 +8592,9 @@ export function withdrawReaches(st: State, _a: Actor | null, ids: string[] | und
   const short = st.orgs[bodyId]?.short ?? b(bodyId, bodyId), sila = { ...(st.orgs[OPERATOR]?.short ?? short), org: OPERATOR };
   const what = renderBi(msg("act.measureWithdrawn", { body: { org: bodyId, named: bodyId }, ref: { code: ref }, why: { code: why } }), { st });
   papersIndexed(st, () => {
-    for (const s of onPage(st, ids).filter((x) => scope.some((m) => measureCovers(st, x, m as Measure)))) {
-      if (!isClosed(s) && !s.cancelled) { addEvent(s, now(), what, sila, "gov"); tell(st, "measure.withdrawn", { s, body: short, ref, what }); }
+    // (as a lift: the files the measure reached, liftReaches)
+    for (const s of onPage(st, ids).filter((x) => !x.cancelled && !isReleased(x) && scope.some((m) => measureCovers(st, x, m as Measure)))) {
+      addEvent(s, now(), what, sila, "gov"); tell(st, "measure.withdrawn", { s, body: short, ref, what });
       recheck(st, s);
     }
   });
