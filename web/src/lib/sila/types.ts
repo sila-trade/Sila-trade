@@ -305,6 +305,8 @@ export const ENTERED_LIMITS = {
   // (an amount, a quantity or a weight, and a count of packages, wherever the form takes one: the wizard's value, a
   // document's figures; the server's bound said before signing, never "isn't in the form Sila expects", audit FC-101)
   amountMax: 1e12, packagesMax: 1e9, usanceMin: 1, usanceMax: 720, yearMin: 1900, yearMax: 2100,
+  // (the years a day typed into any date field may fall in: the form's and the server's, one bound, audit R3-5-005)
+  dayYearMin: 1900, dayYearMax: 2200,
 } as const;
 
 /** Every document type Sila carries (the library, research/08 §3). The checklist uses a subset. */

@@ -1,4 +1,5 @@
 import { HOME } from "./home";
+import { ENTERED_LIMITS } from "./types";
 import { latinDigits } from "./paper-number";
 
 // A day as people type it in a date field (OD-66: date fields write the day as Sila does): "4 Dec 2026", "4 December
@@ -22,7 +23,7 @@ function months() {
 }
 
 const iso = (y: number, mo: number, d: number) => {
-  if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1) return null;
+  if (y < ENTERED_LIMITS.dayYearMin || y > ENTERED_LIMITS.dayYearMax || mo < 1 || mo > 12 || d < 1) return null;
   const t = new Date(Date.UTC(y, mo - 1, d));
   if (t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return null;
   return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;

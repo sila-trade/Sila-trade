@@ -28,7 +28,8 @@ const researchRecord = z.object({
 }).strict();
 // a day or a moment as ISO 8601 writes it, and a real calendar day: never "1", "March 3" or "2026-02-31" (audit CR11-016)
 const iso = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?)?$/, "a date")
-  .refine((v) => { const [y, m, d] = v.slice(0, 10).split("-").map(Number); return !Number.isNaN(Date.parse(v)) && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d; }, "a date");
+  // (in the years the form takes, ENTERED_LIMITS: an invoice dated 1000-01-01 came in by the API, audit R3-5-005)
+  .refine((v) => { const [y, m, d] = v.slice(0, 10).split("-").map(Number); return !Number.isNaN(Date.parse(v)) && y >= L.dayYearMin && y <= L.dayYearMax && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d; }, "a date");
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(T.email);
 const money = z.number().finite().min(0).max(L.amountMax);

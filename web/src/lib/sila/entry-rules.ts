@@ -8,7 +8,7 @@ import { asksBank, creditBank } from "./engine";
 import { clock } from "./env";
 import { validIban } from "./parties";
 import { type Bi } from "../i18n";
-import { STATES_AMOUNT, stillNeeded, TRANSPORT } from "./doc-fields";
+import { keptTotals, STATES_AMOUNT, stillNeeded, TRANSPORT } from "./doc-fields";
 import { overLimit } from "./limits";
 import { ENTERED_MAX, LINE_MAX, type Doc, type DocType, type Line, type Payment, type Shipment, type State } from "./types";
 import { amendmentOf, amendmentState } from "./money";
@@ -234,6 +234,11 @@ export function entryProblem(type: DocType, e: Entered, tx: (en: string, ar: str
     const light = lines.findIndex((l) => l.grossKg > 0 && l.netKg > 0 && l.grossKg < l.netKg);
     if (light >= 0) { const m = renderBi(msg("entry.grossBelowNet", { n: { code: `${light + 1}` } })); return tx(m.en, m.ar); }
   }
+  // (the document's own totals too, as each line's: a packing list stating 990 kg net against 330 kg gross reached the
+  // declaration's total, audit R3-5-002)
+  // (the totals the form keeps unseen are the lines' sums, a weight certificate's: those are its lines', checked above)
+  const kept = keptTotals(type);
+  if (!kept.includes("grossKg") && !kept.includes("netKg") && (e.grossKg ?? 0) > 0 && (e.netKg ?? 0) > 0 && e.grossKg! < e.netKg!) return inLang(tx, msg("entry.totalGrossBelowNet"));
   if (e.incoterm?.trim() && !incotermOf(e.incoterm).rule) return inLang(tx, msg("entryRules.x6"));
   if (needs.length) return said(needs[0]);
   if (TRANSPORT.includes(type) && e.pol?.trim() && !e.polCode) return inLang(tx, msg("entryRules.x7"));
