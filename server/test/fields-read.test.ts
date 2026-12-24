@@ -14,6 +14,7 @@ const MARKERS: Record<string, string> = {
   freeWarned: "each free-time warning goes once",
   presentConsent: "the seller's consent to present through the banks, said in the file's history when given",
   mailed: "a notice e-mailed when it happened is left out of the day's e-mail",
+  corrections: "each correction kept as its record (who, when, from, to, why); its history line says it to everyone on the file",
 };
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const walk = (d: string): string[] => fs.readdirSync(d).flatMap((f) => { const p = path.join(d, f); return fs.statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(f) ? [p] : []; });

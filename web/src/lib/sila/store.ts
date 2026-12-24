@@ -342,6 +342,12 @@ export const surrenderEbl = (a: Actor, ...args: Args<"surrenderEbl">) => done("s
 export const eblToPaper = (a: Actor, ...args: Args<"eblToPaper">) => done("eblToPaper", a, ...args);
 export const answerSurrender = (a: Actor, ...args: Args<"answerSurrender">) => done("answerSurrender", a, ...args);
 export const recordSurrenderAccepted = (a: Actor, ...args: Args<"recordSurrenderAccepted">) => done("recordSurrenderAccepted", a, ...args);
+export const correctFiling = (a: Actor, ...args: Args<"correctFiling">) => done("correctFiling", a, ...args);
+export const correctRelease = (a: Actor, ...args: Args<"correctRelease">) => done("correctRelease", a, ...args);
+export const correctCourier = (a: Actor, ...args: Args<"correctCourier">) => done("correctCourier", a, ...args);
+export const withdrawAdvance = (a: Actor, ...args: Args<"withdrawAdvance">) => done("withdrawAdvance", a, ...args);
+export const restoreCancelled = (a: Actor, ...args: Args<"restoreCancelled">) => done("restoreCancelled", a, ...args);
+export const changeDischarge = (a: Actor, ...args: Args<"changeDischarge">) => done("changeDischarge", a, ...args);
 export const askLine = (a: Actor, ...args: Args<"askLine">) => done("askLine", a, ...args);
 export const askForOrder = (a: Actor, ...args: Args<"askForOrder">) => done("askForOrder", a, ...args);
 export const nameForwarder = (a: Actor, ...args: Args<"nameForwarder">) => done("nameForwarder", a, ...args);

@@ -33,7 +33,7 @@ import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
+import { setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -2215,6 +2215,105 @@ export function askSurrender(st: State, a: Actor, shipId: string, docId: string,
   audit(st, a, wsOf(st, a.org), renderBi(msg(why === "paper" ? "audit.askSurrender.paper" : "audit.askSurrender.delivery", { carrier: { org: doc.ebl.carrier }, id: { code: s.id } }), { st }));
 }
 
+// ------------------------------------------------------------------ corrections
+// (the owner, 24 December 2026: a record another body's decision stands on, recorded wrong, is put right by whoever
+// recorded it, with its reason kept in the history; audit round 3, property 11)
+function corrected(st: State, s: Shipment, a: Actor, what: NonNullable<Shipment["corrections"]>[number]["what"], why: string, from?: string, to?: string) {
+  s.corrections = [...(s.corrections ?? []), { what, ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}), at: now(), by: a.person, why }];
+  addEvent(s, now(), renderBi(msg("history.corrected", { what: { key: what }, from: { code: from ?? "" }, to: { code: to ?? "" }, why: { code: why } }), { st }), nameOf(st, a));
+  tellParties(st, s, a.org, renderBi(msg("title.corrected", { what: { key: what }, file: { code: s.id } }), { st }), renderBi(msg("history.corrected", { what: { key: what }, from: { code: from ?? "" }, to: { code: to ?? "" }, why: { code: why } }), { st }), "update");
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.corrected", { what: { key: what }, id: { code: s.id } }), { st }));
+}
+const reasonOf = (why: string) => { const r = why.trim().slice(0, 500); need(r, "no_reason", catalogued("refuse.noReason")); return r; };
+
+/** The brokerage corrects the filing number it recorded: mistyped, or keyed onto the wrong file (which frees it for the
+ * file it belongs to). Never a number another live file carries. */
+export function correctFiling(st: State, a: Actor, shipId: string, typed: string, why: string) {
+  const s = ship(st, shipId);
+  need(canCorrectFiling(st, s, a), "not_yours", catalogued("refuse.notYours.8"));
+  const no = latinDigits(typed).trim().toUpperCase(), r = reasonOf(why), was = s.declaration.tempNo!;
+  need(/^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(no), "bad_number", catalogued("block.badNumber"));
+  need(paperNumber(no) !== paperNumber(was), "same_number", catalogued("refuse.sameNumber"));
+  const other = st.shipments.find((o) => o.id !== s.id && !o.cancelled && !!o.declaration.tempNo && paperNumber(o.declaration.tempNo) === paperNumber(no));
+  needSaid(!other, "number_used", msg("decl.numberUsed", { no: { code: no }, on: { key: other && (other.broker === a.org || other.importer === s.importer) ? "file" : "other" }, id: { code: other?.id ?? "" } }));
+  s.declaration = { ...s.declaration, tempNo: no };
+  corrected(st, s, a, "filing", r, was, no);
+}
+
+/** The company that recorded customs' release corrects its reference or its day, or takes it off, recorded by mistake. */
+export function correctRelease(st: State, a: Actor, shipId: string, d: { ref?: string; on?: string; off?: boolean }, why: string) {
+  const s = ship(st, shipId);
+  need(canCorrectRelease(st, s, a), "not_yours", catalogued("refuse.notYours.8"));
+  const r = reasonOf(why), rel = s.declaration.release!;
+  if (d.off) {
+    const { release: _gone, ...rest } = s.declaration;
+    s.declaration = { ...rest, ...(s.declaration.state === "released" ? { state: "filed" as const } : {}) };
+    corrected(st, s, a, "release", r, rel.ref ?? kwDay(rel.on), undefined);
+    recheck(st, s);
+    return;
+  }
+  const ref = d.ref?.trim().toUpperCase(), t = now();
+  need(!ref || /^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(ref), "bad_ref", catalogued("refuse.badRef"));
+  need(!d.on || kwDay(d.on) <= kwDay(t), "future", catalogued("refuse.future"));
+  needSaid(onOrAfterFiling(s, d.on), "before_filing", msg("refuse.releaseBeforeFiling"));
+  const next = { ...rel, ...(ref ? { ref } : {}), ...(d.on ? { on: kwDay(d.on) } : {}) };
+  need(next.ref !== rel.ref || next.on !== rel.on, "same_number", catalogued("refuse.sameNumber"));
+  s.declaration = { ...s.declaration, release: next };
+  corrected(st, s, a, "release", r, [rel.ref, kwDay(rel.on)].filter(Boolean).join(" "), [next.ref, kwDay(next.on)].filter(Boolean).join(" "));
+}
+
+/** The company that sent the originals corrects the courier or its tracking number. */
+export function correctCourier(st: State, a: Actor, shipId: string, courier: string, ref: string, why: string) {
+  const s = ship(st, shipId);
+  need(canCorrectCourier(st, s, a), "not_yours", catalogued("refuse.notYours.11"));
+  const r = reasonOf(why), c = courier.trim().slice(0, 80), n = ref.trim().slice(0, 80);
+  need(c || n, "no_courier", catalogued("refuse.noCourier"));
+  const rec = s.originalsSentBy?.[a.org] ?? s.originalsSent!, said = (x: { courier?: string; ref?: string }) => [x.courier, x.ref].filter(Boolean).join(" "), was = said(rec);
+  const next = { ...rec, ...(c ? { courier: c } : {}), ...(n ? { ref: n } : {}) };
+  need(said(next) !== was, "same_number", catalogued("refuse.sameNumber"));
+  if (s.originalsSentBy?.[a.org]) s.originalsSentBy = { ...s.originalsSentBy, [a.org]: next };
+  else s.originalsSent = next;
+  corrected(st, s, a, "courier", r, was, said(next));
+}
+
+/** The seller takes back its confirmation that the advance reached it, given in error, before the goods ship: the file
+ * waits for the payment again. */
+export function withdrawAdvance(st: State, a: Actor, shipId: string, why: string) {
+  const s = ship(st, shipId);
+  need(canWithdrawAdvance(st, s, a), "not_now", catalogued("refuse.notNow.22"));
+  const r = reasonOf(why), was = s.advanceReceived!.on;
+  delete s.advanceReceived;
+  corrected(st, s, a, "advance", r, kwDay(was), undefined);
+  recheck(st, s);
+}
+
+/** The company that cancelled a file by mistake restores it: its parties, documents and requests as they were. */
+export function restoreCancelled(st: State, a: Actor, shipId: string, why: string) {
+  const s = ship(st, shipId);
+  need(canRestoreFile(st, s, a), "not_yours", catalogued("refuse.notYours.8"));
+  const r = reasonOf(why), was = s.cancelled!;
+  for (const q of st.requests) if (q.shipment === s.id && (was.reopen ?? []).includes(q.id)) q.state = "open";
+  delete s.cancelled;
+  corrected(st, s, a, "restore", r, undefined, undefined);
+  for (const o of sharing(st, s)) recheck(st, o);
+  recheck(st, s);
+}
+
+/** The carrier discharges at another port of the same mode after loading (its bill amended, or the line's notice): the
+ * importer's side records it, before the declaration, and the file follows the goods to that post. */
+export function changeDischarge(st: State, a: Actor, shipId: string, post: string, why: string) {
+  const s = ship(st, shipId);
+  need(canChangeDischarge(st, s, a), "not_now", catalogued("refuse.notNow.22"));
+  const r = reasonOf(why), at = POSTS[post], from = s.origin.from ?? s.origin.country;
+  need(!!at && at.mode === s.mode, "post_mode", catalogued("refuse.postMode"));
+  need(postTakes(at, from), "post_border", catalogued("refuse.postBorder"));
+  need(post !== s.post, "same_number", catalogued("refuse.sameNumber"));
+  const was = s.post;
+  s.post = post;
+  corrected(st, s, a, "discharge", r, POSTS[was]?.name.en ?? was, at.name.en);
+  recheck(st, s);
+}
+
 /**
  * The holder records that the carrier accepted, in its own system, the surrender it asked there, under the carrier's
  * reference: Sila holds no connection that brings the carrier's answer, so the one that surrendered it records it, as the
@@ -3469,7 +3568,9 @@ function closeFile(st: State, s: Shipment, a: Actor, why: Bi, by = a.person, tol
   // (the company that closed it, read by everyone on the file with its reason: manual run 4.4; the company of whoever
   // asked, the importer where its bank records the credit cancelled; and a company Sila removed, whose own file says
   // only when, release run 474)
-  s.cancelled = { at: now(), by, org: st.people[by]?.org ?? a.org, reason: why, ...(gone ? { gone } : {}) };
+  // (the requests it closes are kept with it: a file cancelled by mistake is restored with its links)
+  const open = st.requests.filter((r) => r.shipment === s.id && r.state === "open").map((r) => r.id);
+  s.cancelled = { at: now(), by, org: st.people[by]?.org ?? a.org, reason: why, ...(gone ? { gone } : {}), ...(open.length ? { reopen: open } : {}) };
   dropUnsigned(st, s);
   for (const r of st.requests) if (r.shipment === s.id) r.state = "done";
   // the files whose checks named this one, and every other live file carrying one of its papers (another importer's
@@ -9678,7 +9779,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 export const VIA_ARG = { submitDocument: 3, addDocument: 5, sendAdvice: 4 } as const satisfies Partial<Record<keyof typeof COMMANDS, number>>;
 
 const RAW = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, recordSurrenderAccepted, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, recordSurrenderAccepted, correctFiling, correctRelease, correctCourier, withdrawAdvance, restoreCancelled, changeDischarge, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, askCreditAmendment, setCreditTerms, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
@@ -9739,6 +9840,9 @@ export const BANK_REF_AT: Partial<Record<keyof typeof RAW, number>> = {
 export const NOT_BANK_ACTS: Partial<Record<keyof typeof RAW, string>> = {
   sendOriginals: "the courier's tracking number",
   recordSurrenderAccepted: "the carrier's reference for the surrender it accepted in its own system",
+  correctFiling: "the customs system's declaration number, corrected by the brokerage that recorded it",
+  correctRelease: "customs' release reference, corrected by the company that recorded it",
+  correctCourier: "the courier's tracking number, corrected by the company that sent the originals",
   returnOriginals: "the courier's tracking number",
   sendSetOriginals: "the courier's tracking number",
   releaseByTelex: "the carrier's telex release number",

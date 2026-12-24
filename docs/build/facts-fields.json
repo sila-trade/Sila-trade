@@ -142,6 +142,7 @@
         "brokerOff": "stage",
         "brokerAccepted": "stage",
         "cancelled": "stage",
+        "corrections": "recorded",
         "order": "stage",
         "presentConsent": "stage",
         "turnedDown": "stage",

@@ -1,4 +1,6 @@
 "use client";
+import { CorrectRecord } from "./correct-record";
+import { CORRECT_UI } from "@/lib/sila/correct-ui";
 import { datesWait } from "@/lib/sila/dates-form";
 import type { DayProblem } from "@/lib/sila/day-typed";
 import { GoodsName } from "@/components/sila/goods-name";
@@ -29,7 +31,7 @@ import { useCompanyAt } from "./company-at";
 import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemWords } from "@/components/live/auth";
-import { customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { correctionsFor, customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment, TEXT_MAX } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -345,9 +347,9 @@ const HISTORY = ["history", "details"];
 
 
 /** Who is on the file, the dates that matter and the references: the facts beside the guide (facts-card.ts). */
-function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onParty }: { s: Shipment; me: Me; card?: FactsCard;
+function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onCorrect, onParty }: { s: Shipment; me: Me; card?: FactsCard;
   /** the dialogs it opens, held by the file's page, which a live update doesn't redraw from scratch (audit t3-19) */
-  onDates: () => void; onDetails: () => void; onBroker: () => void; onCloseFile: () => void; onParty: (id: string) => void }) {
+  onDates: () => void; onDetails: () => void; onBroker: () => void; onCloseFile: () => void; onCorrect: () => void; onParty: (id: string) => void }) {
   // the approvals and the duty come from Kuwait's whole tariff: loaded here, and drawn again once it is in
   useTariff();
   const { L } = useT();
@@ -448,9 +450,11 @@ function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onParty
           </div>
         )}
         {/* (after the declaration, closing alone: the goods weren't cleared; policy.ts closesUncleared) */}
-        {(canAmend || canClose(me.st, s, me.actor)) && (
+        {(canAmend || canClose(me.st, s, me.actor) || correctionsFor(me.st, s, me.actor).length > 0) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[12.5px]">
             {canAmend && <button onClick={onDetails} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(FILE_UI.correctTheDetails)}</button>}
+            {/* (a record another body's decision stands on, put right by whoever recorded it: correct-record.tsx) */}
+            {correctionsFor(me.st, s, me.actor).length > 0 && <button onClick={onCorrect} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-fg hover:text-accent-text")}><PencilLine className="size-3.5" />{say(CORRECT_UI.correctARecord)}</button>}
             {/* (asked of the credit's bank, the cancellation is its to record: the file closes then) */}
             {!(creditCancelOf(s) && !cancelOutcome(s)) && canClose(me.st, s, me.actor) && <button onClick={onCloseFile} className={cx(tap, "inline-flex items-center gap-1.5 font-medium text-muted hover:text-bad")}><XCircle className="size-3.5" />{say(FILE_UI.closeThisFile)}</button>}
           </div>
@@ -885,6 +889,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
   // (the booking's dates, from the step leading the page: the same form the file's facts open)
   const [dating, setDating] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
   // (a party on the file, opened to its profile from the file's facts; and whether the checklist shows what is done:
   // held here, with every dialog the page's cards open, so a live update that draws a card again neither closes a
   // dialog nor folds the list; audit t3-19)
@@ -951,7 +956,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
-      case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} onDates={() => setDating(true)} onDetails={() => setDetails("all")} onBroker={() => setChoosing(true)} onCloseFile={() => setClosing(true)} onParty={setParty} />;
+      case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} onDates={() => setDating(true)} onDetails={() => setDetails("all")} onBroker={() => setChoosing(true)} onCorrect={() => setCorrecting(true)} onCloseFile={() => setClosing(true)} onParty={setParty} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
       case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" showDone={showDone} onShowDone={setShowDone} onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? setReturnKey : undefined} onRemind={remind} />;
       case "steps taken with something open": return <WentAheadCard block={b} />;
@@ -1025,6 +1030,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
       {details && <DetailsModal s={s} me={me} only={details === "forwarder" ? "forwarder" : undefined} onClose={() => setDetails(false)} />}
       {dating && <DatesModal s={s} me={me} onClose={() => setDating(false)} />}
       {closing && <CloseModal s={s} me={me} onClose={() => setClosing(false)} />}
+      {correcting && <CorrectRecord s={s} me={me} open onClose={() => setCorrecting(false)} />}
       {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />
       <Modal open={!!asking} onClose={() => { setReturnKey(null); setCheckReason(null); setReason(""); }} title={<>{asking ? say(asking.title) : ""} · {returning ? L(docOn(s, returning.type)) : ""}</>}

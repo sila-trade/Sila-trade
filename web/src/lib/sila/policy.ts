@@ -1,7 +1,7 @@
 import { agencyScope, deskActsFor, forAgency, previewDesk } from "./agency";
 import { isHome } from "./home";
 import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOriginals, creditConfirmed, creditOf, docsWithBank, eucp, importerAsk, nextActs, proformaPending, shortDue, shortOwed, unpaidInstruction, unpaidInstructionKind } from "./bank";
-import { GCC, DOC_GROUPS, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, billOfTitle, transportRow } from "./catalog";
+import { GCC, DOC_GROUPS, POSTS, postTakes, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, billOfTitle, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
 import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
@@ -10,7 +10,7 @@ import { kwDay } from "../format";
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
-import { certsToBank, originalsOwed } from "./originals";
+import { certsToBank, originalsOwed, originalsSentBy } from "./originals";
 import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblOnRegister, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification, Ws } from "./types";
@@ -18,8 +18,8 @@ import { customsDeclined } from "./declared";
 import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
-import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
-import { actsOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
+import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, filedNumber, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
+import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 import { catalogued } from "./catalogued";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
@@ -913,6 +913,37 @@ export const canTransferEbl = (st: St, a: Actor, e?: { state: string; holder: st
  * people (an agent on its link registers first, as an eBL passes only between companies on Sila). */
 export const canAnswerSurrender = (st: St, a: Actor, doc: { ebl?: { state: string; ask?: { to: string } } }) =>
   doc.ebl?.state === "surrendering" && doc.ebl.ask?.to === a.org && !!person(st, a);
+// ------------------------------------------------------------------ corrections (the owner, 24 December 2026: each by
+// whoever recorded it, with its reason in the history; audit round 3, property 11)
+/** The filing number MicroClear gave, mistyped or keyed onto the wrong file: the brokerage that recorded it corrects it. */
+export const canCorrectFiling = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && a.org === s.broker && isDeclaredState(s) && !!filedNumber(s) && !!person(st, a);
+/** Customs' release recorded with the wrong reference or day, or by mistake: the company that recorded it. */
+export const canCorrectRelease = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && releaseOf(s)?.org === a.org && !!person(st, a);
+/** The courier and tracking number of the originals sent: the company that sent them. */
+export const canCorrectCourier = (st: St, s: Shipment, a: Actor) => {
+  const sent = originalsSentBy(s, a.org);
+  return !isCancelled(s) && !!sent && st.people[sent.by]?.org === a.org && !!person(st, a);
+};
+/** The seller's confirmation that the advance reached it, given in error: the seller, before the goods ship. */
+export const canWithdrawAdvance = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && a.org === s.exporter && !!advanceReceivedOf(s) && !shipped(s) && !!person(st, a);
+/** A file cancelled by mistake: the company that cancelled it, unless Sila removed that company or a bank ended the
+ * file's credit on it. */
+export const canRestoreFile = (st: St, s: Shipment, a: Actor) =>
+  isCancelled(s) && !closedByRemoval(s) && cancelledBy(st, s) === a.org && !creditCancelOf(s) && !!person(st, a);
+/** The carrier discharging at another port after loading: the importer's side records it, before the declaration. */
+export const canChangeDischarge = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && actsForImporter(st, s, a) && shipped(s) && !isDeclaredState(s) && !!person(st, a);
+/** The records a company may correct on a file now, in the order the file made them. */
+export type CorrectionKind = "filing" | "release" | "courier" | "advance" | "restore" | "discharge";
+export const correctionsFor = (st: St, s: Shipment, a: Actor): CorrectionKind[] => ([
+  ["advance", canWithdrawAdvance], ["courier", canCorrectCourier], ["discharge", canChangeDischarge], ["filing", canCorrectFiling],
+  ["release", canCorrectRelease], ["restore", canRestoreFile],
+] as const).filter(([, can]) => can(st, s, a)).map(([k]) => k);
+/** The ports the goods may be discharged at instead, by the file's mode and where they come from. */
+export const dischargePosts = (s: Shipment) => Object.entries(POSTS).filter(([id, p]) => id !== s.post && p.mode === s.mode && postTakes(p, s.origin.from ?? s.origin.country)).map(([id]) => id);
 /** Recording the carrier's acceptance of a surrender made in its own system (the eBL from the carrier's platform, which
  * answers there): the holder that surrendered it, under the carrier's reference (audit R3-1-019). */
 export const canRecordSurrenderAccepted = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string; ask?: unknown; dcsa?: { api?: unknown } } }) =>

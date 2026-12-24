@@ -13,7 +13,7 @@ import { releasePlan } from "../view";
 import { isLicensed } from "../roles";
 import { licenceLapsed } from "../policy";
 import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblToBanks, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
-import { amendmentAsked, askingBank, docIn, refusingBank, rowDoc, rowDocId } from "../rows";
+import { amendmentAsked, askingBank, docIn, refusingBank, requestOpened, rowDoc, rowDocId } from "../rows";
 import { importerSeat, billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
 import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, furtherSellers, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
@@ -57,7 +57,11 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (the importer's financing: asked, decided, and under Murabaha the goods sold to it; the documents are released once
   // nothing of the financing holds them: policy.ts saleBeforeRelease)
   const fin = financingOf(s);
-  if (fin) e.add("financing:asked");
+  // (asked of a bank once one is named: chosen at opening, it waits for the bank; audit R3-1-008)
+  if (fin && s.bank) e.add("financing:asked");
+  // (the link to the file reached the bank not on Sila: it opened it; the importer's "send the bank the link" is done;
+  // audit R3-1-007)
+  if (st.requests.some((r) => r.shipment === s.id && st.orgs?.[r.to]?.kind === "bank" && !!requestOpened(r))) e.add("bank:linked");
   if (financingAnswer(s)) e.add("financing:answered");
   // (none asked, or the bank decided it: what a collecting bank decides before it takes the collection on)
   if (!fin || financingAnswer(s)) e.add("financing:decided");
@@ -337,7 +341,7 @@ export const eblToAmend = (st: Partial<Pick<State, "docs">>, s: Shipment) => {
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:reached", "issuer:verified", "shipper:verified", "holder:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "bill:amend-asked", "ebl:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free", "originals:moot"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:reached", "issuer:verified", "bank:linked", "shipper:verified", "holder:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "bill:amend-asked", "ebl:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free", "originals:moot"].includes(ev)) return true;
   if (k === "guarantee") return ["free", "handedIn", "returned", "cancelled"].includes(v);
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);

@@ -358,6 +358,13 @@ export const TYPED = {
   answerSurrender: spec(t(id, id, z.boolean(), text(T.note).optional()), onFile, { link: true }),
   // the holder records the carrier's acceptance of a surrender asked in the carrier's own system, under its reference
   recordSurrenderAccepted: spec(t(id, id, z.string().trim().min(1).max(80)), onFile),
+  // corrections, each by whoever recorded the record, with its reason (the owner, 24 December 2026)
+  correctFiling: spec(t(id, z.string().trim().min(3).max(40), text(T.note)), onFile),
+  correctRelease: spec(t(id, z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), off: z.boolean().optional() }).strict(), text(T.note)), onFile),
+  correctCourier: spec(t(id, z.string().trim().max(80), z.string().trim().max(80), text(T.note)), onFile, { link: true }),
+  withdrawAdvance: spec(t(id, text(T.note)), onFile, { link: true }),
+  restoreCancelled: spec(t(id, text(T.note)), onFile),
+  changeDischarge: spec(t(id, id, text(T.note)), onFile),
   askAmendment: spec(t(id, text(T.reason)), onFile),
   endBlAmendment: spec(t(id, text(T.note).optional()), onFile, { link: true }),
 
