@@ -218,8 +218,10 @@ export type Config = z.infer<typeof Schema> & { secure: boolean };
  * The database URL as given: the driver prefix some tools write (postgresql+psycopg://) is dropped, and DB_NAME, when
  * set, names the database (so the provider's connection string can be pasted as it is).
  */
-/** Production's addresses (CLAUDE.md, Hosted): the sandbox's own sign-in never runs at one of them. */
-export const PRODUCTION_HOSTS = ["sila-trading.com", "sila-production.onrender.com"];
+/** Production's addresses (CLAUDE.md, Hosted), and the Kuwaiti domain it moves to (LAUNCH.md, sila.kw): the sandbox's
+ * own sign-in never runs at one of them. Only today's two were held, so on sila.kw Production took SANDBOX=on,
+ * PAYMENTS=sim and the preview desks (audit R3-6-003). */
+export const PRODUCTION_HOSTS = ["sila-trading.com", "sila-production.onrender.com", "sila.kw"];
 /** Production by its address or its database (sila_production), whatever its other settings say. */
 export function onProduction(c: Pick<Config, "PUBLIC_URL" | "DATABASE_URL">): boolean {
   const host = (() => { try { return new URL(c.PUBLIC_URL).hostname.toLowerCase(); } catch { return ""; } })();
@@ -261,6 +263,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // (the agencies' desks in preview: never on a deployment with real companies' data, as its setting says; final audit
   // round 2, FB-103, a sibling of FB-02)
   if (c.AGENCY_PREVIEW === "on" && onProduction(c)) throw new Error("AGENCY_PREVIEW=on is refused on Production: the agencies' preview desks are for test data only");
+  // (and a desk set to preview by name, the same preview: audit R3-6-002, AGENCY_DESKS=pafn=preview started)
+  if (/=\s*preview\b/.test(c.AGENCY_DESKS ?? "") && onProduction(c)) throw new Error("AGENCY_DESKS: a desk in preview is refused on Production: the agencies' preview desks are for test data only");
   if (c.NODE_ENV === "production" && c.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY \"true\" is refused in production: name the hops (2 behind Cloudflare and Render) or the proxies' addresses");
   if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
   if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");

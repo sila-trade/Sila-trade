@@ -6772,6 +6772,9 @@ function seatEnds(st: State, p: Person, at = now()) {
   // (off the clients its company assigned them, the whole team handling a client left with no one: audit 4 FD-10, a
   // person who left stayed "handling" clients and every later save of that client's team was refused)
   for (const m of st.mandates) if (m.team?.includes(p.id)) { m.team = m.team.filter((x) => x !== p.id); if (!m.team.length) delete m.team; }
+  // (and the links they made for colleagues to ask to join: a link of an officer who left kept taking asks in their
+  // name, audit R3-6-011)
+  for (const l of st.orgs[p.org]?.joins?.links ?? []) if (l.by === p.id && !l.off) l.off = { at, by: p.id };
 }
 
 /**
@@ -9292,7 +9295,8 @@ function settled(st: State, v: Verification, approve: boolean, note: string) {
 export function suspendOrg(st: State, a: Actor, id: string, reason: string | null) {
   needPerm(st, a, "remove");
   const o = st.orgs[id];
-  need(o && o.kind !== "operator" && o.kind !== "customs", "not_suspendable", catalogued("refuse.notSuspendable"));
+  // (a public body's desk, an agency's as customs', is never suspended by Sila: as it is never removed, audit R3-6-009)
+  need(o && o.kind !== "operator" && o.kind !== "customs" && o.kind !== "agency", "not_suspendable", catalogued("refuse.notSuspendable"));
   need(reason === null || reason.trim(), "no_reason", catalogued("refuse.noReason.15"));
   o.suspended = reason ? { at: now(), reason: reason.trim() } : undefined;
   // it hears it, and so do the importer and its broker on each of its files not yet declared: they decide what the file
