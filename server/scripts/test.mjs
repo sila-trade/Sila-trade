@@ -23,7 +23,9 @@ const lane = named ? process.argv[2] : "both";
 const extra = process.argv.slice(named ? 3 : 2);
 const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
 // (a file that wipes the test database, or connects to Postgres itself)
-const db = files.filter((f) => /freshDb|from "\.\.\/src\/db\/client"/.test(readFileSync(`${here}test/${f}`, "utf8"))).map((f) => `test/${f}`);
+// (read in the folders under test/ too: a database test there ran in the core lane, with no Postgres, release run 510)
+const db = readdirSync(`${here}test`, { recursive: true }).map(String).filter((f) => f.endsWith(".test.ts"))
+  .filter((f) => /freshDb|from "(\.\.\/)+src\/db\/client"/.test(readFileSync(`${here}test/${f}`, "utf8"))).map((f) => `test/${f}`);
 
 // SILA_PART=k/n (CI's release run, its walks in n jobs side by side): this part's share of the core files, the walks
 // dealt apart from the rest, so each part has its share of both

@@ -781,6 +781,8 @@ export const MESSAGES = {
   "lead.planOf.9": { en: "Sila is verifying your company", ar: "تتحقق صلة من شركتكم" },
   "lead.planOf.10": { en: "Sila's reviewer checks each of your papers with the body that issued it. You can act on shipments once this is done.", ar: "يراجع مراجع صلة كل ورقة من أوراقكم مع الجهة التي أصدرتها. وتعملون على الشحنات بعد اكتمال ذلك." },
   "lead.planOf.15": { en: "Answer", ar: "أجيبوا" },
+  // (the button under "Record the carrier's acceptance of the eBL's surrender": never the step's title again)
+  "lead.planOf.recordAcceptance": { en: "Record the acceptance", ar: "سجّلوا القبول" },
   "lead.planOf.38": { en: "Imports of these goods are suspended", ar: "استيراد هذه البضاعة موقوف" },
   "lead.planOf.40": { en: "These goods can't be imported", ar: "لا يمكن استيراد هذه البضاعة" },
   "lead.planOf.42": { en: "Open the {doc}", ar: "افتحوا {doc}", p: { doc: "name" } },

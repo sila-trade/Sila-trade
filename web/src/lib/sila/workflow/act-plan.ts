@@ -256,7 +256,7 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
       if (doc && no?.code === "SREJ" && no.by) return { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.98", { by: { org: no.by } })) }, secondary: message(no.by) };
       return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(to ? msg("lead.planOf.100", { line: { org: to } }) : msg("lead.planOf.688")) } } : {}; }
     case "ebl.acceptRecord": { const d = eblDocsOf(st, s).find((x) => canRecordSurrenderAccepted(st, me.actor, x));
-      return d ? { primary: { kind: "surrenderAccepted", doc: d.id, label: label(msg("plan.ebl.acceptRecord", { form: { key: "do" }, org: { org: s.importer } })) } } : {}; }
+      return d ? { primary: { kind: "surrenderAccepted", doc: d.id, label: label(msg("lead.planOf.recordAcceptance")) } } : {}; }
     case "ebl.issuePaper": case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
     // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)
     case "financing.answer": case "murabaha.sell": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: label(msg(id === "financing.answer" ? "lead.planOf.325" : "lead.planOf.120")) } };
