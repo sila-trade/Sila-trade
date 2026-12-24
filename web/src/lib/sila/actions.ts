@@ -1920,7 +1920,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const paidTo = type === "SETTLE" ? dealSeller(s, it) : s.exporter;
   if (type === "SETTLE" && s.payment === "advance" && importerSeat(s, a.org) && advancePending(s, paidTo) && st.orgs[paidTo])
     tell(st, "advance.transferSent", { s, to: paidTo, by: a.org, number: doc.number ? ` ${doc.number}` : "", off: s.checks.some((c) => c.key === (paidTo === s.exporter ? "transfer" : `transfer-${it.part}`) && c.state !== "pass") });
-  // the owner's request closes once everything on it is in, whoever added the last of it
+  // the owner's request closes once everything on it is in, whoever added the last of it (and any other request on
+  // the file, by whatever command, after it: closeAnswered)
   const req = st.requests.find((r) => r.shipment === s.id && r.to === it.owner && r.state === "open");
   if (req && !req.until && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return x && !isOpen(x); })) req.state = "done";
   const failed = s.checklist.find((i) => i.key === key)?.state === "needs_correction";
@@ -7827,7 +7828,8 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
   // day before, since every day after it costs demurrage and storage (the owner, 11 December: "Yes"). Once released the
   // goods are the importer's to collect, which Sila doesn't see
   for (const s of files) {
-    if (isClosed(s) || !s.freeUntil || isReleased(s) || !st.orgs[s.importer]) continue;
+    // (through the declaration to the release: demurrage runs in that window too, audit R3-4-007)
+    if (s.cancelled || !s.freeUntil || isReleased(s) || !st.orgs[s.importer]) continue;
     // (once in each band, whatever day the round first finds the file in it: a delivery order coming with two days left,
     // or on the last day, is warned too; audit 4 FD-06)
     const left = kwDays(s.freeUntil, at), band = left < 0 ? "" : left <= 1 ? "last" : left <= 3 ? "soon" : "", key = `${kwDay(s.freeUntil)}:${band}`;
@@ -9688,6 +9690,15 @@ export const NOT_BANK_ACTS: Partial<Record<keyof typeof RAW, string>> = {
   withdrawMeasure: "the banning body's instrument Sila entered in error, withdrawn by Sila's reviewer",
   withdrawReaches: "the banning body's instrument Sila withdrew, on each page of files it reaches",
 };
+/**
+ * Every open request on a file whose rows are all in closes, whoever sent the last of them and by whichever command:
+ * the supplier's request stayed open once the line's bill filled the last of its rows, as only the submission of the
+ * row's owner closed one (audit R3-4-009). A request kept open until a day (\`until\`) stays so.
+ */
+function closeAnswered(st: State, s: Shipment) {
+  for (const req of st.requests) if (req.shipment === s.id && req.state === "open" && !req.until && req.keys.length
+    && req.keys.every((k) => { const x = s.checklist.find((i) => i.key === k); return !!x && !isOpen(x); })) req.state = "done";
+}
 export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) => [name, (st: State, ...rest: unknown[]) => {
   // an importer or a brokerage acts only once Sila has verified it
   // (its papers first: until they are in, that is what it is asked for)
@@ -9719,6 +9730,8 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
       if (!watched(s) || was?.json === JSON.stringify(s)) continue;
       // (every row's due day from the one formula, whatever the command moved: redue)
       redue(st, s);
+      // (a request closes once every row on it is in, whatever command filled the last: closeAnswered)
+      closeAnswered(st, s);
       if (s.autoRelease) distribute(st, s, was?.waiting);
       // the last document the bank's presentation waited for is in: it goes to the bank
       if (banked(s)) presentWhenReady(st, s, was?.due);

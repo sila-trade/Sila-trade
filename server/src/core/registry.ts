@@ -119,7 +119,10 @@ const t = <T extends [z.ZodType, ...z.ZodType[]] | []>(...items: T) => z.tuple(i
  */
 export const COMMAND_BODY_LIMIT = L.lines * (LINE_MAX.desc * 2 * 4 + 1024) + 2 * 1024 * 1024;
 
-export const REMINDED = `not cancelled and (decl_state not in ${DECLARED} or (data->>'payment' = 'cad' and data->>'bankSettled' is null))`;
+// (and the files declared and not released yet, whose free time runs to the release; and a credit paying at maturity,
+// as a collection's draft: the rules' round reminds both, actions.ts remindDue, the server's left them out, audit
+// R3-4-006, R3-4-007)
+export const REMINDED = `not cancelled and (coalesce(decl_state, '') <> 'released' or (data->>'payment' in ('cad', 'lc') and data->>'bankSettled' is null))`;
 const onFile = (a: never[]): Need => ({ files: [a[0] as string] });
 const spec = <A extends z.ZodType>(args: A, need: Spec["need"] = onFile, more: Partial<Spec> = {}) => ({ args, need, ...more }) as Omit<Spec, "args"> & { args: A };
 /** An importer's appointments, and its files waiting for a broker: what decides whether an unsigned one stays. */
