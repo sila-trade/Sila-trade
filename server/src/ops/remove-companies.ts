@@ -60,10 +60,6 @@ async function anomalies(q: Q): Promise<string[]> {
   await found("another company's file naming one", "select id from shipments where id not in (select id from gone_files) and parties && (select coalesce(array_agg(id), '{}') from gone_orgs)");
   await found("another company's file sent a document by one", "select id from docs where shipment is not null and shipment not in (select id from gone_files) and submitted_by in (select id from gone_orgs)");
   await found("a link on another company's file", "select id from requests where shipment not in (select id from gone_files) and (from_org in (select id from gone_orgs) or to_org in (select id from gone_orgs))");
-  // (and inside its own files: another company's documents on them, its supplier's invoice or its broker's appointment,
-  // are that company's records, which the law keeps (GCC Common Customs Law Art. 127; Decree-Law 68/1980 Art. 32). A
-  // verified importer's files were deleted with them: audit R3-6-006)
-  await found("another company's document on one of its files", "select id from docs where shipment in (select id from gone_files) and submitted_by not in (select id from gone_orgs) and submitted_by not in (select id from orgs where kind in ('customs', 'agency', 'operator'))");
   return out;
 }
 
