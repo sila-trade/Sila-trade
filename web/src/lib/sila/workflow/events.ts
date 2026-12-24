@@ -559,6 +559,10 @@ export const EVENTS = {
   /** The file was taken from the broker that had it: it hears what happened, on its desk (the file is no longer its). */
   "broker.fileTaken": (_st: unknown, x: { s: Shipment; broker: string; what: Msg }): EventNotice[] =>
     [{ to: x.broker, title: msg("notice.saidOnFile", { what: { msg: x.what, clause: true }, file: { code: x.s.id } }), body: fileLine(x.s), href: "/broker/", about: x.s.id, mail: "appointment_answered" }],
+  /** The file was taken from the forwarder that had it: it hears what happened (the file is no longer its; the owner, 24
+   * December, audit R3-V-002). */
+  "forwarder.fileTaken": (_st: unknown, x: { s: Shipment; forwarder: string; what: Msg }): EventNotice[] =>
+    [{ to: x.forwarder, title: msg("notice.saidOnFile", { what: { msg: x.what, clause: true }, file: { code: x.s.id } }), body: fileLine(x.s), href: (ws: string) => `/${ws}/`, about: x.s.id, mail: "update" }],
   /** A company sent Sila its papers by upload: Sila's reviewers hear what the document says against the application. */
   "kyb.fromPaper": (_st: unknown, x: { short: Bi; doc: Bi; changes: Bi[] }): EventNotice[] =>
     [{ to: OPERATOR, title: msg("notice.fromPaper.1", { short: { text: x.short } }),

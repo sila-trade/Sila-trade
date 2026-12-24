@@ -3844,6 +3844,8 @@ function orderChanges(st: State, s: Shipment, c: Correction): { c: OrderTerms; l
  * broker can change to another appointed broker.
  */
 export function correctDetails(st: State, a: Actor, shipId: string, c: Correction, via?: "agreed") {
+  // (the forwarder taken off by this correction, told once the rest are: audit R3-V-002)
+  let forwarderOff: string | undefined;
   need(eblOn() || c.billKind !== "ebl", "ebl_off", EBL_OFF);
   const s = ship(st, shipId);
   // (a correction of the goods' codes alone: the file's broker gives them too, classifying the goods it declares)
@@ -4063,6 +4065,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const asAgent = hasAgent(s.mode) && (!s.agent || s.agent === was);
     if (was) swap(was, next ?? s.exporter);
     s.forwarder = next;
+    if (was) forwarderOff = was;
     if (asAgent) s.agent = next && isHome(st.orgs[next]?.country) ? next : undefined;
     // what a forwarder issues follows it: the transport document, the freight invoice under E and F terms, and as the
     // agent at arrival the delivery order (with no agent, the broker collects it)
@@ -4149,6 +4152,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   const onlyClassified = classified && changed.every((x) => x === "goods");
   if (shared.length) for (const p of new Set(partiesOf(s))) if (p !== a.org && !brokers.includes(p) && !fresh.has(p) && !(via === "agreed" && p === s.exporter) && !(onlyClassified && !importerSeat(s, p))) tellOne(p, "shared");
   for (const p of brokers) if (p !== a.org && (p === was || shared.length)) tellOne(p, "all");
+  // the forwarder it was taken from reads that it went to another (it is no longer on the file, so the loop above passes it)
+  if (forwarderOff && forwarderOff !== a.org && !partiesOf(s).includes(forwarderOff) && !doneOnLink(st, s, forwarderOff))
+    tell(st, "forwarder.fileTaken", { s, forwarder: forwarderOff, what: msg("act.correctDetails.forwarder", { actor: { org: a.org, role: true } }) });
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.correctDetails.1", { list, id: { code: s.id } }), { st, s }));
 }
 
@@ -8068,6 +8074,11 @@ export function sendDigests(st: State, _a: Actor) {
       for (const s of files) for (const f of flagsFor(st, s, p.org)) if (!f.holds) due.push(fileTitle(s, flagTitle(f)));
       for (const s of files.filter((x) => !!x.eta && kwDay(x.eta) === today && (x.importer === p.org || x.broker === p.org)))
         due.push(renderBi(msg("act.sendDigests.2", { id: { code: `${s.id}` }, goods: { text: s.goods } })));
+      // the agent at arrival: its delivery order is due as the goods arrive, declared or not (the owner, 24 December;
+      // audit R3-1-012)
+      for (const s of st.shipments.filter((x) => !x.cancelled && x.agent === p.org && x.importer !== p.org && !!x.eta && kwDay(x.eta) === today && own(x)
+        && x.checklist.some((i) => i.type === "DO" && isOpen(i))))
+        due.push(renderBi(msg("act.sendDigests.agentDue", { order: { docType: "DO" }, id: { code: `${s.id}` }, goods: { text: s.goods } })));
     }
     const lines = [...due.slice(0, 10), ...(due.length > 10 ? [fragment(msg("act.sendDigests.3", { length: { n: due.length - 10 } }))] : []), ...news.slice(0, 12)];
     if (news.length > 12) lines.push(fragment(msg("act.sendDigests.4", { length: { n: news.length - 12 } })));

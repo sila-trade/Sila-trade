@@ -9,8 +9,8 @@ export default function Banks() {
   return (
     <SolutionPage scene="credit"
       title={tx("Trade documents you can trust before you pay", "مستندات تجارية تثقون بها قبل أن تدفعوا", "Торговые документы, которым можно доверять до оплаты")}
-      sub={tx("The importer sends you a credit's or a collection's documents as soon as they are signed: each from a verified sender, checked against the credit's terms, and impossible to alter unseen. Examination and payment stay with you.",
-        "يرسل إليكم المستورد مستندات الاعتماد أو التحصيل فور توقيعها: كل مستند من مرسل موثّق، ومفحوص مقابل شروط الاعتماد، ولا يمكن تعديله دون أن يظهر ذلك. ويبقى الفحص والدفع لكم.", "Импортёр направляет вам документы по аккредитиву или инкассо сразу после их подписания: каждый — от верифицированного отправителя, сверенный с условиями аккредитива и защищённый от незаметных изменений. Проверка документов и платёж остаются за вами.")}
+      sub={tx("The importer sends you a credit's or a collection's documents as soon as they are signed: each from a verified sender, checked against the credit's documents, dates and amount and against each other, and impossible to alter unseen. Examination and payment stay with you.",
+        "يرسل إليكم المستورد مستندات الاعتماد أو التحصيل فور توقيعها: كل مستند من مرسل موثّق، ومفحوص مقابل مستندات الاعتماد ومواعيده ومبلغه وفي ما بينها، ولا يمكن تعديله دون أن يظهر ذلك. ويبقى الفحص والدفع لكم.", "Импортёр направляет вам документы по аккредитиву или инкассо сразу после их подписания: каждый — от верифицированного отправителя, сверенный с документами, сроками и суммой аккредитива и между собой, и защищённый от незаметных изменений. Проверка документов и платёж остаются за вами.")}
       action={{ href: "/contact/#banks", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       compare={[
         [tx("Documents arrive by courier or as scans, days after shipment.", "تصل المستندات بالبريد السريع أو صوراً بعد الشحن بأيام.", "Документы приходят курьером или в виде сканов через несколько дней после отгрузки."),
@@ -22,7 +22,7 @@ export default function Banks() {
         [tx("Checks on the beneficiary rest on what the applicant provides.", "يعتمد التحقق من المستفيد على ما يقدّمه طالب الاعتماد.", "Проверка бенефициара опирается на то, что предоставляет приказодатель."),
           tx("Each supplier is verified at its registry, signatory and bank account, and screened against sanctions lists every day.", "يُتحقق من سجل كل مورد ومفوضه بالتوقيع وحسابه المصرفي، ويُفحص يومياً مقابل قوائم العقوبات.", "Каждый поставщик верифицируется по торговому реестру, подписанту и банковскому счёту и ежедневно проверяется по санкционным спискам.")],
         [tx("Discrepancies are found at examination.", "تُكتشف الاختلافات عند الفحص.", "Расхождения обнаруживаются при проверке документов."),
-          tx("Each document is checked against the credit's terms as it arrives, before presentation.", "يُفحص كل مستند مقابل شروط الاعتماد فور وصوله، قبل التقديم.", "Каждый документ при поступлении сверяется с условиями аккредитива, ещё до представления.")],
+          tx("Each document is checked as it arrives against the documents, dates and amount the credit calls for, and against the other documents, before presentation.", "يُفحص كل مستند فور وصوله مقابل ما يطلبه الاعتماد من مستندات ومواعيد ومبلغ، ومقابل المستندات الأخرى، قبل التقديم.", "Каждый документ при поступлении сверяется с документами, сроками и суммой, которых требует аккредитив, и с другими документами, ещё до представления.")],
       ]}
       items={[
         { icon: Link2, title: tx("Nothing to install", "دون أي تثبيت", "Ничего не нужно устанавливать"), line: tx("A secure link to one shipment, open while the credit or collection runs.", "رابط آمن لشحنة واحدة، مفتوح ما دام الاعتماد أو التحصيل سارياً.", "Защищённая ссылка на одну поставку, действующая, пока длится аккредитив или инкассо.") },
