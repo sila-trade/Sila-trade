@@ -105,7 +105,8 @@ describe("a file's dates changed while another party's form was open", () => {
     const seat = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "trade", actor: { org: "gulf", person: "p-fatima" } } as const;
     expect(parseArgs("updateDates", [FILE, later(4), later(24), { etd: later(5), eta: later(25) }], seat).args[3]).toEqual({ etd: later(5), eta: later(25) });
     expect(parseArgs("updateDates", [FILE, null, later(24), {}], seat).args).toEqual([FILE, undefined, later(24), {}]);
-    expect(parseArgs("updateDates", [FILE, later(4), later(24)], seat).args.length).toBe(3);
+    // (the dates read, always: without them the server changed dates another party had set since, audit R3-4-005)
+    expect(() => parseArgs("updateDates", [FILE, later(4), later(24)], seat)).toThrow();
     expect(() => parseArgs("updateDates", [FILE, later(4), later(24), { etd: later(5), who: "x" }], seat)).toThrow();
   });
 });

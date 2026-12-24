@@ -30,7 +30,9 @@ export async function tx<T>(pool: Pool, fn: (q: Q) => Promise<T>): Promise<T> {
     return out;
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
-    if ((e as { code?: string }).code === "23505" || (e as { code?: string }).code === "40001") throw new Conflict((e as Error).message);
+    // (a duplicate, a serialization failure, or a deadlock between commands locking the same companies in turn: each is
+    // sent again, execute.ts; the deadlock answered as a server error, audit R3-4-010)
+    if (["23505", "40001", "40P01"].includes((e as { code?: string }).code ?? "")) throw new Conflict((e as Error).message);
     throw e;
   } finally {
     later.delete(client);

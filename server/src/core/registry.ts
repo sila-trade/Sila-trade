@@ -225,7 +225,8 @@ export const TYPED = {
   closeBankSpace: spec(t(id, id), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] })),
   requestItems: spec(t(id, id, z.array(id).max(100)), (a) => ({ files: [a[0] as string], orgs: [a[1] as string] })),
   // (and the dates the form showed when it opened, for a change made meanwhile to be said: audit t2-11)
-  updateDates: spec(t(id, iso.optional(), iso.optional(), z.object({ etd: iso.optional(), eta: iso.optional() }).strict().optional()), onFile, { link: true }),
+  // (and the dates its sender read, always: R3-4-005, as returnItem's version)
+  updateDates: spec(t(id, iso.optional(), iso.optional(), z.object({ etd: iso.optional(), eta: iso.optional() }).strict()), onFile, { link: true }),
   addInvoice: spec(t(id, z.union([id, newParty]).optional(), z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), z.string().regex(/^[A-Z]{2}$/).optional()), (a) => ({ files: [a[0] as string], orgs: typeof a[1] === "string" ? [a[1] as string] : [], ...(typeof a[1] === "object" ? { orgEmail: (a[1] as { email: string }).email } : {}) }), { link: true }),
   chooseSender: spec(t(id, id, id), (a) => ({ files: [a[0] as string], orgs: [a[2] as string] })),
   dropInvoice: spec(t(id, z.number().int().min(2).max(50)), onFile, { link: true }),
@@ -359,7 +360,8 @@ export const TYPED = {
   endBlAmendment: spec(t(id, text(T.note).optional()), onFile, { link: true }),
 
   // ---- the broker's declaration
-  returnItem: spec(t(id, id, bi, id.optional()), onFile),
+  // (the version its sender read, always: without it a corrected invoice nobody read was sent back, audit R3-4-005)
+  returnItem: spec(t(id, id, bi, id), onFile),
   askCreditAmendment: spec(t(id, id, bi), onFile),
   setCreditTerms: spec(t(id, z.object({ latestShipment: iso.optional(), expiry: iso.optional(), expiryPlace: text(T.ref).optional(), presentationDays: z.number().int().min(1).max(180).optional(),
     partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation"]).optional(), usanceDays: z.number().int().min(1).max(360).optional() }).strict()), onFile),

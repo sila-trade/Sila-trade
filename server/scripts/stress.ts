@@ -262,7 +262,8 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
     await Promise.all([
       send("PL", { number: `PL-${RUN}-${c.i}`, date, lines, packages: 10, grossKg: 1000 }, undefined, false),
       send("COO", { number: `COO-${RUN}-${c.i}`, date, issuedIn: "CN", form: "general", lines: lines.map((l) => ({ ...l })) }, undefined, false),
-      cmd(c.b, "updateDates", [file, day(2), day(24)]),
+      // (the dates it read: the ones the file was opened with)
+      cmd(c.b, "updateDates", [file, day(2), day(24), { etd: day(3), eta: day(25) }]),
     ]);
     await send("BL", { number: `BL${RUN}${c.i}`, date, consignee: c.org, packages: 10, grossKg: 1000, vessel: "STRESS STAR", voyage: "001W", pol: "Ningbo", pod: "Shuwaikh", polCode: "CNNGB", podCode: "KWSWK" },
       { dates: { etd: day(2), eta: day(24) }, ...(agent ? { agent } : {}) });

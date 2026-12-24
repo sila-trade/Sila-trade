@@ -5035,6 +5035,9 @@ export function sendAdvice(st: State, a: Actor, shipId: string, setId: string, f
   applyEntered(doc, entered);
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   const old = set.advice?.doc ? st.docs[set.advice.doc] : undefined;
+  // (the same advice again, its number, amount, currency, day and file as they were, is that advice: audit R3-4-004)
+  if (old && old.number === doc.number && old.total === doc.total && old.currency === doc.currency && old.validUntil === doc.validUntil
+    && (old.file?.sha256 ?? "") === (doc.file?.sha256 ?? "")) return;
   if (old) { doc.supersedes = old.id; doc.version = old.version + 1; }
   st.docs[doc.id] = doc;
   s.docs.push(doc.id);
@@ -7623,8 +7626,15 @@ export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[],
   need(s.payment !== "lc" || creditConfirmed(st, s), "no_credit", renderBi(msg("refuse.noCredit", { lc: { docType: "LC" } })));
   need(canMakeBankSet(st, s, a), "not_party", catalogued("refuse.notParty.2"));
   const allowed = new Set(bankSetDocs(st, s).map((d) => d.id).filter((d) => seesDoc(st, s, a.org, d)));
-  const pick = [...new Set(docs)].filter((d) => allowed.has(d));
+  const picked = [...new Set(docs)], pick = picked.filter((d) => allowed.has(d));
   need(pick.length, "no_documents", catalogued("refuse.noDocuments"));
+  // (every document picked, or none: one replaced since the screen was opened, or not of a set, is said, never left out,
+  // so a set the bank would refuse as incomplete isn't made; audit R3-4-003)
+  need(pick.length === picked.length, "doc_changed", catalogued("refuse.docChanged"));
+  // (the same documents again, while a set of them waits to be presented, are that set: audit R3-4-004)
+  const same = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.org === a.org && !x.replacedBy && !x.presentedAt && !x.to
+    && x.docs.length === pick.length && pick.every((d) => x.docs.includes(d)));
+  if (same) return same.id;
   const at = now();
   // a reference the bank verifies the set by, random enough that no one finds a set by guessing; never one another set has
   const id = bankSetId(st, s);
@@ -8045,7 +8055,13 @@ export function askDocuments(st: State, a: Actor, shipId: string, asks: { type: 
   const agency = st.orgs[a.org]?.kind === "agency" ? st.orgs[a.org] : undefined;
   const who = agency?.short ?? catalogued("actions.t49");
   const by = { org: agency?.id ?? "", or: msg("part.customs") };
-  const items = asks.map(({ type, text }) => {
+  // (an ask still open from the same body, for the same document in the same words, is that ask: given again it puts
+  // nothing on the checklist a second time, audit R3-4-004)
+  const asked = (type: DocType, text: Bi) => s.customs.questions.some((q) => q.state === "open" && q.type === type && (q.org ?? "") === (agency?.id ?? "")
+    && q.text.en.trim() === text.en.trim() && s.checklist.some((i) => i.question === q.id && isOpen(i)));
+  const fresh = asks.filter((x) => !asked(x.type, x.text));
+  if (!fresh.length) return;
+  const items = fresh.map(({ type, text }) => {
     const qid = uid("Q");
     s.customs.questions.push({ id: qid, by: a.person, ...(agency ? { org: agency.id } : {}), at: now(), text, type, ...(answerBy ? { answerBy } : {}), state: "open" });
     // the request is the importer's to answer, as it decides (the supplier's document, or another way: an inspection in
