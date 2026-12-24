@@ -149,3 +149,23 @@ owner says otherwise.
 
 Kuwait's sanctions list (its source refuses requests from abroad); SPF, DKIM and DMARC (the Wix key); the customs site
 and the MOFA list (Kuwait); the core stage (the MicroClear decision).
+
+### Set aside for later (the owner, 24 December; round 3 audit, scratch audit-r3)
+
+Not to be raised again until their turn comes:
+
+- **Cargo exceptions** (R3-1-006, R3-1-015): short landing and over landing (packages unloaded against the bill),
+  damage in transit (Kuwait Maritime Law, Decree-Law 28/1980 Art. 198: written notice within 3 days if not apparent;
+  Art. 322: the insurer within 5 days), a split bill (one bill replaced by several delivery orders), a switched bill (a
+  new bill replacing the original, a resale in transit), and the original invoice still owed after a collecting bank
+  releases documents received without it. None can be recorded on a file today.
+- **A company suspended by Sila keeps its step** (R3-6-007): the file waits on a company that can't act, and nobody is
+  led to replace it (55 of 59 walks). Many strings attached: who replaces it, what its documents become, what the other
+  parties are told.
+- **"Removed for good" on a real company** (R3-6-006): run on a verified importer, it deletes its files with its
+  suppliers' and broker's documents, which the law keeps (GCC Common Customs Law Art. 127; Decree-Law 68/1980 Art. 32).
+  A guard needs a way to tell a made-up company on Test from a real one; refusing on others' documents blocks the
+  tool's own use (b63e6db4).
+- **Sharing a document as it is sent carries no version read** (R3-4-005, shareAsk): needs the screens.
+- **The broker's desk at 5,000 open files** takes about 12 seconds (each row works out its plan twice, desk-page.ts),
+  and the Record of a file with 10,000 events about 150 seconds: linear, slow.

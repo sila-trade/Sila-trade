@@ -1311,7 +1311,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // where Sila charges per file (billing.ts; OD-42): the payer's free files, or the fee from its balance; short of it, the
   // file waits for a payment (the draft kept: the new file's last step offers it)
   const payer = payerOf(st, importer, a.org), fee = fileFee(st, payer);
-  // (a broker opening its client's file charges no one: payerOf, decision 2)
+  // (whoever opens the file pays for it, the importer or its broker: billing.ts payerOf, the owner, 22 December)
   needSaid(fee.kind !== "short", "payment_needed", fee.kind === "short" ? msg("billing.short", { fee: { money: fee.fee / 1000, fils: true }, balance: { money: fee.balance / 1000, fils: true } }) : msg("billing.short", { fee: { money: 0, fils: true }, balance: { money: 0, fils: true } }));
   // the server numbers files from a sequence; the demo counts its own
   id = fileRef() ?? "";
