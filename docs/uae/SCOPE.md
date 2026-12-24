@@ -93,9 +93,10 @@ Research behind it: [`docs/uae/research/`](research/).
 | Shipment file | **One fee per file, paid by whoever opens it,** whatever the flow (import, bonded transfer, re-export, free-zone move). One shipment with several legs is one file |
 | Re-export | Its own file, linked to the file that brought the goods in |
 | Deposit tracking, deadlines and proof of exit | Included in the file fee |
-| MPCI filing | Charged per bill of lading to the forwarder that files, a little below the carriers' charges (US$17–35), about US$15. Bundled with the DO where Sila also issues it |
+| MPCI filing | **US$15 (AED 55) per bill of lading**, charged to the forwarder that files, below the carriers' charges (US$17–35). Bundled with the DO where Sila also issues it |
 | Customs and government agencies | Free |
-| Price per file | **To be confirmed by the owner** (AED 100 proposed) |
+| Price per file | **AED 100** |
+| Business-plan adoption | Sila's share of the UAE's shipment files rises from 1% in 2027 to 24% in 2035; of forwarders' MPCI filings, from 2% to 30% (`research/models/uae-financials/plan.py`) |
 
 ## 10. Out of scope for now
 
@@ -113,3 +114,4 @@ Research behind it: [`docs/uae/research/`](research/).
 | Date | Change | By |
 |---|---|---|
 | 24–25 Dec 2026 | Scope agreed | Owner |
+| 25 Dec 2026 | AED 100 per file, US$15 per MPCI filing and the deck's adoption curve confirmed; the deck's Arabic version after the English is reviewed | Owner |
