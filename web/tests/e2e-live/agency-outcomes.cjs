@@ -14,6 +14,9 @@ let t;
   t = await start();
   const { B, ok, page, signIn, day } = t;
   const post = (u, b) => fetch(`${B}${u}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+  // (the desks on before the reset too: the demo seeds PAFN's and PAI's work on their files only where each desk acts as
+  // it is seeded, agency-desk.cjs; release run 506)
+  await post("/api/test/desks", { desks: { pafn: "act", pai: "act" } });
   ok((await post("/api/test/reset", { scenario: "demo", password: PW })).ok, "the server is back to the demo scenario");
   ok((await post("/api/test/desks", { desks: { pafn: "act", pai: "act" } })).ok, "PAFN's and PAI's desks are switched on");
   const acts = async (name) => ((await (await fetch(`${B}/api/test/acts`)).json()) ?? []).filter((x) => x.name === name && x.party === "agency").length;
