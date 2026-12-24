@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sila UAE open questions</title>
+<meta name="claude:search" content="The questions left after reviewing the plan to turn Sila into a UAE system. Each item restates the point and the earlier comment, explains it, asks one thing and has its own answer box that saves by itself. White page, one column.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1d3b;--body:#2c4266;--mute:#5d7090;--line:#dbe3ee;--sea:#2b5c9e;--ok:#1b7f6b;--bad:#b83a48}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px;background:#fff}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{border-bottom:1px solid var(--line);background:#fff}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+h1{font-size:34px;line-height:1.1;font-weight:600;margin:32px 0 10px}
+.lead{color:var(--body);margin:0 0 14px;max-width:70ch}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px}
+#all{font-weight:600;font-size:15px}
+#all.ok{color:var(--ok)}#all.busy{color:var(--sea)}#all.bad{color:var(--bad)}
+#count{color:var(--mute);font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 0 16px}
+nav a{color:var(--sea);text-decoration:none;font-size:15px;padding:6px 0}
+nav a:hover{text-decoration:underline}
+#note{display:none;margin:14px 0 0;padding:12px 14px;border:1px solid var(--bad);border-radius:8px;color:var(--bad);background:#fff}
+#note.on{display:block}
+section{padding:8px 0 20px;border-bottom:1px solid var(--line)}
+h2{font-size:24px;line-height:1.2;font-weight:600;margin:28px 0 8px}
+h3{font-size:18px;line-height:1.3;font-weight:600;margin:24px 0 6px}
+.pt{padding:12px 0;border-top:1px solid #eef2f7}
+.pt p{margin:0 0 8px;color:var(--body)}
+.pt b{color:var(--sea);font-weight:600;margin-right:4px}
+.rec{color:var(--ok)!important;font-size:15px}
+.ref{color:var(--mute);font-size:14px;margin:8px 0 0}
+.ans{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+textarea{width:100%;min-height:52px;resize:vertical;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:#fff;
+  border:1px solid #c9d5e4;border-radius:8px;padding:10px 12px;overflow:hidden}
+textarea:focus{outline:2px solid var(--sea);outline-offset:1px;border-color:var(--sea)}
+textarea::placeholder{color:#9aa8bb}
+.st{font-size:13px;min-height:18px;color:var(--mute)}
+.st.ok{color:var(--ok)}.st.busy{color:var(--sea)}.st.bad{color:var(--bad)}
+footer{color:var(--mute);font-size:14px;padding:24px 0 48px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.quote{color:var(--mute)!important;font-size:15px;border-left:3px solid var(--line);padding-left:10px}.said{color:var(--ink)!important;font-size:15px}.ask{color:var(--ink)!important;font-weight:600}</style></head><body>
+<header><div class="wrap">
+<h1>Sila in the UAE: open questions</h1>
+<p class="lead">Six new questions, then each of your earlier comments answered in full, so nothing needs looking up. Each box saves by itself; the line under it says Saved.</p>
+<nav><a href="#new">New questions</a><a href="#explained">Your comments, answered</a><a href="#general">Anything else</a></nav>
+</div></header>
+<div class="bar"><div class="wrap"><span id="all" class="busy">Loading saved answers…</span><span id="count"></span></div></div>
+<main class="wrap"><p id="note" role="status"></p>
+<section id="new"><h2>New questions</h2><div class="pt"><p><b>Repository</b></p><p>I started the new UAE repository on this machine: Test&#x27;s code as of today plus the UAE scope, research and blueprint.</p><p>It needs a home on GitHub. I have offered a form in your app to create a private repository named sila-uae. The other option: the empty repository pirumbirum/Mihak-UAE, which this session can already reach.</p><p class="ask">Create sila-uae from the form, or use Mihak-UAE, or another name?</p><p class="rec">Recommended: Create sila-uae</p><div class="ans"><textarea id="t-n1" data-k="n1" data-l="Repository" rows="2" placeholder="Your answer to Repository" aria-label="Your answer to Repository"></textarea><span class="st" id="s-n1" aria-live="polite"></span></div></div><div class="pt"><p><b>Starting code</b></p><p>The repository starts from the Kuwaiti Sila exactly as Test runs it today (the payment step, whoever opens pays, the 1377 code, law as data), then each part is adjusted to the UAE.</p><p>Until a part is adjusted, its rules and texts are still Kuwait&#x27;s.</p><p class="ask">Start from Test&#x27;s code of today?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-n2" data-k="n2" data-l="Starting code" rows="2" placeholder="Your answer to Starting code" aria-label="Your answer to Starting code"></textarea><span class="st" id="s-n2" aria-live="polite"></span></div></div><div class="pt"><p><b>Sources only reachable inside the UAE</b></p><p>Many UAE government sites refuse requests from outside the UAE (Dubai Customs&#x27; site already does). Kuwait had the same problem, solved by research done from inside Kuwait on 5 December.</p><p>Options: someone in the UAE opens and saves the pages and files I list; or a UAE connection for this machine; or I work with what is reachable and list the rest.</p><p class="ask">Who can fetch from inside the UAE?</p><p class="rec">Recommended: Someone in the UAE saves the files I list</p><div class="ans"><textarea id="t-n3" data-k="n3" data-l="Sources only reachable inside the UAE" rows="2" placeholder="Your answer to Sources only reachable inside the UAE" aria-label="Your answer to Sources only reachable inside the UAE"></textarea><span class="st" id="s-n3" aria-live="polite"></span></div></div><div class="pt"><p><b>Paid texts</b></p><p>Standards (GSO and UAE.S) are sold, and some official gazette issues are behind a subscription. Kuwait&#x27;s corpus cites standards by number and edition only, without their text.</p><p class="ask">Cite paid texts by number only, or buy access to some?</p><p class="rec">Recommended: Cite by number, as in Kuwait</p><div class="ans"><textarea id="t-n4" data-k="n4" data-l="Paid texts" rows="2" placeholder="Your answer to Paid texts" aria-label="Your answer to Paid texts"></textarea><span class="st" id="s-n4" aria-live="polite"></span></div></div><div class="pt"><p><b>What the corpus covers</b></p><p>Imports for home use, bonded transfers between emirates, re-exports, free-zone moves, what follows filing (attestation, supporting documents, exit proof, deposits), record keeping, brokers and importer codes: for all seven emirates, the federal layer and the GCC.</p><p>Forwarders&#x27; and MPCI law is listed and held, but not built on until you switch forwarders on.</p><p class="ask">Is this the right coverage?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-n5" data-k="n5" data-l="What the corpus covers" rows="2" placeholder="Your answer to What the corpus covers" aria-label="Your answer to What the corpus covers"></textarea><span class="st" id="s-n5" aria-live="polite"></span></div></div><div class="pt"><p><b>Practice sources</b></p><p>Where practice is not written in law (a port&#x27;s document list, a fee schedule, how brokers file at a given post), I take it from the authority&#x27;s own guides, the ports&#x27; tariffs and published notices, each marked “practice” with its source, so it never passes for law.</p><p class="ask">Use practice sources, marked as practice?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-n6" data-k="n6" data-l="Practice sources" rows="2" placeholder="Your answer to Practice sources" aria-label="Your answer to Practice sources"></textarea><span class="st" id="s-n6" aria-live="polite"></span></div></div></section><section id="explained"><h2>Your earlier comments, answered</h2><div class="pt"><p><b>1.3</b></p><p class="quote">The point: How rules change: one person proposes a change, a second person approves it, then it is published. Open files are re-checked against the new version.</p><p class="said">You wrote: “What?”</p><p>When a rule has to change (a new ban, a new deadline, a new duty rate), one person at Sila enters it and a second person checks it before it reaches anyone&#x27;s shipment files.</p><p>That is how Kuwait&#x27;s Sila records a ban from an agency&#x27;s circular today: Sila&#x27;s reviewer records it with the agency&#x27;s reference, and it shows on every open file with those goods.</p><p class="ask">Keep the second check before a rule change reaches files?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-e1" data-k="e1" data-l="1.3" rows="2" placeholder="Your answer to 1.3" aria-label="Your answer to 1.3"></textarea><span class="st" id="s-e1" aria-live="polite"></span></div></div><div class="pt"><p><b>2.3 and Q2</b></p><p class="quote">The point: On a file that crosses emirates, each administration sees its own leg and declaration in full, and of the other leg only the post, mode and status.</p><p class="said">You wrote: “Is it best practice aligned? / Idk”</p><p>Example: a container lands at Khor Fakkan (Sharjah) and is cleared at Jebel Ali (Dubai). Sharjah sees its transit declaration in full; Dubai sees its import declaration in full; each sees only where and how the other leg ran.</p><p>This is best practice: each authority sees what its own procedure needs and no more (the need-to-know rule of data protection; the EU&#x27;s customs systems keep each country&#x27;s data with that country).</p><p class="ask">Approve: each emirate sees its own leg in full, the other leg only as post, mode and status?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-e2" data-k="e2" data-l="2.3 and Q2" rows="2" placeholder="Your answer to 2.3 and Q2" aria-label="Your answer to 2.3 and Q2"></textarea><span class="st" id="s-e2" aria-live="polite"></span></div></div><div class="pt"><p><b>2.4 and Q3</b></p><p class="quote">The point: ICP and NAIC see nothing unless a federal instrument grants it.</p><p class="said">You wrote: “What is it? / What are they? What&#x27;s your opinion and why?”</p><p>ICP is the Federal Authority for Identity, Citizenship, Customs and Port Security: it sets federal customs policy and the tariff; each emirate&#x27;s customs runs operations. NAIC is ICP&#x27;s National Advance Information Centre, which receives cargo data before loading (the MPCI filing).</p><p>My view: they see nothing in Sila unless a federal law or decision gives them access to named data. Sila holds the traders&#x27; commercial documents; handing them to a federal body without a legal basis would break the traders&#x27; trust and the PDPL, and each emirate&#x27;s customs would object.</p><p class="ask">Approve: ICP and NAIC see nothing by default?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-e3" data-k="e3" data-l="2.4 and Q3" rows="2" placeholder="Your answer to 2.4 and Q3" aria-label="Your answer to 2.4 and Q3"></textarea><span class="st" id="s-e3" aria-live="polite"></span></div></div><div class="pt"><p><b>3.2</b></p><p class="quote">The point: A UAE layer for messages and document names, held to the same checks as today&#x27;s catalogue.</p><p class="said">You wrote: “What?”</p><p>Every sentence on Sila&#x27;s screens comes from one list of messages, and every document has one name in the library. With the new UAE repository this simply means the UAE&#x27;s own messages and document names, written for the UAE in that repository, with the same checks that keep Kuwait&#x27;s texts consistent.</p><p class="ask">Anything to add?</p><p class="rec">Recommended: Nothing to decide</p><div class="ans"><textarea id="t-e4" data-k="e4" data-l="3.2" rows="2" placeholder="Your answer to 3.2" aria-label="Your answer to 3.2"></textarea><span class="st" id="s-e4" aria-live="polite"></span></div></div><div class="pt"><p><b>3.4</b></p><p class="quote">The point: The country becomes a value filled into sentences, not a word typed into each one.</p><p class="said">You wrote: “What?”</p><p>Kuwait&#x27;s sentences say “Kuwait&#x27;s tariff” with the country typed in. With a separate UAE repository the UAE&#x27;s sentences say “the UAE&#x27;s tariff” directly, so this point falls away.</p><p class="ask">Anything to add?</p><p class="rec">Recommended: Nothing to decide</p><div class="ans"><textarea id="t-e5" data-k="e5" data-l="3.4" rows="2" placeholder="Your answer to 3.4" aria-label="Your answer to 3.4"></textarea><span class="st" id="s-e5" aria-live="polite"></span></div></div><div class="pt"><p><b>4.1</b></p><p class="quote">The point: Today: deadlines are counted in days only.</p><p class="said">You wrote: “How should it be counted?”</p><p>Each deadline is counted as its own law or notice sets it: calendar days, working days, or hours. For example MOFA&#x27;s invoice attestation within 14 days, Dubai&#x27;s supporting documents within 30 days, exit proof within 45 days.</p><p>Working days skip the weekend (Saturday and Sunday) and public holidays on the calendar of the emirate whose authority set the deadline. The corpus will give each deadline its unit and its legal source.</p><p class="ask">Agree that each deadline is counted as its law sets it, on that emirate&#x27;s calendar?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-e6" data-k="e6" data-l="4.1" rows="2" placeholder="Your answer to 4.1" aria-label="Your answer to 4.1"></textarea><span class="st" id="s-e6" aria-live="polite"></span></div></div><div class="pt"><p><b>4.3</b></p><p class="quote">The point: A scheduler runs the legal cut-offs: MPCI 24 h and 6 h before loading, Gulftainer&#x27;s advance information 2 h after departure.</p><p class="said">You wrote: “What are those systems?”</p><p>MPCI is the federal pre-loading filing: the bill of lading data must reach NAIC 24 hours before loading abroad (6 hours for a master bill). It is postponed with the forwarders.</p><p>Gulftainer&#x27;s advance information (UCI) is the Khor Fakkan terminal&#x27;s own rule: cargo data within 2 hours of the vessel leaving its last port.</p><p>The scheduler is what sends the reminders and marks a deadline missed, at the right hour.</p><p class="ask">Anything to add?</p><p class="rec">Recommended: Nothing to decide</p><div class="ans"><textarea id="t-e7" data-k="e7" data-l="4.3" rows="2" placeholder="Your answer to 4.3" aria-label="Your answer to 4.3"></textarea><span class="st" id="s-e7" aria-live="polite"></span></div></div><div class="pt"><p><b>5.2</b></p><p class="quote">The point: New: one connector framework: a partner list, a message archive, send and receive queues, EDIFACT messages, SFTP and REST connections, test simulators, health checks and reconciliation.</p><p class="said">You wrote: “What?”</p><p>This is the plumbing that would one day let Sila send data straight into Mirsal 2, SILS, Al Saqr and the other customs systems, and receive their answers. You said connections are off for now: it is not built at the start, only room is left for it.</p><p class="ask">Anything to add?</p><p class="rec">Recommended: Nothing to decide</p><div class="ans"><textarea id="t-e8" data-k="e8" data-l="5.2" rows="2" placeholder="Your answer to 5.2" aria-label="Your answer to 5.2"></textarea><span class="st" id="s-e8" aria-live="polite"></span></div></div><div class="pt"><p><b>5.3</b></p><p class="quote">The point: An authority&#x27;s answer is recorded on the file with the authority&#x27;s own reference, through one system command.</p><p class="said">You wrote: “What?”</p><p>As in Kuwait: customs decides in its own system, and Sila records the outcome on the file with customs&#x27; own number (the declaration number, the release, a refund). Sila never shows itself deciding for customs.</p><p class="ask">Anything to add?</p><p class="rec">Recommended: Nothing to decide</p><div class="ans"><textarea id="t-e9" data-k="e9" data-l="5.3" rows="2" placeholder="Your answer to 5.3" aria-label="Your answer to 5.3"></textarea><span class="st" id="s-e9" aria-live="polite"></span></div></div><div class="pt"><p><b>8.1</b></p><p class="quote">The point: For each emirate on the route the opening form asks who declares there (a broker, or the importer itself) and which importer code is used.</p><p class="said">You wrote: “You think of having it at shipment set up?”</p><p>Yes: at shipment set-up, for each emirate the goods pass through, the opener says who declares there and with which importer code. Nothing is pre-filled.</p><p class="ask">Keep it at shipment set-up?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-e10" data-k="e10" data-l="8.1" rows="2" placeholder="Your answer to 8.1" aria-label="Your answer to 8.1"></textarea><span class="st" id="s-e10" aria-live="polite"></span></div></div><div class="pt"><p><b>8.3</b></p><p class="quote">The point: The route is set as legs, with sensible defaults (for example Khor Fakkan to Jebel Ali).</p><p class="said">You wrote: “What do you mean defaults?”</p><p>That word was wrong. As you said under Q10, there are no defaults: the route is whatever the opener sets up.</p><p class="ask">Anything to add?</p><p class="rec">Recommended: Nothing to decide</p><div class="ans"><textarea id="t-e11" data-k="e11" data-l="8.3" rows="2" placeholder="Your answer to 8.3" aria-label="Your answer to 8.3"></textarea><span class="st" id="s-e11" aria-live="polite"></span></div></div><div class="pt"><p><b>Q9</b></p><p class="quote">The point: Self-clearance: should Sila staff check the importer&#x27;s authorised representatives the same way as broker cards?</p><p class="said">You wrote: “What for? How is it done in practice? Is it checked by customs?”</p><p>When an importer clears its own goods, a named person files for it. Whether customs registers that person, issues a card, or checks nothing is set by each emirate&#x27;s rules, which the corpus will establish.</p><p>If customs registers representatives, Sila only records the registration; if it does not, Sila checks nothing more than for any company user.</p><p class="ask">Decide after the corpus shows each emirate&#x27;s rule?</p><p class="rec">Recommended: Yes, after the corpus</p><div class="ans"><textarea id="t-e12" data-k="e12" data-l="Q9" rows="2" placeholder="Your answer to Q9" aria-label="Your answer to Q9"></textarea><span class="st" id="s-e12" aria-live="polite"></span></div></div><div class="pt"><p><b>Q12</b></p><p class="quote">The point: Approval warnings from authority marks Sila maps itself: show them from launch as “may need approval”?</p><p class="said">You wrote: “What? Look at Kuwaiti system”</p><p>In Kuwait, each tariff line carries customs&#x27; own marks naming the agencies whose approval it needs, and Sila&#x27;s requirements fire only on those marks.</p><p>Following the Kuwaiti system: in the UAE a warning shows only where the authority&#x27;s own marks on the tariff call for it. Sila makes up no marks of its own.</p><p class="ask">Agree: only the authority&#x27;s own marks, as in Kuwait?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-e13" data-k="e13" data-l="Q12" rows="2" placeholder="Your answer to Q12" aria-label="Your answer to Q12"></textarea><span class="st" id="s-e13" aria-live="polite"></span></div></div><div class="pt"><p><b>Q14, Q15, Q17, Q18</b></p><p class="quote">The point: Questions on the MPCI charge, a short balance when filing, house bills without a file, and filing through the API.</p><p class="said">You wrote: “Don&#x27;t understand / What? / no for now”</p><p>All four were about the federal pre-loading filing (MPCI) that forwarders make. You postponed forwarders and MPCI, so these questions are dropped until then.</p><p class="ask">Anything to add?</p><p class="rec">Recommended: Nothing to decide</p><div class="ans"><textarea id="t-e14" data-k="e14" data-l="Q14, Q15, Q17, Q18" rows="2" placeholder="Your answer to Q14, Q15, Q17, Q18" aria-label="Your answer to Q14, Q15, Q17, Q18"></textarea><span class="st" id="s-e14" aria-live="polite"></span></div></div><div class="pt"><p><b>Q23</b></p><p class="quote">The point: Use Sila&#x27;s own anonymous median invoice prices as a customs benchmark beside UN Comtrade?</p><p class="said">You wrote: “Ok but goods can differ within same tariff line widely”</p><p>Right: one tariff line can hold cheap and expensive goods. As in Kuwait, a price gap never decides anything: it only points an officer to the file, who decides.</p><p>To keep it fair, a comparison shows only where enough shipments exist on the same 12-digit line, from the same origin, in the same unit; otherwise nothing shows.</p><p class="ask">Agree with these limits?</p><p class="rec">Recommended: Yes</p><div class="ans"><textarea id="t-e15" data-k="e15" data-l="Q23" rows="2" placeholder="Your answer to Q23" aria-label="Your answer to Q23"></textarea><span class="st" id="s-e15" aria-live="polite"></span></div></div></section><section id="general"><h2>Anything else</h2><div class="pt"><div class="ans"><textarea id="t-general" data-k="general" data-l="anything else" rows="2" placeholder="Your comment on anything else" aria-label="Your comment on anything else"></textarea><span class="st" id="s-general" aria-live="polite"></span></div></div></section>
+<footer>While you answer, the corpus research is running: every law, regulation and practice source each emirate and the federal layer needs, and where to get it.</footer>
+</main>
+<script>
+{
+const LS = "sila-uae-review-drafts-v1";
+const boxes = [...document.querySelectorAll("textarea[data-k]")];
+const byKey = Object.fromEntries(boxes.map(t => [t.dataset.k, t]));
+const st = Object.fromEntries(boxes.map(t => [t.dataset.k, { server: null, state: "idle", timer: 0, inflight: false, again: false, tries: 0 }]));
+const allEl = document.getElementById("all"), countEl = document.getElementById("count"), note = document.getElementById("note");
+let db = null, stopped = false, loaded = false;
+let drafts = {};
+try { drafts = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { drafts = {}; }
+const keep = () => { try { localStorage.setItem(LS, JSON.stringify(drafts)); } catch (e) {} };
+const hhmm = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const grow = t => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; };
+function mark(k, cls, text) { const el = document.getElementById("s-" + k); el.className = "st " + cls; el.textContent = text; st[k].state = cls; summary(); }
+function summary() {
+  let busy = 0, bad = 0, filled = 0;
+  for (const k in st) { const s = st[k]; if (s.state === "busy") busy++; if (s.state === "bad") bad++; if (byKey[k].value.trim()) filled++; }
+  countEl.textContent = filled + " of " + boxes.length + " answered";
+  if (stopped) { allEl.className = "bad"; allEl.textContent = "Saving is off: your text is kept on this device only"; }
+  else if (bad) { allEl.className = "bad"; allEl.textContent = bad + " not saved yet, retrying"; }
+  else if (busy) { allEl.className = "busy"; allEl.textContent = "Saving…"; }
+  else { allEl.className = "ok"; allEl.textContent = loaded ? "Everything is saved" : "Loading saved answers…"; }
+}
+function showNote(text) { note.textContent = text; note.className = text ? "on" : ""; }
+async function save(k) {
+  const s = st[k], t = byKey[k];
+  clearTimeout(s.timer);
+  if (!db || stopped) { mark(k, "bad", "Not saved: kept on this device"); return; }
+  if (s.inflight) { s.again = true; return; }
+  const val = t.value;
+  if (val === s.server) { delete drafts[k]; keep(); mark(k, "ok", s.server ? "Saved" : ""); return; }
+  s.inflight = true; mark(k, "busy", "Saving…");
+  try {
+    await db.doc("answers/" + k).set({ item: t.dataset.l, text: val, at: new Date().toISOString() });
+    s.server = val; s.tries = 0;
+    if (byKey[k].value === val) { delete drafts[k]; keep(); }
+    mark(k, "ok", val ? "Saved " + hhmm() : "Cleared " + hhmm());
+  } catch (err) {
+    const code = err && err.code;
+    if (code === "revoked" || code === "not_granted" || code === "capability_disabled" || code === "capability_removed") {
+      stopped = true; mark(k, "bad", "Not saved: kept on this device");
+      showNote("Saving has stopped in this view. Your text is kept on this device. Reopen the page on claude.ai and it saves again.");
+    } else if (code === "invalid_argument" || code === "quota_exceeded") {
+      mark(k, "bad", "Not saved: kept on this device");
+      showNote("Sila could not save one answer (" + code + "). Your text is kept on this device; tell Claude in chat.");
+    } else {
+      s.tries++; mark(k, "bad", "Not saved yet, retrying");
+      s.timer = setTimeout(() => save(k), Math.min(30000, 1500 * 2 ** s.tries));
+    }
+  } finally {
+    s.inflight = false;
+    if (s.again) { s.again = false; if (byKey[k].value !== s.server) save(k); }
+  }
+}
+for (const t of boxes) {
+  const k = t.dataset.k;
+  t.addEventListener("input", () => {
+    grow(t); drafts[k] = t.value; keep();
+    const s = st[k]; clearTimeout(s.timer); mark(k, "busy", "Typing…");
+    s.timer = setTimeout(() => save(k), 900);
+  });
+  t.addEventListener("blur", () => { if (t.value !== st[k].server) save(k); });
+}
+addEventListener("beforeunload", ev => { if (Object.values(st).some(s => s.state === "busy" || s.state === "bad")) { ev.preventDefault(); ev.returnValue = ""; } });
+addEventListener("resize", () => boxes.forEach(grow));
+for (const k in drafts) if (byKey[k]) { byKey[k].value = drafts[k]; grow(byKey[k]); mark(k, "bad", "Not saved yet"); }
+summary();
+function onSnap(snap) {
+  for (const d of snap.docs) {
+    const k = d.id, t = byKey[k]; if (!t) continue;
+    const v = (d.data() || {}).text; if (typeof v !== "string") continue;
+    const s = st[k]; s.server = v;
+    const local = k in drafts;
+    if (!local && document.activeElement !== t && !s.inflight && t.value !== v) { t.value = v; grow(t); }
+    if (!local && !s.inflight && s.state !== "busy") mark(k, "ok", v ? "Saved" : "");
+  }
+  if (!snap.metadata.fromCache && !loaded) {
+    loaded = true; clearTimeout(slow); showNote("");
+    for (const k in drafts) if (byKey[k]) { if (drafts[k] === st[k].server) { delete drafts[k]; keep(); mark(k, "ok", "Saved"); } else save(k); }
+  }
+  summary();
+}
+const slow = setTimeout(() => { if (!loaded) showNote("Saved answers can't be reached yet. Keep typing: each box is kept on this device and saves as soon as the connection is back."); }, 10000);
+(async () => {
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!db) { stopped = true; clearTimeout(slow); showNote("Saving isn't available in this view. Open the page on claude.ai, signed in. Your text is kept on this device meanwhile."); summary(); return; }
+  db.collection("answers").onSnapshot(onSnap, err => {
+    clearTimeout(slow);
+    showNote("The connection to saved answers dropped (" + (err && err.code || "error") + "). Your text is kept on this device; reopen the page to save it.");
+    stopped = true; summary();
+  });
+})();
+}
+</script>
+</body></html>
