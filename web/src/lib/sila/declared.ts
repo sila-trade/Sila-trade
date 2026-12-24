@@ -16,7 +16,16 @@ export const packageDue = (s: Pick<Shipment, "declaration">) => !!s.declaration.
 /** A day customs or a body acted after the filing: on or after the day the declaration was filed (none given, or not
  * filed yet: nothing to hold it to). One rule for the release, what customs shows after the filing, and the steps that
  * follow (audit CR5-003). */
-export const onOrAfterFiling = (s: Pick<Shipment, "declaration">, on?: string) => !on || !s.declaration.filedAt || kwDay(on) >= kwDay(s.declaration.filedAt);
+export const onOrAfterFiling = (s: Pick<Shipment, "declaration">, on?: string) => { const f = registeredAt(s); return !on || !f || kwDay(on) >= kwDay(f); };
+/** The day customs registered the declaration in its system, which its duties, its rate and every day counted from its
+ * filing are those of: the day the broker gave as it recorded the number, which it may do days later (recordFiled's
+ * `on`, audit R3-2-006), else the day it recorded it. As an instant, midday in Kuwait; none before it is filed. (The day
+ * Sila heard of it, filedAt, counted instead: SIM03's 7 January registration shown and counted from 8 January, Run 3
+ * SIM-S1-202.) */
+export function registeredAt(s: Pick<Shipment, "declaration">): string | undefined {
+  const d = s.declaration, day = d.registeredOn ?? (d.filedAt ? kwDay(d.filedAt) : undefined);
+  return day ? `${day}T12:00:00+03:00` : undefined;
+}
 /** Filed in the customs system (and on: audited, released). */
 export const filedInCustoms = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
 /** Customs released the goods, as the importer's side recorded it from the customs system: its record. */

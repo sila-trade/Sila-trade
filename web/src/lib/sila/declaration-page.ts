@@ -6,7 +6,7 @@ import { dutySaid } from "./filing";
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 import { canRecordRelease, type Actor } from "./policy";
 import type { Shipment, State } from "./types";
-import { declarationOf, declStage, importerHand, releaseOf } from "./engine";
+import { declarationOf, declStage, importerHand, registeredAt, releaseOf } from "./engine";
 import { docOn } from "./catalog";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -43,7 +43,7 @@ export function declarationSteps(st: State, s: Shipment, a: Actor): PageStep[] {
     { key: "file", name: b("File in the customs system", "التقديم في النظام الجمركي"), done: b("Filed in the customs system", "قُدّم في النظام الجمركي"), state: state(1),
       hint: b("Key the values below into the customs system and attach the filing package or each document on its own. Recording the temporary declaration number here is optional.",
         "أدخلوا القيم أدناه في النظام الجمركي وأرفقوا ملف التقديم أو كل مستند على حدة. وتسجيل رقم البيان المؤقت هنا اختياري."),
-      meta: d.tempNo ? { ref: d.tempNo, at: d.filedAt } : undefined,
+      meta: d.tempNo ? { ref: d.tempNo, at: registeredAt(s) } : undefined,
       text: [
         renderBi(msg("decl.page.keyIn", { hasDuty: { key: duty ? "yes" : "no" }, duty: { text: duty ? b(lowerFirst(duty.en), duty.ar) : b("", "") } })),
         // (the Ministry of Foreign Affairs' attestation is requested in the customs system itself, before the declaration

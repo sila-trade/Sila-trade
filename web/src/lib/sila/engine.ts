@@ -25,7 +25,7 @@ import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
-import { filedInCustoms } from "./declared";
+import { filedInCustoms, registeredAt } from "./declared";
 import { LIBRARY } from "./library";
 import { currentDocs, docIn, dueReason, fromQuestion, offChecklist, optionalAsked, rowDoc, rowDocId, stillToCome } from "./rows";
 import { placeInArabic } from "./places";
@@ -128,7 +128,7 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
  * systems that own it. Files recorded further along before Sila stopped there count as declared too.
  */
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
-export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, releaseOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
+export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, registeredAt, releaseOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
 export { orderOf } from "./stage";
 import { declaredAt } from "./stage";
 import { catalogued } from "./catalogued";
@@ -1182,7 +1182,7 @@ export const noticeDays = (s: Pick<Shipment, "eta" | "customs" | "createdAt">): 
 export function landFilingLapse(s: Pick<Shipment, "mode" | "eta" | "checklist" | "declaration" | "cancelled">, now: number | string = clock()): string | undefined {
   const d = s.declaration;
   if (s.mode !== "land" || s.cancelled || !d.filedAt || d.state === "released" || hasArrived(s, now)) return undefined;
-  return addDays(d.filedAt, PERIODS.landFilingLapseDays);
+  return addDays(registeredAt(s)!, PERIODS.landFilingLapseDays);
 }
 export const isDueSoon = (it: ChecklistItem, now: number) => { const due = dueOf(it); return !!due && kwDays(due, now) < PERIODS.remindWithinDays; };
 /** Everything this organisation can act on now, across every file. */
