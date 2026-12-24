@@ -3,12 +3,12 @@ import { useState } from "react";
 import { tidy } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, field, Btn } from "../ui";
+import { btn, field, label, Btn, Modal } from "../ui";
 import type { Me } from "@/lib/sila/me";
 import { surrenderAnswerWords, surrenderTitle } from "@/lib/sila/acts-words";
 import { surrenderee } from "@/lib/sila/parties";
-import { canAnswerSurrender, holdsEbl } from "@/lib/sila/policy";
-import { AGENT, answerSurrender, eblToPaper, surrenderEbl } from "@/lib/sila/store";
+import { canAnswerSurrender, canRecordSurrenderAccepted, holdsEbl } from "@/lib/sila/policy";
+import { AGENT, answerSurrender, eblToPaper, recordSurrenderAccepted, surrenderEbl } from "@/lib/sila/store";
 import { PAPER_UI } from "@/lib/sila/doc-ui";
 import { LIVE } from "@/lib/mode";
 import type { Doc, Shipment } from "@/lib/sila/types";
@@ -79,5 +79,26 @@ export function SurrenderAnswer({ s, me, doc, bare }: { s: Shipment; me: Me; doc
         confirmLabel={say(SURRENDER_UI.signAndSend)}
         onSigned={async () => { if (await answerSurrender(me.actor, s.id, doc.id, answer === "accept", why)) { setAnswer(null); setRefusing(false); setWhy(""); } }} />
     </div>
+  );
+}
+
+/** The holder records the carrier's acceptance of a surrender it asked in the carrier's own system, under the carrier's
+ * reference (actions.ts recordSurrenderAccepted; audit R3-1-019). */
+export function RecordSurrenderAccepted({ s, me, doc, onClose }: { s: Shipment; me: Me; doc: string | null; onClose: () => void }) {
+  const say = useSay();
+  const [ref, setRef] = useState("");
+  const d = doc ? me.st.docs[doc] : undefined;
+  const open = !!d && canRecordSurrenderAccepted(me.st, me.actor, d);
+  const go = async () => { if (doc && await recordSurrenderAccepted(me.actor, s.id, doc, ref.trim())) { setRef(""); onClose(); } };
+  return (
+    <Modal open={open} onClose={onClose} title={say(SURRENDER_UI.recordTheCarrierSAcceptance)}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <Btn wait={needOf([[!ref.trim(), SURRENDER_UI.theCarrierSReference]])} onClick={go} className={btn.primary}>{say(SURRENDER_UI.record)}</Btn>
+      </>}>
+      <p className="mb-3 text-[13px] leading-relaxed text-muted">{say(SURRENDER_UI.onlyOnceTheCarrierAccepted)}</p>
+      <label className={label} htmlFor="surr-ref">{say(SURRENDER_UI.theCarrierSReference)}</label>
+      <input id="surr-ref" value={ref} maxLength={TEXT_MAX.ref} onChange={(e) => setRef(e.target.value)} className={field} dir="ltr" autoComplete="off" />
+    </Modal>
   );
 }

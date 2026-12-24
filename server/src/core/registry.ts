@@ -356,6 +356,8 @@ export const TYPED = {
   eblToPaper: spec(t(id, id), onFile),
   // the line or its agent answers on its own account or its link (an eBL passes only between companies on Sila)
   answerSurrender: spec(t(id, id, z.boolean(), text(T.note).optional()), onFile, { link: true }),
+  // the holder records the carrier's acceptance of a surrender asked in the carrier's own system, under its reference
+  recordSurrenderAccepted: spec(t(id, id, z.string().trim().min(1).max(80)), onFile),
   askAmendment: spec(t(id, text(T.reason)), onFile),
   endBlAmendment: spec(t(id, text(T.note).optional()), onFile, { link: true }),
 

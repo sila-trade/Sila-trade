@@ -8,7 +8,7 @@ import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
 import { answerBrokerAsk, confirmPayment, markPaid, passOn, releaseDocuments, setDistribution, takeBack } from "@/lib/sila/store";
-import { SurrenderSign } from "./surrender";
+import { RecordSurrenderAccepted, SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
@@ -58,6 +58,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const plan = planFor(s, me, now, { L, lang, tx });
   // surrendering title is signed, as everywhere else
   const [surrender, setSurrender] = useState<string | null>(null);
+  const [accepting, setAccepting] = useState<string | null>(null);
   const [toPaper, setToPaper] = useState<string | null>(null);
   const [releasing, setReleasing] = useState(false);
   const [marking, setMarking] = useState(false);
@@ -84,6 +85,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "sheet") onOpen?.(a.key);
     else if (a.kind === "amend") onAmend?.(a.key);
     else if (a.kind === "surrender") setSurrender(a.doc);
+    else if (a.kind === "surrenderAccepted") setAccepting(a.doc);
     else if (a.kind === "toPaper") setToPaper(a.doc);
     else if (a.kind === "release") setReleasing(true);
     else if (a.kind === "released") setMarking(true);
@@ -161,6 +163,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
         return <ShareLink url={url} chat={requestChat(me.st, s, r, url)} title={m.subject} className="mt-3 sm:mt-0 sm:basis-full sm:justify-end" />;
       })()}
       <SurrenderSign s={s} me={me} doc={surrender} onClose={() => setSurrender(null)} />
+      <RecordSurrenderAccepted s={s} me={me} doc={accepting} onClose={() => setAccepting(null)} />
       <SurrenderSign s={s} me={me} doc={toPaper} onClose={() => setToPaper(null)} paper />
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       {(plan.primary?.kind === "released") && <MarkReleased s={s} me={me} open={marking} onClose={() => setMarking(false)} />}

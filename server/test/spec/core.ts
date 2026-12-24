@@ -119,7 +119,7 @@ export const SEES: Record<string, { broker: boolean; customs: boolean; cite: Ref
 export const BASE: Shape = { mode: "sea", bill: "paper", origin: "other", incoterm: "CIF", payment: "open" };
 export const SHAPES: Shape[] = [
   BASE,
-  { ...BASE, bill: "swb" }, { ...BASE, bill: "ebl" }, { ...BASE, mode: "air", bill: undefined }, { ...BASE, mode: "land", bill: undefined, origin: "gcc", incoterm: "DAP" },
+  { ...BASE, bill: "swb" }, { ...BASE, bill: "ebl" }, { ...BASE, mode: "air", bill: undefined, incoterm: "CIP" }, { ...BASE, mode: "land", bill: undefined, origin: "gcc", incoterm: "DAP" },
   // foreign goods trucked in through Nuwaiseeb
   { ...BASE, mode: "land", bill: undefined, origin: "other", incoterm: "DAP" },
   { ...BASE, origin: "gcc" }, { ...BASE, origin: "arab" },

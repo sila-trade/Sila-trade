@@ -19,7 +19,7 @@ const file = (id: string) => st.shipments.find((s) => s.id === id)!;
 const item = (id: string, t: string) => file(id).checklist.find((i) => i.type === t);
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: Buffer.from(n).toString("hex").padEnd(64, "0").slice(0, 64) });
 const open = (more: Record<string, unknown> = {}) => COMMANDS.createShipment(st, imp, {
-  mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
+  mode: "sea", country: "IN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: (more.mode ?? "sea") === "sea" ? "CIF Shuwaikh" : "CIP Kuwait",
   codes: ["100630000000"], share: true, broker: "mirqab", payment: "lc", billKind: "swb", ...more,
 }) as string;
 const bankOn = (id: string) => {

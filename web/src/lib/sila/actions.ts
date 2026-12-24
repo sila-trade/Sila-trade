@@ -7,7 +7,7 @@ import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
-import { BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
+import { BUYER_INSURANCE, seaRule, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
@@ -33,7 +33,7 @@ import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
+import { setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -1294,6 +1294,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // (a post Sila doesn't have is refused, as setCarriage refuses it: a file at no post reaches no desk; audit CR8-006)
   need(!d.post || (!!post && post.mode === d.mode), "post_mode", catalogued("refuse.postMode"));
   need(!post || postTakes(post, from), "post_border", catalogued("refuse.postBorder"));
+  // FAS, FOB, CFR and CIF are for carriage by sea: a file by air or road is opened on FCA, CPT or CIP (Incoterms 2020,
+  // each rule's guidance note; the owner, 24 December 2026, audit R3-1-011). A document naming one is read as written.
+  need(d.mode === "sea" || !seaRule(incotermOf(d.incoterm).rule), "sea_rule", catalogued("refuse.seaRule"));
   // the customs clearance left to another party, which names the brokerage (its appointment stays the importer's to
   // sign): the importer's forwarder, whatever the delivery terms; the shipping line or its agent selling door delivery,
   // by sea; or the supplier delivering under D terms through its forwarder's agent here
@@ -2210,6 +2213,25 @@ export function askSurrender(st: State, a: Actor, shipId: string, docId: string,
   doc.ebl.steps.push({ at: t, kind: why === "paper" ? "paper" : "surrendered", by: a.org, to: doc.ebl.carrier, code: why === "paper" ? "AREQ" : "SREQ", person: a.person });
   addEvent(s, t, why === "paper" ? renderBi(msg("ebl.eblStepWords.11", { to: { org: doc.ebl.carrier } }), { st }) : renderBi(msg("history.askSurrender.2", { carrier: { org: doc.ebl.carrier } }), { st }), nameOf(st, a));
   audit(st, a, wsOf(st, a.org), renderBi(msg(why === "paper" ? "audit.askSurrender.paper" : "audit.askSurrender.delivery", { carrier: { org: doc.ebl.carrier }, id: { code: s.id } }), { st }));
+}
+
+/**
+ * The holder records that the carrier accepted, in its own system, the surrender it asked there, under the carrier's
+ * reference: Sila holds no connection that brings the carrier's answer, so the one that surrendered it records it, as the
+ * importer records its bank's release (audit R3-1-019). The decision is the carrier's; Sila keeps its reference.
+ */
+export function recordSurrenderAccepted(st: State, a: Actor, shipId: string, docId: string, ref: string) {
+  const s = ship(st, shipId);
+  stillOpen(s);
+  const doc = st.docs[docId];
+  need(doc?.ebl && doc.shipment === s.id, "no_ebl", catalogued("refuse.noEbl"));
+  need(canRecordSurrenderAccepted(st, a, doc), "not_now", catalogued("refuse.notNow.26"));
+  const theirs = ref.trim().slice(0, 80);
+  need(theirs, "no_ref", catalogued("refuse.noRef.4"));
+  const carrier = doc.ebl.carrier;
+  surrenderAnswered(st, a, docId, true, theirs);
+  addEvent(s, now(), renderBi(msg("history.recordSurrenderAccepted", { imp: { org: a.org }, carrier: { org: carrier }, ref: { code: theirs } }), { st }), nameOf(st, a));
+  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordSurrenderAccepted", { carrier: { org: carrier }, id: { code: s.id }, ref: { code: theirs } }), { st }));
 }
 
 /** The carrier answered a surrender: accepted (the eBL is done, or replaced by paper) or refused (back with the holder). */
@@ -3643,8 +3665,9 @@ function codesNamed(st: State, s: Shipment, codes: string[]) {
 function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
   const rule = incotermOf(t.rule).rule;
   need(!!rule, "incoterm_rule", catalogued("refuse.incotermRule"));
-  // (FAS, FOB, CFR and CIF by air or road are taken as the trade writes them, read as FCA, CPT and CIP for who carries
-  // and insures, as the file opens and as it is corrected: incoterms.ts INCOTERM_RULES; the owner, batch 3, INT-001)
+  // (a file by air or road is never corrected onto a sea rule: audit R3-1-011; a document naming one is still read as
+  // written, as FCA, CPT and CIP for who carries and insures, INT-001)
+  need(s.mode === "sea" || !seaRule(rule), "sea_rule", catalogued("refuse.seaRule"));
   need(!t.code || placeCheck(t.code) !== null, "place_from_list", catalogued("refuse.placeFromList.2"));
   const arrival = !t.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
   const code = t.code ?? arrival?.locode;
@@ -4047,6 +4070,8 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   need(s.payment !== "lc" || !creditOf(st, s), "credit_in", renderBi(msg("refuse.creditIn", { lc: { docType: "LC" } })));
   const mode = c.mode ?? s.mode, post = c.post ?? (mode === s.mode ? s.post : ""), at = POSTS[post], from = s.origin.from ?? s.origin.country;
   need(!!at && at.mode === mode, "post_mode", catalogued("refuse.postMode"));
+  // (a file on a sea rule moves to air or road only once its delivery terms are corrected: audit R3-1-011)
+  need(mode === "sea" || !seaRule(incotermOf(s.incoterm).rule), "sea_rule_move", catalogued("refuse.seaRuleMove"));
   need(postTakes(at, from), "post_border", catalogued("refuse.postBorder"));
   const bulk = c.bulk ?? (mode === "sea" && !!s.bulk), multimodal = c.multimodal ?? (mode === s.mode && !!s.multimodal);
   // (a line arranges it as its door delivery, by sea in containers: a chartered vessel has no line, run C18)
@@ -9653,7 +9678,7 @@ export const isSigned = (name: string) => (SIGNED as readonly string[]).includes
 export const VIA_ARG = { submitDocument: 3, addDocument: 5, sendAdvice: 4 } as const satisfies Partial<Record<keyof typeof COMMANDS, number>>;
 
 const RAW = {
-  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
+  openedLink, createShipment, submitDocument, surrenderEbl, eblToPaper, answerSurrender, recordSurrenderAccepted, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, askCreditAmendment, setCreditTerms, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
@@ -9713,6 +9738,7 @@ export const BANK_REF_AT: Partial<Record<keyof typeof RAW, number>> = {
  * (customs', an agency's, a ministry's), or a step of title whose bank decision is recorded on its own */
 export const NOT_BANK_ACTS: Partial<Record<keyof typeof RAW, string>> = {
   sendOriginals: "the courier's tracking number",
+  recordSurrenderAccepted: "the carrier's reference for the surrender it accepted in its own system",
   returnOriginals: "the courier's tracking number",
   sendSetOriginals: "the courier's tracking number",
   releaseByTelex: "the carrier's telex release number",

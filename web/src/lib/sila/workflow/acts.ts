@@ -34,6 +34,8 @@ import { msg, renderBi } from "../msg";
  */
 
 /** The part a company plays on a file: who does an act, and who asks for it. */
+/** A file whose eBL comes from the carrier's own platform (DCSA): surrendered and answered there. */
+const fromCarrier = (st: Parameters<typeof eblDocsOf>[0], s: Parameters<typeof eblDocsOf>[1]) => eblDocsOf(st, s).some((d) => !!d.ebl.dcsa?.api);
 export type Role = "importer" | "supplier" | "broker" | "awaited" | "arranger" | "other" | "forwarder" | "line" | "agent" | "bank" | "sellerBank" | "clearing" | "booking" | "issuer" | "shipper" | "customs";
 
 /** One act of the case plan. `done`: the event (trace.ts observe) that says it happened ("a|b": either). */
@@ -72,6 +74,9 @@ export type Act = {
    * order collected, the declaration prepared). A
    * brokerage newly asked hears of the shipment from its own acts (broker.accept, broker.join). */
   quietOpen?: true;
+  /** Quiet on opening for a company on Sila only: one working from its request link has no page to read the act on, so
+   * it is e-mailed as the act opens (audit R3-1-016). */
+  tellsByLink?: true;
   /** Told by its command's own words as it opens: the company it opens for has its one notice of the change from the
    * command (a document come in to send on, a request, a correction), which the act's opening holds for it, saying nothing
    * itself (workflow/act-words.ts actNotices). */
@@ -365,7 +370,7 @@ export const ACTS: Act[] = [
   { id: "originals.send", source: "Maritime Commercial Law Art. 176(3); Hague Rules Art. III(3); TRADE-FLOWS P1.4; originals.ts originalsOwed",
     // (no longer awaited once customs released the goods: what they were for is past; unless the goods went against a
     // shipping guarantee, which stands until an original is handed in for it: audit t3-02)
-    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["originals:moot"], fromRow: true, quietOpen: true,
+    by: "supplier", who: (st, s) => originalsOwed(st, s)?.from, asks: "importer", tells: ["broker"], stage: "shipping", done: "originals:sent|bill:in", exit: ["originals:moot"], fromRow: true, quietOpen: true, tellsByLink: true,
     // (under an eUCP credit the presentation is electronic: no courier step for the seller, the paper going to the importer
     // direct; owner, 5 Nov)
     if: (st, s) => originalsOwed(st, s)?.how !== undefined && originalsOwed(st, s)?.how !== "bank" && !(s.payment === "lc" && eucp(st, s)) },
@@ -381,7 +386,7 @@ export const ACTS: Act[] = [
   // (an eBL is issued only between companies Sila has verified: the issuer before it drafts, the shipper before the issue;
   // the company gives its papers, Sila's reviewer verifies them)
   { id: "issuer.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
-    by: "issuer", stage: "shipping", done: "issuer:verified", due: ["bill:issuer"], inner: true, if: (st, s) => issuingInSila(st, s) },
+    by: "issuer", stage: "shipping", done: "issuer:verified", due: ["bill:issuer", "issuer:reached"], inner: true, if: (st, s) => issuingInSila(st, s) },
   { id: "shipper.verify", fromRow: true, quietOpen: true, source: "Sila's eBL rulebook (verified parties); DCSA eBL 3.0 (platform participants)",
     // (the shipper's once its shipping documents are asked: paid in advance, after the payment, never before the proforma
     // the buyer pays against; run C10. Or once the draft it approved waits on it to be issued, whatever else is still open:
@@ -434,7 +439,11 @@ export const ACTS: Act[] = [
   { id: "ebl.accept", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender accepted)",
     // (answered by the one it was surrendered to: the agent named then, though it has since declined the delivery order)
     by: "agent", who: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.to ?? s.agent, asks: "importer",
-    askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.by, stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, if: (st, s) => eblOnFile(st, s) || eblInSila(s) },
+    askedBy: (st, s) => eblDocsOf(st, s).map((d) => surrenderAsk(d)).find((x) => !!x && x.why !== "paper")?.by, stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, if: (st, s) => (eblOnFile(st, s) || eblInSila(s)) && !fromCarrier(st, s) },
+  // (an eBL from the carrier's own platform is surrendered there and answered there: no one on Sila accepts it, so its
+  // holder records the carrier's acceptance under the carrier's reference; audit R3-1-019)
+  { id: "ebl.acceptRecord", tells: ["broker", "supplier", "issuer"], source: "DCSA eBL 3.0 (surrender accepted); the carrier's own system",
+    by: "importer", stage: "arrival", done: "ebl:surrendered", due: ["ebl:surrendering"], exit: ["ebl:paper", "credit:returned", "collection:over"], fromRow: true, if: (st, s) => fromCarrier(st, s) },
   // (goods consigned to the importer's bank, by air or road: released by it once the documents are, URC 522 Art. 10)
   { id: "goods.release", fromRow: true, openByCommand: true, source: "URC 522 Art. 10 (goods consigned to the bank); the bank's release to the importer",
     by: "bank", asks: "importer", tells: ["agent"], stage: "arrival", done: "goods:free", due: ["bank:released|bank:accepted|goods:to-release"], if: (_st, s) => !!bankHoldOf(s) },

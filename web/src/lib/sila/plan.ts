@@ -99,6 +99,8 @@ export type Action =
   /** the applicant asks its bank to amend the credit on this row (askCreditAmendment, signed) */
   | { kind: "amend"; key: string; label: string }
   | { kind: "surrender"; doc: string; label: string }
+  /** the holder records the carrier's acceptance of a surrender asked in the carrier's own system */
+  | { kind: "surrenderAccepted"; doc: string; label: string }
   /** the eBL's holder asks its line for paper originals in its place (ebl.toPaper) */
   | { kind: "toPaper"; doc: string; label: string }
   | { kind: "details"; label: string; only?: "forwarder" }

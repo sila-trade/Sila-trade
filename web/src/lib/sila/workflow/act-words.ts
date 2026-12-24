@@ -10,7 +10,7 @@ import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankSaid, creditRequestSaid, heldNextSaid, releaseHow, tenorOff } from "../bank-words";
 import { fileTitled } from "../titles";
 import { billRevisedForGoods, guaranteeBankRef, importersBank, doAgainstSaid, endorsedMsg, eblOnRegister, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
-import { actsOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
+import { actsOf, bankReleaseOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
 import { byDue } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
@@ -1351,6 +1351,8 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
 /** An act's notice form, where its opening is news to its doer before it is a task: who sends what (the order). */
 const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> = {
   "order.accept": (s) => msg("notice.orderSent.1", { importer: { org: s.importer, role: true } }),
+  // (a supplier working from its request link, the bill now issued: it sends what the importer needs to take delivery)
+  "originals.send": (s, st) => ({ title: titled(st, s, msg("notice.originalsSend", { importer: { org: originalsOwed(st as never, s)?.to || s.importer, role: true } })), body: msg("notice.originalsSend.body", { what: owedWords(s, st) as never }) }),
   // (the importer's forwarder is told to book once it may: its own act, as practice has it, never the deal's terms; the
   // importer booking its own carriage reads it on its page)
   "carriage.book": (s) => importerSeat(s, orgIn(s, "booking")) ? null : undefined,
@@ -1747,8 +1749,11 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
       : { title: msg("notice.recordRelease.1", { org: { org: by, role: true }, file: { code: s.id } }), ...(ref ? { body: msg("act.recordRelease.2", { ref: { code: ref } }) } : {}), mail: "update" }; },
 };
 /** What Sila tells an act's doer it did for it (acts.ts `receipt`): the seller's documents presented with the last of them. */
-const RECEIPT: Record<string, (s: Shipment, st: St) => { title: Msg; body?: Msg } | undefined> = {
+const RECEIPT: Record<string, (s: Shipment, st: St) => { title: Msg; body?: Msg } | undefined | null> = {
   "set.present": (s, st) => { const set = presentedSet(st, s), bank = set?.to;
+    // (no receipt at all when the act ended on the bank's release recorded in its own system: nothing was presented
+    // then, the documents were examined and released already; audit R3-1-017)
+    if (bankReleaseOf(s)) return null;
     if (!set || !bank) return undefined;
     const kindOf = { msg: msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }) };
     return { title: titled(st, s, s.payment === "lc" ? msg("title.presentSet.3", { bank: { org: bank } }) : msg("title.presentSet.4", { bank: { org: bank } })),
@@ -1856,7 +1861,7 @@ export function actNotices(st: St & Pick<State, "mandates">, file: Shipment, bef
       // (taken by Sila with the document its doer sent: its doer is told, in its own words)
       // (or with another company's document that completed it, as Sila presents the seller's set on the bill its line sent)
       if (a.act.receipt && !!w.org && (sent.has(w.org) || w.org !== by)) { const r = RECEIPT[a.act.id]?.(s, st);
-        todo.push({ ...(r ? { title: r.title, ...(r.body ? { body: r.body } : {}) } : { title: actMsg(s, w, "yours", st) }), to: w.org, act: key(a), mail: "update", beside: true }); }
+        if (r !== null) todo.push({ ...(r ? { title: r.title, ...(r.body ? { body: r.body } : {}) } : { title: actMsg(s, w, "yours", st) }), to: w.org, act: key(a), mail: "update", beside: true }); }
     }
     const row = rowOf(a);
     // (a document newly asked of a company other than the importer: its request)
@@ -1868,7 +1873,7 @@ export function actNotices(st: St & Pick<State, "mandates">, file: Shipment, bef
     // (a document's row is told by its request and once in, never on opening or on changing hands: its asker's request and
     // who sends it are the commands' own, "asks" and "named")
     else if (!row && a.state === "open" && (w?.state !== "open" || w.org !== a.org) && (!a.offline || (!!a.act.outside && !!NOTICE[a.act.id] && !!st.orgs?.[a.org!])) && !!a.org && !a.act.optional && !a.act.quietOpen && !acted.has(a.org) && a.act.openByCommand) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), silent: true });
-    else if (!row && a.state === "open" && (w?.state !== "open" || w.org !== a.org) && (!a.offline || (!!a.act.outside && !!NOTICE[a.act.id] && !!st.orgs?.[a.org!])) && !!a.org && !a.act.optional && !a.act.quietOpen && !acted.has(a.org)) { const o = opened(a); if (o) todo.push({ to: a.org, title: o.title, ...(o.body ? { body: o.body } : {}), act: key(a), ...opensMail(s, a), ...(o.mail ? { mail: o.mail } : {}), ...(o.href ? { href: o.href } : {}), ...(o.lines ? { lines: o.lines } : {}) }); }
+    else if (!row && a.state === "open" && (w?.state !== "open" || w.org !== a.org) && (!a.offline || (!!a.act.outside && !!NOTICE[a.act.id] && !!st.orgs?.[a.org!])) && !!a.org && !a.act.optional && (!a.act.quietOpen || (!!a.act.tellsByLink && byLink(st as never, a.org))) && !acted.has(a.org)) { const o = opened(a); if (o) todo.push({ to: a.org, title: o.title, ...(o.body ? { body: o.body } : {}), act: key(a), ...opensMail(s, a), ...(o.mail ? { mail: o.mail } : {}), ...(o.href ? { href: o.href } : {}), ...(o.lines ? { lines: o.lines } : {}) }); }
     // (named to it while it still waits: the company newly named to the act hears what is coming, as the line or agent
     // named for the file is told what it will issue)
     else if (!row && a.state === "waiting" && !!w && w.org !== a.org && !!a.org && !a.offline && !a.act.optional && !a.act.quietOpen && !NOTICE[a.act.id] && !acted.has(a.org)) todo.push({ to: a.org, title: actMsg(s, a, "do", st), act: key(a), mail: "update", ...(a.act.openByCommand ? { silent: true as const } : {}) });

@@ -11,8 +11,8 @@ import { bankSetHref, correctable, reachable } from "../plan";
 import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC, TRANSPORT_ITEMS } from "../catalog";
-import { bankJoined, licenceLapsed, canCancelGuarantee, canDate, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
-import { eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bills";
+import { bankJoined, canRecordSurrenderAccepted, licenceLapsed, canCancelGuarantee, canDate, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
+import { eblDocsOf, eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bills";
 import { brokerAwaited } from "../stage";
 import { advanceReceivedOf, advanceSentOf, holdInstruction, holdingBank } from "../money";
 import { setAtBank } from "./act-rules";
@@ -255,6 +255,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
       const no = lastEblStep(doc, "surrendered");
       if (doc && no?.code === "SREJ" && no.by) return { primary: { kind: "surrender", doc: doc.id, label: label(msg("lead.planOf.98", { by: { org: no.by } })) }, secondary: message(no.by) };
       return doc ? { primary: { kind: "surrender", doc: doc.id, label: label(to ? msg("lead.planOf.100", { line: { org: to } }) : msg("lead.planOf.688")) } } : {}; }
+    case "ebl.acceptRecord": { const d = eblDocsOf(st, s).find((x) => canRecordSurrenderAccepted(st, me.actor, x));
+      return d ? { primary: { kind: "surrenderAccepted", doc: d.id, label: label(msg("plan.ebl.acceptRecord", { form: { key: "do" }, org: { org: s.importer } })) } } : {}; }
     case "ebl.issuePaper": case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
     // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)
     case "financing.answer": case "murabaha.sell": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: label(msg(id === "financing.answer" ? "lead.planOf.325" : "lead.planOf.120")) } };

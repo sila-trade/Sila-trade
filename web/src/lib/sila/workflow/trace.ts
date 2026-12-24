@@ -1,7 +1,7 @@
 import { kwDay, kwDays } from "../../format";
 import { arrivalCome, departureCome } from "../arrival";
 import { BEFORE_PAYMENT, callsOnFile, rowDeal, shortAsked, shortIn, shortSentOf, docsWithBank, eucp, nextActs, readyForBank, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind } from "../bank";
-import { CARRIAGE_TYPES } from "../catalog";
+import { billRow, CARRIAGE_TYPES, transportRow } from "../catalog";
 import { certsToBank, lateCerts, originalsOwed, paperOnly } from "../originals";
 import { eblReady } from "../kyb";
 import { isApproval, permitsFirst } from "../process";
@@ -142,6 +142,10 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // the issuer and the shipper verified by Sila (kyb.ts eblReady)
   { const o = billIssuerOnFile(s), sh = billShipper(s) ?? s.exporter;
     if (o) e.add("bill:issuer");
+    // (and reached: on Sila already, or its transport document asked of it; a forwarder named by e-mail hears of the
+    // file only with its request, so nothing is open for it before: audit R3-1-018)
+    { const row = billRow(s) ?? transportRow(s);
+      if (o && (!!st.orgs?.[o]?.member || (!!row && asked.has(`${row.key}@${o}`)))) e.add("issuer:reached"); }
     if (o && st.orgs && eblReady({ orgs: st.orgs }, o)) e.add("issuer:verified");
     if (sh && st.orgs && eblReady({ orgs: st.orgs }, sh)) e.add("shipper:verified");
     // (issued once, the bill was issued between verified companies)
@@ -333,7 +337,7 @@ export const eblToAmend = (st: Partial<Pick<State, "docs">>, s: Shipment) => {
 /** Whether `observe` records this event: what an order may be written in (a document type by the catalog's names). */
 export function recorded(ev: string, types: string[]): boolean {
   const [k, v = ""] = ev.split(":");
-  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:verified", "shipper:verified", "holder:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "bill:amend-asked", "ebl:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free", "originals:moot"].includes(ev)) return true;
+  if (["open", "loaded", "arrived", "guarantee", "cancelled", "cancelled:credit", "order:accepted", "docs:ready", "goods:released", "maturing", "matured", "draft:paid", "originals:sent", "set:originals", "originals:held", "bank:advised", "bill:issuer", "issuer:reached", "issuer:verified", "shipper:verified", "holder:verified", "bank:verified", "bill:checking", "bill:approved", "bill:amended", "bill:amend-asked", "ebl:amended", "docs:sent-on", "in:approvals", "ebl:to-bank", "ebl:with-importer", "ebl:surrendering", "ebl:surrendered", "ebl:paper", "ebl:outside", "goods:free", "originals:moot"].includes(ev)) return true;
   if (k === "guarantee") return ["free", "handedIn", "returned", "cancelled"].includes(v);
   if (k === "amend") return ["asked", "issued", "answered"].includes(v);
   if (k === "cancel") return ["asked", "sent", "answered", "recorded"].includes(v);

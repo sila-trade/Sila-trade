@@ -28,6 +28,8 @@ export const INCOTERM_RULES: Record<(typeof INCOTERMS)[number], { carriage: Side
  * the introduction and each rule's guidance note; audit t5-06). A document or a contract that names one anyway is still
  * read as written (actions.ts termsNamed), and a file already on one keeps it among its choices (`current`).
  */
+/** Whether a rule is one of the four for carriage by sea and inland waterway only (FAS, FOB, CFR, CIF). */
+export const seaRule = (rule?: string) => !!rule && !!INCOTERM_RULES[rule as (typeof INCOTERMS)[number]]?.seaOnly;
 export const offeredIncoterms = (mode?: string, current?: string) => INCOTERMS.filter((r) => mode === "sea" || !INCOTERM_RULES[r].seaOnly || r === current);
 /** What a file's or a document's incoterm makes each side do (undefined for a term that isn't an Incoterms 2020 rule). */
 export const termsOf = (x?: string) => INCOTERM_RULES[incotermOf(x).rule as (typeof INCOTERMS)[number]] as (typeof INCOTERM_RULES)[keyof typeof INCOTERM_RULES] | undefined;

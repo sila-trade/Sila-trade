@@ -913,6 +913,10 @@ export const canTransferEbl = (st: St, a: Actor, e?: { state: string; holder: st
  * people (an agent on its link registers first, as an eBL passes only between companies on Sila). */
 export const canAnswerSurrender = (st: St, a: Actor, doc: { ebl?: { state: string; ask?: { to: string } } }) =>
   doc.ebl?.state === "surrendering" && doc.ebl.ask?.to === a.org && !!person(st, a);
+/** Recording the carrier's acceptance of a surrender made in its own system (the eBL from the carrier's platform, which
+ * answers there): the holder that surrendered it, under the carrier's reference (audit R3-1-019). */
+export const canRecordSurrenderAccepted = (st: St, a: Actor, doc: { ebl?: { state: string; holder: string; ask?: unknown; dcsa?: { api?: unknown } } }) =>
+  doc.ebl?.state === "surrendering" && !doc.ebl.ask && !!doc.ebl.dcsa?.api && doc.ebl.holder === a.org && !!person(st, a);
 /** The buyer's bank takes the seller's documents: a credit's issuing bank, or a collecting bank that accepted the
  * collection (URC 522 Art. 1(c)). */
 const bankTakesDocs = (s: Shipment) => throughBanks(s) && (s.payment === "lc" || collectingAnswer(s) === "accepted");

@@ -94,6 +94,10 @@ export const TITLE_PASS_UI = {
 
 export const SURRENDER_UI = {
   acceptTheSurrender: b("Accept the surrender", "قبول التسليم"),
+  recordTheCarrierSAcceptance: b("Record the carrier's acceptance", "سجّلوا قبول الناقل"),
+  onlyOnceTheCarrierAccepted: b("Only once the carrier has accepted the surrender in its own system: give the reference it shows.", "فقط بعد أن يقبل الناقل التسليم في نظامه: أدخلوا المرجع الذي يظهره."),
+  theCarrierSReference: b("The carrier's reference", "مرجع الناقل"),
+  record: b("Record", "سجّلوا"),
   carrier: b("Carrier", "الناقل"),
   eGFreightAndPort: b("e.g. Freight and port charges unpaid", "مثال: أجور الشحن ورسوم الميناء غير مدفوعة"),
   eGTheBillIs: b("e.g. The bill is under a letter of credit that calls for an eBL", "مثال: سند الشحن بموجب اعتماد يشترط سند شحن إلكتروني"),

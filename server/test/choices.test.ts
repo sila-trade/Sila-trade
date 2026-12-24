@@ -33,7 +33,7 @@ const as = (org: string) => ({ org, person: personOf(org) });
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: n.split("").map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const refusal = (f: () => unknown) => { try { f(); } catch (e) { if (e instanceof Refused) return e.code; throw e; } return null; };
 const open = (more: Partial<NewShipment> = {}) => COMMANDS.createShipment(st, imp, {
-  mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh",
+  mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: (more.mode ?? "sea") === "sea" ? "CFR Shuwaikh" : "CPT Kuwait",
   codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "paper", etd: "2026-10-10", eta: "2026-10-30", ...more,
 } as NewShipment) as string;
 const proforma = (id: string) => FORM.submitDocument(st, sup, id, keyOf(id, "PROFORMA"), pdf("pi"), "link", undefined, { number: "PI-1", currency: "USD", total: 9000 });
@@ -121,11 +121,13 @@ describe("how the goods travel, after opening", () => {
     expect(asked(id, "ningbo")).toContain(keyOf(id, "AWB"));
     expect(asked(id, "ningbo")).not.toContain("BL");
     expect(item(id, "DO")).toBeDefined();
-    // the post fits the mode; a sea rule moves with the goods to the air, read as its counterpart (INT-001); the supplier
-    // doesn't change the mode
+    // the post fits the mode; a file on a sea rule moves to the air only once its terms are corrected (audit R3-1-011);
+    // the supplier doesn't change the mode
     expect(refusal(() => COMMANDS.setCarriage(st, imp, id, { mode: "sea", post: "airport" }))).toBe("post_mode");
     const cif = open({ incoterm: "CIF Shuwaikh" });
-    expect(refusal(() => COMMANDS.setCarriage(structuredClone(st), imp, cif, { mode: "air", post: "airport" }))).toBeNull();
+    expect(refusal(() => COMMANDS.setCarriage(structuredClone(st), imp, cif, { mode: "air", post: "airport" }))).toBe("sea_rule_move");
+    const cip = open({ incoterm: "CIP Shuwaikh" });
+    expect(refusal(() => COMMANDS.setCarriage(structuredClone(st), imp, cip, { mode: "air", post: "airport" }))).toBeNull();
     expect(refusal(() => COMMANDS.setCarriage(st, sup, id, { mode: "sea", post: "shuwaikh" }))).toBe("not_yours");
   });
 
@@ -565,9 +567,10 @@ describe("documents beyond the law's", () => {
     FORM.submitDocument(st, sup, ncv, keyOf(ncv, "INV"), pdf("ncv-inv"), "link", undefined, { number: "NCV-1", currency: "USD", total: 0 });
     expect(paymentFixed(st, file(ncv))?.en).toMatch(/no commercial value/);
     expect(refusal(() => COMMANDS.correctDetails(st, imp, ncv, { payment: "open" }))).toBe("ncv_sent");
-    // FAS, FOB, CFR and CIF by air are taken as the trade writes them, read as FCA, CPT and CIP (the owner, INT-001)
+    // FAS, FOB, CFR and CIF are for carriage by sea: an air file is never corrected onto one (the owner, 24 December
+    // 2026; audit R3-1-011), though a document naming one is still read as written (INT-001)
     const air = open({ mode: "air", post: "airport", incoterm: "CPT Kuwait", billKind: undefined });
-    for (const rule of ["FAS", "FOB", "CFR", "CIF"]) expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule } }))).toBeNull();
+    for (const rule of ["FAS", "FOB", "CFR", "CIF"]) expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule } }))).toBe("sea_rule");
     expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule: "CIP" } }))).toBeNull();
   });
 

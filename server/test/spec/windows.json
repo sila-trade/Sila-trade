@@ -481,6 +481,14 @@
    "why": "The carrier, or its agent at the port of discharge, takes the eBL surrendered for delivery (DCSA eBL 3.0 surrender); under a house bill the forwarder that issued it is the carrier on it."
   },
   {
+   "act": "ebl.acceptRecord",
+   "by": [
+    "importer",
+    "broker"
+   ],
+   "why": "The holder that surrendered an eBL in the carrier's own system records the carrier's acceptance there, under the carrier's reference."
+  },
+  {
    "act": "ebl.surrender",
    "by": [
     "importer",

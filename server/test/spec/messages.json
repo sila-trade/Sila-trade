@@ -6321,6 +6321,16 @@
     "customs"
    ],
    "mail": []
+  },
+  {
+   "en": "Send the originals to {name} by courier · {file}",
+   "ar": "أرسلوا الأصول إلى المستورد {name} بالبريد السريع · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
   }
  ]
 }

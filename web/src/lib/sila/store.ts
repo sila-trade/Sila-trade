@@ -341,6 +341,7 @@ export const markRead = (ws: Ws, org: string, person?: string, ids?: string[]) =
 export const surrenderEbl = (a: Actor, ...args: Args<"surrenderEbl">) => done("surrenderEbl", a, ...args);
 export const eblToPaper = (a: Actor, ...args: Args<"eblToPaper">) => done("eblToPaper", a, ...args);
 export const answerSurrender = (a: Actor, ...args: Args<"answerSurrender">) => done("answerSurrender", a, ...args);
+export const recordSurrenderAccepted = (a: Actor, ...args: Args<"recordSurrenderAccepted">) => done("recordSurrenderAccepted", a, ...args);
 export const askLine = (a: Actor, ...args: Args<"askLine">) => done("askLine", a, ...args);
 export const askForOrder = (a: Actor, ...args: Args<"askForOrder">) => done("askForOrder", a, ...args);
 export const nameForwarder = (a: Actor, ...args: Args<"nameForwarder">) => done("nameForwarder", a, ...args);

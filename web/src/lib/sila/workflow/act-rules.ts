@@ -14,7 +14,7 @@ import { refusals } from "../refuse";
 import {
   canAcceptOrder, canActOnSet, canAnswerCollection, canAnswerPresentation, canAnswerShipment, canConfirmPayment, canMarkPaid,
   canNameBank, canPresentNow, canReceiveBills, canReceiveOriginals, canRecordRelease, canSendAdvice, canSendOriginals,
-  canSendSetOriginals, canSetCollectionTerms, customsSees, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canReturnOriginals, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canTransferEbl, canAnswerSurrender, canAnswerWaiver, issuesTheBill, canSetCarriage, asksBillAmendment, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
+  canSendSetOriginals, canRecordSurrenderAccepted, canSetCollectionTerms, customsSees, releaseTargets, canAnswerFinancing, canRecordSale, canAnswerAppointment, actsAsImporter, canInstructCollection, canClose, instructsBankOnGoods, canReturnOriginals, canNameBroker, canAnswerAmendment, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canTransferEbl, canAnswerSurrender, canAnswerWaiver, issuesTheBill, canSetCarriage, asksBillAmendment, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, ownsBill, checksDraftBill, canReleaseGoods, type Actor,
 } from "../policy";
 
 /**
@@ -129,6 +129,7 @@ export const ACT_RULES: Record<string, Rule> = {
   "ebl.pass": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.surrender": (st, s, a) => canTransferEbl(st, a, eblOf(eblHeldDoc(st, s, a.org))),
   "ebl.accept": (st, s, a) => eblDocsOf(st, s).some((d) => canAnswerSurrender(st, a, d)),
+  "ebl.acceptRecord": (st, s, a) => eblDocsOf(st, s).some((d) => canRecordSurrenderAccepted(st, a, d)),
   "ebl.issuePaper": (st, s, a) => eblDocsOf(st, s).some((d) => surrenderAsk(d)?.why === "paper" && canAnswerSurrender(st, a, d)),
   "originals.receive": (st, s, a) => canReceiveBills(st, s, a),
   "declaration.prepare": (st, s, a) => canPrepare(st, s, a),
