@@ -231,7 +231,9 @@ export const heldForOrder = (s: Shipment, i: { owner: string; type: string }) =>
   orderAwaited(s) && i.type !== "PROFORMA" && (i.owner === s.exporter || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder));
 
 /** The bank a credit names to take the documents, where it names one ("Any bank" names none). */
-export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);
+// (any bank, in English or in Arabic as Kuwait's banks print it, "أي بنك": no bank named; simulation SIM-S2-202)
+export const creditNames = (k?: Credit) => (k?.availableWith?.trim() && !/^(any|all) banks?\b/i.test(k.availableWith.trim())
+  && !/^(?:لدى\s+)?(?:أي|اي|أيّ|جميع)\s+(?:بنك|مصرف|البنوك|المصارف)(?![\p{L}])/u.test(k.availableWith.trim()) ? k.availableWith.trim() : undefined);
 
 /** The currency an invoice under the credit is made out in: the credit's, or the file's until the credit is in. */
 export const creditCurrency = (st: Pick<State, "docs">, s: Shipment) => creditOf(st, s)?.currency ?? s.currency;

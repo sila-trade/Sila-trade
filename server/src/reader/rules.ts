@@ -1282,6 +1282,37 @@ const SWIFT_NAME = /^(documentary credit number|sender'?s? reference|bank operat
  * number: no part of the field the page break falls in (manual run M6 F61 read ":44C:" as "MT 700", its date lost) */
 // (and the message's table heading a print repeats on each page, "Tag  Field  Content": run C13 read it into the documents)
 const PAGE_HEAD = /^\s*(MT\s?-?\d{3}|page\s+\d+(\s+of\s+\d+)?|tag\s+(field(\s+name)?|name)\s+(content|value|details))\s*$/i;
+/**
+ * A credit's fields that say how it is available (41a: the bank, and the manner), whether partial shipments and
+ * transhipment are allowed (43P, 43T) and the days to present in (48), from their text as the message prints it, in
+ * English or in Arabic, as banks in Kuwait print them ("ANY BANK BY NEGOTIATION"; "أي بنك، بالدفع", "غير مسموح", "21 يوماً من
+ * تاريخ الشحن"). The text is the reader's, the Arabic comma already a Latin one (text.ts). Simulation SIM-S2-202: the
+ * Arabic words were read by their English ones only, 41A put sure with its manner in it.
+ */
+export function creditFields(at: Partial<Record<"41A" | "43P" | "43T" | "48", string>>) {
+  const out: { availableWith?: string; availableBy?: "sight" | "deferred" | "acceptance" | "negotiation" | "mixed"; partials?: "allowed" | "not allowed"; tranship?: "allowed" | "not allowed"; presentationDays?: number } = {};
+  const f41 = at["41A"] ?? "";
+  // the manner, in English ("by negotiation") or in Arabic ("بالدفع", "بالدفع المؤجل", "بالقبول", "بالتداول", "بالدفع المختلط")
+  const MANNER = /\bby\s+(sight payment|payment|def(?:erred)?\.?\s*payment|acceptance|negotiation|mixed\s*p(?:ay)?me?nt)\b|(?<![\p{L}])(بالدفع\s+المؤجل|بالدفع\s+المختلط|بالدفع\s+بالاطلاع|بالدفع|بالقبول|بالتداول|بالتفاوض)(?![\p{L}])/iu;
+  const bank = f41.split("\n")[0].split(MANNER)[0].trim().replace(/[,;،؛]$/, "").trim();
+  if (bank) out.availableWith = /^(?:with\s+)?any bank\b/i.test(bank) || /^(?:لدى\s+)?(?:أي|اي|أيّ)\s+(?:بنك|مصرف)(?![\p{L}])/u.test(bank) ? "Any bank" : bank;
+  const m = MANNER.exec(f41), by = (m?.[1] ?? m?.[2])?.toLowerCase().replace(/\s+/g, " ");
+  if (by) out.availableBy = /^def|المؤجل/.test(by) ? "deferred" : /^mixed|المختلط/.test(by) ? "mixed" : /^(payment|sight payment)$|^بالدفع/.test(by) ? "sight"
+    : by === "acceptance" || by === "بالقبول" ? "acceptance" : "negotiation";
+  // allowed, or not allowed or prohibited ("غير مسموح", "ممنوع"); conditional is the bank's to read
+  const allowed = (t?: string) => {
+    const x = t?.split("\n")[0].trim().toUpperCase();
+    if (!x) return undefined;
+    if (/^(NOT ALLOWED|PROHIBITED)\b/.test(x) || /^(غير\s+مسموح|ممنوع|لا\s+يسمح|غير\s+مسموحة)/.test(x)) return "not allowed" as const;
+    return /^ALLOWED\b/.test(x) || /^(مسموح|مسموحة|يسمح)/.test(x) ? "allowed" as const : undefined;
+  };
+  out.partials = allowed(at["43P"]); out.tranship = allowed(at["43T"]);
+  // ("21 DAYS AFTER …", or as the field is written since 2018, the days alone: "21", "21/FROM THE DATE OF SHIPMENT"; in
+  // Arabic "21 يوماً من تاريخ الشحن")
+  const days = /^\s*(\d{1,3})(?:\s*DAYS?\b|\s*(?:يوماً|يوما|أيام|يوم)(?![\p{L}])|\s*\/|\s*(?:\n|$))/iu.exec(at["48"] ?? "");
+  if (days) out.presentationDays = Number(days[1]);
+  return out;
+}
 export function swiftFields(texts: string[]): Map<string, string> | undefined {
   const out = swiftRead(texts);
   return out.has("20") && (out.has("40A") || out.has("27") || out.has("26E")) ? out : undefined;
@@ -1497,25 +1528,22 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     const amount = amt ? swiftAmount(amt[2], amt[1]) : undefined;
     if (amt && CURRENCIES.has(amt[1])) { put("currency", amt[1], "box", 1); if (amount) put("total", amount.n, "box", amount.conf); }
     // ("ANY BANK BY NEGOTIATION", or as a bank's print words it, "With any bank, by payment")
-    const avail = (at("41A") ?? at("41D"))?.split(/\n|\bby (?:negotiation|payment|acceptance|def(?:erred)? payment|mixed p(?:ay)?me?nt)\b/i)[0].trim().replace(/[,;]$/, "").trim();
-    if (avail) put("availableWith", /^(?:with\s+)?any bank\b/i.test(avail) ? "Any bank" : avail, "box", 0.9);
+    // (as creditFields reads them, in English or in Arabic: 41A, 43P, 43T, 48)
+    const cf = creditFields({ "41A": at("41A") ?? at("41D"), "43P": at("43P"), "43T": at("43T"), "48": at("48") });
+    if (cf.availableWith) put("availableWith", cf.availableWith, "box", 0.9);
     put("rules", at("40E")?.split("\n")[0].trim().toUpperCase(), "box", 1);
     put("amendment", /^\d{1,3}\b/.exec(at("26E")?.trim() ?? "")?.[0], "box", 1);
     // the days to present in (:48:), partial shipments (:43P:: allowed, or not allowed or prohibited; conditional is the
     // bank's to read) and the tolerance on the amount (:39A:, more and less)
     // ("21 DAYS AFTER …", or as the field is written since 2018, the days alone: "21", "21/FROM THE DATE OF SHIPMENT")
-    const days = /^\s*(\d{1,3})(?:\s*DAYS?\b|\s*\/|\s*(?:\n|$))/i.exec(at("48") ?? "");
-    if (days) put("presentationDays", Number(days[1]), "box", 1);
-    const p43 = at("43P")?.split("\n")[0].trim().toUpperCase();
-    if (p43) put("partials", /^(NOT ALLOWED|PROHIBITED)\b/.test(p43) ? "not allowed" : /^ALLOWED\b/.test(p43) ? "allowed" : undefined, "box", 1);
+    if (cf.presentationDays) put("presentationDays", cf.presentationDays, "box", 1);
+    if (cf.partials) put("partials", cf.partials, "box", 1);
     // transhipment (:43T:), read as partial shipments are
-    const t43 = at("43T")?.split("\n")[0].trim().toUpperCase();
-    if (t43) put("tranship", /^(NOT ALLOWED|PROHIBITED)\b/.test(t43) ? "not allowed" : /^ALLOWED\b/.test(t43) ? "allowed" : undefined, "box", 1);
+    if (cf.tranship) put("tranship", cf.tranship, "box", 1);
     const tol = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(at("39A") ?? "");
     // how it is available (41a) and, paid later, its tenor (42C draft, 42P deferred payment): "BY ACCEPTANCE",
     // "AT 90 DAYS AFTER B/L DATE", "120 DAYS SIGHT" (audit INT-003)
-    const by = /\bby\s+(sight payment|payment|def(?:erred)?\.?\s*payment|acceptance|negotiation|mixed\s*p(?:ay)?me?nt)\b/i.exec(at("41A") ?? at("41D") ?? "")?.[1]?.toLowerCase();
-    if (by) put("availableBy", /^def/.test(by) ? "deferred" : /^mixed/.test(by) ? "mixed" : by === "payment" || by === "sight payment" ? "sight" : by, "box", 1);
+    if (cf.availableBy) put("availableBy", cf.availableBy, "box", 1);
     const tenorText = `${at("42C") ?? ""} ${at("42P") ?? ""}`.replace(/\s+/g, " ");
     const usance = /(\d{1,3})\s*DAYS?\s*(?:AFTER\s*)?(SIGHT|(?:THE\s*)?(?:B\/?L|BILL OF LADING|SHIPMENT|ON BOARD)\b)/i.exec(tenorText);
     if (usance) { put("usanceDays", Number(usance[1]), "box", 1); put("usanceFrom", /^SIGHT/i.test(usance[2]) ? "sight" : "bl", "box", 0.9); }
