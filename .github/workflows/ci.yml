@@ -1,9 +1,12 @@
 name: CI
 
 # Two kinds of run, for the Actions minutes they cost:
-# - every commit pushed to the working branch (sila-redesign) or main, and every pull request: the quick checks (types,
-#   lint, the build, the server's core tests on a fixed fifth of the walks and its database tests, the secret scan, the
-#   audits), about 12 minutes; docs and notes start none;
+# - every commit pushed to a work branch (wip/**) or main, and every pull request: the change run, the gate a change
+#   passes before it joins sila-redesign (scripts/promote.mjs reads it): the quick checks (types, lint, the build, the
+#   server's core tests on a fixed fifth of the walks and its database tests, the secret scan, the audits), the walks
+#   that bring every value of every choice at least once with each party's screens at every step (`covering`, three
+#   jobs side by side), and the coverage floor (`coverage`, four jobs and the floor over them); about 15 minutes; docs
+#   and notes start none. sila-redesign takes only a commit whose change run passed, so a push there starts none;
 # - the release run, started by hand (Run workflow) on the commit to deploy, once per release: every walk with each
 #   party's screens at every step (in six jobs side by side), the database tests (in two), what each party is told, the
 #   coverage floor, the contracts on a local chain and the live suites (once the site's own checks passed), 30 to 35
@@ -14,7 +17,7 @@ name: CI
 # (Render builds the image at the deploy; a build that fails there leaves the version before it live.)
 on:
   push:
-    branches: [sila-redesign, main]
+    branches: [main, "wip/**"]
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "research/**", "brand/**", "**/*.md"]
@@ -126,9 +129,16 @@ jobs:
   # what the core tests reach in the rules core, on a runner of its own beside the database lane: one after the other
   # they made the server job 18 minutes, the release run's longest once the walks were cut (11 November)
   coverage:
-    if: github.event_name == 'workflow_dispatch' && inputs.release
+    if: github.event_name != 'workflow_dispatch' || inputs.release
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    # (four jobs side by side, each a quarter of the core tests under coverage, and the floor over the four together in
+    # coverage-floor: one job took 41 minutes, and a failing test hid the floor behind it; release runs 512 to 516)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: coverage (${{ matrix.shard }} of 4)
     defaults:
       run:
         working-directory: server
@@ -143,13 +153,77 @@ jobs:
       - run: npm ci
       - name: The reader's OCR
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng poppler-utils > /dev/null
-      # (the core lane again with coverage: coverage on every walk with its screens checked would take hours)
+      # (the volume measures time how work grows with its input: under coverage's counters those times say nothing, and
+      # they gate in the server jobs, uninstrumented; release runs 512 and 514)
+      - name: A quarter of the core tests under coverage
+        run: node scripts/test.mjs core --shard=${{ matrix.shard }}/4 --exclude=test/volume.test.ts --coverage.enabled --coverage.provider=v8 --coverage.allowExternal "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage-${{ matrix.shard }}
+          path: /tmp/cov/coverage-final.json
+          if-no-files-found: error
+
+  # what the core tests reach in the rules core, over the four quarters together, at or over its floor: run even when a
+  # quarter's tests failed, so one run says both
+  coverage-floor:
+    needs: coverage
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.release) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: coverage-*
+          path: /tmp/cov-parts
       - name: What the core tests reach in the rules core, at or over its floor
         run: |
-          # (the volume measures time how work grows with its input: under coverage's counters those times say nothing, and
-          # they gate in the server jobs, uninstrumented; release runs 512 and 514)
-          node scripts/test.mjs core --exclude=test/volume.test.ts --coverage.enabled --coverage.provider=v8 --coverage.allowExternal "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
+          node scripts/coverage-merge.mjs /tmp/cov /tmp/cov-parts/coverage-*/coverage-final.json
           node scripts/coverage-floor.mjs /tmp/cov
+
+  # On a change run: the walks that bring every value of every choice at least once (test/journeys.test.ts `covering`,
+  # SILA_PREFLIGHT), each party's screens checked at every step, in three jobs side by side: what the release run's six
+  # `walks` jobs would find first, found on the change (release run 510: a step's button saying its title, in the walks
+  # a fixed fifth never ran).
+  covering:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: covering (${{ matrix.shard }} of 3)
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: The walks reaching every choice, every step's screens checked
+        run: npx vitest run --fileParallelism --shard=${{ matrix.shard }}/3 test/journeys.test.ts test/journeys-paths.test.ts test/journeys-turns-*.test.ts test/journeys-pairs-*.test.ts test/journeys-regulated-*.test.ts test/journeys-deals-*.test.ts test/journeys-outsiders-*.test.ts
+        env:
+          SILA_WALKS: full
+          SILA_PREFLIGHT: "1"
+          TEXT_OUT: /tmp/text
+          PROBLEMS_OUT: /tmp/problems.txt
+      - name: What the walks found, all of it
+        if: failure()
+        run: node scripts/problems.mjs /tmp/problems.txt
+      - name: What each party is told, its mechanics
+        if: ${{ !cancelled() }}
+        run: node scripts/text-audit.mjs /tmp/text --gate
 
   # The release run's core tests, every walk with each party's screens at every step, in six jobs side by side: each takes
   # its share of the test files, dealt by what each takes (scripts/test.mjs, SILA_PART, test/weights.json), and checks

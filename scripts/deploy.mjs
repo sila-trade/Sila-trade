@@ -27,7 +27,9 @@ const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 // the jobs a commit must pass, and the paths that start no run, as ci.yml has them
 const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
-const jobs = [...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([a-z][\w-]*):\s*$/gm)].map((m) => m[1]);
+// (every job but those that run only on a change run, `covering`: the release run passes the others; scripts/promote.mjs)
+const jobs = [...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([a-z][\w-]*):\s*\n {4}(?:needs: [^\n]*\n {4})?(?:if: ([^\n]*))?/gm)]
+  .filter((m) => (m[2] ?? "").trim() !== "github.event_name != 'workflow_dispatch'").map((m) => m[1]);
 const ignore = JSON.parse(/push:[\s\S]*?paths-ignore:\s*(\[[^\]]*\])/.exec(ci)?.[1] ?? "[]");
 const skipped = (file) => ignore.some((g) => g.startsWith("**/*") ? file.endsWith(g.slice(4)) : g.endsWith("/**") ? file.startsWith(g.slice(0, -2)) : file === g);
 if (!jobs.length) stop("No jobs found in ci.yml");

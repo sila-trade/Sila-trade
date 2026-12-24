@@ -28,9 +28,9 @@ Every product, design and engineering decision should move us toward that goal. 
   mode or setting (ultracode or any other), a reminder, or a task that would benefit from them is not a request. Do the
   work yourself.
 
-- **Test only what the change touches.** `scripts/check.sh` before a commit (typecheck, lint of changed files, the
-  server core tests with a fixed fifth of the generated walks and one walk per turn: about two minutes; every walk, and
-  their checks on every party's screen at every step, run in CI's release run). Add `--db` only when server code or the database changed. Never run the old demo's browser suites
+- **Test only what the change touches.** Locally before a push: typecheck, lint of changed files and the tests of what
+  changed; the change run (below) runs the rest. `scripts/check.sh` runs the local set (add `--db` only when server
+  code or the database changed). Never run the old demo's browser suites
   (`web/tests/e2e`, `--e2e`): the demo is retired; screens are checked by the live suites (`web/tests/e2e-live`) in CI's release run.
   Never run every suite, and never chase a failure in a suite the change doesn't reach: name it in the report and move
   on. One server lane alone: `node server/scripts/test.mjs core|db`. Don't rerun what already passed on the same code.
@@ -41,18 +41,21 @@ Every product, design and engineering decision should move us toward that goal. 
 - **What runs where:** `docs/build/RELEASES.md` says what Production and Test run and what waits; update it with every
   release. `main` moves only through its gate: CI's release run passed on that commit, it is live on Test, the owner saw
   it there, and the owner said to ship it.
-- **One release at a time, on the owner's word; Actions minutes are paid for.** Changes collect as commits on a
-  work-in-progress branch (pushed, which starts no CI), each with only the tests it touches; never push fixes one by one
-  to `sila-redesign`. A push there runs CI's quick checks only (about 12 minutes). Once per release: the batch merges into
-  `sila-redesign`, then `scripts/preflight.sh` on the machine (about 30 minutes, free: check.sh --db and every share
-  of every kind of walk, each value of every choice at least once, with its screens and the text audit), then CI's
-  release run is started by hand on that commit (Run workflow, 30 to 35 minutes and about 350 job-minutes (runs 433 to 449): the walks (every pair of the opening's
-  choices, every turn under every payment and carriage) in six jobs, the database tests in two, the live suites in eight
-  once the site's own checks passed, the contracts; every job with a timeout). The owner dropped running the whole
-  release run on the machine first (1 November 2026); the preflight is its cheap part, added on the owner's word of 9
-  December ("make deploy time quick and efficient"): half the release runs' minutes so far were runs that failed. Then
-  one deploy (`scripts/deploy.mjs` refuses a commit without a passed release run), with one note of what is in it. Only a
-  problem on hosted that blocks the owner ships at once.
+- **Every change passes its own CI run before it joins `sila-redesign`; one release at a time, on the owner's word**
+  (the owner, 24 December: "change the rule, establish a system much better, more efficient"). Work goes on a `wip/...`
+  branch. A push there starts the **change run**, about 15 minutes: the quick checks (types, lint, the build, the core
+  and database tests), the **covering walks** (every value of every choice at least once, every party's screens at every
+  step, three jobs) and the **coverage floor** (four jobs, the floor read over all four even when a test failed). Push a
+  coherent change, not every commit: a push is paid minutes. Before pushing, locally: typecheck and the tests of the
+  files the change touches, seconds to minutes; never the whole suite on the machine. `scripts/promote.mjs <commit>`
+  brings a commit into `sila-redesign` only once its change run passed, as a fast-forward; nothing is pushed to
+  `sila-redesign` by hand, and a push there starts no run. Once per release, on the owner's word:
+  `scripts/promote.mjs <commit> --release` starts the **release run** (every walk in six jobs, the database tests in
+  two, the live suites, the contracts), which confirms what the change runs already passed; then one deploy
+  (`scripts/deploy.mjs` refuses a commit without a passed release run), with one note of what is in it. A failure the
+  change didn't cause (a service outside, a flake shown by one rerun): rerun only the failed jobs on the same commit,
+  never a new run. Tests are deterministic: a test never asserts on the clock or a machine's speed. Only a problem on
+  hosted that blocks the owner ships at once.
 
 - **New text follows the architecture, never a patch after it** (the owner, 30 November): a screen holds no words of its
   own, a sentence is a catalogue message, every value is typed (a company, a day, a count, a document, a choice, another
