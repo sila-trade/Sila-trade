@@ -117,7 +117,9 @@ export const DESK: Record<string, Desk> = {
     outcomes: {
       // (each with the article of Resolution 6/2023 it rests on; the re-test is the owner's request, Art. 47: audit AGT-007)
       released: { name: RELEASED, final: true, cite: art6("40") },
-      temporary: { name: catalogued("desk.t4"), final: false, cite: art6("56") },
+      // (released under undertaking pending the results: Art. 49, the hold until PAFN decides; Art. 56 is the release to
+      // meet a requirement other than food safety within 15 days, audit R3-2-025)
+      temporary: { name: catalogued("desk.t4"), final: false, cite: art6("49") },
       retest: { name: catalogued("desk.t5"), final: false, cite: art6("47") },
       relabel: { name: catalogued("desk.t6"), final: false, cite: art6("14") },
       reexport: { name: catalogued("desk.t7"), final: true, cite: art6("41", "42") },

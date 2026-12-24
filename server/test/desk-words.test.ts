@@ -189,7 +189,7 @@ describe("PAFN's decisions on its desk (audit AGT-007)", () => {
     const { DESK } = await import("@core/desk");
     const o = DESK.pafn.outcomes;
     const arts = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v!.cite ?? []).filter((c) => c.law === "pafn-res-6-2023").map((c) => c.art)]));
-    expect(arts).toEqual({ released: ["40"], temporary: ["56"], retest: ["47"], relabel: ["14"], reexport: ["41", "42"], destroy: ["41", "48"] });
+    expect(arts).toEqual({ released: ["40"], temporary: ["49"], retest: ["47"], relabel: ["14"], reexport: ["41", "42"], destroy: ["41", "48"] });
     expect(o.retest!.name.en).toMatch(/owner's request/);
     expect(o.relabel!.final).toBe(false);
   });

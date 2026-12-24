@@ -125,7 +125,9 @@ export const ORDERS: Order[] = [
   { id: "phyto-after-permit", step: "S6", does: "in:PHYTO", after: ["in:permits-first"],
     why: "The exporting country's phytosanitary certificate is issued to the conditions of PAAF's import permit, which the goods need before they ship.", rule: "GCC Common Agricultural Quarantine Law, Art. 15(2)" },
   { id: "vet-after-permit", step: "S6", does: "in:VET", after: ["in:permits-first"],
-    why: "The exporting country's veterinary certificate is issued to the conditions of PAAF's import permit, which the goods need before they ship.", rule: "GCC Common Agricultural Quarantine Law, Art. 15(2)" },
+    // (the veterinary law, as the desk's own check cites it; the agricultural law's Art. 15 is the phytosanitary
+    // certificate's: audit R3-2-007)
+    why: "The exporting country's veterinary certificate is issued to the conditions of PAAF's import permit, which the goods need before they ship.", rule: "GCC Common Veterinary Quarantine Law, Arts. 3 and 5" },
   { id: "seller-docs-asked", step: "S6", does: "in:seller-docs", after: ["asked:seller-docs"],
     why: "The seller makes its shipping documents for the shipment it was asked for; they reach the file through its request.", rule: "TRADE-FLOWS S6, S11" },
   { id: "credit-docs-asked", step: "P4.9", does: "in:credit-docs", after: ["asked:seller-docs"], when: { payment: ["lc"] },
