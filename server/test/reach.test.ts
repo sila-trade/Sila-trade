@@ -7,6 +7,8 @@ import { agencySees, atAgency, atCustoms, customsSees, releaseTargets } from "@c
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { invoiceIn, toRelease } from "@core/view";
+import { alertsOf } from "@core/kyb";
+import { openFindings } from "@core/diligence";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { rulesCoo } from "./coo";
 
@@ -91,6 +93,21 @@ describe("when a file reaches customs and the agencies", () => {
     st = twin; setEnv({ now: () => Date.parse(AT) + 120_000 });
     COMMANDS.setDistribution(st, imp, id, true);
     expect(digest()[0]?.lines?.some((l) => l.en.startsWith("Open news")) ?? false).toBe(false);
+  });
+
+  it("Sila's team's day's e-mail leaves out Screening's news, decided or not, and says what waits there now (the owner, 22 December; SIM-S3-202)", () => {
+    setEnv({ now: () => Date.parse(AT) });
+    const staff = Object.values(st.people).filter((p) => p.org === "sila" && !p.left && p.email);
+    expect(staff.length).toBeGreaterThan(0);
+    for (const p of staff) delete p.daily;
+    // (a finding the reviewer already decided on Screening, its notice unread)
+    st.notices.unshift({ id: "N-dd", ws: "admin", org: "sila", at: new Date(Date.parse(AT) + 60_000).toISOString(), title: { en: "Due diligence found something: Decided Co", ar: "x" }, body: { en: "To review: E-mail address", ar: "x" }, href: "/admin/monitoring/", read: false });
+    setEnv({ now: () => Date.parse(AT) + 90_000 });
+    const n = st.mails.length; COMMANDS.sendDigests(st, { org: "sila", person: staff[0].id });
+    const lines = st.mails.slice(0, st.mails.length - n).filter((m) => m.kind === "digest" && m.to === "sila").flatMap((m) => m.lines ?? []);
+    expect(lines.some((l) => l.en.startsWith("Due diligence found something: Decided Co"))).toBe(false);
+    const open = Object.values(st.orgs).reduce((k, o) => k + alertsOf(o).filter((x) => x.state === "open").length + openFindings(o).length, 0);
+    expect(lines.some((l) => /screening results? to decide/.test(l.en))).toBe(open > 0);
   });
 
   it("the invoice and packing list sent on reach the post and the food agency at one moment, with one notice each; later documents add none", () => {

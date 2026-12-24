@@ -21,8 +21,8 @@ import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn,
 import { agencyOf, permitsFirst } from "./process";
 import { agencyScope, goodsFor, itemOnSila, previewDesk, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
 import { AGENCY_BODIES, authority, BODY, type BodyId, bodyShort, DESKS } from "./law";
-import { closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsSaid, usListsOnly, verifiedAccounts } from "./kyb";
-import { accountOf, accountProblem, answerOf, checked as ddChecked, ddSaid, findingKey, notOwnPaper, weighingOf } from "./diligence";
+import { alertsOf, closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainAccount, SANCTION_LIST, UNCHECKED, usListsSaid, usListsOnly, verifiedAccounts } from "./kyb";
+import { accountOf, accountProblem, answerOf, checked as ddChecked, ddSaid, findingKey, notOwnPaper, openFindings, weighingOf } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
 import { crNumber, licenceNumber, customsCodeNumber, handChecks, isEmail, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
@@ -8054,7 +8054,7 @@ export function sendDigests(st: State, _a: Actor) {
     // history has it (the owner, 22 December: the e-mail lists what is still open; SIM-S3-019); Sila's application notices
     // stand for the queue, said below as what waits there now)
     const dealt = (n: Notice) => { const f = noticeFile(st, n); return !!f && f.events.some((e) => e.by === p.org && e.at > n.at); };
-    const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && !n.desk && !dealt(n) && !(ws === "admin" && n.href.startsWith("/admin/verifications/")) && (!p.digestAt || n.at > p.digestAt) && Date.parse(n.at) > day - DIGEST_DAYS * 86_400_000
+    const fresh = st.notices.filter((n) => n.org === p.org && n.ws === ws && !n.read && !n.mailed && !n.desk && !dealt(n) && !(ws === "admin" && (n.href.startsWith("/admin/verifications/") || n.href.startsWith("/admin/monitoring/"))) && (!p.digestAt || n.at > p.digestAt) && Date.parse(n.at) > day - DIGEST_DAYS * 86_400_000
       && (n.person ? n.person === p.id : own(noticeFile(st, n))) && (!n.post || !p.post || n.post === p.post));
     // (the same news twice, a check run again with the same finding, says it once)
     const said = new Set<string>();
@@ -8089,7 +8089,11 @@ export function sendDigests(st: State, _a: Actor) {
     // Sila's reviewers: the applications waiting for a decision now, whatever their notices said (once a day, as what is
     // due is)
     if (ws === "admin" && (!p.digestAt || kwDay(p.digestAt) < today)) { const n = st.verifications.filter((v) => v.state === "pending_review" && applicationComplete(st, v)).length;
-      if (n) { lines.unshift(renderBi(msg("act.sendDigests.toReview", { n: { n } }))); count++; } }
+      if (n) { lines.unshift(renderBi(msg("act.sendDigests.toReview", { n: { n } }))); count++; }
+      // and Screening's: what waits for a decision there now, as the overview counts it (its news, decided or not, left
+      // out above: SIM-S3-202)
+      const m = Object.values(st.orgs).reduce((k, o) => k + alertsOf(o).filter((x) => x.state === "open").length + openFindings(o).length, 0);
+      if (m) { lines.unshift(renderBi(msg("admin.screeningToDecide", { n: { n: m } }))); count++; } }
     if (ws === "customs" && p.digest) {
       // each post's files arriving within the notice its head set (a post that set none has no such line); an officer
       // at the pre-arrival desk (no post) gets every post's
