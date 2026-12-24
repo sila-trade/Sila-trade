@@ -576,6 +576,20 @@ function Wizard({ client }: { client: string }) {
             </div>
           )}
 
+          {at === "payment" && fee.kind !== "off" && <div className="space-y-4">
+            {/* the last page: what the file costs, and a code that opens it without its fee (billing.ts fileFee) */}
+            <div>
+              <h2 className="text-[17px] font-semibold">{say(PAYMENT_STEP_UI.title)}</h2>
+              <p className="mt-1 text-[13.5px] text-muted">{say(PAYMENT_STEP_UI.lead)}</p>
+            </div>
+            <PaymentBack state={paidBack} />
+            <p className={cx("rounded-xl border border-line bg-white px-4 py-3 text-[14px]", fee.kind === "short" ? "text-warn" : "text-fg")}>{say(fileFeeWords(fee)!)}</p>
+            {fee.kind !== "free" && <div className="max-w-xs">
+              <label htmlFor="pay-code" className="block text-[12.5px] font-medium text-fg">{say(PAYMENT_STEP_UI.code)}</label>
+              <input id="pay-code" value={code} maxLength={TEXT_MAX.paperNo} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr mt-1 font-mono")} />
+              <p className="mt-1 text-[12px] text-muted">{say(PAYMENT_STEP_UI.codeHint)}</p>
+            </div>}
+          </div>}
           {step === last && <div className="mt-6">
               <div className="rounded-xl bg-ice-100/70 px-4 py-4">
                 <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.whatHappensWhenYouOpen)}</h3>
@@ -652,19 +666,6 @@ function Wizard({ client }: { client: string }) {
 
           {/* what setting up the file takes, where Sila charges (billing.ts): short of the fee, a payment first */}
           {step === last && clientPays && billing() && <p className="mt-6 text-[13px] text-muted">{say(clientPaysWords(st, payer!))}</p>}
-          {at === "payment" && fee.kind !== "off" && <div className="space-y-4">
-            <div>
-              <h2 className="text-[15px] font-semibold text-fg">{say(PAYMENT_STEP_UI.title)}</h2>
-              <p className="mt-1 text-[13px] text-muted">{say(PAYMENT_STEP_UI.lead)}</p>
-            </div>
-            <PaymentBack state={paidBack} />
-            <p className={cx("text-[13px]", fee.kind === "short" ? "text-warn" : "text-fg")}>{say(fileFeeWords(fee)!)}</p>
-            {fee.kind !== "free" && <div className="max-w-xs">
-              <label htmlFor="pay-code" className="block text-[12.5px] font-medium text-fg">{say(PAYMENT_STEP_UI.code)}</label>
-              <input id="pay-code" value={code} maxLength={TEXT_MAX.paperNo} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr mt-1 font-mono")} />
-              <p className="mt-1 text-[12px] text-muted">{say(PAYMENT_STEP_UI.codeHint)}</p>
-            </div>}
-          </div>}
           <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-5">
             {step > 0 ? <button onClick={() => setStep(step - 1)} className={btn.ghost}><ArrowLeft className="size-4 rtl:-scale-x-100" />{say(WIZARD_UI.back)}</button> : <span />}
             {step < last
