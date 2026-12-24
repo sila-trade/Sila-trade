@@ -146,7 +146,9 @@ jobs:
       # (the core lane again with coverage: coverage on every walk with its screens checked would take hours)
       - name: What the core tests reach in the rules core, at or over its floor
         run: |
-          node scripts/test.mjs core --coverage.enabled --coverage.provider=v8 --coverage.allowExternal "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
+          # (the volume measures time how work grows with its input: under coverage's counters those times say nothing, and
+          # they gate in the server jobs, uninstrumented; release runs 512 and 514)
+          node scripts/test.mjs core --exclude=test/volume.test.ts --coverage.enabled --coverage.provider=v8 --coverage.allowExternal "--coverage.include=**/web/src/lib/sila/**" --coverage.reporter=json --coverage.reportsDirectory=/tmp/cov
           node scripts/coverage-floor.mjs /tmp/cov
 
   # The release run's core tests, every walk with each party's screens at every step, in six jobs side by side: each takes
