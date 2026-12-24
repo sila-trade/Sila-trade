@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sila UAE corpus links</title>
+<meta name="claude:search" content="A list of official UAE government links to open in a browser, each with what to save from it and a box to drop the saved files, which go straight to Claude for the legislative corpus. White page, one column.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b1d3b;--body:#2c4266;--mute:#5d7090;--line:#dbe3ee;--sea:#2b5c9e;--ok:#1b7f6b;--bad:#b83a48}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px;background:#fff}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{border-bottom:1px solid var(--line);background:#fff}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+h1{font-size:34px;line-height:1.1;font-weight:600;margin:32px 0 10px}
+.lead{color:var(--body);margin:0 0 14px;max-width:70ch}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px}
+#all{font-weight:600;font-size:15px}
+#all.ok{color:var(--ok)}#all.busy{color:var(--sea)}#all.bad{color:var(--bad)}
+#count{color:var(--mute);font-size:15px}
+nav{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 0 16px}
+nav a{color:var(--sea);text-decoration:none;font-size:15px;padding:6px 0}
+nav a:hover{text-decoration:underline}
+#note{display:none;margin:14px 0 0;padding:12px 14px;border:1px solid var(--bad);border-radius:8px;color:var(--bad);background:#fff}
+#note.on{display:block}
+section{padding:8px 0 20px;border-bottom:1px solid var(--line)}
+h2{font-size:24px;line-height:1.2;font-weight:600;margin:28px 0 8px}
+h3{font-size:18px;line-height:1.3;font-weight:600;margin:24px 0 6px}
+.pt{padding:12px 0;border-top:1px solid #eef2f7}
+.pt p{margin:0 0 8px;color:var(--body)}
+.pt b{color:var(--sea);font-weight:600;margin-right:4px}
+.rec{color:var(--ok)!important;font-size:15px}
+.ref{color:var(--mute);font-size:14px;margin:8px 0 0}
+.ans{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+textarea{width:100%;min-height:52px;resize:vertical;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:#fff;
+  border:1px solid #c9d5e4;border-radius:8px;padding:10px 12px;overflow:hidden}
+textarea:focus{outline:2px solid var(--sea);outline-offset:1px;border-color:var(--sea)}
+textarea::placeholder{color:#9aa8bb}
+.st{font-size:13px;min-height:18px;color:var(--mute)}
+.st.ok{color:var(--ok)}.st.busy{color:var(--sea)}.st.bad{color:var(--bad)}
+footer{color:var(--mute);font-size:14px;padding:24px 0 48px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.go{color:var(--sea);word-break:break-all;font-size:15px}
+.save{color:var(--ink)!important}
+.drop{position:relative;display:flex;align-items:center;justify-content:center;min-height:64px;margin:6px 0 4px;border:2px dashed #b9c8dc;border-radius:10px;color:var(--mute);font-size:15px;text-align:center;padding:10px;cursor:pointer}
+.drop.over{border-color:var(--sea);color:var(--sea);background:#f4f8fd}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.files{list-style:none;margin:4px 0 0;padding:0}
+.files li{font-size:14px;color:var(--ok);padding:2px 0}
+.up{font-size:13px;min-height:16px;margin:0!important}
+.up.bad{color:var(--bad)!important}.up.busy{color:var(--sea)!important}
+</style></head><body>
+<header><div class="wrap">
+<h1>UAE corpus: links to open</h1>
+<p class="lead">These official pages don't answer requests from my machine. Open each in your browser, save what it says (a PDF as it downloads; a web page with Print, then Save as PDF), and drop the files on its card: they come straight to me. Everything else I fetch myself.</p>
+<p class="lead">This is the first 22. The full list, one link per law, notice and fee schedule, is being compiled now and will be added to this page.</p>
+<nav><a href="#g-federal">Federal (12)</a><a href="#g-dubai">Dubai (6)</a><a href="#g-abu-dhabi">Abu Dhabi (1)</a><a href="#g-ajman">Ajman (3)</a></nav>
+</div></header>
+<div class="bar"><div class="wrap"><span id="all" class="busy">Loading…</span><span id="count"></span></div></div>
+<main class="wrap"><p id="note" role="status"></p>
+<section id="g-federal"><h2>Federal</h2><div class="pt" data-item="fed-legislation"><p><b>UAE Legislation portal: federal laws and Cabinet resolutions</b></p><p><a class="go" href="https://uaelegislation.gov.ae/en" target="_blank" rel="noopener">https://uaelegislation.gov.ae/en</a></p><p class="save">Save: Search each of these and press its download button for the PDF: the GCC Common Customs Law as the UAE ratified it and its rules; Federal Decree-Law 8/2017 on VAT and its Executive Regulation; Federal Decree-Law 7/2017 on excise; Cabinet Resolution 119/2024 (the customs tariff); Federal Decree-Law 43/2023 (Maritime Law); Federal Decree-Law 46/2021 (electronic transactions); Federal Decree-Law 45/2021 (personal data); Federal Law 10/2015 (food safety); Federal Decree-Law 50/2022 (commercial transactions); Federal Decree-Law 14/2021 (ICP). Also anything listed under customs, trade or ports.</p><label class="drop" id="d-fed-legislation"><input type="file" multiple data-item="fed-legislation" aria-label="Drop the files saved from UAE Legislation portal: federal laws and Cabinet resolutions"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-fed-legislation"></ul><p class="up" id="u-fed-legislation" aria-live="polite"></p><div class="ans"><textarea id="t-fed-legislation" data-k="fed-legislation" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-fed-legislation" aria-live="polite"></span></div></div><div class="pt" data-item="fed-cr-43-2022"><p><b>Cabinet Resolution 43/2022: certificates of origin</b></p><p><a class="go" href="https://uaelegislation.gov.ae/en/legislations/1553/download" target="_blank" rel="noopener">https://uaelegislation.gov.ae/en/legislations/1553/download</a></p><p class="save">Save: The PDF it downloads.</p><label class="drop" id="d-fed-cr-43-2022"><input type="file" multiple data-item="fed-cr-43-2022" aria-label="Drop the files saved from Cabinet Resolution 43/2022: certificates of origin"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-fed-cr-43-2022"></ul><p class="up" id="u-fed-cr-43-2022" aria-live="polite"></p><div class="ans"><textarea id="t-fed-cr-43-2022" data-k="fed-cr-43-2022" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-fed-cr-43-2022" aria-live="polite"></span></div></div><div class="pt" data-item="icp-customs"><p><b>ICP: customs affairs</b></p><p><a class="go" href="https://icp.gov.ae/en/customs-affair" target="_blank" rel="noopener">https://icp.gov.ae/en/customs-affair</a></p><p class="save">Save: Every page and file under customs: laws, regulations, decisions, the tariff, prohibited and restricted goods. Save each page as PDF and each file as it downloads.</p><label class="drop" id="d-icp-customs"><input type="file" multiple data-item="icp-customs" aria-label="Drop the files saved from ICP: customs affairs"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-icp-customs"></ul><p class="up" id="u-icp-customs" aria-live="polite"></p><div class="ans"><textarea id="t-icp-customs" data-k="icp-customs" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-icp-customs" aria-live="polite"></span></div></div><div class="pt" data-item="icp-overview"><p><b>ICP: overview of UAE customs</b></p><p><a class="go" href="https://icp.gov.ae/en/overview-of-uae-customs-en/" target="_blank" rel="noopener">https://icp.gov.ae/en/overview-of-uae-customs-en/</a></p><p class="save">Save: The page, and any file linked from it.</p><label class="drop" id="d-icp-overview"><input type="file" multiple data-item="icp-overview" aria-label="Drop the files saved from ICP: overview of UAE customs"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-icp-overview"></ul><p class="up" id="u-icp-overview" aria-live="polite"></p><div class="ans"><textarea id="t-icp-overview" data-k="icp-overview" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-icp-overview" aria-live="polite"></span></div></div><div class="pt" data-item="icp-gcc-union"><p><b>ICP: the GCC customs union</b></p><p><a class="go" href="https://icp.gov.ae/en/customs-union-for-gcc/" target="_blank" rel="noopener">https://icp.gov.ae/en/customs-union-for-gcc/</a></p><p class="save">Save: The page, and any file linked from it.</p><label class="drop" id="d-icp-gcc-union"><input type="file" multiple data-item="icp-gcc-union" aria-label="Drop the files saved from ICP: the GCC customs union"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-icp-gcc-union"></ul><p class="up" id="u-icp-gcc-union" aria-live="polite"></p><div class="ans"><textarea id="t-icp-gcc-union" data-k="icp-gcc-union" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-icp-gcc-union" aria-live="polite"></span></div></div><div class="pt" data-item="icp-aeo"><p><b>ICP: Authorised Economic Operator</b></p><p><a class="go" href="https://icp.gov.ae/en/economic-operator/" target="_blank" rel="noopener">https://icp.gov.ae/en/economic-operator/</a></p><p class="save">Save: The page and the programme&#x27;s guide or rules.</p><label class="drop" id="d-icp-aeo"><input type="file" multiple data-item="icp-aeo" aria-label="Drop the files saved from ICP: Authorised Economic Operator"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-icp-aeo"></ul><p class="up" id="u-icp-aeo" aria-live="polite"></p><div class="ans"><textarea id="t-icp-aeo" data-k="icp-aeo" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-icp-aeo" aria-live="polite"></span></div></div><div class="pt" data-item="moft-cepa"><p><b>Ministry of Foreign Trade: trade agreements (CEPAs)</b></p><p><a class="go" href="https://www.moft.gov.ae/en" target="_blank" rel="noopener">https://www.moft.gov.ae/en</a></p><p class="save">Save: For every CEPA: the agreement text, its rules of origin chapter, the tariff schedules and the certificate of origin form.</p><label class="drop" id="d-moft-cepa"><input type="file" multiple data-item="moft-cepa" aria-label="Drop the files saved from Ministry of Foreign Trade: trade agreements (CEPAs)"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-moft-cepa"></ul><p class="up" id="u-moft-cepa" aria-live="polite"></p><div class="ans"><textarea id="t-moft-cepa" data-k="moft-cepa" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-moft-cepa" aria-live="polite"></span></div></div><div class="pt" data-item="moe"><p><b>Ministry of Economy</b></p><p><a class="go" href="https://www.economy.gov.ae" target="_blank" rel="noopener">https://www.economy.gov.ae</a></p><p class="save">Save: The certificates of origin law and its implementing regulation; the commercial agencies law; the consumer protection law and any import rules.</p><label class="drop" id="d-moe"><input type="file" multiple data-item="moe" aria-label="Drop the files saved from Ministry of Economy"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-moe"></ul><p class="up" id="u-moe" aria-live="polite"></p><div class="ans"><textarea id="t-moe" data-k="moe" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-moe" aria-live="polite"></span></div></div><div class="pt" data-item="moiat"><p><b>MoIAT: industry, standards and conformity</b></p><p><a class="go" href="https://moiat.gov.ae/en" target="_blank" rel="noopener">https://moiat.gov.ae/en</a></p><p class="save">Save: Every technical regulation for imported products, the ECAS and EQM conformity schemes, halal certification rules, and the list of regulated products.</p><label class="drop" id="d-moiat"><input type="file" multiple data-item="moiat" aria-label="Drop the files saved from MoIAT: industry, standards and conformity"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-moiat"></ul><p class="up" id="u-moiat" aria-live="polite"></p><div class="ans"><textarea id="t-moiat" data-k="moiat" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-moiat" aria-live="polite"></span></div></div><div class="pt" data-item="fanr"><p><b>FANR: nuclear regulation</b></p><p><a class="go" href="https://www.fanr.gov.ae" target="_blank" rel="noopener">https://www.fanr.gov.ae</a></p><p class="save">Save: The regulation and procedure for importing radiation sources and radioactive material.</p><label class="drop" id="d-fanr"><input type="file" multiple data-item="fanr" aria-label="Drop the files saved from FANR: nuclear regulation"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-fanr"></ul><p class="up" id="u-fanr" aria-live="polite"></p><div class="ans"><textarea id="t-fanr" data-k="fanr" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-fanr" aria-live="polite"></span></div></div><div class="pt" data-item="cbuae"><p><b>Central Bank of the UAE</b></p><p><a class="go" href="https://www.centralbank.ae" target="_blank" rel="noopener">https://www.centralbank.ae</a></p><p class="save">Save: The guidance on trade-based money laundering (November 2025) and the AML rules for trade finance.</p><label class="drop" id="d-cbuae"><input type="file" multiple data-item="cbuae" aria-label="Drop the files saved from Central Bank of the UAE"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-cbuae"></ul><p class="up" id="u-cbuae" aria-live="polite"></p><div class="ans"><textarea id="t-cbuae" data-k="cbuae" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-cbuae" aria-live="polite"></span></div></div><div class="pt" data-item="uae-gov-customs"><p><b>UAE government portal: clearing customs and paying duty</b></p><p><a class="go" href="https://u.ae/en/information-and-services/finance-and-investment/taxation/clearing-the-customs-and-paying-customs-duty" target="_blank" rel="noopener">https://u.ae/en/information-and-services/finance-and-investment/taxation/clearing-the-customs-and-paying-customs-duty</a></p><p class="save">Save: The page.</p><label class="drop" id="d-uae-gov-customs"><input type="file" multiple data-item="uae-gov-customs" aria-label="Drop the files saved from UAE government portal: clearing customs and paying duty"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-uae-gov-customs"></ul><p class="up" id="u-uae-gov-customs" aria-live="polite"></p><div class="ans"><textarea id="t-uae-gov-customs" data-k="uae-gov-customs" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-uae-gov-customs" aria-live="polite"></span></div></div></section><section id="g-dubai"><h2>Dubai</h2><div class="pt" data-item="dxb-customs"><p><b>Dubai Customs</b></p><p><a class="go" href="https://www.dubaicustoms.gov.ae/en/" target="_blank" rel="noopener">https://www.dubaicustoms.gov.ae/en/</a></p><p class="save">Save: Under Policies and Notices: every customs notice and circular (2018 to 2026) as PDF; the procedures and declaration types; deposits, guarantees and refunds; the fee schedule; broker licensing; importer codes.</p><label class="drop" id="d-dxb-customs"><input type="file" multiple data-item="dxb-customs" aria-label="Drop the files saved from Dubai Customs"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-dxb-customs"></ul><p class="up" id="u-dxb-customs" aria-live="polite"></p><div class="ans"><textarea id="t-dxb-customs" data-k="dxb-customs" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-dxb-customs" aria-live="polite"></span></div></div><div class="pt" data-item="dxb-cn-5-2026"><p><b>Dubai Customs notice CN 5/2026</b></p><p><a class="go" href="https://www.dubaicustoms.gov.ae/en/PoliciesAndNotices/Notices/CN5_2026.pdf" target="_blank" rel="noopener">https://www.dubaicustoms.gov.ae/en/PoliciesAndNotices/Notices/CN5_2026.pdf</a></p><p class="save">Save: The PDF.</p><label class="drop" id="d-dxb-cn-5-2026"><input type="file" multiple data-item="dxb-cn-5-2026" aria-label="Drop the files saved from Dubai Customs notice CN 5/2026"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-dxb-cn-5-2026"></ul><p class="up" id="u-dxb-cn-5-2026" aria-live="polite"></p><div class="ans"><textarea id="t-dxb-cn-5-2026" data-k="dxb-cn-5-2026" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-dxb-cn-5-2026" aria-live="polite"></span></div></div><div class="pt" data-item="dxb-vsg"><p><b>Dubai Customs: Virtual Stock Guarantee</b></p><p><a class="go" href="https://www.dubaicustoms.gov.ae/en/PoliciesAndNotices/Pages/virtualstockguarantee.aspx" target="_blank" rel="noopener">https://www.dubaicustoms.gov.ae/en/PoliciesAndNotices/Pages/virtualstockguarantee.aspx</a></p><p class="save">Save: The page and its linked files.</p><label class="drop" id="d-dxb-vsg"><input type="file" multiple data-item="dxb-vsg" aria-label="Drop the files saved from Dubai Customs: Virtual Stock Guarantee"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-dxb-vsg"></ul><p class="up" id="u-dxb-vsg" aria-live="polite"></p><div class="ans"><textarea id="t-dxb-vsg" data-k="dxb-vsg" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-dxb-vsg" aria-live="polite"></span></div></div><div class="pt" data-item="dxb-offences"><p><b>Dubai Customs: customs offences and fines</b></p><p><a class="go" href="https://www.dubaicustoms.gov.ae/en/mobile/Pages/CustomsOffences.aspx" target="_blank" rel="noopener">https://www.dubaicustoms.gov.ae/en/mobile/Pages/CustomsOffences.aspx</a></p><p class="save">Save: The page.</p><label class="drop" id="d-dxb-offences"><input type="file" multiple data-item="dxb-offences" aria-label="Drop the files saved from Dubai Customs: customs offences and fines"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-dxb-offences"></ul><p class="up" id="u-dxb-offences" aria-live="polite"></p><div class="ans"><textarea id="t-dxb-offences" data-k="dxb-offences" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-dxb-offences" aria-live="polite"></span></div></div><div class="pt" data-item="dxb-legislation"><p><b>Dubai Legislation portal</b></p><p><a class="go" href="https://dlp.dubai.gov.ae/en" target="_blank" rel="noopener">https://dlp.dubai.gov.ae/en</a></p><p class="save">Save: Dubai Customs&#x27; law and decisions; Dubai Municipality&#x27;s food import orders; Dubai Maritime Authority decisions on delivery orders; the laws of the free zones (JAFZA, DAFZA, DMCC, Dubai South).</p><label class="drop" id="d-dxb-legislation"><input type="file" multiple data-item="dxb-legislation" aria-label="Drop the files saved from Dubai Legislation portal"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-dxb-legislation"></ul><p class="up" id="u-dxb-legislation" aria-live="polite"></p><div class="ans"><textarea id="t-dxb-legislation" data-k="dxb-legislation" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-dxb-legislation" aria-live="polite"></span></div></div><div class="pt" data-item="dxb-coo-7-2024"><p><b>Dubai Chambers Resolution 7/2024: certificates of origin</b></p><p><a class="go" href="https://dlp.dubai.gov.ae/Legislation%20Reference/2024/DC%20Board%20of%20Directors%20Resolution%20No.%20(7)%20of%202024%20Approving%20%20Issuing%20Certificates%20of%20Origin.html" target="_blank" rel="noopener">https://dlp.dubai.gov.ae/Legislation%20Reference/2024/DC%20Board%20of%20Directors%20Resolution%20No.%20(7)%20of%202024%20Approving%20%20Issuing%20Certificates%20of%20Origin.html</a></p><p class="save">Save: The page.</p><label class="drop" id="d-dxb-coo-7-2024"><input type="file" multiple data-item="dxb-coo-7-2024" aria-label="Drop the files saved from Dubai Chambers Resolution 7/2024: certificates of origin"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-dxb-coo-7-2024"></ul><p class="up" id="u-dxb-coo-7-2024" aria-live="polite"></p><div class="ans"><textarea id="t-dxb-coo-7-2024" data-k="dxb-coo-7-2024" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-dxb-coo-7-2024" aria-live="polite"></span></div></div></section><section id="g-abu-dhabi"><h2>Abu Dhabi</h2><div class="pt" data-item="auh-kezad"><p><b>KEZAD (Khalifa Economic Zones)</b></p><p><a class="go" href="https://www.kezad.ae" target="_blank" rel="noopener">https://www.kezad.ae</a></p><p class="save">Save: The customs and import rules for companies in KEZAD: bringing goods in, moving them to the mainland, re-export.</p><label class="drop" id="d-auh-kezad"><input type="file" multiple data-item="auh-kezad" aria-label="Drop the files saved from KEZAD (Khalifa Economic Zones)"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-auh-kezad"></ul><p class="up" id="u-auh-kezad" aria-live="polite"></p><div class="ans"><textarea id="t-auh-kezad" data-k="auh-kezad" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-auh-kezad" aria-live="polite"></span></div></div></section><section id="g-ajman"><h2>Ajman</h2><div class="pt" data-item="ajm-reexport"><p><b>Ajman: re-export declaration service</b></p><p><a class="go" href="https://ajman.ae/en/servicecatalog/services/2969" target="_blank" rel="noopener">https://ajman.ae/en/servicecatalog/services/2969</a></p><p class="save">Save: The service page: documents, fee, conditions.</p><label class="drop" id="d-ajm-reexport"><input type="file" multiple data-item="ajm-reexport" aria-label="Drop the files saved from Ajman: re-export declaration service"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-ajm-reexport"></ul><p class="up" id="u-ajm-reexport" aria-live="polite"></p><div class="ans"><textarea id="t-ajm-reexport" data-k="ajm-reexport" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-ajm-reexport" aria-live="polite"></span></div></div><div class="pt" data-item="ajm-fz-transfer"><p><b>Ajman: transfer between free zone companies</b></p><p><a class="go" href="https://ajman.ae/en/servicecatalog/services/2963" target="_blank" rel="noopener">https://ajman.ae/en/servicecatalog/services/2963</a></p><p class="save">Save: The service page.</p><label class="drop" id="d-ajm-fz-transfer"><input type="file" multiple data-item="ajm-fz-transfer" aria-label="Drop the files saved from Ajman: transfer between free zone companies"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-ajm-fz-transfer"></ul><p class="up" id="u-ajm-fz-transfer" aria-live="polite"></p><div class="ans"><textarea id="t-ajm-fz-transfer" data-k="ajm-fz-transfer" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-ajm-fz-transfer" aria-live="polite"></span></div></div><div class="pt" data-item="ajm-customs"><p><b>Ajman Customs services</b></p><p><a class="go" href="https://ajman.ae/en/servicecatalog" target="_blank" rel="noopener">https://ajman.ae/en/servicecatalog</a></p><p class="save">Save: Every Ajman Customs service page: declarations, importer codes, deposits, transit, fees.</p><label class="drop" id="d-ajm-customs"><input type="file" multiple data-item="ajm-customs" aria-label="Drop the files saved from Ajman Customs services"><span>Drop the saved files here, or tap to choose</span></label><ul class="files" id="f-ajm-customs"></ul><p class="up" id="u-ajm-customs" aria-live="polite"></p><div class="ans"><textarea id="t-ajm-customs" data-k="ajm-customs" data-l="this link" rows="2" placeholder="Your comment on this link" aria-label="Your comment on this link"></textarea><span class="st" id="s-ajm-customs" aria-live="polite"></span></div></div></section>
+<footer>Each card also has a box for a note (for example: the page needs a login, or the file is in Arabic only).</footer>
+</main>
+<script>
+{
+const LS = "sila-uae-review-drafts-v1";
+const boxes = [...document.querySelectorAll("textarea[data-k]")];
+const byKey = Object.fromEntries(boxes.map(t => [t.dataset.k, t]));
+const st = Object.fromEntries(boxes.map(t => [t.dataset.k, { server: null, state: "idle", timer: 0, inflight: false, again: false, tries: 0 }]));
+const allEl = document.getElementById("all"), countEl = document.getElementById("count"), note = document.getElementById("note");
+let db = null, stopped = false, loaded = false;
+let drafts = {};
+try { drafts = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { drafts = {}; }
+const keep = () => { try { localStorage.setItem(LS, JSON.stringify(drafts)); } catch (e) {} };
+const hhmm = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const grow = t => { t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; };
+function mark(k, cls, text) { const el = document.getElementById("s-" + k); el.className = "st " + cls; el.textContent = text; st[k].state = cls; summary(); }
+function summary() {
+  let busy = 0, bad = 0, filled = 0;
+  for (const k in st) { const s = st[k]; if (s.state === "busy") busy++; if (s.state === "bad") bad++; if (byKey[k].value.trim()) filled++; }
+  countEl.textContent = filled + " of " + boxes.length + " answered";
+  if (stopped) { allEl.className = "bad"; allEl.textContent = "Saving is off: your text is kept on this device only"; }
+  else if (bad) { allEl.className = "bad"; allEl.textContent = bad + " not saved yet, retrying"; }
+  else if (busy) { allEl.className = "busy"; allEl.textContent = "Saving…"; }
+  else { allEl.className = "ok"; allEl.textContent = loaded ? "Everything is saved" : "Loading saved answers…"; }
+}
+function showNote(text) { note.textContent = text; note.className = text ? "on" : ""; }
+async function save(k) {
+  const s = st[k], t = byKey[k];
+  clearTimeout(s.timer);
+  if (!db || stopped) { mark(k, "bad", "Not saved: kept on this device"); return; }
+  if (s.inflight) { s.again = true; return; }
+  const val = t.value;
+  if (val === s.server) { delete drafts[k]; keep(); mark(k, "ok", s.server ? "Saved" : ""); return; }
+  s.inflight = true; mark(k, "busy", "Saving…");
+  try {
+    await db.doc("answers/" + k).set({ item: t.dataset.l, text: val, at: new Date().toISOString() });
+    s.server = val; s.tries = 0;
+    if (byKey[k].value === val) { delete drafts[k]; keep(); }
+    mark(k, "ok", val ? "Saved " + hhmm() : "Cleared " + hhmm());
+  } catch (err) {
+    const code = err && err.code;
+    if (code === "revoked" || code === "not_granted" || code === "capability_disabled" || code === "capability_removed") {
+      stopped = true; mark(k, "bad", "Not saved: kept on this device");
+      showNote("Saving has stopped in this view. Your text is kept on this device. Reopen the page on claude.ai and it saves again.");
+    } else if (code === "invalid_argument" || code === "quota_exceeded") {
+      mark(k, "bad", "Not saved: kept on this device");
+      showNote("Sila could not save one answer (" + code + "). Your text is kept on this device; tell Claude in chat.");
+    } else {
+      s.tries++; mark(k, "bad", "Not saved yet, retrying");
+      s.timer = setTimeout(() => save(k), Math.min(30000, 1500 * 2 ** s.tries));
+    }
+  } finally {
+    s.inflight = false;
+    if (s.again) { s.again = false; if (byKey[k].value !== s.server) save(k); }
+  }
+}
+for (const t of boxes) {
+  const k = t.dataset.k;
+  t.addEventListener("input", () => {
+    grow(t); drafts[k] = t.value; keep();
+    const s = st[k]; clearTimeout(s.timer); mark(k, "busy", "Typing…");
+    s.timer = setTimeout(() => save(k), 900);
+  });
+  t.addEventListener("blur", () => { if (t.value !== st[k].server) save(k); });
+}
+addEventListener("beforeunload", ev => { if (Object.values(st).some(s => s.state === "busy" || s.state === "bad")) { ev.preventDefault(); ev.returnValue = ""; } });
+addEventListener("resize", () => boxes.forEach(grow));
+for (const k in drafts) if (byKey[k]) { byKey[k].value = drafts[k]; grow(byKey[k]); mark(k, "bad", "Not saved yet"); }
+summary();
+function onSnap(snap) {
+  for (const d of snap.docs) {
+    const k = d.id, t = byKey[k]; if (!t) continue;
+    const v = (d.data() || {}).text; if (typeof v !== "string") continue;
+    const s = st[k]; s.server = v;
+    const local = k in drafts;
+    if (!local && document.activeElement !== t && !s.inflight && t.value !== v) { t.value = v; grow(t); }
+    if (!local && !s.inflight && s.state !== "busy") mark(k, "ok", v ? "Saved" : "");
+  }
+  if (!snap.metadata.fromCache && !loaded) {
+    loaded = true; clearTimeout(slow); showNote("");
+    for (const k in drafts) if (byKey[k]) { if (drafts[k] === st[k].server) { delete drafts[k]; keep(); mark(k, "ok", "Saved"); } else save(k); }
+  }
+  summary();
+}
+const slow = setTimeout(() => { if (!loaded) showNote("Saved answers can't be reached yet. Keep typing: each box is kept on this device and saves as soon as the connection is back."); }, 10000);
+(async () => {
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!db) { stopped = true; clearTimeout(slow); showNote("Saving isn't available in this view. Open the page on claude.ai, signed in. Your text is kept on this device meanwhile."); summary(); return; }
+  db.collection("answers").onSnapshot(onSnap, err => {
+    clearTimeout(slow);
+    showNote("The connection to saved answers dropped (" + (err && err.code || "error") + "). Your text is kept on this device; reopen the page to save it.");
+    stopped = true; summary();
+  });
+})();
+}
+</script>
+<script>
+{
+const byItem = {};
+const files = document.querySelectorAll('input[type=file][data-item]');
+const list = k => document.getElementById("f-" + k), msg = (k, cls, t) => { const el = document.getElementById("u-" + k); el.className = "up " + cls; el.textContent = t; };
+function show(k) {
+  const ul = list(k); ul.textContent = "";
+  for (const f of byItem[k] || []) { const li = document.createElement("li"); li.textContent = "Received: " + f.name + " (" + Math.max(1, Math.round((f.size || 0) / 1024)) + " KB)"; ul.appendChild(li); }
+}
+let assets = null, db = null;
+async function send(k, picked) {
+  if (!assets || !db) { msg(k, "bad", "Uploading isn't available in this view. Open the page on claude.ai, signed in."); return; }
+  let done = 0;
+  for (const file of picked) {
+    msg(k, "busy", "Sending " + file.name + "…");
+    try {
+      const r = await assets.upload(file);
+      await db.doc("files/" + r.id).set({ item: k, name: file.name, size: file.size, asset: r.id, type: file.type || "", at: new Date().toISOString() });
+      done++;
+    } catch (err) {
+      msg(k, "bad", "Not sent: " + file.name + " (" + ((err && (err.message || err.code)) || "error") + "). Try again, or save it as PDF.");
+      return;
+    }
+  }
+  msg(k, "", done ? (done === 1 ? "1 file received" : done + " files received") : "");
+}
+for (const inp of files) {
+  const k = inp.dataset.item, zone = document.getElementById("d-" + k);
+  inp.addEventListener("change", () => { const picked = [...inp.files]; inp.value = ""; if (picked.length) send(k, picked); });
+  zone.addEventListener("dragover", ev => { ev.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+  zone.addEventListener("drop", ev => { ev.preventDefault(); zone.classList.remove("over"); const picked = [...(ev.dataTransfer?.files || [])]; if (picked.length) send(k, picked); });
+}
+(async () => {
+  try { assets = await (window.claude?.use ? window.claude.use("assets") : null); } catch (e) { assets = null; }
+  try { db = await (window.claude?.use ? window.claude.use("db") : null); } catch (e) { db = null; }
+  if (!assets) for (const inp of files) msg(inp.dataset.item, "bad", "Uploading isn't available in this view. Open the page on claude.ai, signed in.");
+  if (db) db.collection("files").onSnapshot(snap => {
+    for (const k in byItem) byItem[k] = [];
+    for (const d of snap.docs) { const v = d.data() || {}; if (typeof v.item !== "string") continue; (byItem[v.item] ||= []).push({ name: String(v.name || "file"), size: Number(v.size) || 0 }); }
+    for (const inp of files) show(inp.dataset.item);
+  }, () => {});
+})();
+}
+</script>
+</body></html>
