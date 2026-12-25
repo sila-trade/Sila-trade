@@ -22,6 +22,10 @@ export const coversOn = (t: DocType): ("packages" | "netKg" | "grossKg" | "batch
   ...(["DOCONF", "TYPE", "GTEC", "KTIR"].includes(t) ? ["models"] as const : []),
 ];
 export { TRANSPORT };
+/** A list typed as one line (the batches a certificate names, the models an approval lists), split at its commas,
+ * semicolons or lines, the Arabic comma and semicolon too: "QS-2610-S، QS-2610-K" as printed on a Saudi certificate is
+ * two batches, not one (simulation SIM-S2-208). */
+export const listEntries = (t: string): string[] => t.split(/[,;\n\u060C\u061B]+/).map((x) => x.trim()).filter(Boolean);
 
 /**
  * Where Autofill matches a document's places to Sila's lists, and from which country the goods leave: a transport

@@ -24,7 +24,7 @@ import { isFoodBy } from "@/lib/sila/law";
 // the other. Sila's reader fills the form from the document's own file when the sender asks (Autofill), and the sender
 // confirms every field.
 
-import { kindOf, asksLineCode, bareLine, blank, entryMissing, linesCurrency, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
+import { kindOf, asksLineCode, bareLine, blank, entryMissing, linesCurrency, listEntries, SEA, AIR, COVERS_GOODS, weighsOnly, type Kind } from "@/lib/sila/entry-rules";
 import { ENTRY_UI } from "@/lib/sila/entry-ui";
 import { fieldId, lineEdited, shownRows, valueAt, type FieldCtx, type Row } from "@/lib/sila/doc-fields";
 import { NumberField } from "@/components/sila/number-field";
@@ -38,7 +38,7 @@ export { startEntry, fromPrevious, entryProblem, fileCodes, entryMissing, entryO
  * from outside (the reader's) replaces it.
  */
 function ListInput({ id, value, onChange, placeholder, className }: { id: string; value?: string[]; onChange: (v: string[]) => void; placeholder?: string; className?: string }) {
-  const parse = (t: string) => t.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+  const parse = listEntries;
   const key = (value ?? []).join("\u0000");
   const [text, setText] = useState(listIn(value ?? [], "en", { and: false }));
   const [seen, setSeen] = useState(key);

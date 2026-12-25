@@ -1,6 +1,7 @@
 import type { Entered } from "@core/actions";
 import { entryKind, packageKindOf, type EntryKind } from "@core/catalog";
 import { readsOf } from "@core/doc-fields";
+import { listEntries } from "@core/entry-rules";
 import type { DocType, Line } from "@core/types";
 
 // What a reader reads from a document: the same fields a sender types (web/src/components/sila/entry.tsx), each with
@@ -270,8 +271,8 @@ export function prefill(r: Reading, threshold: number): { entered: Entered & { c
   });
   if (r.covers) {
     const c = r.covers;
-    entered.covers = { ...(c.packages ? { packages: Number(c.packages.value) } : {}), ...(c.netKg ? { netKg: Number(c.netKg.value) } : {}), ...(c.grossKg ? { grossKg: Number(c.grossKg.value) } : {}), ...(c.batches ? { batches: String(c.batches.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}),
-      ...(c.models ? { models: String(c.models.value).split(/[,;]+/).map((x) => x.trim()).filter(Boolean) } : {}) };
+    entered.covers = { ...(c.packages ? { packages: Number(c.packages.value) } : {}), ...(c.netKg ? { netKg: Number(c.netKg.value) } : {}), ...(c.grossKg ? { grossKg: Number(c.grossKg.value) } : {}), ...(c.batches ? { batches: listEntries(String(c.batches.value)) } : {}),
+      ...(c.models ? { models: listEntries(String(c.models.value)) } : {}) };
     for (const [k, v] of Object.entries(c)) if (v && v.confidence < threshold) doubt.push(`covers.${k}`);
   }
   return { entered: entered as Entered, doubt };
