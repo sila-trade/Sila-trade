@@ -373,12 +373,21 @@ const formLine = (x: string) => { const w = x.trim().split(/\s+/); return w.leng
 const formOnly = (was: string, now: string) => { const more = now.trim().slice(was.trim().length).trim(); return !!more && !/\s/.test(more) && endsInForm(more); };
 // (a name that ends in a legal form takes a second one the line broke before: "Gulf Horizon Trading Co." over "W.L.L.",
 // as Kuwaiti names carry both; run C11)
+// (and a name whose second line ends it in a word only a firm's name ends in, "Al-Yamamah Plastic" over "Industries
+// Factory": capitalised words, no figure or comma, as an address line has; simulation SIM-S2-204)
+const FIRM_END = /^(factory|factories|industries|industry|company|establishment|est\.?|trading|group|mills?|works|plant|corporation|manufacturing|enterprises?|industrial)$/i;
+const nameLine = (x: string) => { const w = x.trim().split(/\s+/); return w.length <= 3 && !/[\d,;:@]/.test(x) && w.every((y) => /^\p{Lu}/u.test(y)) && FIRM_END.test(w[w.length - 1]); };
 function formRunOn(rows: Row[], s: string): string {
   const formed = endsInForm(s);
   for (const [r, row] of rows.entries()) {
     const c = row.cells.find((x) => x.s.trim() === s.trim());
     if (!c) continue;
     const n = rows[r + 1]?.page === row.page ? rows[r + 1].cells.find((x) => Math.abs(x.x0 - c.x0) < 4) : undefined;
+    if (n && !formed && nameLine(n.s)) {
+      // (the name's second line, then its legal form on a third where the line broke again)
+      const m = rows[r + 2]?.page === row.page ? rows[r + 2].cells.find((x) => Math.abs(x.x0 - c.x0) < 4) : undefined;
+      return m && formLine(m.s) && !endsInForm(n.s) ? `${s.trim()} ${n.s.trim()} ${m.s.trim()}` : `${s.trim()} ${n.s.trim()}`;
+    }
     return n && (formed ? !/\s/.test(n.s.trim()) && endsInForm(n.s) : formLine(n.s)) ? `${s.trim()} ${n.s.trim()}` : s;
   }
   return s;
@@ -2006,7 +2015,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     // (a name said in a sentence ends with it: "Producer: Najd Food Industries, Riyadh, Saudi Arabia. Batch NJ-…" is the
     // maker's name and place, never the batch after it; a legal form's dots, "Co. W.L.L.", are the name's own; run C6)
     const said = f?.s.replace(/\.\s+(?=\p{Lu}\p{Ll}+\s)[\s\S]*$/u, ""), name = f && formRunOn(rows, said!);
-    if (f && name) put("producerName", name, name !== said && !formOnly(said!, name) ? "runOn" : f.way, Math.min(0.9, f.conf));
+    // (a name whose brackets don't close was cut at its line break, "مصنع الشرقية للأثاث (Eastern" over "Furniture Factory)":
+    // left for the sender to confirm; simulation SIM-S2-204)
+    const open = (x: string) => (x.match(/[(（]/g)?.length ?? 0) !== (x.match(/[)）]/g)?.length ?? 0);
+    if (f && name) put("producerName", name, name !== said && !formOnly(said!, name) ? "runOn" : f.way, open(name) ? Math.min(0.6, f.conf) : Math.min(0.9, f.conf));
     // an invoice whose seller certifies it made the goods ("manufactured by us at the above works"): the maker is the
     // name on its letterhead (run C11: a medicine's invoice, which the Ministry of Health releases on its maker, left it
     // for the supplier to type)
