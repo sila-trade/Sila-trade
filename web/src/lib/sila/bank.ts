@@ -746,6 +746,10 @@ export const payBySaid = (iso?: string): Msg => msg("bank.payBy", { when: { key:
 /** What the bank's request asks, in one line: "USD 50,000". */
 export const adviceTotal = (a: Advice): string => money(a.currency, a.amount);
 /** The same, as a message's value: the amount in the currency the bank asks it in. */
+/** The file's collection ended unpaid, its documents returned: the last set presented on it went back (URC 522 Art.
+ *  26(c); SIM-S1-209). */
+export const returnedUnpaid = (st: Pick<State, "bankSets">, s: Pick<Shipment, "id" | "payment">) =>
+  s.payment === "cad" && (st.bankSets ?? []).filter((x) => x.shipment === s.id).at(-1)?.acts?.at(-1)?.kind === "returned";
 export const adviceSum = (a: Pick<Advice, "amount" | "currency">) => ({ money: a.amount, currency: a.currency });
 /** The advice in one sentence, for the importer: what it asks, by when, and that it is paid through the bank itself (in
  * Arabic, in the plural of respect, as Sila addresses every reader). */

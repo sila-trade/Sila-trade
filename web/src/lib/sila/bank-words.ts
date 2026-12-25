@@ -3,7 +3,7 @@ import { fileTitled } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
-import { actName, actSaid, adviceLine, askVsInvoice, adviceTotal, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, actSaid, adviceLine, askVsInvoice, adviceSum, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnRegister, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
@@ -49,16 +49,16 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   const body = holdReleased(s) ? undefined
     // (under Murabaha the goods are the bank's until it sells them: released once sold)
     : !saleBeforeRelease(s) && !ended ? renderBi(msg("bank.goodsAtBankWords.1", { imp0: { org: s.importer } }), { st })
-    // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in; a shipping guarantee
-    // is the bank's to give, asked of it, never said as given: audit 15 November, N17)
-    : billNotHeld(st, s, org) ? renderBi(msg("bank.release.notHeld", { imp: { org: s.importer }, guar: { key: guar ? "yes" : "no" }, guarLine: { text: guar ?? b("", "") } }), { st })
-    // (a collection running: the goods follow the documents, to the importer once it pays or accepts, or as the seller
+    // (a collection running, its originals in or not yet (SIM-S2-203): the goods follow the documents, to the importer once it pays or accepts, or as the seller
     // instructs; held for the seller after it refused, never offered to it: URC 522 Art. 7, 10, 26(c), audit t4-03, ws3-13)
     : s.payment === "cad" && !ended && !collectionReleases(st, s, org) ? (() => {
       const held = (st.bankSets ?? []).find((x) => x.shipment === s.id && x.to === org && unpaidInstructionKind(x) === "hold");
       return held ? renderBi(msg("bank.release.heldForSeller", { seller: { org: s.exporter }, at: { date: unpaidInstruction(held)!.at }, imp: { org: s.importer } }), { st })
         : renderBi(msg("bank.release.collecting", { imp: { org: s.importer }, da: { key: s.collection === "da" ? "yes" : "no" }, seller: { org: s.exporter } }), { st });
     })()
+    // (a paper bill is endorsed by the bank that holds it: once the originals presented to it are in; a shipping guarantee
+    // is the bank's to give, asked of it, never said as given: audit 15 November, N17)
+    : billNotHeld(st, s, org) ? renderBi(msg("bank.release.notHeld", { imp: { org: s.importer }, guar: { key: guar ? "yes" : "no" }, guarLine: { text: guar ?? b("", "") } }), { st })
     : !can ? undefined
     // (the seller's instruction on the goods, once given: said with its day, the release form set to it; owner, 13 November)
     : ended && holdInstruction(s) ? (holdInstruction(s)!.kind === "release"
@@ -420,7 +420,7 @@ export const answerLine = (w: { what?: Bi; confirm: Bi }, mode: "" | "done" | "r
 export function presentationAnswerWords(st: Pick<State, "orgs" | "docs">, s: Shipment, set: BankSet) {
   const ask = importerAsk(s, set);
   if (!ask) return undefined;
-  const adv = adviceOf(set), matures = maturityOf(set), total = adv ? adviceTotal(adv) : "";
+  const adv = adviceOf(set), matures = maturityOf(set), total = adv ? adviceSum(adv) : { money: 0 };
   const said = ask === "maturity" ? maturityAnswer(set) : set.drawee;
   const fin0 = ask === "settle" || ask === "pay" ? financedBy(s) : undefined;
   // financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now
@@ -436,20 +436,20 @@ export function presentationAnswerWords(st: Pick<State, "orgs" | "docs">, s: Shi
     confirm: fin0 === "murabaha" ? renderBi(msg("bank.presentationAnswerWords.1", { bank: { org: set.to ?? "", owns: true } }), { st })
       : fin0 === "trust_receipt" ? renderBi(msg("bank.presentationAnswerWords.2", { bank: { org: set.to ?? "", owns: true } }), { st })
       : ask === "accept" ? renderBi(msg("bank.presentationAnswerWords.3", { bank: { org: set.to ?? "" } }), { st })
-      : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.9", { total: { code: `${total}` }, bank: { org: set.to ?? "" }, adv: { key: adv ? "yes" : "no" } }), { st })
+      : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.9", { total, bank: { org: set.to ?? "" }, adv: { key: adv ? "yes" : "no" } }), { st })
       // (the amount where the bank's request states it; without one, what it is for)
-      : ask === "settle" ? renderBi(msg("bank.presentationAnswerWords.10", { total: { code: total ? `${total}` : "" }, bank: { org: set.to ?? "" } }), { st })
-      : renderBi(msg("bank.presentationAnswerWords.paid", { total: { code: total || "" }, bank: { org: set.to ?? "" } }), { st }),
+      : ask === "settle" ? renderBi(msg("bank.presentationAnswerWords.10", { total, adv: { key: adv ? "yes" : "no" }, bank: { org: set.to ?? "" } }), { st })
+      : renderBi(msg("bank.presentationAnswerWords.paid", { total, adv: { key: adv ? "yes" : "no" }, bank: { org: set.to ?? "" } }), { st }),
     why: renderBi(msg("bank.presentationAnswerWords.4", { bank: { org: set.to ?? "" }, seller: { org: s.exporter } }), { st }),
     sendTo: renderBi(msg("bank.presentationAnswerWords.5", { bank: { org: set.to ?? "" } }), { st }),
     // no advice yet: nothing to pay against (the accepted draft at maturity is paid on the advice given with it)
     waiting: !adv && ask !== "maturity" ? { title: renderBi(msg("lead.planOf.164", { owns: { org: set.to ?? "", owns: true }, requestName: { docType: "BANKADV", short: true } }), { st, s }), body: renderBi(msg("bank.presentationAnswerWords.7", { bank: { org: set.to ?? "" }, requestName: { docType: "BANKADV", short: true } }), { s, st }) } : undefined,
     what: !adv && ask !== "maturity" ? undefined
-      : fin === "trust_receipt" ? renderBi(msg("bank.importer.trust", { bank: { org: set.to ?? "", owns: true }, total: { code: `${total}` }, repaid: { date: repaid } }), { st })
+      : fin === "trust_receipt" ? renderBi(msg("bank.importer.trust", { bank: { org: set.to ?? "", owns: true }, total, repaid: { date: repaid } }), { st })
       : fin === "murabaha" ? renderBi(msg("bank.importer.murabaha", { bank: { org: set.to ?? "", owns: true }, repaid: { date: repaid } }), { st })
-      : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.11", { total: { code: `${total}` }, matures: { date: matures }, bank: { org: set.to ?? "" }, adv: { key: adv ? "yes" : "no" } }), { st })
+      : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.11", { total, matures: { date: matures }, bank: { org: set.to ?? "" }, adv: { key: adv ? "yes" : "no" } }), { st })
       : ask === "accept" ? renderBi(msg("bank.importer.accept", { bank: { org: set.to ?? "" }, by: { msg: payBySaid(adv?.payBy) }, vs: { msg: askVsInvoiceSaid(st, s, set, "importer") } }), { st })
-      : renderBi(msg("bank.importer.pay", { total: { code: `${total}` }, by: { msg: payBySaid(adv?.payBy) }, bank: { org: set.to ?? "" }, settle: { key: ask === "settle" ? "yes" : "no" }, vs: { msg: askVsInvoiceSaid(st, s, set, "importer") } }), { st }),
+      : renderBi(msg("bank.importer.pay", { total, by: { msg: payBySaid(adv?.payBy) }, bank: { org: set.to ?? "" }, settle: { key: ask === "settle" ? "yes" : "no" }, vs: { msg: askVsInvoiceSaid(st, s, set, "importer") } }), { st }),
     // (refused before: under acceptance the documents went to the importer with its acceptance, the bank holds the accepted draft)
     // (the refusal itself is the row above it, with its day: draweeSaidWords; F38)
     refused: !said || said.pay ? undefined : ask === "maturity" ? renderBi(msg("bank.presentationAnswerWords.8", { bank: { org: set.to ?? "" } }), { st })
@@ -1096,7 +1096,7 @@ export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">,
   const da = s.payment === "cad" && s.collection === "da", lc = s.payment === "lc";
   const docs = set.docs.map((id) => st.docs[id]).filter(Boolean);
   const bk = { org: bank }, sl = { org: s.exporter, owns: true as const };
-  const line = adviceLine(adv, bank), total = adviceTotal(adv), ref = adv.ref ? ` ${adv.ref}` : "";
+  const line = adviceLine(adv, bank), total = adviceSum(adv), ref = adv.ref ? ` ${adv.ref}` : "";
   // (what came with it, by number, is on the file: the notice says who presented what, and what to do)
   const n = docs.length, tenor = da && s.collectionTerms?.tenor ? tenorText(s.collectionTerms.tenor) : undefined;
   // (the count said in English; the Arabic names the documents as the seller's)
@@ -1105,13 +1105,13 @@ export function adviceNoticeWords(st: Pick<State, "orgs" | "docs" | "bankSets">,
   // (financed by the bank: the importer signs its trust receipt, or agrees its Murabaha sale, and pays nothing now)
   // (under a collection against payment, the bank pays for the documents, or buys the goods on them)
   const fin = financedBy(s) ? financingKind(s) : undefined, fa = financedBy(s) ? financingAnswer(s) : undefined;
-  const head = fin === "trust_receipt" ? lc ? fileTitled(s, msg("title.adviceNotice.1", { bank: bk, seller: sl, total: { code: `${total}` } }))
-      : fileTitled(s, msg("title.adviceNotice.2", { bank: bk, seller: sl, total: { code: `${total}` } }))
+  const head = fin === "trust_receipt" ? lc ? fileTitled(s, msg("title.adviceNotice.1", { bank: bk, seller: sl, total }))
+      : fileTitled(s, msg("title.adviceNotice.2", { bank: bk, seller: sl, total }))
     : fin === "murabaha" ? lc ? fileTitled(s, msg("title.adviceNotice.3", { bank: bk, seller: sl }))
       : fileTitled(s, msg("title.adviceNotice.4", { bank: bk, seller: sl }))
-    : lc ? fileTitled(s, msg("title.adviceNotice.5", { bank: bk, seller: sl, total: { code: `${total}` } }))
-    : da ? fileTitled(s, msg("title.adviceNotice.6", { bank: bk, total: { code: `${total}` } }))
-    : fileTitled(s, msg("title.adviceNotice.7", { bank: bk, total: { code: `${total}` }, seller: sl }));
+    : lc ? fileTitled(s, msg("title.adviceNotice.5", { bank: bk, seller: sl, total }))
+    : da ? fileTitled(s, msg("title.adviceNotice.6", { bank: bk, total }))
+    : fileTitled(s, msg("title.adviceNotice.7", { bank: bk, total, seller: sl }));
   const fr = fa?.ref?.trim();
   const what = fin === "trust_receipt"
     ? msg("act.adviceNotice.1", { intro: { msg: introMsg }, fr: { code: fr ? `${fr}` : "" }, bank: bk, by: { date: fa?.due } })

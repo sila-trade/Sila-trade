@@ -5,7 +5,7 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { accountOf, billing, freeLeft } from "@/lib/sila/billing";
+import { accountOf, billing, freeLeft, paymentsOff } from "@/lib/sila/billing";
 import { balanceWords, chargeWords, feeWords, payWords } from "@/lib/sila/billing-words";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
 import { canTopUp, paysForFiles } from "@/lib/sila/policy";
@@ -35,7 +35,7 @@ export function PaymentBack({ state }: { state: "paid" | "pending" | "failed" | 
 
 /** Start a payment: the payer goes to the gateway's page, and comes back to `back`. */
 export async function pay(amount: number, method: "knet" | "card", back: string): Promise<string | null> {
-  try { const r = await api<{ url: string }>("POST", "/api/pay/start", { amount, method, back }); window.location.assign(r.url); return null; }
+  try { const r = await api<{ url: string }>("POST", "/api/pay/start", { amount, method, back, lang: document.documentElement.lang === "ar" ? "ar" : "en" }); window.location.assign(r.url); return null; }
   catch (e) { return e instanceof ApiError ? e.code : "error"; }
 }
 
@@ -65,16 +65,16 @@ export function BillingCard({ me }: { me: Me }) {
   const b = billing();
   const [kd, setKd] = useState(() => String((b?.fee ?? 0) / 1000));
   if (!b || !paysForFiles(me.st, me.actor)) return null;
-  const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = paysForFiles(me.st, me.actor), may = canTopUp(me.st, me.actor);
+  const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = paysForFiles(me.st, me.actor), may = canTopUp(me.st, me.actor) && !paymentsOff(me.org);
   const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= b.fee && fils <= 5_000_000;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
   return (
     <Card id="billing">
-      <CardHeader title={say(A_BILLING_UI.title)} sub={say(feeWords(b.fee, left))} />
+      <CardHeader title={say(A_BILLING_UI.title)} sub={say(paymentsOff(me.org) ? A_BILLING_UI.off : feeWords(b.fee, left))} />
       <div className="space-y-4 px-5 pb-5 text-[13px]">
         <PaymentBack state={back} />
         <p className="text-[15px] font-semibold">{say(balanceWords(acc.balance))}</p>
-        {own && !may && <p className="text-muted">{say(A_BILLING_UI.afterVerified)}</p>}
+        {own && !may && !paymentsOff(me.org) && <p className="text-muted">{say(A_BILLING_UI.afterVerified)}</p>}
         {may && <div className="grid gap-2">
           <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
           <span className="flex flex-wrap items-center gap-2">

@@ -101,7 +101,7 @@ export function PackRow({ s, st, ranked }: { s: Shipment; st: State; ranked?: bo
         <span className="min-w-0 truncate"><Flag cc={exp?.country ?? s.origin.country} /> {L(exp?.short ?? { en: "", ar: "" })} → {L(imp?.short ?? { en: "", ar: "" })} · {L(POSTS[s.post].name)}</span>
         {s.eta && <span className="shrink-0">{rel(s.eta, lang, now)}</span>}
       </div>
-      <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[12px]">
+      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
         {/* under its level's heading the row doesn't say the level again */}
         {!ranked && <Badge tone={riskTone(level)}>{level === "high" ? say(CUSTOMS_UI.lookClosely) : level === "medium" ? say(CUSTOMS_UI.worthACheck) : level === "low" ? say(CUSTOMS_UI.minorSignals) : say(CUSTOMS_UI.noSignals)}{m.count > 1 ? ` · ${m.count}` : ""}</Badge>}
         {/* reviewed by a colleague: a tick, who and when, so nobody reviews it twice */}

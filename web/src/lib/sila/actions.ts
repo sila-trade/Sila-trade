@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { BUYER_INSURANCE, seaRule, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -2242,6 +2242,7 @@ export function correctFiling(st: State, a: Actor, shipId: string, typed: string
   needSaid(!other, "number_used", msg("decl.numberUsed", { no: { code: no }, on: { key: other && (other.broker === a.org || other.importer === s.importer) ? "file" : "other" }, id: { code: other?.id ?? "" } }));
   s.declaration = { ...s.declaration, tempNo: no };
   corrected(st, s, a, "filing", r, was, no);
+  tell(st, "customs.filingCorrected", { s, from: was, to: no, why: r });
 }
 
 /** The company that recorded customs' release corrects its reference or its day, or takes it off, recorded by mistake. */
@@ -5104,7 +5105,8 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   // instructs the bank (URC 522 Art. 26(c)(iii))
   const unpaid = s.payment === "cad" && (kind === "unpaid" || kind === "dishonoured") && !!st.orgs[s.exporter];
   if (unpaid) {
-    const why = (kind === "dishonoured" ? set.atMaturity?.reason : set.drawee?.reason) ?? note.trim();
+    // (the importer's reason where it gave one; else the bank's own note, said as the bank's: SIM-S2-205)
+    const drawee = (kind === "dishonoured" ? set.atMaturity?.reason : set.drawee?.reason)?.trim(), why = drawee || note.trim();
     // (at maturity, the instruction that stands is the one for the accepted draft, its protest: the documents went to the
     // importer on its acceptance, and the one for non-acceptance no longer applies, B3 by hand on Test, 8 Nov)
     const terms = unpaidCalls(s, set);
@@ -5113,7 +5115,7 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
     const said = terms ? instructionSaid(st, s, set, { kind: terms, at: "", by: "" }) : undefined;
     const held = kind === "dishonoured" ? "draft" : "docs";
     const options = kind === "dishonoured" ? msg("act.bankAct.3", { importer: { org: s.importer } }) : msg("act.bankAct.4", { importer: { org: s.importer } });
-    tell(st, "bank.unpaidToSeller", { s, set: set.id, bank: a.org, what: actSaid(s, kind, set.acts, undefined, "seller"), ref: ref.trim(), why: why ? why.replace(/[.\s]+$/, "") : "", imp: s.importer, said, options,
+    tell(st, "bank.unpaidToSeller", { s, set: set.id, bank: a.org, what: actSaid(s, kind, set.acts, undefined, "seller"), ref: ref.trim(), why: why ? why.replace(/[.\s]+$/, "") : "", whose: drawee ? "importer" : "bank", imp: s.importer, said, options,
       until: addDays(t, UNPAID_WAIT_DAYS), held });
   }
   // released on the seller's word: the importer hears it has the documents (and the goods), or that they went to the
@@ -8058,7 +8060,10 @@ export function sendDigests(st: State, _a: Actor) {
       && (n.person ? n.person === p.id : own(noticeFile(st, n))) && (!n.post || !p.post || n.post === p.post));
     // (the same news twice, a check run again with the same finding, says it once)
     const said = new Set<string>();
-    const news = fresh.map((n) => fragment(msg("check.place.same", { doc: { text: n.title }, here: { text: n.body } }))).filter((x) => !said.has(x.en) && !!said.add(x.en));
+    // (a title that names the file already, over the file's own line: the line gives only the goods, never the number
+    // twice; SIM-S1-201)
+    const lineOf = (n: Notice) => { const f = noticeFile(st, n); return f && n.title.en.includes(f.id) && n.body.en === fileLine(f).en ? f.goods : n.body; };
+    const news = fresh.map((n) => fragment(msg("check.place.same", { doc: { text: n.title }, here: { text: lineOf(n) } }))).filter((x) => !said.has(x.en) && !!said.add(x.en));
     // what is the person's to do today, first: their company's documents due today or overdue on their own files, then
     // their goods arriving today
     // (once a day: a second round the same day tells only what is new since)
@@ -8073,7 +8078,9 @@ export function sendDigests(st: State, _a: Actor) {
         ? fragment(fileTitled(s, msg("title.sendDigests.1", { dueAt: { date: i.dueAt }, label: { name: i.label } })))
         : fragment(fileTitled(s, msg("title.sendDigests.2", { label: { name: i.label } }))));
       // what the file's checks leave the company to settle (open.ts flagsOnFile): a decision the importer's step asks too
-      for (const s of files) for (const f of flagsFor(st, s, p.org)) if (!f.holds) due.push(fileTitle(s, flagTitle(f)));
+      // (the importer's own licence to renew, in its own step's words, never "the importer … renews it" to the importer
+      // itself; SIM-S1-203)
+      for (const s of files) for (const f of flagsFor(st, s, p.org)) if (!f.holds) due.push(fileTitle(s, f.check.key === CHECK.licence && s.importer === p.org ? renderBi(msg("account.renewPaperWords.1", { doc: { docType: "IL" } })) : flagTitle(f)));
       for (const s of files.filter((x) => !!x.eta && kwDay(x.eta) === today && (x.importer === p.org || x.broker === p.org)))
         due.push(renderBi(msg("act.sendDigests.2", { id: { code: `${s.id}` }, goods: { text: s.goods } })));
       // the agent at arrival: its delivery order is due as the goods arrive, declared or not (the owner, 24 December;
@@ -8992,7 +8999,7 @@ export function screened(st: State, _a: Actor | null, org: string, r: Screened) 
   const more = ms.length > 1 ? fragment(msg("act.andMoreMatches", { n: { n: ms.length - 1 } })) : b("", "");
   const who = r.person ? st.people[r.person]?.name ?? b(r.name, r.name) : r.signatory ? b(r.name, r.name) : undefined;
   const said = !top ? msg("act.sanctionsNone")
-    : (msg("act.sanctionsMatch", { signs: { key: who ? "yes" : "no" }, name: { text: who ?? b("", "") }, listed: { code: top.listed }, list: { text: SANCTION_LIST[top.list] }, ref: { code: top.ref }, more: { text: more } }));
+    : (msg("act.sanctionsMatch", { signs: { key: r.signatory ? "yes" : who ? "works" : "no" }, name: { text: who ?? b("", "") }, listed: { code: top.listed }, list: { text: SANCTION_LIST[top.list] }, ref: { code: top.ref }, more: { text: more } }));
   const text = renderBi(said);
   if (pending) {
     const line = pending.evidence.find((e) => e.label.en === SCREENING.en);

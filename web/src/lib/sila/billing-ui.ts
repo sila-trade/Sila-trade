@@ -27,6 +27,8 @@ export const A_BILLING_UI = {
   knet: b("KNET", "كي نت"),
   card: b("Card", "بطاقة"),
   statement: b("Statement", "كشف الحساب"),
+  // (payments switched off for the company by Sila: said on its own Billing, never a fee asked; SIM-S1-208)
+  off: b("Sila has switched payments off for your company: your files open free.", "أوقفت صلة الدفع لشركتكم: تُفتح ملفاتكم مجاناً."),
   // (no top-up before Sila verifies the company: the owner, 21 December; readiness audit ws1-12)
   afterVerified: b("You can add to your balance once Sila has verified your company.", "يمكنكم الإضافة إلى رصيدكم بعد أن تتحقق صلة من شركتكم."),
   paid: b("Your payment is received and added to your balance.", "استُلمت دفعتكم وأضيفت إلى رصيدكم."),

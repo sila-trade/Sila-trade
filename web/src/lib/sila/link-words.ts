@@ -107,7 +107,9 @@ export function linkHeadWords(st: Pick<State, "orgs">, s: Shipment, org: Org, { 
       : agentOnly(s, org.id) ? renderBi(msg("linkWords.n1", { d: { docType: "DO" } }))
       // (the documents are for the order of the side that asked: the importer's, whoever on its side sent the link, its
       // broker running the file for it included; the seller's side's own: round 2 FC-107, FE-108)
-      : renderBi(msg("link.linkHeadWords.documentsFor", { org: { org: forWhom(s, from && st.orgs[from] ? from : s.importer) } }), { st }),
+      // (a party asked only for a document knows the companies that asked it, not the importer: titled by the one that
+      // asked it, never a dash; SIM-S2-201)
+      : renderBi(msg("link.linkHeadWords.documentsFor", { org: { org: ((w) => st.orgs[w] || !from || !st.orgs[from] ? w : from)(forWhom(s, from && st.orgs[from] ? from : s.importer)) } }), { st }),
     openUntil: space?.until ? renderBi(msg("link.linkHeadWords.6", { until: { date: space.until } })) : undefined,
     accepted: org.id === s.exporter && order && orderAnswer(s) === "accepted" ? order.sent ? renderBi(msg("link.linkHeadWords.7", { at: { date: order.at } }))
       : renderBi(msg("link.linkHeadWords.8", { at: { date: order.at } })) : undefined,

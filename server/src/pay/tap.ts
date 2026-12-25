@@ -48,7 +48,10 @@ export function tapGateway(opts: { key: string; api: string; merchant?: string; 
         redirect: { url: urls.redirect },
       });
       if (!c.transaction?.url) throw new Error("tap: the charge came back without its payment page");
-      return { id: c.id, url: c.transaction.url };
+      // (Tap's page in the payer's language: its address carries it, SIM-S1-207)
+      const page = new URL(c.transaction.url);
+      if (page.searchParams.has("language")) page.searchParams.set("language", p.lang);
+      return { id: c.id, url: page.toString() };
     },
     async read(id: string): Promise<Payment> {
       const c = await call<TapCharge>("GET", `/charges/${encodeURIComponent(id)}`);

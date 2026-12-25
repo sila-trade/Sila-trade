@@ -140,7 +140,7 @@ export default function Organisations() {
             <tbody className="divide-y divide-line">
               {list.map((o) => (
                 <tr key={o.id} data-row className="hover:bg-surface-2">
-                  <Td><OrgLine org={o} className="font-medium" /><div className="ltr text-start text-[12px] text-faint">{o.email}</div></Td>
+                  <Td><OrgLine org={o} className="font-medium" /><div className="ltr text-start text-[12px] text-faint">{o.email}</div>{paymentsOff(o) && <div className="text-[12px] text-muted">{say(AD_ORGANISATIONS_UI.paymentsAreOff)}</div>}</Td>
                   <Td className="text-[12.5px] text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}</Td>
                   <Td className="text-[12.5px]">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}</Td>
                   {/* (each reference whole on its line, never broken at its hyphens: audit r2 FF-114, "IL- / 2026- / 118834") */}

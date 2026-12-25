@@ -49,12 +49,12 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // (the company's admin alone, decision 3, final audit FB-01; never before Sila verifies the company: policy.ts canTopUp)
     if (w.kind !== "seat" || w.key || !paysForFiles({ orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } }, w.caller.actor) || !isAdmin(w.person)) throw new HttpError(403, "not_yours");
     if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(409, "unverified");
-    const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.string().regex(BACK) }).strict().safeParse(req.body);
+    const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.string().regex(BACK), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
     if (!q.success) throw new HttpError(422, "invalid");
     if (!(await hit(pool, LIMITS.pay(w.person.id)))) throw new HttpError(429, "too_many_attempts");
     const started = await g.start({
       amount: q.data.amount, org: w.org.id, person: w.person.id, back: q.data.back, method: q.data.method,
-      payer: { name: w.person.name.en || w.person.name.ar, email: w.person.email ?? w.org.email }, lang: "en",
+      payer: { name: w.person.name.en || w.person.name.ar, email: w.person.email ?? w.org.email }, lang: q.data.lang ?? "en",
       description: `Sila: ${w.org.name.en}`,
     }, { redirect: `${base}/api/pay/return`, notify: `${base}/api/pay/notify` });
     req.log.info({ org: w.org.id, payment: started.id, amount: q.data.amount }, "payment started");

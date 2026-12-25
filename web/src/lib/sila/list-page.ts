@@ -3,7 +3,7 @@ import { waitingOnWords } from "./broker-words";
 import { docOn, ITEM_STATE, OVERDUE, POSTS, STAGE, STAGES, stageName, stageTone } from "./catalog";
 import { BANK_DOCS } from "./bank";
 import { amendmentAsked, rowChecked, rowStage, sentBackBy, toSend } from "./rows";
-import { docsWithBank } from "./bank";
+import { docsWithBank, returnedUnpaid } from "./bank";
 import type { Tone } from "../labels";
 import { BITS_UI } from "./shell-ui";
 import { dueOnWords } from "./count-words";
@@ -76,6 +76,7 @@ export function fileBadge(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Ship
     return partDone(s, part.org.id) ? { tone: "ok", text: BITS_UI.documentsSent } : { tone: "neutral", text: BITS_UI.nothingNeededNow };
   }
   const k = stage(s);
+  if (k !== "declared" && k !== "cancelled" && returnedUnpaid(st, s)) return { tone: "bad", text: BITS_UI.returnedUnpaid };
   if (k === "ready" && (beingPrepared(s)) && docsWithBank(st as State, s)) return { tone: "info", text: BITS_UI.documentsAtTheBank };
   return { tone: stageTone(s, k) as Tone, text: stageName(s, k) };
 }

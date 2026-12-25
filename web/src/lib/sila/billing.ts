@@ -47,6 +47,12 @@ export const payerOf = (st: Pick<State, "orgs">, importer: string, opener?: stri
 /** Take a new file's fee (or one of the free files) from the payer's account, and record it on its statement. */
 export function chargeFile(st: State, payer: string | undefined, file: string, at: string, by?: string, code?: string) {
   const f = fileFee(st, payer, code);
+  // (a file opened while Sila has payments off for the payer: on its statement as a free file, never counted; SIM-S1-208)
+  if (payer && f.kind === "off" && billing() && paymentsOff(st.orgs[payer])) {
+    const acc = accountOf(st.orgs[payer]);
+    addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: "free", amount: 0, balance: acc.balance, shipment: file, ...(by ? { by } : {}) });
+    return;
+  }
   if (!payer || f.kind === "off" || f.kind === "short") return;
   const o = st.orgs[payer], acc = accountOf(o);
   const amount = f.kind === "fee" ? -f.fee : 0, balance = acc.balance + amount;

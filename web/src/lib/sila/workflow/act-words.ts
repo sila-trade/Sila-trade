@@ -387,10 +387,12 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (the collection unpaid, or the draft not accepted or unpaid at maturity: what the bank recorded, the importer's reason,
   // what the seller may instruct, and the day the bank may return them without its word; URC 522 Art. 26(c)(iii))
   "unpaid.instruct": (st, s) => { const x = setAtBank(st, s), a = x ? unpaidAdvice(x) : undefined; if (!x || !a) return undefined;
-    const why = ((a.kind === "dishonoured" ? maturityAnswer(x)?.reason : x.drawee?.reason) ?? a.note ?? "").trim().replace(/[.。\s]+$/, "");
+    // (the importer's own reason where it gave one; else the bank's note, said as the bank's: SIM-S2-205)
+    const drawee = (a.kind === "dishonoured" ? maturityAnswer(x)?.reason : x.drawee?.reason)?.trim();
+    const why = (drawee || a.note || "").trim().replace(/[.。\s]+$/, "");
     // (the bank the step's heading names is "it" here: named once)
     return msg("plan.unpaid.instruct.body", { day: { date: a.at }, hasRef: { key: a.ref ? "yes" : "no" }, ref: { code: a.ref ?? "" },
-      hasReason: { key: why ? "yes" : "no" }, reason: { text: { en: why, ar: why } }, draft: { key: onDraft(x) ? "yes" : "no" }, until: { date: returnFreeFrom(x) },
+      hasReason: { key: why ? "yes" : "no" }, whose: { key: drawee ? "importer" : "bank" }, reason: { text: { en: why, ar: why } }, draft: { key: onDraft(x) ? "yes" : "no" }, until: { date: returnFreeFrom(x) },
       // (what its collection instruction already says the bank does with them unpaid, and the seller may change)
       ...((k) => ({ standing: { key: k ? "yes" : "no" }, said: { msg: instructionSaid(st, s, x, { kind: k ?? "hold", at: "", by: "" }) } }))(unpaidCalls(s, x)) }); },
   // (the seller's instruction on the documents unpaid, as the bank acts on it; URC 522 Art. 26(c)(iii))
@@ -1341,7 +1343,9 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // once the draft falls due" after it; run C24, the seller's wait)
   const onTime = on && !on.act.saysWhen && on.state === "waiting" && on.on.length > 0 && on.on.every((e) => !!TIMES[e]) ? on.on[0] : undefined;
   const onWords = on ? waited(on) : undefined;
+  // (an act it waits on that is its own: said as its own, with its time, never "Waiting for <itself>"; SIM-S1-205)
   const title = several ? msg("lead.planOf.793", { owns: { org: by!, owns: true } })
+    : on && by === org ? (onTime ? onceMsg(s, on, onTime, st) : actMsg(s, on, "do", st))
     : on && by && onTime && onWords!.id !== "plan.sendMany" ? msg("plan.waitingForOnce", { org: { org: by }, act: { msg: onWords! }, time: { key: timeKey(onTime) } })
     : on && by ? msg("plan.waitingFor", { org: { org: by }, act: { msg: waited(on) } })
     : !mine && l.act.org ? msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: waited(l.act) } }) : actMsg(s, l.act, "do", st);

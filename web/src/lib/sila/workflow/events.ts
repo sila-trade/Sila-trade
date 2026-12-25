@@ -301,9 +301,9 @@ export const EVENTS = {
       body: fragment(msg("act.bankAct.discrepantLine", { note: { code: x.note }, also: { msg: x.also, inside: true }, ask: { text: x.ask }, holder: { text: x.holder } })), href: "", file: x.s.id, mail: "correction" }],
   /** A collection not paid, or the accepted draft not paid at maturity: the seller hears it at once, with the importer's
    * reasons, and instructs the bank (URC 522 Art. 26(c)(iii)). */
-  "bank.unpaidToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; set: string; bank: string; what: Msg; ref: string; why: string; imp: string; said?: Msg; options: Msg; until: string; held: "draft" | "docs" }): EventNotice[] =>
+  "bank.unpaidToSeller": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; set: string; bank: string; what: Msg; ref: string; why: string; whose: "importer" | "bank"; imp: string; said?: Msg; options: Msg; until: string; held: "draft" | "docs" }): EventNotice[] =>
     [{ to: x.s.exporter, title: msg("notice.instructed", { seller: { org: x.bank }, what: { msg: x.what, noun: true }, file: { code: x.s.id } }),
-      body: msg("act.instructNow", { ref: { code: x.ref }, why: { code: x.why }, imp: { org: x.imp, owns: true }, hasSaid: { key: x.said ? "yes" : "no" }, said: x.said ? { msg: x.said } : { msg: x.options },
+      body: msg("act.instructNow", { ref: { code: x.ref }, why: { code: x.why }, whose: { key: x.whose }, imp: { org: x.imp, owns: true }, hasSaid: { key: x.said ? "yes" : "no" }, said: x.said ? { msg: x.said } : { msg: x.options },
         bank: { org: x.bank }, options: { msg: x.options }, until: { date: x.until }, held: { key: x.held } }),
       href: "", file: x.s.id, set: x.set, mail: "decision" }],
   /** A bank delivered the documents on the seller's instruction: to the importer itself, it hears it has them (and the
@@ -335,6 +335,10 @@ export const EVENTS = {
   /** What the declaration is made from changed after customs reviewed the file: on the post's desk to review again. */
   "customs.reviewLapsed": (_st: unknown, x: { s: Pick<Shipment, "id" | "post"> }): EventNotice[] =>
     [{ to: CUSTOMS, title: msg("notice.reviewLapsed.1", { file: { code: x.s.id } }), body: msg("notice.reviewLapsed.2"), href: "", file: x.s.id, post: x.s.post }],
+  /** The brokerage corrected the filing number it recorded: the post it was told to hears the correction, with its reason
+   *  (the simulation, SIM-S3-209: the bell kept the mistyped number). */
+  "customs.filingCorrected": (_st: unknown, x: { s: Shipment; from: string; to: string; why: string }): EventNotice[] =>
+    atCustoms(x.s) ? [{ to: CUSTOMS, title: msg("title.corrected", { what: { key: "filing" }, file: { code: x.s.id } }), body: msg("history.corrected", { what: { key: "filing" }, from: { code: x.from }, to: { code: x.to }, why: { code: x.why } }), href: "", file: x.s.id, post: x.s.post }] : [],
   "declaration.approveAgain": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string }): EventNotice[] =>
     [{ to: x.broker, title: msg("notice.approveAgain.1", { file: { code: x.s.id } }), body: msg("notice.approveAgain.2"), href: `/broker/declaration/?id=${x.s.id}`, mail: "approve" }],
   "declaration.sourceResent": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string; type: DocType }): EventNotice[] =>

@@ -59,6 +59,8 @@ export const BITS_UI = {
   cancelled: b("Cancelled", "ملغى"),
   collectingBank: b("Collecting bank", "البنك المحصِّل"),
   documentsAtTheBank: b("Documents at the bank", "المستندات لدى البنك"),
+  // (a collection the bank ended unpaid, the documents returned: where the file stands, never "Collecting documents"; SIM-S1-209)
+  returnedUnpaid: b("Documents returned unpaid", "أُعيدت المستندات دون سداد"),
   documentsSent: b("Documents sent", "أُرسلت المستندات"),
   documentsToSend: b("Documents to send", "مستندات للإرسال"),
   done: b("Done", "مُنجز"),
