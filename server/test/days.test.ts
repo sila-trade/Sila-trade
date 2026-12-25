@@ -50,6 +50,8 @@ describe("Kuwait days", () => {
   });
 
   it("an import licence valid until the arrival day is valid on arrival; one ending the day before is not", () => {
+    // (before the arrival: the declaration is made on arrival, SIM-S3-207)
+    setEnv({ now: () => kw("2026-10-01", "12:00") });
     const st = seed("2026-10-01T09:00:00.000Z");
     const s = st.shipments.find((x) => x.id === "SF-26-0412")!;
     const bl = s.checklist.find((i) => i.type === "BL")!;
@@ -75,6 +77,27 @@ describe("Kuwait days", () => {
     expect(licence()).toBe("pass");
     setEnv({ now: () => kw("2026-10-16", "00:30") });
     expect(licence()).toBe("fail");
+  });
+
+  it("an import licence in force on arrival that runs out before the declaration is flagged from the next day, the declaration's day deciding once there is one (the simulation, SIM-S3-207)", () => {
+    const st = seed("2026-10-01T09:00:00.000Z");
+    const s = st.shipments.find((x) => x.id === "SF-26-0412")!;
+    const il = docOf(st, s, "IL")!;
+    const licence = () => runChecks(st, s).find((c) => c.key === "licence");
+    s.eta = picked("2026-10-15"); il.validUntil = picked("2026-10-15");
+    // in force through the arrival day, the goods arriving that day
+    setEnv({ now: () => kw("2026-10-15", "10:00") });
+    expect(licence()?.state ?? "pass").toBe("pass");
+    // the next day, not declared yet: the declaration can only be made on a licence that ran out
+    setEnv({ now: () => kw("2026-10-16", "10:00") });
+    expect(licence()?.state).toBe("fail");
+    expect(licence()!.detail.en).toMatch(/^Import licence IL-2026-118834 ran out on 15 Oct 2026: .* renews it on its account$/);
+    // declared on its last day: in force on the declaration's day, whatever today is
+    s.declaration.approvedAt = new Date(kw("2026-10-15", "12:00")).toISOString();
+    expect(licence()?.state ?? "pass").toBe("pass");
+    // declared the day after it ran out: flagged
+    s.declaration.approvedAt = new Date(kw("2026-10-16", "09:00")).toISOString();
+    expect(licence()?.state).toBe("fail");
   });
 
   it("a company paper is in date through its last day, and expired from the next", () => {

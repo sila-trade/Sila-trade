@@ -2257,8 +2257,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   const licensed = goodsLines(st, s).some((l) => !onList(IMPORT_LAW_EXCLUDED, l.hs)) || !goodsLines(st, s).length;
   if (licensed || il) {
     // the licence in force on the day the goods arrive (through its last day), or today while the arrival isn't known:
-    // the importer's to renew on its account, nothing on the file to send back
-    const runsOut = !!il?.validUntil && kwDay(il.validUntil) < kwDay(s.eta ?? clock());
+    // the importer's to renew on its account, nothing on the file to send back. Once the goods are here the declaration
+    // is made on today's licence, and once it is made, on its day's (one that ran out after the arrival and before the
+    // declaration, the simulation, SIM-S3-207)
+    const declaredOn = s.declaration?.filedAt ?? s.declaration?.approvedAt;
+    const onDay = declaredOn ? kwDay(declaredOn) : [kwDay(s.eta ?? clock()), kwDay(clock())].sort()[1];
+    const runsOut = !!il?.validUntil && kwDay(il.validUntil) < onDay;
     const ran = !!il?.validUntil && kwDay(il.validUntil) < kwDay(clock());
     if (il && runsOut && licensed) checks.push({ key: "licence", label: renderBi(msg("engine.n7", { d: { docType: "IL" } })), state: "fail",
       detail: renderBi(msg("engine.licenceRunsOut", { licence: { docType: "IL" }, number: { code: il.number }, ran: { key: ran ? "yes" : "no" }, date: { date: il.validUntil! },
