@@ -96,7 +96,11 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
     return parties.map((p) => ({ p, w: nameKeyWords(p.name) })).filter((x) => namesCompany(n, x.w)).sort((a, b) => b.w.length - a.w.length)[0]?.p;
   };
   // "to order" (or to the shipper's order) is a bill to the shipper's own order, endorsed on
-  if (consigneeName && shipper && /^to (the )?order( of (the )?shipper)?[.\s]*$/i.test(consigneeName.trim())) entered.consignee = shipper;
+  // (in Arabic too, and a bilingual box by either half: the Arabic words with "(To order of shipper)" after them landed as
+  // someone else's and the bill went back; the simulation, SIM-S2-210)
+  const orderOnly = (x: string) => /^(to (the )?order( of (the )?shipper)?|(\u0644\u0623\u0645\u0631|\u0644\u0644\u0623\u0645\u0631)( \u0627\u0644\u0634\u0627\u062d\u0646)?)[.\s]*$/i.test(x.trim());
+  const toShipper = (x: string) => orderOnly(x) || (/[()]/.test(x) && x.split(/[()]/).map((y) => y.trim()).filter(Boolean).every(orderOnly));
+  if (consigneeName && shipper && toShipper(consigneeName)) entered.consignee = shipper;
   // (a name that is no company on the file is someone else's: the consignee check says whether that is right)
   // (and kept by its name as printed, the consignee check reading what the document says: audit t3-03)
   else if (consigneeName && !doubt.includes("consigneeName")) { const hit = party(consigneeName); entered.consignee = hit?.id ?? ""; if (!hit) entered.consigneeName = consigneeName.trim(); }

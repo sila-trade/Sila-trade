@@ -156,7 +156,9 @@ export function searchPlaces(list: Place[], q: string, mode: Mode, limit = 8): P
 
 function searchPlace(list: Place[], q: string, mode: Mode, limit: number): Place[] {
   list = asCarriersPrint(list, mode);
-  const fold = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
+  // (in Arabic too, by the country file's Arabic name, its vowel marks, tatweel and hamza'd alefs folded: an Arabic sender
+  // typing Buraydah in Arabic found nothing, the simulation, SIM-S2-209)
+  const fold = (x: string) => x.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "").replace(/[\u0622\u0623\u0625\u0671]/g, String.fromCharCode(0x627)).replace(/\u0649/g, String.fromCharCode(0x64a));
   // a place as documents print it, its code in brackets ("Frankfurt (FRA)", "Kuwait (KWI)"): by its name or that code
   const coded = /\(([A-Za-z]{3})\)/.exec(q)?.[1]?.toLowerCase();
   const s = fold(q.replace(/\s*\([^)]*\)\s*/g, " ").trim());
@@ -164,11 +166,11 @@ function searchPlace(list: Place[], q: string, mode: Mode, limit: number): Place
   const code = (p: Place, c: string) => p.code.toLowerCase() === c || p.code.slice(2).toLowerCase() === c;
   // (by its name's own words too, "Shuwaikh Port" finding Shuwaikh: bareName)
   const bare = bareName(s);
-  const hit = (p: Place) => (!!coded && code(p, coded)) || (!!s && (code(p, s) || fold(p.name).includes(s) || (p.aliases ?? []).some((a) => fold(a).includes(s))))
+  const hit = (p: Place) => (!!coded && code(p, coded)) || (!!s && (code(p, s) || fold(p.name).includes(s) || (p.aliases ?? []).some((a) => fold(a).includes(s)) || (!!p.ar && fold(p.ar).includes(s))))
     || (!!bare && bare !== s && [p.name, ...(p.aliases ?? [])].some((n) => bareName(n).includes(bare)));
   const found = list.filter(hit);
   // (a name or a spelling it goes by that is the very word typed comes first, then one that starts with it)
-  const names = (p: Place) => [p.name, ...(p.aliases ?? [])].map(fold);
+  const names = (p: Place) => [p.name, ...(p.aliases ?? []), ...(p.ar ? [p.ar] : [])].map(fold);
   const exact = (p: Place) => names(p).includes(s), starts = (p: Place) => names(p).some((n) => n.startsWith(s));
   // (by road the goods are taken over at any place, the city as much as its dry port: the very name typed comes first, and
   // "Riyadh" offers Riyadh before Riyadh Dry Port; by sea and air the place that serves the mode does. Of two places of one
