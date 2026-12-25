@@ -231,7 +231,7 @@ describe("screening on Sila", () => {
     const st = await admin.state();
     const gulf = st.orgs.gulf as Org;
     expect(gulf.kyb).toBeUndefined();
-    expect(gulf.alerts?.[0]).toMatchObject({ kind: "sanctions", state: "open", text: { en: expect.stringMatching(/^Usama Bin Ladin, who signs for the company, may be .* on the US SDN list \(SDN-6365\)/) } });
+    expect(gulf.alerts?.[0]).toMatchObject({ kind: "sanctions", state: "open", text: { en: expect.stringMatching(/^Usama Bin Ladin, who works for the company on Sila, may be .* on the US SDN list \(SDN-6365\)/) } });
     expect(kybStatus(gulf)).toBe("verified");
     expect(st.notices.some((n) => n.title.en === "Possible sanctions match: Gulf Horizon Trading")).toBe(true);
     // that there is a possible match, who it might be and on which list are for Sila's reviewers alone: the company
