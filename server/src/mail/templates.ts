@@ -45,7 +45,7 @@ export function subjectIn(x: Bi, lang: "en" | "ar"): string {
 }
 
 /** A link from an e-mail opens in the language the e-mail was written for its reader (lib/lang-chain.ts). */
-export function withLang(url: string, lang: "en" | "ar"): string {
+export function linkIn(url: string, lang: "en" | "ar"): string {
   try { const u = new URL(url); u.searchParams.set("lang", lang); return u.toString(); } catch { return url; }
 }
 
@@ -216,7 +216,7 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
     ...(d.file.arrives && !arrivalSaid ? [[l === "ar" ? "الوصول" : d.file.arrived ? "Arrived" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
   ] : [];
   const w = (s: string, l: "en" | "ar") => (l === "ar" ? isolateLatin(s) : s);
-  const url = withLang(d.url, lang);
+  const url = linkIn(d.url, lang);
   const text = order.map((l) => [...[hello[l], "", head[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...lines.map((x) => `- ${x[l]}`),
     ...(ask ? ["", ask[l]] : []), ""].map((s) => w(s, l)), `${w(t.cta[l], l)}: ${url}`, "", w(foot[l], l)].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px;text-align:${l === "ar" ? "right" : "left"}">

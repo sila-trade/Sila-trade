@@ -38,7 +38,7 @@ describe("Sila's own team joins Sila, never \"Sila on Sila\"", () => {
       expect(m.subject).not.toMatch(/Sila on Sila|صلة في صلة/);
       expect(TEMPLATES.joinConfirm({ url: "https://x", org: sila }, lang).subject).not.toMatch(/Sila on Sila|صلة في صلة/);
     }
-    expect(TEMPLATES.invite({ url: "https://x", org: { en: "Nour Trading", ar: "نور التجارية" }, by }, "en").subject).toMatch(/^Layla Al-Sabah added you to Nour Trading on Sila /);
+    expect(TEMPLATES.invite({ url: "https://x", org: { en: "Nour Trading", ar: "نور التجارية" }, by }, "en").subject).toMatch(/^Layla Al-Sabah added you to Nour Trading on Sila(\s|$)/);
     expect(joinOrgWords({ en: "Sila", ar: "صلة" }).en).not.toMatch(/Sila on Sila|Join Sila$/);
   });
 });

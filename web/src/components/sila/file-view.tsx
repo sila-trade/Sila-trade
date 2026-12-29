@@ -843,7 +843,7 @@ function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boo
  */
 export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
   const say = useSay(), now = useNow();
-  const { L } = useT();
+  const { L, lang } = useT();
   const [tab, setTab] = useState<TabId>(() => {
     const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
     return tabFrom(h) ?? "overview";
@@ -991,7 +991,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         {/* the whole record as one PDF: the file, its parties, the documents with their fingerprints and every step
             (in the header beside the history, where it is found: the owner's review of 11 December); a party's record,
             so not for Sila's staff, whom the route refuses (audit 4 PS-03) */}
-        {me.ws !== "admin" && <button onClick={() => void download(`/api/files/${encodeURIComponent(s.id)}/record`, `${s.id}-record.pdf`)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><Download className="size-4" />{say(FILE_UI.recordPdf)}</button>}
+        {me.ws !== "admin" && <button onClick={() => void download(`/api/files/${encodeURIComponent(s.id)}/record?lang=${lang}`, `${s.id}-record.pdf`)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><Download className="size-4" />{say(FILE_UI.recordPdf)}</button>}
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{say(FILE_UI.messages)}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />

@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { lineOf } from "@core/tariff";
+import { langOfCountry } from "@core/countries";
 import { keyHolds } from "../auth/apikeys";
 import { hit, hitBy, LIMITS, lookerOf } from "../auth/ratelimit";
 import type { Config } from "../config";
@@ -612,7 +613,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
     // (made by the worker from what this viewer sees, one per download: the browser's tries of one download share its
     // request id, so a try after 202 waits on the same record)
-    const made = await worker<{ sha256: string }>(`record:${id}:${v.org}:${v.person}:${requestOf(req)}`, { job: "record", file: id, viewer: v });
+    // (in the reader's language: the page's own, else their company's country's; audit 228 KUX-11)
+    const asked = (req.query as { lang?: string }).lang;
+    const lang: "en" | "ar" = asked === "ar" || asked === "en" ? asked : langOfCountry(st.orgs[v.org]?.country);
+    const made = await worker<{ sha256: string }>(`record:${id}:${v.org}:${v.person}:${lang}:${requestOf(req)}`, { job: "record", file: id, viewer: v, lang });
     if (!made.done) return notYet(reply);
     return servePdf(reply, made.result.sha256, `${id}-record.pdf`);
   });

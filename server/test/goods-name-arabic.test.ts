@@ -4,12 +4,16 @@ import { goodsName, lineName, lineOf, officialAr } from "@core/tariff";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // The Arabic goods names are the government's own words (the owner, 10 November: "they come from literally government
-// documents"): the GCC tariff's whole description of the line where Sila has it, else the line's own published words
-// where they say what the goods are, else the nearest level's that names them (the subheading's or group's as the GCC
-// tariff book prints them, else the heading's) and then the line's, joined as the GCC tariff joins its levels.
-// Nothing reworded, cut, respelled or dropped. The English is Sila's own rendering and keeps its short names.
+// documents"): a line's whole name is the GCC tariff's whole description of the line where Sila has it, else the line's
+// own published words where they say what the goods are, else the nearest level's that names them (the subheading's or
+// group's as the GCC tariff book prints them, else the heading's) and then the line's, joined as the GCC tariff joins its
+// levels: nothing reworded, cut, respelled or dropped. The goods' name a list, a title or an e-mail shows is cut from
+// those words as the English is (audit 228 KUX-01, the owner: the short name in lists, the whole on the sheet), never
+// words Sila wrote.
 
-const ar = (hs: string) => goodsName([lineOf(hs)!]).ar;
+const ar = (hs: string) => lineName(lineOf(hs)!).ar;
+// (a word as the copy spells it apart or joined, "و الاوز" or "والاوز": one word)
+const words = (x: string) => x.replace(/…$/, "").replace(/(^|\s)و\s+/g, "$1و").split(/[\s،,؛;:().-]+/).filter(Boolean).map((w) => w.replace(/^و(?=\S{2})/, ""));
 // (spaces run together, a closing full stop, and a comma the copy types twice, "أُخر،،": no word of it; manual run M1, F1)
 const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").replace(/،(\s*،)+/g, "،").trim().replace(/\s*\.$/, "");
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
@@ -21,7 +25,9 @@ describe("the Arabic goods name is the government's published text, word for wor
       const l = lineOf(c)!, own = clean(l.desc.ar), full = clean(l.full?.ar), head = clean(l.heading.ar);
       const g = ar(c), levels = [l.subAr, l.groupAr].map(clean).filter(Boolean).map((x) => `${x} - ${own}`);
       if (![full, own, `${head} - ${own}`, head, ...levels].filter(Boolean).includes(g)) off.push(`${c}: ${g}`);
-      if (lineName(l).ar !== g) off.push(`${c} (line): ${lineName(l).ar}`);
+      // the goods' short name: at most 48 characters and the cut's mark, every word of it the tariff's own
+      const short = goodsName([l]).ar, published = new Set(words([full, own, head, clean(l.subAr), clean(l.groupAr)].join(" ")));
+      if (short.replace(/…$/, "").length > 48 || words(short).some((w) => !published.has(w))) off.push(`${c} (short): ${short}`);
     }
     expect(off.slice(0, 10)).toEqual([]);
   });
@@ -60,7 +66,8 @@ describe("the Arabic goods name is the government's published text, word for wor
     expect(ar("400911100000")).toBe(`${clean(l.heading.ar)} - ${clean(l.desc.ar)}`);
   });
   it("sets two lines' published names apart, each whole", () => {
-    expect(goodsName([lineOf("630260000000")!, lineOf("841510109999")!]).ar).toBe(`${ar("630260000000")}؛ ${ar("841510109999")}`);
+    const short = (hs: string) => goodsName([lineOf(hs)!]).ar;
+    expect(goodsName([lineOf("630260000000")!, lineOf("841510109999")!]).ar).toBe(`${short("630260000000")}؛ ${short("841510109999")}`);
     expect(officialAr(lineOf("841510109999")!)).toBe(ar("841510109999"));
   });
 });

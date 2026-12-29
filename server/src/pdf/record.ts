@@ -6,22 +6,22 @@ import { roleOn } from "@core/parties-card";
 import { currentDocs } from "@core/view";
 import { HOME } from "@core/home";
 import type { Shipment, State } from "@core/types";
-import { A4, both, day, fontsOf, M, MUTED, stamp, two, writer } from "./kit";
+import { A4, both, day, fontsOf, type Lead, M, MUTED, stamp, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // A file's record as one PDF, for whoever sees the file, as they see it (the owner, 11 December: "one download of a
 // file's full record"): the file, its parties, the documents with their versions and fingerprints, its checks with
 // their results, and every step in order. Made when asked, from the viewer's own projection, so it holds nothing the viewer's screen doesn't; the
-// documents themselves are each downloaded from the file. In Arabic and English, English first.
+// documents themselves are each downloaded from the file. In Arabic and English, the reader's language first, and for an
+// Arabic reader right to left, its pages numbered in Arabic (audit 228 KUX-11: the importer's and customs' copy).
 
-const t2 = (b: { en: string; ar: string }) => two(b, "en");
-const w2 = (en: string, ar: string) => both(en, ar, "en");
-const at = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone });
-
-export async function recordPdf(st: State, s: Shipment, viewer: string, when: Date, seal: Seal | null = null) {
+export async function recordPdf(st: State, s: Shipment, viewer: string, when: Date, seal: Seal | null = null, lead: Lead = "en") {
+  const t2 = (b: { en: string; ar: string }) => two(b, lead);
+  const w2 = (en: string, ar: string) => both(en, ar, lead);
+  const at = (iso: string) => new Date(iso).toLocaleString(HOME.locale[lead], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone });
   const out = await PDFDocument.create({ updateMetadata: false });
   const f = await fontsOf(out);
-  const w = writer(out, f);
+  const w = writer(out, f, lead);
   const org = (id?: string) => (id && st.orgs[id] ? t2(st.orgs[id].name) : "-");
   const wide = A4.w - 2 * M;
 
@@ -33,7 +33,7 @@ export async function recordPdf(st: State, s: Shipment, viewer: string, when: Da
     [w2("Importer", "المستورد"), org(s.importer)],
     [w2("Origin", "المنشأ"), t2(originsNamed(s))],
     [w2("Transport", "النقل"), t2(modeTerms(s.mode).name)],
-    [w2("Opened", "فُتح"), s.events[0] ? day(s.events[0].at) : "-"],
+    [w2("Opened", "فُتح"), s.events[0] ? day(s.events[0].at, lead) : "-"],
   ];
   for (const [l, v] of facts) w.row([{ t: l, x: M, w: 160, color: MUTED }, { t: v, x: M + 170, w: wide - 170 }], 9.5);
 
@@ -76,7 +76,7 @@ export async function recordPdf(st: State, s: Shipment, viewer: string, when: Da
   w.rule(8);
   w.text(w2(`Made by Sila for ${st.orgs[viewer] ? st.orgs[viewer].name.en : viewer} on ${day(when.toISOString())}, from the file as it is shown to them. Each document's fingerprint (SHA-256) identifies its file.`,
     `أعدّته صلة لـ${st.orgs[viewer] ? st.orgs[viewer].name.ar : viewer} في ${day(when.toISOString(), "ar")}، من الملف كما يظهر لهم. تعرّف بصمة كل مستند (SHA-256) ملفَّه.`), { size: 7.5, color: MUTED });
-  const pages = stamp(out, f, s.id, "en");
+  const pages = stamp(out, f, s.id, lead);
   out.setTitle(`${s.id} · File record`); out.setAuthor("Sila"); out.setCreator("Sila"); out.setProducer("Sila");
   out.setSubject("File record"); out.setCreationDate(when); out.setModificationDate(when);
   return { bytes: await finish(out, seal, when, "Sila made this record from the file"), pages };

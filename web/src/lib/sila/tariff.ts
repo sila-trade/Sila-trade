@@ -876,8 +876,13 @@ export function goodsName(kw: KwLine[], whole = false): Bi {
 export function nameFileGoods(s: { goods: Bi; goodsWhole?: Bi }, kw: KwLine[]) {
   s.goods = goodsName(kw);
   const whole = goodsName(kw, true);
-  if (whole.en !== s.goods.en) s.goodsWhole = whole;
+  if (whole.en !== s.goods.en || whole.ar !== s.goods.ar) s.goodsWhole = whole;
   else delete s.goodsWhole;
+}
+/** The goods' Arabic as the tariff publishes it, every line's whole official text, set apart as the tariff sets its parts
+ * apart: what the declaration's papers read (audit 228 KUX-01: "полное — в листе декларации"), never a list or a title. */
+export function goodsOfficialAr(kw: KwLine[]): string {
+  return [...new Set(kw.map((l) => lineName(l).ar))].join("؛ ");
 }
 const named = new Map<string, Bi>();
 /**
@@ -896,7 +901,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
   // item is the English name keeps that item, "تمر" of "تمر وتين وأناناس…" as "Dates" of "Dates, figs, pineapples…")
   // (`heading`: a heading's name, which nothing above it can stand in for: one opening on a word that only qualifies its
   // goods keeps its clause, "Thermionic, cold cathode or photo-cathode…", never "Thermionic"; D809)
-  const short = (x: string, first = 0, heading = false) => {
+  const short = (x: string, first = 0, heading = false, uncut = whole) => {
     // (an Arabic "و" written apart from its word, "اسفنجات و وسيدات" as the tariff spells it, joined to it)
     x = x.replace(/(^|\s)و\s+(?=[\u0621-\u064A])/g, "$1و");
     // ("n.e.s." / "n.e.c.", the tariff's "not elsewhere specified", only narrows the name: "Metal furniture", never
@@ -922,8 +927,9 @@ function nameOf(kw: KwLine[], whole = false): Bi {
     else if (t.length > 48 && !qualifiers) { const first = t.split(/(?<!\d)،(?!\d)\s?|,\s/)[0]; if ((first.match(/[A-Za-z\u0621-\u064A]/g) ?? []).length >= 3 && !/^(parts?|أجزاء)$/i.test(first.trim()) && !(heading && LONE_QUALIFIER.test(first.trim()))) t = first.replace(QUALIFIER_TAIL, ""); }
     if (first && t.length > 48 && /[\u0600-\u06ff]/.test(t)) t = firstItem(t, first);
     t = t.replace(/[.:،؛,;]\s*$/, "").trim() || x.trim();
-    if (whole) return t;
-    const cut = t.length > 48 && !qualifiers ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "") : t;
+    if (uncut) return t;
+    // (a cut never ends on a word that joins, "75 و…", "of…": the cut is before it)
+    const cut = t.length > 48 && !qualifiers ? t.slice(0, 48).replace(/[\s,،]+\S*$/, "").replace(/([\s,،-]+(و|أو|او|من|في|على|عن|بـ?|and|or|of|for|in|with|the|a|an|&))+$/i, "") : t;
     // never a bracket left open ("Fruits waste (shells", where a comma or the cut fell inside it)
     const open = (cut.match(/\(/g) ?? []).length > (cut.match(/\)/g) ?? []).length ? cut.slice(0, cut.lastIndexOf("(")).replace(/[\s,،]+$/, "") : cut;
     return `${open || cut}${t.length > 48 && !qualifiers ? "…" : ""}`;
@@ -994,8 +1000,51 @@ function nameOf(kw: KwLine[], whole = false): Bi {
     const pa = /^(parts?)( and accessories)?$/i.exec(en);
     // (the Arabic: the government's own words for the line, never reworded, under the level its English stands under:
     // officialAr through lineName)
-    return { en: pa ? partsOf(l, en) : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en, 0, true)), ar: lineName(l).ar };
+    const said = pa ? partsOf(l, en) : (en.match(/[A-Za-z]/g) ?? []).length >= 3 ? en : sentence(short(l.heading.en, 0, true));
+    return { en: said, ar: shortAr(l, said) };
   };
+  // the Arabic: the government's own words, cut as the English is, never reworded (audit 228 KUX-01: a list, a title or
+  // an e-mail read the GCC copy's whole description, every level run together, up to 700 characters). The line's own
+  // published words where they name its goods, else the official text under its level (officialAr); then its first
+  // clause, as many of its list's items as the English name joins with "and", to 48 characters. The whole text is the
+  // line's, where the tariff is read and on the declaration sheet (lineName).
+  const shortAr = (l: KwLine, en: string): string => {
+    const items = (en.match(/ and /g) ?? []).length + 1;
+    const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").trim().replace(/\s*\.$/, "");
+    // (the GCC copy's whole description where it is one text; else the official text under its level, officialAr)
+    const full = clean(l.full?.ar);
+    // (a whole description that only says "other", "غيرها": no name of goods, the official text under its level instead)
+    let base = full && !full.includes(" - ") && ownArNames(l, full) ? full : lineName(l).ar;
+    // levels the copy runs together, "level - line": the line's own words where they name goods; a cut or a part
+    // that doesn't say of what ("صدور مجمدة") with the level's "من …" after it, as the English takes "of fowls…"; a
+    // line that is only "of what" ("من فصيلة الأبقار…") after the level's goods
+    const at = base.lastIndexOf(" - ");
+    if (at > 0) {
+      const lvl = base.slice(0, at).replace(/\.$/, ""), tail = base.slice(at + 3).trim(), other = /^(غيرها|غيره)(?=[\s،,]|$)/.test(tail);
+      // (the line's own words name the goods where the English name carries them: "Frozen breasts…", never "Turmeric"
+      // for a line that only says "neither crushed nor ground")
+      const own = noStop(l.desc.en.trim()).replace(/^others?\b[,:\s]*/i, "").split(/\s+/).slice(0, 2).join(" ").toLowerCase();
+      const named = !!own && en.toLowerCase().includes(own);
+      if (/^من\s/.test(tail)) base = `${short(lvl, items, false, false).replace(/…$/, "")} ${tail}`;
+      else if (other || !named) base = lvl;
+      else if (tail.split(/\s+/).length <= 3) { const of = /(?:^|\s)(من\s[^،.؛]+)/.exec(lvl)?.[1]; base = of ? `${tail} ${of.trim()}` : tail; }
+      else base = tail;
+    }
+    // (words that only say of what, or what it holds, "من الصنوبر", "تحتوي على…": the heading's goods before them)
+    if (/^(من|تحتوي|يحتوي)\s/.test(base)) base = `${short(clean(l.heading.ar), items, false, false).replace(/…$/, "")} ${base}`;
+    // (cut in a title too: the whole Arabic is the line's, on the declaration's papers)
+    const said = madeWhole(short(base, items, false, false));
+    // (a chemical's formula cut at its bracket, "N (ثنائي…", or a first clause that only says "other", "أخر": no words of
+    // goods left, the heading's instead, as the English)
+    const goods = (said.match(/[\u0621-\u064A]/g) ?? []).length >= 3 && !/^(غيرها|غيره|أخرى|أخر|اخرى|اخر|غير ذلك|سواها)$/.test(said);
+    const head = () => madeWhole(short(clean(l.heading.ar), items, false, false)).replace(/…$/, "");
+    // ("أجزاء" alone says parts of what with the heading after it, as the English's "Parts of …"; a state alone, "جامدة",
+    // after the heading's goods)
+    if (/^(أجزاء|اجزاء)$/.test(said)) return madeWhole(short(`${said} ${head()}`, items, false, false));
+    if (/^(جامدة?|سائلة?)$/.test(said)) return madeWhole(short(`${head()}، ${said}`, items, false, false));
+    return goods ? said : madeWhole(short(clean(l.heading.ar), items, false, false));
+  };
+
 
   // one name for lines one of whose names takes in the other's ("Cinnamon" in "Cinnamon and cinnamon-tree flowers")
   const all = [...new Map(kw.map((l) => { const m = name(l); return [m.en, m] as const; })).values()];

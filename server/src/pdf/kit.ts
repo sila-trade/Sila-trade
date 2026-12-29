@@ -73,8 +73,10 @@ export const day = (iso?: string, lang: "en" | "ar" = "en") => (!iso ? "-" : lan
   : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }));
 export const shortHash = (h?: string) => (h ? `${h.slice(0, 8)}...${h.slice(-6)}` : "-");
 
-/** A writer that flows text down pages, starting a new one when the space runs out. */
-export function writer(pdf: PDFDocument, f: Fonts) {
+/** A writer that flows text down pages, starting a new one when the space runs out. `lead` "ar": the page reads right to
+ * left, as an Arabic reader's copy does (audit 228 KUX-11): every cell and line set from the right, the columns mirrored. */
+export function writer(pdf: PDFDocument, f: Fonts, lead: Lead = "en") {
+  const mirrored = lead === "ar";
   let page: PDFPage = pdf.addPage([A4.w, A4.h]);
   let y = A4.h - M;
   const room = (h: number) => { if (y - h < M + 24) { page = pdf.addPage([A4.w, A4.h]); y = A4.h - M; } };
@@ -83,7 +85,8 @@ export function writer(pdf: PDFDocument, f: Fonts) {
     for (const line of wrap(font, size, t, width)) {
       room(size * 1.35);
       // (a line in Arabic set to the right of its space)
-      font.draw(page, line, { x: rtl(line) ? x + width - font.width(line, size) : x, y: y - size, size, color: o.color ?? INK });
+      const left = mirrored ? A4.w - x - width : x;
+      font.draw(page, line, { x: mirrored || rtl(line) ? left + width - font.width(line, size) : left, y: y - size, size, color: o.color ?? INK });
       y -= size * 1.35;
     }
     y -= o.gap ?? 0;
@@ -97,7 +100,7 @@ export function writer(pdf: PDFDocument, f: Fonts) {
     cells.forEach((c, i) => lines[i].forEach((l, j) => {
       const font = c.font ?? f.r;
       // (a cell's two languages stacked at its start, so each pair reads together; a full line sets Arabic to the right)
-      font.draw(page, l, { x: c.x, y: y - size - j * size * 1.3, size, color: c.color ?? INK });
+      font.draw(page, l, { x: mirrored ? A4.w - c.x - font.width(l, size) : c.x, y: y - size - j * size * 1.3, size, color: c.color ?? INK });
     }));
     y -= h;
   };

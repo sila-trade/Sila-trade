@@ -8,7 +8,7 @@ import { deskStep } from "@core/desk-card";
 import { viewFor } from "@core/view";
 import { issueDeliveryWords } from "@core/sheet-words";
 import { deliveredAgainst, dueAt } from "@core/engine";
-import { goodsName, lineOf, officialAr } from "@core/tariff";
+import { goodsName, lineName, lineOf, officialAr } from "@core/tariff";
 import { DOC } from "@core/catalog";
 import { kwDay } from "../../web/src/lib/format";
 
@@ -137,9 +137,10 @@ describe("run F", () => {
     // (the owner, 10 November: the Arabic comes from the government's own tariff; run F's rewording, "و" joined and the
     // material said once, is withdrawn)
     const pots = lineOf("732393000000")!, sinks = lineOf("732410000002")!;
-    expect(goodsName([pots]).ar).toBe(officialAr(pots));
-    expect(goodsName([sinks]).ar).toBe(officialAr(sinks));
-    expect(goodsName([pots, sinks]).ar).toBe(`${officialAr(pots)}؛ ${officialAr(sinks)}`);
+    // (each line's whole name is the published text; the goods' short name cuts it, goods-name-arabic.test.ts)
+    expect(lineName(pots).ar).toBe(officialAr(pots));
+    expect(lineName(sinks).ar).toBe(officialAr(sinks));
+    expect(goodsName([pots, sinks]).ar).toBe(`${goodsName([pots]).ar}؛ ${goodsName([sinks]).ar}`);
     expect(goodsName([pots, sinks]).en).toBe("Table, kitchen or other household articles and washing sinks of stainless steel");
   });
 });

@@ -39,24 +39,27 @@ describe("lines shown together read apart", () => {
   it("names a list of words that qualify one noun by the noun, and joins an Arabic \"و\" the tariff writes apart", () => {
     // (a first-time importer's file of stainless kitchenware read "Table and containers for keeping food", 7 November)
     const name = (hs: string) => goodsName(tariffLines([{ hs }])!);
+    const whole = (hs: string) => lineName(tariffLines([{ hs }])![0]).ar;
     for (const hs of ["732393000000", "732399000000", "761510909999", "741810009999"]) expect(name(hs).en).toMatch(/^Table, kitchen or other household/);
     expect(name("841451109999").en).toBe("Table, floor, wall, window, ceiling or roof fans");
     // (the Arabic is the tariff's own text as printed, its "و" apart where the tariff writes it so: the owner, 10 November)
-    expect(name("761510100000").ar).toBe("اسفنجات و وسيدات وقفازات وما يماثلها من ألومنيوم للجلي أو التلميع");
-    expect(name("070410000000").ar).toBe("قرنبيط وبروكلي، طازج أو مبرد");
+    expect(whole("761510100000")).toBe("اسفنجات و وسيدات وقفازات وما يماثلها من ألومنيوم للجلي أو التلميع");
+    expect(whole("070410000000")).toBe("قرنبيط وبروكلي، طازج أو مبرد");
   });
   it("names the goods in Arabic as in English: the list's first item where the English is that item, a clause that excludes dropped, \"(including …)\" kept", () => {
     // ("Other dried dates other than pressed or fresh" is "Dried dates": the "other" is about the lines beside it)
     expect(goodsName(tariffLines([{ hs: "080410290000" }, { hs: "170490909999" }])!)).toEqual({ en: "Dried dates and sugar confectionery (including white chocolate)", ar: "تمور أخرى مجففه، بغير المضغوطة، او الطازجه؛ غيرها من حلويات ومصنوعات سكرية أخر" });
     // (figs: the GCC tariff's own description of the line, never the heading's first item)
-    expect(goodsName(tariffLines([{ hs: "080420100000" }])!).ar).toBe("التين الطازج أو المبرد");
+    expect(lineName(tariffLines([{ hs: "080420100000" }])![0]).ar).toBe("التين الطازج أو المبرد");
     // (a line that only says "other": the heading's text, then the line's, as the tariff joins its levels)
-    expect(goodsName(tariffLines([{ hs: "040210990000" }])!).ar).toBe("ألبان وقشدة، مركزة أو محتوية على سكر مضاف أو مواد تحلية أخر - غيرها");
-    expect(goodsName(tariffLines([{ hs: "040110310000" }])!)).toEqual({ en: "Long-life skimmed milk",
-      ar: "ألبان وقشدة، غير مركزة ولا محتوية على سكر مضاف أو على مواد تحلية أخر - لبن (حليب) طويل الأجل منزوع الدسم بعبوات تزيد سعتها عن لتر واحد غير محتوية على سكر مضاف أو على مواد تحلية أخر" });
+    expect(lineName(tariffLines([{ hs: "040210990000" }])![0]).ar).toBe("ألبان وقشدة، مركزة أو محتوية على سكر مضاف أو مواد تحلية أخر - غيرها");
+    const milk = tariffLines([{ hs: "040110310000" }])!;
+    expect(goodsName(milk).en).toBe("Long-life skimmed milk");
+    expect(lineName(milk[0]).ar).toBe("ألبان وقشدة، غير مركزة ولا محتوية على سكر مضاف أو على مواد تحلية أخر - لبن (حليب) طويل الأجل منزوع الدسم بعبوات تزيد سعتها عن لتر واحد غير محتوية على سكر مضاف أو على مواد تحلية أخر");
+
   });
   it("names in Arabic the item the English names, where the line's own Arabic only qualifies or gives a state", () => {
-    const ar = (hs: string) => goodsName(tariffLines([{ hs }])!).ar;
+    const ar = (hs: string) => lineName(tariffLines([{ hs }])![0]).ar;
     // (the line's own words only qualify or give a state: the words of the level its English stands under, else the
     // heading's, before them, as the tariff joins its levels; turmeric once read every spice its heading names, FC-20)
     expect(ar("091030100000")).toBe("كركم - غير مجروش ولا مسحوق");
@@ -88,7 +91,8 @@ describe("a line that names its own goods under a heading listing different ones
     const { lineOf, lineName, goodsName } = await import("@core/tariff");
     const k = lineOf("851679909999")!;
     expect(lineName(k).en).toBe("Other electric heating appliances");
-    expect(goodsName([k])).toEqual({ en: "Electric heating appliances", ar: "أجهزة حرارية كهربائية أُخر (غ.م.ك) - غيرها من أجهزة حرارية كهربائية أُخر" });
+    expect(goodsName([k]).en).toBe("Electric heating appliances");
+    expect(lineName(k).ar).toBe("أجهزة حرارية كهربائية أُخر (غ.م.ك) - غيرها من أجهزة حرارية كهربائية أُخر");
     // (a heading that is one kind keeps its name before the line's: the cuts say whose meat they are)
     expect(lineName(lineOf("020120000000")!).en).toMatch(/^Meat of bovine animals/);
   });
@@ -128,7 +132,7 @@ describe("a name names the goods, never only a word that qualifies them (D809)",
     expect(goodsName([lineOf("290559009999")!]).en).toBe("Acyclic alcohols");
     // and the Arabic by the same rule: a line whose own words only qualify reads under its heading's words, as an
     // "Other" line does ("ضوئية فولتائية…" alone named no goods)
-    expect(goodsName([lineOf("940541000000")!]).ar).toMatch(/^وحدات إنارة ولوازم إنارة .* - ضوئية فولتائية/);
+    expect(lineName(lineOf("940541000000")!).ar).toMatch(/^وحدات إنارة ولوازم إنارة .* - ضوئية فولتائية/);
     // and a line's own name too, where a file's goods lines are named (EPA's desk read "Solid")
     expect(lineName(lineOf("281511000000")!).en).toBe("Sodium hydroxide (caustic soda), solid");
   });

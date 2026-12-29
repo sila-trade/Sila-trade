@@ -56,7 +56,6 @@ const send = async (m: { to: string; email: string; subject: string; kind?: stri
 
 describe("a shipment's e-mails to one person, in one conversation", () => {
   it("names the shipment and the other side in the subject at every step, and replies to the same conversation", async () => {
-    const supplier = st.orgs[s.exporter!].short.en;
     const a = await send({ to: "gulf", email: "fatima@gulf-thread.org", subject: "Commercial invoice submitted" });
     const b = await send({ to: "gulf", email: "fatima@gulf-thread.org", subject: "Declaration approved" });
     // (in the reader's language first: this importer is in Kuwait)

@@ -107,7 +107,7 @@ export function heavyWork(ctx: HeavyCtx) {
         const st = await projection(pool, viewer, { only: [file] });
         const s = st.shipments.find((x) => x.id === file);
         if (!s) throw new HttpError(404, "not_found");
-        const { bytes } = await recordPdf(st, s, viewer.org, new Date(), seal);
+        const { bytes } = await recordPdf(st, s, viewer.org, new Date(), seal, job.lang === "ar" ? "ar" : "en");
         const buf = Buffer.from(bytes), sha256 = createHash("sha256").update(buf).digest("hex");
         await storeBlob(pool, sha256, buf, "application/pdf", RECORD_BY);
         return { sha256, size: buf.length };

@@ -5,6 +5,7 @@ import { modeTerms } from "@core/mode-words";
 import { declarationOf, docOf, goodsLines, originsNamed, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
+import { goodsOfficialAr, tariffLines } from "@core/tariff";
 // (an amount in its currency's decimals, a dinar to the fils: the one way money is written, audit 228 KUX-04)
 import { fmtAmount, fmtMoney } from "../../../web/src/lib/format";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
@@ -41,12 +42,14 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   w.text(report, { size: 10, font: f.m, color: MUTED, gap: 4 });
   w.rule();
   const post = POSTS[s.post]?.name ?? { en: s.post, ar: s.post }, from = originsNamed(s);
+  // (the goods in the tariff's whole published Arabic, every line's: the sheet reads them whole, audit 228 KUX-01)
+  const kw = tariffLines(goodsLines(st, s).filter((l) => l.hs).map((l) => ({ hs: l.hs }))), official = kw?.length ? goodsOfficialAr(kw) : undefined;
   const facts: [string, string][] = [
     [w2("Shipment file", "ملف الشحنة"), s.id],
     [w2("Importer", "المستورد"), named(imp, imp?.ids.cr)],
     [w2("Customs broker", "المخلّص الجمركي"), named(broker, broker.ids.brokerLicence)],
     [w2("Customs post", "المركز الجمركي"), t2({ en: `${post.en} · ${modeTerms(s.mode).name.en}`, ar: `${post.ar} · ${modeTerms(s.mode).name.ar}` })],
-    [w2("Goods", "البضاعة"), t2({ en: `${s.goods.en} · ${from.en}`, ar: `${s.goods.ar} · ${from.ar}` })],
+    [w2("Goods", "البضاعة"), t2({ en: `${(s.goodsWhole ?? s.goods).en} · ${from.en}`, ar: `${official ?? s.goods.ar} · ${from.ar}` })],
     // (prepared and approved by the same licensed broker is one act: its approval, the owner's decision of 2 November)
     ...(d.approvedBy && d.preparedBy === d.approvedBy ? [] : [[w2("Prepared", "أُعدّ"), `${who(d.preparedBy)}${d.preparedAt ? `\n${day(d.preparedAt)}` : ""}`] as [string, string]]),
     [w2("Approved by the licensed broker", "اعتمده المخلّص المرخّص"), d.approvedBy ? `${who(d.approvedBy)}\n${day(d.approvedAt)}` : w2("Not yet approved", "لم يُعتمد بعد")],
