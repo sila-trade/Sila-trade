@@ -407,7 +407,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "share"], (c) => !["customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban"].includes(c.pace) || c.share === "yes"],
   // PAFN's measures on the food among mixed goods; a post's head at the post (Abdali has none named)
   [["pace", "goods"], (c) => !["measure-test", "measure-ban"].includes(c.pace) || c.goods === "mixed"],
-  [["pace", "goods"], (c) => c.pace !== "two-certificates" || c.goods === "meal"],
+  [["pace", "goods", "agencies"], (c) => c.pace !== "two-certificates" || (c.goods === "meal" && c.agencies === "all")],
   // a file reaches customs only shared with it; an eBL only by sea; a bill's form is changed only by sea, before it is
   // issued (an eBL drafted in Sila switches as its own path walks); the Incoterms rule changed while nobody but the
   // parties themselves books (no forwarder or line named for it)
@@ -2330,7 +2330,9 @@ function entered(type: string, part?: number, also?: number): Entered {
     // last, the further one for the last; audit 228 KRL-01)
     const food = s.lines.map((l, i) => ({ l, i })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? [])).map(({ i }) => i + 1);
     const lines = pace === "two-certificates" && food.length ? (also ? [food[food.length - 1]] : food.length > 1 ? food.slice(0, -1) : food) : undefined;
-    return { ...base, verifyRef: `V-${n}`, validUntil: flaw && packedIn ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"], ...(lines ? { lines } : {}) } };
+    // (and they name no batches, so PAFN can't match them to the packing list: their sender is told in its step, KRL-08)
+    const batches = pace === "two-certificates" ? undefined : [flaw ? planted("B-9") : "B-1"];
+    return { ...base, verifyRef: `V-${n}`, validUntil: flaw && packedIn ? ranOut : yearOn, covers: { ...(batches ? { batches } : {}), ...(lines ? { lines } : {}) } };
   }
   // the inspection report names its body and the technical evaluation it rests on, as the entry form asks (KUCAS §1–2)
   // the weight certificate (a draft survey) of goods in bulk: each line's weights, and the cargo's (D507)
@@ -3978,6 +3980,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     if (hcs.length < 2) problems.push("the further health certificate isn't on the file");
     else if (hcs.every((i) => !!i.doc) && s.checks.some((c) => c.key === "certificate-lines")) problems.push("both health certificates are in, and a food line still reads as covered by none");
     if (food > 1 && hcs[0]?.doc && !once.has("lines-said")) problems.push("the food line the first health certificate leaves out was never said to want its own");
+    if (!once.has("found")) problems.push("PAFN's finding on the health certificates was never said to their sender");
   }
   if (pace === "kw-returned" && turned && !s.cancelled && s.origin.country === "KW" && (!s.kwReturn || s.checklist.some((i) => i.rule === "O-COO-GCC") || !s.checklist.some((i) => i.type === "EXPORTDECL")))
     problems.push("goods of Kuwait's own origin, said to be coming back, still owe a GCC certificate or no export declaration");

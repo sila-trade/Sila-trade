@@ -1,6 +1,6 @@
 import { countOf, msg, renderBi, fragment, counted, dotted, type Msg } from "./msg";
 import { type Bi, listBi } from "../i18n";
-import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, forAgency, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
+import { agencyChecks, agencyGoods, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, reissuedByIssuer } from "./catalog";
 import { docOf, hasArrived, isOpen, isReleased } from "./engine";
 import { isCancelled as cancelled } from "./stage";
@@ -67,7 +67,8 @@ export const worst = (a: About) => (a.checks.some((c) => c.state === "fail") ? "
 export function agencyFindings(st: State, s: Shipment, org: string): Msg[] {
   if (cancelled(s) || isReleased(s)) return [];
   const out: Msg[] = [];
-  for (const o of Object.values(st.orgs).filter((x) => x.kind === "agency" && forAgency(st, s, x))) {
+  // (every agency the goods need, its desk on Sila or not: its rules hold either way)
+  for (const o of Object.values(st.orgs).filter((x) => x.kind === "agency" && agencyGoods(st, s, x))) {
     const found = agencyChecks(st, s, o).filter((c) => (c.state === "fail" || c.state === "warn") && !!c.doc && c.fixed !== false);
     for (const a of byDocument(found)) {
       const d = a.doc ? docOf(st, s, a.doc) : undefined;
