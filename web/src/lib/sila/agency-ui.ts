@@ -130,6 +130,7 @@ export const AG_SCREEN_UI = {
   reference: b("Reference", "المرجع"),
   refused: b("Refused", "مرفوضة"),
   released: b("Released", "أُفرج عنها"),
+  recordedForYou: b("Recorded for you", "سُجّل نيابةً عنكم"),
   reportNumber: b("Report number", "رقم التقرير"),
   requiredByLaw: b("Required by law", "مطلوب قانوناً"),
   saveThePlan: b("Save the plan", "احفظوا الخطة"),

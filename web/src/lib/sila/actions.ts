@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { GCC, BUYER_INSURANCE, seaRule, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { releaseByCustoms, linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -7688,9 +7688,9 @@ export function recordRelease(st: State, a: Actor, shipId: string, d: { on?: str
   need(!ref || /^[A-Z0-9][A-Z0-9/.-]{2,39}$/.test(ref), "bad_ref", catalogued("refuse.badRef"));
   // (the day customs released them, as Kuwait's day: the screens send one; left out, today's, never the UTC moment that
   // reads as the day before between midnight and three in Kuwait, round 2 FB-102)
-  s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? kwDay(t), by: a.person, org: a.org, at: t };
+  s.declaration.release = { ...(ref ? { ref } : {}), on: d.on ?? kwDay(t), by: a.person, org: a.org, at: t, ...(st.orgs[a.org]?.kind === "customs" ? { customs: true as const } : {}) };
   servedOutLeave(s);
-  const what = renderBi(msg("act.recordRelease.1", { ref: { code: ref ?? "" } }));
+  const what = renderBi(msg("act.recordRelease.1", { ref: { code: ref ?? "" }, checked: { key: releaseByCustoms(s) ? "yes" : "no" } }));
   addEvent(s, t, what, nameOf(st, a), "gov");
   if (ban) goneAhead(st, s, a, "release", [flag("banned", ban.detail)]);
   // (the act whole in the title, the line customs' reference or the file: the line said the title again)
@@ -7721,9 +7721,9 @@ export function recordAfterFiling(st: State, a: Actor, shipId: string, kind: "ex
   } else {
     need(!s.declaration.release, "not_now", catalogued("refuse.notNow.34"));
     need(/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(ref ?? ""), "bad_number", catalogued("refuse.badNumber"));
-    s.declaration.release = { ref: ref!, on, ...who };
+    s.declaration.release = { ref: ref!, on, ...who, ...(st.orgs[a.org]?.kind === "customs" ? { customs: true as const } : {}) };
     servedOutLeave(s);
-    whatMsg = msg("act.recordAfterFiling.2", { ref: { code: `${ref}` } });
+    whatMsg = msg("act.recordAfterFiling.2", { ref: { code: `${ref}` }, checked: { key: releaseByCustoms(s) ? "yes" : "no" } });
   }
   const what = renderBi(whatMsg), head = kind === "examination" ? msg("act.afterFiling.examined") : msg("lead.planOf.476");
   addEvent(s, t, what, nameOf(st, a), "gov");

@@ -235,6 +235,14 @@ export function releaseOf(s: Shipment, o: Org) {
   return approvals.length > 0 && approvals.every((i) => !isOpen(i)) ? approvals[0] : undefined;
 }
 
+/** The agency's release or decision on the file recorded by the agency itself, not for it by the importer's side from
+ * its notice (audit KWF-01: the desk said "Released" on what the importer had marked). */
+export function agencyOwnRecord(st: Pick<State, "docs">, s: Shipment, o: Org) {
+  const rel = releaseOf(s, o), decided = s.after?.[`decision:${authority(o)}`];
+  if (rel) return !!rel.doc && st.docs[rel.doc]?.submittedBy === o.id;
+  return !!decided && decided.org === o.id;
+}
+
 /**
  * A file the agency still acts on: live, its goods not decided by the agency, and its own approval not issued yet. Its
  * desk's open files, and written on each file for the counts by post (server: core/rows.ts).

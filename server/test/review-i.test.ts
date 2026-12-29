@@ -114,7 +114,7 @@ describe("run I", () => {
     expect(file().refs.do).toBe("SFL-DO-26-1233");
     // (released, the Arabic overview says the goods were: "أُفرج عن البضاعة", never "أُفرج عنها" under the declaration's row)
     file().declaration = { ...file().declaration, release: { on: "2026-11-10", at: AT, by: "p-fatima" } } as never;
-    expect(overviewWords(st, file()).declaration?.ar).toBe("أُفرج عن البضاعة في 10 نوفمبر 2026");
+    expect(overviewWords(st, file()).declaration?.ar).toBe("سُجّل الإفراج عن البضاعة في 10 نوفمبر 2026، دون مطابقة مع نظام MicroClear");
     // (and the bill's "What it needs" says whom it is presented to)
     const sw = JSON.stringify(sheetWords(st, file(), file().checklist.find((x) => x.type === "BL")!, imp, Date.parse(AT)));
     expect(sw).toContain("presents it to the forwarder's agent at the port for the delivery order");

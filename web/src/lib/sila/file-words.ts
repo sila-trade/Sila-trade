@@ -6,7 +6,7 @@ import { relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
-import { importerSeat, landFilingLapse, registeredAt, agentPartOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseOf, rowSender, sharedWithCustoms, sharesOnAccept } from "./engine";
+import { importerSeat, landFilingLapse, registeredAt, agentPartOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseByCustoms, releaseOf, rowSender, sharedWithCustoms, sharesOnAccept } from "./engine";
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
@@ -141,7 +141,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
       : renderBi(msg("fileWords.originals", { how: { key: where ? "where" : o.how === "bank" ? "bank" : originalsOwed(st, s)?.how === "truck" ? "truck" : "courier" }, where: { text: where ?? { en: "", ar: "" } }, issued: { code: o.issued ? `${o.issued}` : "" }, track: { code: track ?? "" } })),
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
-    declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on } }))
+    declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on }, checked: { key: releaseByCustoms(s) ? "yes" : "no" } }))
       : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: registeredAt(s) }, lapse: { date: landFilingLapse(s) } })),
     accepted: order && orderAnswer(s) === "accepted" ? order.sent
       ? fragment(msg("fileWords.overviewWords.4", { seller: { org: s.exporter }, at: { date: order.at } }), { st })

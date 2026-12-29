@@ -2,7 +2,7 @@ import { decisionTone } from "./tones";
 import { msg, fragment } from "./msg";
 import { type Bi, listBi } from "../i18n";
 import { kwDayOf } from "../format";
-import { agencyChecks, agencyScope, BOOKING, checkSummary, deskActsFor, finalFor, outcomeName, pathName, releaseOf, sideSharedFor, suggestPath } from "./agency";
+import { agencyOwnRecord, agencyChecks, agencyScope, BOOKING, checkSummary, deskActsFor, finalFor, outcomeName, pathName, releaseOf, sideSharedFor, suggestPath } from "./agency";
 import { agencyStatusWords, arrivesAfterWords, byDocument, stillToComeOf, checkedCountWords, docProblemsWords, pathShort, termsOfSaleWords, yoursToCheckWords } from "./agency-words";
 import { AG_SCREEN_UI } from "./agency-ui";
 import { authority } from "./law";
@@ -152,7 +152,9 @@ export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
   const side = s.agencies?.[o.id], open = agencyDecides(s, o.id, st), checks = agencyChecks(st, s, o), c = checkSummary(checks);
   const decided = s.after?.[`decision:${authority(o)}`], suggested = open ? suggestPath(st, s, o)?.path : undefined;
   const mark: { tone: "ok" | "bad" | "warn" | "plain" | "muted"; text: Bi; booked?: { kind: Bi; on: string } } | undefined =
-    releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }
+    // (what the importer's side recorded for it, from its notice, says so: audit KWF-01)
+    (releaseOf(s, o) || decided) && !agencyOwnRecord(st, s, o) ? { tone: "plain", text: AG_SCREEN_UI.recordedForYou }
+    : releaseOf(s, o) ? { tone: "ok", text: AG_SCREEN_UI.released }
     : side?.plan ? { tone: "plain", text: pathShort(o, side.plan.path), ...(side.booked ? { booked: { kind: BOOKING[side.booked.kind], on: side.booked.on } } : {}) }
     : decided ? { tone: decisionTone(decided.kind === "refused", decided.kind !== "refused"), text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
     : suggested && !deskActsFor(o) ? { tone: "muted", text: pathShort(o, suggested) }

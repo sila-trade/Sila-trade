@@ -848,7 +848,9 @@ export type Declaration = {
    * importer may only have its broker's word (the owner, 1 November). The release is customs' decision; the file's story
    * ends on it.
    */
-  release?: { ref?: string; on: string; by: string; org: string; at: string };
+  release?: { ref?: string; on: string; by: string; org: string; at: string;
+    /** recorded by customs itself; otherwise the importer's side marked it from MicroClear, not checked (audit KWF-01) */
+    customs?: true };
   /** goods an agency refused: their re-export declared, or their destruction under customs' supervision, as MicroClear shows it */
   /** the filing package Sila made on the server for this check report (a later report makes a new one); `parts`, where it is made in numbered parts (its documents'
    * files too large for one PDF: audit SC-08), every part in order, the first the one above */

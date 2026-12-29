@@ -226,7 +226,7 @@ export const stageName = (s: Pick<Shipment, "declaration" | "order" | "exporter"
   k === "cancelled" && filedInCustoms(s) && !releaseOf(s) ? b("Closed, not cleared by customs", "أُغلق، ولم تُفرج عنه الجمارك")
     // (the supplier declined the order: the file waits on another supplier or its closing, not on documents; t3-28)
     : k !== "declared" && orderDeclined(s) ? ORDER_DECLINED
-    : k === "declared" && releaseOf(s) ? b("Released", "أُفرج عنها")
+    : k === "declared" && releaseOf(s) ? (releaseByCustoms(s) ? b("Released", "أُفرج عنها") : b("Release marked", "سُجّل الإفراج"))
     : k === "declared" && declStage(s) !== "approved" ? b("Declared", "قُدّم البيان") : STAGE[k].label;
 
 export const CHECK_STATE: Record<CheckState, { label: Bi; tone: Tone }> = {
@@ -313,7 +313,7 @@ export const PROFILE: Record<Profile, Bi> = {
 export { BUYER_CARRIES, BUYER_INSURANCE, chargesAfterImport, seaRule, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, insuranceUnanswered, insuresAtChoice, offeredIncoterms, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
-import { declStage, filedInCustoms, releaseOf } from "./declared";
+import { declStage, filedInCustoms, releaseByCustoms, releaseOf } from "./declared";
 import { orderDeclined } from "./stage";
 const ORDER_DECLINED = b("Order declined", "اعتذر المورد عن الطلب");
 import { financingGranted, financingKind, financingShown } from "./money";

@@ -141,7 +141,7 @@ export function agencyStatusWords(st: State, s: Shipment, org: Org, now: number 
 export function agencyViewWords(s: Shipment, now: number | string, st?: Pick<State, "orgs">): Bi {
   // (released by customs, as the importer marked it: the file's customs part ended, never "filed" still; run C16)
   const out = customsRelease(s);
-  if (out) return renderBi(msg("lead.planOf.478", { part2: { org: out.org, or: msg("part.importer") }, day: { date: out.on }, ref: { code: out.ref || "none" } }), { ...(st ? { st } : {}), s });
+  if (out) return renderBi(msg("lead.planOf.478", { part2: { org: out.org, or: msg("part.importer") }, day: { date: out.on }, ref: { code: out.ref || "none" }, checked: { key: out.customs ? "yes" : "no" } }), { ...(st ? { st } : {}), s });
   const filed = s.declaration.finalNo ?? s.declaration.tempNo;
   if (filed) return renderBi(msg("agency.agencyViewWords.1", { filed: { code: `${filed}` } }));
   if (!s.eta) return catalogued("agencyWords.t8");

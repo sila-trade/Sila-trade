@@ -80,7 +80,8 @@ describe("review after batch AC, run A", () => {
     expect(before.after?.en).toMatch(/files it in the customs system/);
     s.declaration = { ...s.declaration, release: { on: "2026-10-01", by: "p-fatima", org: "gulf", at: new Date(now).toISOString(), ref: "SHW/2026/IM/0001" } };
     const after = standsCard(st, s, { org: "customs-shuwaikh", person: "" } as never);
-    expect(after.title.en).toBe("Released · SHW/2026/IM/0001");
+    // (the importer's mark, not customs' own record: audit KWF-01)
+    expect(after.title.en).toMatch(/^Release marked by .+ · SHW\/2026\/IM\/0001, not checked against MicroClear$/);
     expect(after.after).toBeUndefined();
   });
 

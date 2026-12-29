@@ -70,7 +70,7 @@ describe("where the file stands for the agency", () => {
     // released by customs, as the importer marked it: said so, never "filed" still nor "the importer marks…" (run C16)
     const imp = file(id).importer;
     file(id).declaration.release = { on: "2027-03-17T09:00:00.000Z", at: "2027-03-17T10:00:00.000Z", by: "p-x", org: imp, ref: "REL-9" };
-    expect(agencyViewWords(file(id), AT, st).en).toBe(`${st.orgs[imp].short.en} marked it released on ${fmtDate("2027-03-17T09:00:00.000Z", "en")}, customs reference REL-9.`);
+    expect(agencyViewWords(file(id), AT, st).en).toBe(`${st.orgs[imp].short.en} marked it released on ${fmtDate("2027-03-17T09:00:00.000Z", "en")}, customs reference REL-9, not checked against MicroClear.`);
     // (with agencies' decisions recorded after the filing, and in the MVP)
     expect(decisionRecordWords(st, file(id)).en).toBe("Sila doesn't record your decision.");
     setEnv({ afterFiling: false });

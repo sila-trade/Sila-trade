@@ -30,6 +30,16 @@ export function registeredAt(s: Pick<Shipment, "declaration">): string | undefin
 export const filedInCustoms = (s: Pick<Shipment, "declaration">) => ["filed", "audited", "released"].includes(s.declaration.state);
 /** Customs released the goods, as the importer's side recorded it from the customs system: its record. */
 export const releaseOf = (s: Pick<Shipment, "declaration">) => s.declaration.release;
+/** The release recorded by customs itself; one the importer or its broker marked is their word, not checked against
+ * MicroClear (audit KWF-01). */
+export const releaseByCustoms = (s: Pick<Shipment, "declaration">) => !!s.declaration.release?.customs;
+/** A release the importer's side marked while the file shows no filing, or an agency's refusal recorded on it: which (audit KWF-01). */
+export function releaseMarkedEarly(s: Pick<Shipment, "declaration" | "after">) {
+  const r = s.declaration.release;
+  if (!r || r.customs) return undefined;
+  const refused = Object.entries(s.after ?? {}).some(([k, v]) => k.startsWith("decision:") && v.kind === "refused");
+  return refused ? { org: r.org, why: "refused" as const } : !s.declaration.tempNo && !s.declaration.finalNo ? { org: r.org, why: "unfiled" as const } : undefined;
+}
 /** The goods' physical examination and its result, as recorded. */
 export const examinationOf = (s: Pick<Shipment, "declaration">) => s.declaration.examination;
 /** The duty customs asked, and whether it is paid. */

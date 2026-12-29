@@ -25,7 +25,7 @@ import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
 import { sameCompany } from "./parties";
-import { filedInCustoms, registeredAt } from "./declared";
+import { filedInCustoms, registeredAt, releaseMarkedEarly } from "./declared";
 import { LIBRARY } from "./library";
 import { currentDocs, docIn, dueReason, fromQuestion, offChecklist, optionalAsked, rowDoc, rowDocId, stillToCome } from "./rows";
 import { bareName, isLocode, placeInArabic } from "./places";
@@ -128,7 +128,7 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
  * systems that own it. Files recorded further along before Sila stopped there count as declared too.
  */
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
-export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, registeredAt, releaseOf, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
+export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, registeredAt, releaseOf, releaseByCustoms, releaseMarkedEarly, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
 export { orderOf } from "./stage";
 import { declaredAt } from "./stage";
 import { catalogued } from "./catalogued";
@@ -2029,7 +2029,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { releaseUnconfirmed: "release-unconfirmed", stop: "stop", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2276,6 +2276,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 3c'''. the importer's record of its bank's release, the bank working on Sila and not yet confirming it: said to every
   //     reader, never a hold (audit KWF-03)
+  // 3c⁗ The release the importer's side marked before the filing was recorded, or after an agency's refusal was: its
+  //     word against the file's, never a hold (audit KWF-01: CCL Art. 63(a), no release before the procedures are done)
+  const early = releaseMarkedEarly(s);
+  if (early)
+    checks.push({ key: CHECK.releaseEarly, label: checkLabel(CHECK.releaseEarly), state: "warn",
+      detail: renderBi(msg("check.releaseEarly", { org: { org: early.org, role: true }, why: { key: early.why } }), { st, s }), docs: [] });
   const unconfirmed = releaseToConfirm(s);
   if (unconfirmed)
     checks.push({ key: CHECK.releaseUnconfirmed, label: checkLabel(CHECK.releaseUnconfirmed), state: "warn",

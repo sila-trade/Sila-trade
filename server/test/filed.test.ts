@@ -77,7 +77,7 @@ describe("recording the filing in MicroClear", () => {
     expect(d.release).toMatchObject({ ref: "REL-2026-1", org: "mirqab" });
     // the decision stays customs': the file stays filed, and the history says who recorded what
     expect(d.state).toBe("filed");
-    expect(file().events.at(-1)?.action.en).toBe("Released by customs · REL-2026-1");
+    expect(file().events.at(-1)?.action.en).toBe("Marked released by customs · REL-2026-1, not checked against MicroClear");
   });
 });
 
@@ -114,7 +114,7 @@ describe("marking the goods released", () => {
     expect(d.release).toMatchObject({ org: "dhow", by: "p-saud" });
     expect(d.state).toBe("filed");
     expect(awaitingRelease(file())).toBe(false);
-    expect(file().events.at(-1)?.action.en).toBe("Released by customs");
+    expect(file().events.at(-1)?.action.en).toBe("Marked released by customs, not checked against MicroClear");
     expect(st.notices.some((n) => n.org === "mirqab" && /marked the goods released by customs · /.test(n.title.en) && n.title.en.endsWith(OPEN))).toBe(true);
     expect(canRecordRelease(st, owner, file())).toBe(false);
     expect(() => COMMANDS.recordRelease(st, owner, OPEN)).toThrow(expect.objectContaining({ code: "not_now" }));

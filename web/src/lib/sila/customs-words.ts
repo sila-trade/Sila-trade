@@ -1,6 +1,6 @@
 import { countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, noStop } from "../i18n";
-import { declarationOf, declStage, isDeclared, landIn, progress, releaseOf } from "./engine";
+import { declarationOf, declStage, isDeclared, landIn, progress, releaseByCustoms, releaseOf } from "./engine";
 import type { Shipment, State } from "./types";
 import { sentBack } from "./rows";
 import { catalogued } from "./catalogued";
@@ -52,7 +52,8 @@ export function exportDeclWords(st: Pick<State, "orgs">, s: Shipment, asked?: { 
 export function packWords(st: Pick<State, "orgs">, s: Shipment, { arrived, reviewed, open }: { arrived: boolean; reviewed: boolean; open: string[] }) {
   const d = declarationOf(s);
   return {
-    title: releaseOf(s) ? (releaseOf(s)!.ref ? renderBi(msg("customs.packWords.1", { ref: { code: `${releaseOf(s)!.ref}` } })) : renderBi(msg("customs.packWords.2", { on: { date: releaseOf(s)!.on } })))
+    title: releaseOf(s) && !releaseByCustoms(s) ? renderBi(msg("customs.packWords.marked", { org: { org: releaseOf(s)!.org, role: true }, ref: { code: releaseOf(s)!.ref ?? "" } }), { st })
+      : releaseOf(s) ? (releaseOf(s)!.ref ? renderBi(msg("customs.packWords.1", { ref: { code: `${releaseOf(s)!.ref}` } })) : renderBi(msg("customs.packWords.2", { on: { date: releaseOf(s)!.on } })))
       : d.tempNo ? renderBi(msg("notice.recordFiled.2", { file: { code: `${d.tempNo}` } }))
       : declStage(s) === "approved" ? catalogued("customsWords.t3")
       : declStage(s) === "draft" ? catalogued("customsWords.t4")

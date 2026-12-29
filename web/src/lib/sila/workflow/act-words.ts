@@ -30,7 +30,7 @@ import { awaitsVerification, bankCredit, bankJoined, bankKeepsGoods, byLink, can
 import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
-import { isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
+import { releaseByCustoms, isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms, canClose, onImporterSide } from "../policy";
 import { CUSTOMS } from "../gov";
 import { catalogued } from "../catalogued";
@@ -1102,7 +1102,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   const rel = releaseOf(s);
   if (l.tone === "done" && rel && (importerSeat(s, org) || org === s.broker)) {
     const ref = { code: rel.ref ?? "" }, day = { date: rel.on };
-    return { tone: "done", title: msg("lead.planOf.476"), body: rel.org === org ? msg("lead.planOf.477", { day, ref }) : msg("lead.planOf.478", { part2: { org: rel.org, role: true }, day, ref }) };
+    return { tone: "done", title: msg("lead.planOf.476"), body: rel.org === org ? msg("lead.planOf.477", { day, ref }) : msg("lead.planOf.478", { part2: { org: rel.org, role: true }, day, ref, checked: { key: releaseByCustoms(s) ? "yes" : "no" } }) };
   }
   // (filed in the customs system: the broker's part ends there, while the importer marks the goods released)
   const decl = declarationOf(s);
