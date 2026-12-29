@@ -412,7 +412,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     }
     st.requests = st.requests.map((r) => (failed.has(r.token) && (r.from === v.org || r.to === v.org) ? { ...r, mailNotSent: failed.get(r.token) } : r));
   }
-  st.requests = st.requests.map((r) => (r.from === v.org || r.to === v.org ? r : { ...r, token: "", replaced: undefined }));
+  // (a link's code is its addressee's alone, sent to it by Sila's e-mail: its sender never holds it, so it can't act
+  // through the link as the party it went to, audit KSEC-06; the sender sees the request, its state and its e-mail's)
+  st.requests = st.requests.map((r) => (r.to === v.org ? r : { ...r, token: "", replaced: undefined }));
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view, and each product from every country:
   // customs' alone, so a trader never sees the reference prices its values are compared with
   const keys = new Set<string>();

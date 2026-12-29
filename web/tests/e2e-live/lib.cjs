@@ -337,7 +337,16 @@ async function start() {
   const file = (name, tag = name) => { const f = path.join(OUT, name.replace(/[^\w.-]+/g, "-")); fs.writeFileSync(f, PDF(tag)); return f; };
   const main = (p) => p.locator("main").innerText();
   const keycloak = keycloakImpl, signHere = signHereImpl;
-  const state = async (p) => (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state;
+  // (each link's code as its addressee reads it, from what Sila e-mailed it: the importer's own view never holds another
+  // party's, audit KSEC-06; filled in for the links the page's company sent or received, as the suites read them)
+  const withLinks = async (j) => {
+    const st = j?.state, me = j?.me?.org;
+    if (!st?.requests?.some((r) => !r.token && (r.from === me || r.to === me))) return st;
+    const codes = await fetch(`${B}/api/test/links`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    st.requests = st.requests.map((r) => (r.token || (r.from !== me && r.to !== me) ? r : { ...r, token: codes[r.id] ?? r.token }));
+    return st;
+  };
+  const state = async (p) => withLinks(await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json());
   const until = async (p, f, ms = 15000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await state(p); if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
   /** the broker takes on a shipment its client asked it to clear, from its requests (nothing when it isn't asked) */
   const takeShipment = async (brk, fileId) => {

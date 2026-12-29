@@ -136,6 +136,12 @@ export function testRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     return { ok: true };
   });
   // the newest e-mail to an address (`all`: the last fifty, newest first)
+  // every request link's code, by the request: what the addressee reads in the e-mail Sila sent it (the suite plays each
+  // party; a sender's own view never holds another party's code, audit KSEC-06)
+  app.get("/api/test/links", async () => {
+    const { rows } = await pool.query<{ data: { id: string; token?: string } }>("select data from requests");
+    return Object.fromEntries(rows.map((x) => openRow("requests", x.data)).filter((d) => !!d.token).map((d) => [d.id, d.token]));
+  });
   app.get("/api/test/mail", async (req) => {
     const q = req.query as { to?: string; all?: string };
     const to = String(q.to ?? "").toLowerCase();

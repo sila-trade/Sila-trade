@@ -12,7 +12,7 @@ import { createStaff } from "../src/auth/staff";
 import { drainOutbox } from "../src/mail/outbox";
 import { checkLedger } from "../src/ledger/check";
 import { browsers } from "./browser";
-import { freshDb, lastSignCode } from "./db";
+import { freshDb, lastSignCode, linkCode } from "./db";
 import { codeAt, stepNow } from "./totp";
 
 // The API as a browser uses it: accounts (signing in at Keycloak, docs/adr/0015), sessions, the second factor,
@@ -470,7 +470,8 @@ describe("request links", () => {
     const first = (await imp.cmd("inviteOrg", ["Chonburi Rubber Ltd", "TH", "sales@chonburi-rubber.example", "exporter"])).json().result as string;
     const next = (await imp.cmd("inviteOrg", ["Rayong Rubber Ltd", "TH", "sales@rayong-rubber.example", "exporter"])).json().result as string;
     const file = (await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: first, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }])).json().result as string;
-    const linkOf = async (org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string; state: string }[]).find((r) => r.shipment === file && r.to === org && r.state === "open")!.token;
+    // (the code as the party reads it in its e-mail: the importer's view never holds it, audit KSEC-06)
+    const linkOf = async (org: string) => (await linkCode(pool, file, org, true))!;
     const s = new Browser();
     s.link = await linkOf(first);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
@@ -514,7 +515,7 @@ describe("request links", () => {
     const org = (await imp.cmd("inviteOrg", ["Chiang Mai Teak Co", "TH", "sales@cmteak.example", "exporter"])).json().result as string;
     const made = await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }]);
     expect(made.statusCode, made.body).toBe(200);
-    const link = ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === made.json().result && r.to === org)!.token;
+    const link = (await linkCode(pool, made.json().result as string, org))!;
     const r = await new Browser().call("POST", "/api/auth/claim", { link, name: "Somchai Teak" });
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json()).toEqual({ sent: true });
@@ -540,7 +541,7 @@ describe("request links", () => {
     const imp = new Browser();
     await imp.login("talal@kap.example.com");
     const open = (exporter: string, billKind: string) => imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open", billKind }]);
-    const linkOf = async (file: string, org: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === org)!.token;
+    const linkOf = async (file: string, org: string) => (await linkCode(pool, file, org))!;
     // (its proforma, the first of its documents on any payment: the packing list waits for the commercial invoice, which
     // decides it, Customs Instruction 43/2024)
     const pl = { date: "2026-09-28", number: "HY-PI-26-0091", currency: "USD", total: 18000, lines: tyres(600, 30) };
@@ -580,7 +581,7 @@ describe("request links", () => {
     const made = await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: ahead(14), eta: ahead(38), exporter: seller, forwarder: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }]);
     const file = made.json().result as string;
     expect(file).toMatch(/^SF-\d{2}-\d{5}$/);
-    const tokenOf = async (to: string) => ((await imp.call("GET", "/api/state")).json().state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === to)?.token;
+    const tokenOf = async (to: string) => linkCode(pool, file, to);
     // the importer's forwarder books the carriage once the deal is made: on open account, once the seller's proforma is in
     expect(await tokenOf(org)).toBeUndefined();
     const sell = new Browser();
@@ -618,7 +619,7 @@ describe("request links", () => {
     expect(named.statusCode, named.body).toBe(200);
     const state = (await imp.call("GET", "/api/state")).json().state;
     const bank = (state.shipments as { id: string; bank?: string }[]).find((x) => x.id === file)!.bank!;
-    const link = (state.requests as { shipment: string; to: string; token: string }[]).find((r) => r.shipment === file && r.to === bank)!.token;
+    const link = (await linkCode(pool, file, bank))!;
     const b = new Browser(); b.ip = "203.0.113.32";
     const r = await b.call("POST", "/api/auth/claim", { link, name: "Dalal Al-Ajmi" });
     expect([r.statusCode, r.json().error]).toEqual([409, "bank_by_contact"]);

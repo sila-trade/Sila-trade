@@ -75,10 +75,11 @@ describe("the state a viewer reads", () => {
 });
 
 describe("what one company sends another", () => {
-  it("stays between the two: a request's link and Sila's e-mail to a supplier reach neither the broker nor customs", async () => {
+  it("stays with its addressee: a request's link reaches nobody else, its sender included, and Sila's e-mail to a supplier neither the broker nor customs", async () => {
     const imp = await projection(pool, { kind: "seat", ws: "trade", org: "gulf", person: "p-fatima" });
     const req = imp.requests.find((r) => r.shipment === "SF-26-0412" && r.from === "gulf" && r.to === "ningbo")!;
-    expect(req.token).toBeTruthy();
+    // (its code is the supplier's alone, sent by Sila's e-mail: not even the importer that sent it holds it; audit KSEC-06)
+    expect(req.token ?? "").toBe("");
     // the broker on the same file, and customs at its post: the request shows, its link doesn't
     const broker = await projection(pool, { kind: "seat", ws: "broker", org: "mirqab", person: "p-khalid" });
     expect(broker.requests.find((r) => r.id === req.id)?.token ?? "").toBe("");

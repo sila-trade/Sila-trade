@@ -274,11 +274,11 @@ export function PartiesCard({ s, me, card: model }: { s: Shipment; me: Me; card?
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-faint">
                     {/* only what Sila itself sent: an e-mail from the importer's own mailbox, Sila can't see */}
                     <span className={cx(row.notSent && "text-warn")}>{say(row.notSent ?? row.link.emailed)}</span>
-                    <Link href={`/request/?t=${r!.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{say(row.link.seesWhat)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>
+                    {row.link.token && row.link.seesWhat && <Link href={`/request/?t=${row.link.token}`} className="inline-flex items-center gap-1 font-medium text-accent-text">{say(row.link.seesWhat)}<ArrowUpRight className="size-3.5 rtl:-scale-x-100" /></Link>}
                   </div>
                   {/* the same link, sent however the party already talks */}
-                  {(() => {
-                    const url = `${typeof location === "undefined" ? "" : location.origin}/request/?t=${r!.token}`;
+                  {row.link.token && (() => {
+                    const url = `${typeof location === "undefined" ? "" : location.origin}/request/?t=${row.link.token}`;
                     const m = requestMessage(st, s, r!, url);
                     return <ShareLink url={url} chat={requestChat(st, s, r!, url)} title={m.subject} className="pt-1.5" />;
                   })()}

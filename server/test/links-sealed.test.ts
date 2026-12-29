@@ -46,16 +46,19 @@ describe("request links sealed at rest", () => {
     expect(check.problems.filter((p) => p.kind === "row")).toEqual([]);
   });
 
-  it("the importer still sees each link, the party still opens the file with it, and a new link is stored sealed", async () => {
+  it("the importer sees each link it sent but never its code, the party opens the file with it, and a new link is stored sealed", async () => {
     const user = (await pool.query<{ id: string }>("insert into users (email, name, email_verified_at) values ('fatima@gulfhorizon.example.com', 'Fatima', now()) returning id")).rows[0].id;
     await pool.query("update people set user_id = $1 where id = 'p-fatima'", [user]);
     const s = await createSession(pool, user, { mfaDone: true, person: "p-fatima" });
     const call = (method: "GET" | "POST", url: string, body?: unknown) => app.inject({ method, url, payload: body as object, cookies: { sila_session: s.token }, headers: { "x-sila-csrf": csrfFor(config.APP_SECRET, s.id) } });
     const st = (await call("GET", "/api/state")).json().state as { requests: { id: string; to: string; token?: string; state: string; shipment: string }[] };
-    const link = st.requests.find((r) => r.token && r.state === "open")!;
-    expect(link.token).toBeTruthy();
+    // (the code is the addressee's alone, sent to it by Sila's e-mail: the sender sees the request, never the code; audit KSEC-06)
+    const sent = st.requests.find((r) => r.state === "open")!;
+    expect(sent.token ?? "").toBe("");
     // the stored row holds it sealed, and its sealed form is no link
-    const row = (await pool.query<{ data: Record<string, unknown> }>("select data from requests where id = $1", [link.id])).rows[0].data;
+    const row = (await pool.query<{ data: Record<string, unknown> }>("select data from requests where id = $1", [sent.id])).rows[0].data;
+    const link = { id: sent.id, token: (openRow("requests", row) as { token?: string }).token };
+    expect(link.token).toBeTruthy();
     expect(row.token).toBeUndefined();
     expect(JSON.stringify(row)).not.toContain(link.token!);
     expect(openRow("requests", row)).toMatchObject({ token: link.token });

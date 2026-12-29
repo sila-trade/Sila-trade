@@ -88,10 +88,11 @@ export function partiesCard(st: State, s: Shipment, org: string, a: Actor, ws: s
         // the supplier's documents wait on its answer to the order until it gives it
         unanswered: !!r && o === s.exporter && !orderOf(s) ? catalogued("partiesCard.t9") : undefined,
         owes: r ? partyOwesWords(st, s, o) : undefined,
-        // (only for whoever holds its link: the company that sent it; nobody else on the file, Sila's staff included, does)
-        link: link && requestOpen(r!) && !!r!.token ? { emailed: lw!.emailed, seesWhat: lw!.seesWhat } : undefined,
-        // (its e-mail never went: the sender shares the link another way, or corrects the address and sends it again)
-        notSent: link && requestOpen(r!) && !!r!.token && r!.mailNotSent ? catalogued("partiesCard.t10") : undefined,
+        // (to the company that sent it: where Sila e-mailed the link; its code is the addressee's alone, so the sender
+        // neither opens nor shares it, audit KSEC-06)
+        link: link && requestOpen(r!) ? { emailed: lw!.emailed, ...(r!.token ? { seesWhat: lw!.seesWhat, token: r!.token } : {}) } : undefined,
+        // (its e-mail never went: the sender corrects the address and Sila sends it again)
+        notSent: link && requestOpen(r!) && r!.mailNotSent ? catalogued("partiesCard.t10") : undefined,
         // (as the documents' list: a party asked or reminded today isn't reminded again that day)
         remind: !keys.length ? undefined : today(requestReminded(r!)) ? catalogued("partiesCard.t11") : today(r!.at) ? catalogued("partiesCard.t12") : undefined,
         canRemind: keys.length > 0 && !today(requestReminded(r!)) && !today(r!.at),

@@ -5470,7 +5470,7 @@ export const MESSAGES = {
   "partiesCard.t7": { en: "Approves the goods", ar: "تعتمد البضاعة" },
   "partiesCard.t8": { en: "On Sila", ar: "في صلة" },
   "partiesCard.t9": { en: "Hasn't answered the order yet", ar: "لم يُجب على الطلب بعد" },
-  "partiesCard.t10": { en: "The e-mail with the link didn't go. Check the address, or share the link another way.", ar: "لم تُرسل رسالة البريد التي تحمل الرابط. تحققوا من العنوان، أو شاركوا الرابط بطريقة أخرى." },
+  "partiesCard.t10": { en: "The e-mail with the link didn't go. Check the address and send it again.", ar: "لم تُرسل رسالة البريد التي تحمل الرابط. تحققوا من العنوان وأرسلوه مرة أخرى." },
   "partiesCard.t11": { en: "Reminded today", ar: "ذُكّر اليوم" },
   "partiesCard.t12": { en: "Asked today", ar: "طُلب اليوم" },
   "partyCards.t1": { en: "Collection instruction", ar: "تعليمات التحصيل" },
