@@ -13,15 +13,16 @@ export default function Security() {
   return (
     <SitePage>
       <PageHero
-        title={tx("A permanent record of every document", "سجل دائم لكل مستند", "Постоянная запись каждого документа")}
-        sub={tx("Every document and step on a shipment is kept for good, so customs and the parties on the file can check that a document is genuine and unchanged. No one, Sila included, can alter or remove a record without it showing.",
-          "يُحفظ كل مستند وكل خطوة في الشحنة بشكل دائم، فتستطيع الجمارك والأطراف في الملف التحقق من أن المستند أصلي ولم يتغير. ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки сохраняются навсегда, поэтому таможня и участники поставки могут проверить, что документ подлинный и не изменён. Никто, включая саму Sila, не может изменить или удалить запись незаметно.")}
+        title={tx("An unchanged record of every document", "سجل ثابت لكل مستند", "Неизменная запись каждого документа")}
+        sub={tx("Every document and step on a shipment is kept unchanged for as long as the file is kept, ten years after it closes, so customs and the parties on the file can check that a document is genuine and unchanged. No one, Sila included, can alter or remove a record without it showing.",
+          "يُحفظ كل مستند وكل خطوة في الشحنة دون تغيير طوال مدة حفظ الملف، عشر سنوات بعد إغلاقه، فتستطيع الجمارك والأطراف في الملف التحقق من أن المستند أصلي ولم يتغير. ولا يستطيع أحد، ولا صلة نفسها، تعديل سجل أو حذفه دون أن يظهر ذلك.", "Каждый документ и каждый шаг поставки хранятся неизменными весь срок хранения досье, десять лет после его закрытия, поэтому таможня и участники поставки могут проверить, что документ подлинный и не изменён. Никто, включая саму Sila, не может изменить или удалить запись незаметно.")}
         visual={<ScreenMini scene="history" />} />
       <Section tone="white" title={tx("How the record holds", "كيف يبقى السجل ثابتاً", "Как сохраняется запись")}>
         <Stepper items={[
           { title: tx("Fingerprinted when signed", "بصمة تُؤخذ عند التوقيع", "Цифровой отпечаток при подписании"), body: tx("Change one character and it no longer matches.", "إن تغيّر حرف واحد لم تعد تطابقه.", "Измените один символ — и отпечаток перестанет совпадать.") },
           { title: tx("Chained, step by step", "متسلسل خطوة بخطوة", "Цепочка шаг за шагом"), body: tx("Each step carries the fingerprint of the one before, so none can be removed unseen.", "تحمل كل خطوة بصمة ما قبلها، فلا تُحذف خطوة دون أن يظهر ذلك.", "Каждый шаг содержит отпечаток предыдущего, поэтому ни один нельзя удалить незаметно.") },
-          { title: tx("Anchored to a public blockchain", "مثبّت على سلسلة كتل عامة", "Закрепление в публичном блокчейне"), body: tx("Only fingerprints go on the chain, never trade data.", "لا يُكتب على السلسلة إلا البصمات، لا بيانات التجارة.", "В блокчейн попадают только отпечатки, никогда не торговые данные.") },
+          // (Production keeps the chain in Sila's database; anchoring to a public network comes later, audit 228 KAR-07)
+          { title: tx("Kept in Sila's chain of fingerprints", "محفوظ في سلسلة بصمات صلة", "Хранится в цепочке отпечатков Sila"), body: tx("The chain is held in Sila's database; anchoring it to a public blockchain, fingerprints only and never trade data, will be switched on later.", "تُحفظ السلسلة في قاعدة بيانات صلة، وسيُفعَّل لاحقاً تثبيتها على سلسلة كتل عامة، بالبصمات فقط ودون أي بيانات تجارية.", "Цепочка хранится в базе данных Sila; закрепление в публичном блокчейне, только отпечатков и никогда не торговых данных, будет включено позже.") },
           { title: tx("Looked up by customs", "تبحث عنه الجمارك", "Поиск таможней"), body: tx("Customs finds a document by its number, signed by its sender and unchanged since it was uploaded.", "تجد الجمارك المستند برقمه، موقّعاً من مرسله ولم يتغير منذ رفعه.", "Таможня находит документ по номеру, подписанный отправителем и не изменённый с момента загрузки.") },
         ]} />
       </Section>

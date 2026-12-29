@@ -1,4 +1,5 @@
 import type { Bi } from "./i18n";
+import { HOSTING } from "./site";
 
 // Sila's privacy policy and general terms and conditions, in the structure trade-document platforms use (numbered
 // sections and clauses, defined terms, retention per kind of data), written from what Sila does. Read by /privacy/ and
@@ -38,7 +39,7 @@ export const PRIVACY: LegalDoc = {
           [b("Uploaded content", "المحتوى المرفوع"), b("Documents, data entered into forms, messages and any other content submitted to the Services.", "المستندات والبيانات المدخلة في النماذج والرسائل وأي محتوى آخر يُقدَّم إلى الخدمات.")],
           [b("Usage data", "بيانات الاستخدام"), b("Information on how the Services are accessed and used, collected automatically.", "معلومات عن كيفية الوصول إلى الخدمات واستخدامها، تُجمع تلقائياً.")],
           [b("Security and audit data", "بيانات الأمان والتدقيق"), b("Information recorded to secure the Services and to keep the record of each shipment file, such as sign-ins, IP addresses, signatures and the actions taken.", "المعلومات المسجلة لحماية الخدمات وحفظ سجل كل ملف شحن، مثل عمليات الدخول وعناوين IP والتوقيعات والإجراءات المتخذة.")],
-          [b("Ledger", "السجل الموثّق"), b("Sila's tamper-evident record of actions, whose fingerprints are anchored to a public blockchain.", "سجل صلة للإجراءات الذي يكشف أي عبث به، وتُثبَّت بصماته على سلسلة كتل عامة.")],
+          [b("Ledger", "السجل الموثّق"), b("Sila's tamper-evident record of actions: each action's fingerprint chained to the one before.", "سجل صلة للإجراءات الذي يكشف أي عبث به: بصمة كل إجراء مربوطة بما قبلها.")],
           [b("User, you", "المستخدم، أنتم"), b("The natural person using the Services, or whose personal data is processed through them.", "الشخص الطبيعي الذي يستخدم الخدمات أو تُعالج بياناته الشخصية من خلالها.")],
         ] },
       ],
@@ -131,8 +132,8 @@ export const PRIVACY: LegalDoc = {
         { h: b("Usage data", "بيانات الاستخدام") },
         { p: b("Usage data is kept for one year after it is collected.", "تُحفظ بيانات الاستخدام لمدة سنة واحدة من تاريخ جمعها.") },
         { h: b("Security and audit data", "بيانات الأمان والتدقيق") },
-        { p: b("Security and audit data follows the record it belongs to: the account, or the shipment file. The IP address and browser a signature was made from, and what each action carried, are kept for five years under a key for the year they were recorded in, then erased by destroying that key, so they cannot be read again from the database or its backups. The fingerprints anchored to a public blockchain are permanent and cannot be removed; they contain no personal data and no uploaded content.",
-          "تتبع بيانات الأمان والتدقيق السجل الذي تنتمي إليه: الحساب أو ملف الشحن. ويُحفظ عنوان IP والمتصفح اللذان صدر منهما كل توقيع، وما حمله كل إجراء، خمس سنوات بمفتاح خاص بالسنة التي سُجّلت فيها، ثم تُمحى بإتلاف ذلك المفتاح فلا يمكن قراءتها مجدداً من قاعدة البيانات أو نسخها الاحتياطية. أما البصمات المثبّتة على سلسلة الكتل العامة فدائمة ولا يمكن إزالتها، ولا تتضمن أي بيانات شخصية أو محتوى مرفوع.") },
+        { p: b("Security and audit data follows the record it belongs to: the account, or the shipment file. The IP address and browser a signature was made from, and what each action carried, are kept for five years under a key for the year they were recorded in, then erased by destroying that key, so they cannot be read again from the database or its backups. Fingerprints anchored to a public blockchain, once Sila switches that on, are permanent and cannot be removed; they contain no personal data and no uploaded content.",
+          "تتبع بيانات الأمان والتدقيق السجل الذي تنتمي إليه: الحساب أو ملف الشحن. ويُحفظ عنوان IP والمتصفح اللذان صدر منهما كل توقيع، وما حمله كل إجراء، خمس سنوات بمفتاح خاص بالسنة التي سُجّلت فيها، ثم تُمحى بإتلاف ذلك المفتاح فلا يمكن قراءتها مجدداً من قاعدة البيانات أو نسخها الاحتياطية. أما البصمات المثبّتة على سلسلة كتل عامة، حين تفعّل صلة ذلك، فدائمة ولا يمكن إزالتها، ولا تتضمن أي بيانات شخصية أو محتوى مرفوع.") },
         { h: b("Aggregated data", "البيانات المجمّعة") },
         { p: b("Anonymised, aggregated data that cannot identify an organisation or a person may be kept indefinitely.", "يجوز الاحتفاظ دون حد زمني بالبيانات المجمّعة المجهّلة التي لا يمكن أن تحدد جهة أو شخصاً.") },
       ],
@@ -140,8 +141,8 @@ export const PRIVACY: LegalDoc = {
     {
       title: b("Transfer of data", "نقل البيانات"),
       blocks: [
-        { p: b("Sila takes all steps reasonably necessary to ensure that data is treated securely and in accordance with this Policy. Data, including personal data, may be processed and stored on servers outside your country, including in the European Union, by Sila's service providers, under safeguards that protect it. Where the law requires an organisation's data to be held in a particular country, Sila agrees that with the organisation in writing.",
-          "تتخذ صلة جميع الخطوات اللازمة بشكل معقول لضمان التعامل مع البيانات بأمان ووفقاً لهذه السياسة. وقد تُعالج البيانات، بما فيها البيانات الشخصية، وتُخزن على خوادم خارج بلدكم، بما في ذلك في الاتحاد الأوروبي، لدى مزودي خدمات صلة وبضمانات تحميها. وحيث يوجب القانون حفظ بيانات جهة ما في بلد معين، تتفق صلة على ذلك مع الجهة كتابةً.") },
+        { p: b(`Sila takes all steps reasonably necessary to ensure that data is treated securely and in accordance with this Policy. Data, including personal data, may be processed and stored on servers outside your country, by Sila's service providers (${HOSTING.en}), under safeguards that protect it. Where the law requires an organisation's data to be held in a particular country, Sila agrees that with the organisation in writing.`,
+          `تتخذ صلة جميع الخطوات اللازمة بشكل معقول لضمان التعامل مع البيانات بأمان ووفقاً لهذه السياسة. وقد تُعالج البيانات، بما فيها البيانات الشخصية، وتُخزن على خوادم خارج بلدكم، لدى مزودي خدمات صلة (${HOSTING.ar}) وبضمانات تحميها. وحيث يوجب القانون حفظ بيانات جهة ما في بلد معين، تتفق صلة على ذلك مع الجهة كتابةً.`) },
       ],
     },
     {
@@ -269,7 +270,7 @@ export const TERMS: LegalDoc = {
           [b("Request link", "رابط الطلب"), b("A link e-mailed by Sila that lets a party without an account view what was shared with it and submit what was asked of it.", "رابط ترسله صلة بالبريد الإلكتروني يتيح لطرف ليس لديه حساب الاطلاع على ما شورك معه وتقديم ما طُلب منه.")],
           [b("Exchange space", "مساحة التبادل"), b("A request link an importer opens with its bank on one shipment file, for a limited period, to share documents both ways.", "رابط طلب يفتحه المستورد مع بنكه على ملف شحن واحد ولمدة محدودة، لتبادل المستندات في الاتجاهين.")],
           [b("Uploaded content", "المحتوى المرفوع"), b("Any content submitted to the Services, including documents, data entered into forms and messages.", "أي محتوى يُقدَّم إلى الخدمات، بما في ذلك المستندات والبيانات المدخلة في النماذج والرسائل.")],
-          [b("Ledger", "السجل الموثّق"), b("Sila's tamper-evident record of actions, whose fingerprints are anchored to a public blockchain.", "سجل صلة للإجراءات الذي يكشف أي عبث به، وتُثبَّت بصماته على سلسلة كتل عامة.")],
+          [b("Ledger", "السجل الموثّق"), b("Sila's tamper-evident record of actions: each action's fingerprint chained to the one before.", "سجل صلة للإجراءات الذي يكشف أي عبث به: بصمة كل إجراء مربوطة بما قبلها.")],
           [b("Electronic bill of lading, eBL", "سند الشحن الإلكتروني"), b("A bill of lading issued, held and transferred as an electronic record in the Services or through an interoperable platform.", "سند شحن يُصدر ويُحمل ويُنقل كسجل إلكتروني في الخدمات أو عبر منصة متوافقة معها.")],
         ] },
       ],
@@ -320,7 +321,7 @@ export const TERMS: LegalDoc = {
       blocks: [
         { p: b("Consequential acts in the Services, such as sending a document, approving a declaration or transferring an electronic bill of lading, are signed by the person who takes them, and the evidence of each signature is recorded.", "تُوقَّع الإجراءات المهمة في الخدمات، مثل إرسال مستند أو اعتماد بيان أو نقل سند شحن إلكتروني، من الشخص الذي يتخذها، ويُسجَّل دليل كل توقيع.") },
         { p: b("You agree that signatures and records made in the Services may be relied on as evidence of the acts they record, to the extent permitted by the law on electronic transactions that applies to them.", "توافقون على جواز الاعتماد على التوقيعات والسجلات التي تتم في الخدمات دليلاً على الإجراءات التي تسجلها، في الحدود التي يسمح بها قانون المعاملات الإلكترونية المنطبق عليها.") },
-        { p: b("Each record is fingerprinted, and its fingerprint is anchored to a public blockchain. Fingerprints written to a public blockchain are permanent and cannot be removed; they contain no personal data and no uploaded content.", "تُستخرج بصمة لكل سجل وتُثبَّت على سلسلة كتل عامة. والبصمات المكتوبة على سلسلة الكتل العامة دائمة ولا يمكن إزالتها، ولا تتضمن أي بيانات شخصية أو محتوى مرفوع.") },
+        { p: b("Each record is fingerprinted, and each fingerprint is chained to the one before in Sila's database. Where Sila anchors fingerprints to a public blockchain, which it will switch on later, fingerprints written there are permanent and cannot be removed; they contain no personal data and no uploaded content.", "تُستخرج بصمة لكل سجل، وتُربط كل بصمة بما قبلها في قاعدة بيانات صلة. وحين تثبّت صلة البصمات على سلسلة كتل عامة، وهو ما ستفعّله لاحقاً، تكون البصمات المكتوبة عليها دائمة ولا يمكن إزالتها، ولا تتضمن أي بيانات شخصية أو محتوى مرفوع.") },
       ],
     },
     {

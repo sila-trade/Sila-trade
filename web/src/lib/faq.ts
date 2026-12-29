@@ -1,5 +1,5 @@
 import type { Tri } from "./i18n";
-import { PRICING } from "./site";
+import { HOSTING, PRICING } from "./site";
 
 // (the public site's own copy carries Russian too: it shows on the site's pages, never on the platform's)
 const b = (en: string, ar: string, ru?: string): Tri => ({ en, ar, ...(ru ? { ru } : {}) });
@@ -96,7 +96,7 @@ export const FAQ: FaqItem[] = [
     a: b("Yes. The letter of credit is one of the file's documents, and Sila checks the others against its terms. The importer sends them to its bank through a secure link; the bank examines them and pays.", "نعم. الاعتماد المستندي أحد مستندات الملف، وتفحص صلة بقية المستندات مقابل شروطه. ويرسلها المستورد إلى بنكه عبر رابط آمن، ويفحص البنك المستندات ويدفع.", "Да. Аккредитив — один из документов файла, и Sila сверяет с его условиями остальные документы. Импортёр направляет их своему банку по защищённой ссылке; банк проверяет документы и производит платёж.") },
   { id: "certified", for: ["general", "customs", "banks"],
     q: b("Is Sila's hosting certified?", "هل استضافة صلة معتمدة؟", "Сертифицирован ли хостинг Sila?"),
-    a: b("Sila runs on hosting independently audited to SOC 2 Type II and ISO/IEC 27001: Render for the application, Neon for the database. Sila's own ISO 27001 certification is in progress.", "تعمل صلة على استضافة خضعت لتدقيق مستقل وفق SOC 2 Type II وISO/IEC 27001: ‏Render للتطبيق وNeon لقاعدة البيانات. وشهادة ISO 27001 الخاصة بصلة قيد الإعداد.", "Sila работает на хостинге, прошедшем независимый аудит по SOC 2 Type II и ISO/IEC 27001: Render для приложения и Neon для базы данных. Собственная сертификация Sila по ISO 27001 в процессе."),
+    a: b(`Sila runs on hosting independently audited to SOC 2 Type II and ISO/IEC 27001: ${HOSTING.en}. Sila's own ISO 27001 certification is in progress.`, `تعمل صلة على استضافة خضعت لتدقيق مستقل وفق SOC 2 Type II وISO/IEC 27001: ${HOSTING.ar}. وشهادة ISO 27001 الخاصة بصلة قيد الإعداد.`, `Sila работает на хостинге, прошедшем независимый аудит по SOC 2 Type II и ISO/IEC 27001: ${HOSTING.ru}. Собственная сертификация Sila по ISO 27001 в процессе.`),
     link: { href: "/platform/security/", label: b("Security and trust", "الأمان والثقة", "Безопасность и доверие") } },
 ];
 
