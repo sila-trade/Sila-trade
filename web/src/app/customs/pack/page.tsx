@@ -206,13 +206,13 @@ function PackFacts({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
   );
 }
 
-/** Every customs view of the file, which the trader sees too. */
+/** Every customs view of the file: Sila's and the post head's to audit, never shown to the trader (audit 228 KGV-01). */
 function AccessLog({ s, me }: { s: Shipment; me: Me }) {
   const { L, lang } = useT();
   const say = useSay();
   return (
     <Card>
-      <CardHeader title={say(PACK_UI.accessLog)} count={customsSide(s).views.length} sub={say(PACK_UI.visibleToTheTrader)} action={<Eye className="size-4 text-faint" />} />
+      <CardHeader title={say(PACK_UI.accessLog)} count={customsSide(s).views.length} action={<Eye className="size-4 text-faint" />} />
       <ul className="divide-y divide-line text-[12.5px]">
         {[...customsSide(s).views].reverse().slice(0, 12).map((v, i) => <li key={i} className="flex justify-between gap-3 px-5 py-2.5"><span>{L(me.st.people[v.by]?.name ?? { en: "", ar: "" })}</span><span className="text-faint">{fmtDate(v.at, lang, true)}</span></li>)}
       </ul>

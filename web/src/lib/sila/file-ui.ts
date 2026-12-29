@@ -158,7 +158,6 @@ export const FILE_UI = {
   trackingNumber: b("Tracking number", "رقم التتبع"),
   transportDocument: b("Transport document", "مستند النقل"),
   truckPlate: b("Truck plate", "لوحة الشاحنة"),
-  viewedByCustoms: b("Viewed by customs", "اطّلاع الجمارك"),
   whatNeedsCorrecting: b("What needs correcting", "ما المطلوب تصحيحه"),
   whoSOnThisFile: b("Who's on this file", "أطراف الملف"),
   why: b("Why", "السبب"),

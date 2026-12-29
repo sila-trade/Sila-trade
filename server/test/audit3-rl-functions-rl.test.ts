@@ -5,7 +5,6 @@ import { briefPage } from "@core/brief-page";
 import { exportCard } from "@core/customs-card";
 import { endingOf } from "@core/ending";
 import { resetEnv, setEnv } from "@core/env";
-import { customsCardWords } from "@core/file-words";
 import { lineReference } from "@core/kb";
 import { INSTRUMENT } from "@core/law";
 import { LIBRARY } from "@core/library";
@@ -140,15 +139,17 @@ describe("F1-CUS-010 / F1-CUS-021 the monthly integrity brief and the post's num
   });
 });
 
-describe("F1-CUS-012 every view of the pack logged and shown to the trader (outsiders.test.ts)", () => {
-  it("an officer's opening is logged on the file, and the importer's customs card counts it", () => {
+describe("F1-CUS-012 every view of the pack logged, never shown to the trader (audit 228 KGV-01)", () => {
+  it("an officer's opening is logged on the file, and no party's view of it but customs' carries the log", () => {
     const s = file("SF-26-0377");
     const n = s.customs.views.length;
     expect(code(() => COMMANDS.viewPack(st, officer, s.id))).toBe("ok");
     expect(file(s.id).customs.views.length).toBe(n + 1);
     expect(file(s.id).customs.views.at(-1)?.by).toBe("p-enezi");
-    const w = customsCardWords(viewFor(st, "gulf"), file(s.id), { canShare: false, now: Date.parse(AT) });
-    expect(w.viewed.en).not.toBe("not yet");
+    // (every party but customs and Sila's operators: the log isn't in its view of the file)
+    const seen = Object.values(st.orgs).filter((o) => o.kind !== "customs" && o.kind !== "operator" && o.kind !== "agency")
+      .filter((o) => (viewFor(st, o.id).shipments.find((x) => x.id === s.id)?.customs.views.length ?? 0) > 0).map((o) => o.id);
+    expect(seen).toEqual([]);
     // (the file the importer didn't send can't be opened by customs)
     expect(code(() => COMMANDS.viewPack(st, officer, "SF-26-0409"))).toBe("not_sent");
   });

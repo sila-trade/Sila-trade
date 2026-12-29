@@ -170,7 +170,6 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
         ) : (
           <p className="text-muted">{say(FILE_UI.theImporterDecidesWhetherThe)}</p>
         )}
-        {atCustoms(s) && <div className="text-muted">{say(FILE_UI.viewedByCustoms)}: {say(w.viewed)}</div>}
         {/* an agency gets the file at its own milestone, later than the post: when, for each one it hasn't reached */}
         {w.agencyWhen.map((x) => <p key={x.en} className="text-muted">{say(x)}</p>)}
         {w.alsoSeen && <div className="text-muted">{say(w.alsoSeen)}</div>}

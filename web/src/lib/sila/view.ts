@@ -625,11 +625,14 @@ function releasedTo(st: State, org: string, now = clock()): State {
       for (const id of docsOn(s)) (theirs.has(id) ? hidden : seen).add(id);
       // (the agencies' side of a file: the importer's once agencies are on Sila, as for the others below)
       const sides = onSilaSides(st, s);
+      // (and customs' side without who of customs opened it: the officers' access log is Sila's and the post head's to
+      // audit, never the trader's to watch; audit 228 KGV-01)
+      const customs = s.customs.views.length ? { ...s.customs, views: [] } : s.customs;
       // (a side left out is a change too: else, with nothing else changed, the whole state went out with it)
-      if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) { if (sides === s.agencies) return s; changed = true; return { ...s, agencies: sides }; }
+      if (!theirs.size && s.checklist.every((i) => inAsk(i, org))) { if (sides === s.agencies && customs === s.customs) return s; changed = true; return { ...s, agencies: sides, customs }; }
       hiddenOn.set(s.id, theirs);
       changed = true;
-      return { ...s, agencies: sides, stepOrder: s.stepOrder ?? stepOrderOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(stepsNow(st, s, now).map((x) => [x.key, x.state]))), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
+      return { ...s, agencies: sides, customs, stepOrder: s.stepOrder ?? stepOrderOf(s, now, !creditPending(st, s), st.bankSets ?? [], st.docs, new Map(stepsNow(st, s, now).map((x) => [x.key, x.state]))), docs: s.docs.filter((id) => !theirs.has(id)), checklist: s.checklist.filter((i) => inAsk(i, org)),
         checks: s.checks.filter((c) => !c.docs.some((id) => theirs.has(id))),
         releases: s.releases?.filter((r) => !r.docs.length || r.docs.some((id) => !theirs.has(id))).map((r) => ({ ...r, docs: r.docs.filter((id) => !theirs.has(id)) })) };
     }
@@ -792,6 +795,8 @@ function releasedTo(st: State, org: string, now = clock()): State {
           after: ownAfter(s, authority(st.orgs[org])),
         } : {}),
       } : {}),
+      // (the broker, customs' side without the officers' access log: audit 228 KGV-01, unlogged below)
+      ...(!gov && !away && s.customs.views.length ? { customs: { ...s.customs, views: [] } } : {}),
       // to anyone off the importer's side: whether the file is shared, and the questions behind what it is asked itself
       // (the question's words, not who asked it or what was answered)
       ...(away ? {

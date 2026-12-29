@@ -100,7 +100,6 @@ export const PACK_UI = {
   terms: b("Terms", "الشروط"),
   timeline: b("Timeline", "السجل الزمني"),
   undoNotReviewedYet: b("Take back the review mark", "اسحبوا علامة المراجعة"),
-  visibleToTheTrader: b("Visible to the trader", "يراه التاجر"),
 } as const;
 
 export const CUSTOMS_DESK_UI = {

@@ -155,7 +155,8 @@ export async function postCounts(pool: Pool, v: Viewer): Promise<Record<string, 
     ? [`shared and ${UNRELEASED} and (eta is null or (eta at time zone $1)::date >= $2::date)`, [HOME.timeZone, kwDay(new Date(clock()).toISOString())]] as const
     : ["$1 = any(agency_orgs) and not cancelled and $1 = any(agencies_live)", [v.org]] as const;
   const { rows: r } = await pool.query<{ post: string; n: number }>(`select post, count(*)::int as n from shipments where ${open[0]} and ${CURRENT} group by post`, [...open[1]]);
-  return Object.fromEntries(r.map((x) => [x.post, x.n]));
+  // (an officer at a post, its own post's count alone: audit 228 KGV-02)
+  return Object.fromEntries(r.filter((x) => v.ws !== "customs" || !v.post || x.post === v.post).map((x) => [x.post, x.n]));
 }
 
 /**
@@ -206,9 +207,9 @@ export async function briefsSeen(q: Q, v: Viewer): Promise<[string, unknown[]] |
 function scopeOf(v: Viewer): [string, unknown[]] {
   if (v.kind === "link") return ["id = $1", [v.shipment]];
   if (v.ws === "admin") return ["true", []];
-  // every officer sees every file sent in, but one its importer cancelled, which leaves the desk (the owner, 31
-  // October); each one's own post is only where their desk starts (web: the location filter)
-  if (v.ws === "customs") return ["shared and not cancelled", []];
+  // an officer at a post sees the files sent in to that post alone, but one its importer cancelled, which leaves the desk
+  // (audit 228 KGV-02, over the owner's 31 October); one with no post (customs' pre-arrival desk) every post's
+  if (v.ws === "customs") return v.post ? ["shared and not cancelled and post = $1", [v.post]] : ["shared and not cancelled", []];
   if (v.ws === "agency") return ["$1 = any(agency_orgs) and not cancelled", [v.org]];
   // (a company that took up a broker's record of it sees the record's files once Sila has verified it: registering by a
   // client's commercial registration opens nothing; owner's decision 7)

@@ -7967,10 +7967,12 @@ function tellAsker(st: State, s: Shipment, q: Question, body: Bi) {
 export function viewPack(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(customsSees(st, a, s), "not_sent", catalogued("refuse.notSent"));
+  // (every opening in the audit log, repeats too: who, when and which file, for Sila's audit and the post head; the file's
+  // own list keeps one line per officer's sitting, ten minutes; audit 228 KGV-01)
+  audit(st, a, "customs", renderBi(msg("audit.viewPack.1", { id: { code: `${s.id}` } })), s.post);
   const last = s.customs.views[s.customs.views.length - 1];
   if (last && last.by === a.person && clock() - new Date(last.at).getTime() < 10 * 60_000) return;
   s.customs.views.push({ by: a.person, at: now() });
-  audit(st, a, "customs", renderBi(msg("audit.viewPack.1", { id: { code: `${s.id}` } })), s.post);
 }
 
 /**
@@ -8548,10 +8550,11 @@ export function viewAgencyFile(st: State, a: Actor, shipId: string) {
   const s = ship(st, shipId);
   need(agencySees(st, a, s), "not_visible", catalogued("refuse.notVisible.2"));
   const side = sideOf(s, a.org);
+  // (every opening in the audit log, repeats too, as customs'; audit 228 KGV-01)
+  audit(st, a, "agency", renderBi(msg("audit.viewAgencyFile.1", { id: { code: `${s.id}` } })));
   const last = side.views[side.views.length - 1];
   if (last && last.by === a.person && clock() - new Date(last.at).getTime() < 10 * 60_000) return;
   side.views.push({ by: a.person, at: now() });
-  audit(st, a, "agency", renderBi(msg("audit.viewAgencyFile.1", { id: { code: `${s.id}` } })));
 }
 
 /** An agency's step on its desk: its own alone, unless its work is shared (env.ts sideShared), then under its name for

@@ -339,7 +339,9 @@ export const atCustoms = (s: Shipment) => sharedWithCustoms(s) && !!reachedCusto
 export const atAgency = (s: Shipment, org: string) => sharedWithCustoms(s) && !!customsSide(s).agencies?.includes(org);
 /** Customs sees a file that reached it: every officer, at whichever post it arrives (their own post is where they start). */
 export function customsSees(st: St, a: Actor, s: Shipment) {
-  return kind(st, a) === "customs" && !!person(st, a) && atCustoms(s);
+  // (an officer at a post, its files alone; with none, customs' pre-arrival desk, every post's: audit 228 KGV-02)
+  const p = person(st, a);
+  return kind(st, a) === "customs" && !!p && atCustoms(s) && (!p.post || p.post === s.post);
 }
 /**
  * Recording, by choice, what customs decided after the filing as MicroClear shows it (the examination, the release): an

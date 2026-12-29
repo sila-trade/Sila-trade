@@ -124,13 +124,15 @@ describe("a command on a file, from a company with no part in it", () => {
     onlyItsParty("eblToPaper", holder, [ebl, doc]);
   });
 
-  it("customs opening and reviewing a file: only once it is sent, by any officer", () => {
-    const officer = { org: "kgac", person: "p-enezi" };
+  it("customs opening and reviewing a file: only once it is sent, by an officer at its post or at none", () => {
     // (a file sent to customs whose goods haven't arrived: a review is before arrival, audit CR8-003)
     const sent = st.shipments.find((s) => s.customs.reachedAt && canReview(s))!;
+    const kgac = Object.values(st.people).filter((x) => x.org === "kgac" && !x.left);
     for (const name of ["viewPack", "markReviewed"]) {
-      expect(() => run(name)(structuredClone(st), officer, sent.id)).not.toThrow();
-      // (every officer sees a file sent to customs, at whichever post it arrives: one not sent yet is no officer's)
+      // (an officer at the file's post, or at none, customs' pre-arrival desk; one at another post, not: audit 228 KGV-02)
+      for (const p of kgac.filter((x) => !x.post || x.post === sent.post)) expect(() => run(name)(structuredClone(st), { org: "kgac", person: p.id }, sent.id)).not.toThrow();
+      for (const p of kgac.filter((x) => x.post && x.post !== sent.post)) refused(name, { org: "kgac", person: p.id }, [sent.id]);
+      // (one not sent yet is no officer's)
       expect(file("SF-26-0409").customs.shared).toBe(false);
       for (const o of outsidersFor(name, "SF-26-0409")) refused(name, o, ["SF-26-0409"]);
       for (const p of Object.values(st.people).filter((x) => x.org === "kgac")) refused(name, { org: "kgac", person: p.id }, ["SF-26-0409"]);
