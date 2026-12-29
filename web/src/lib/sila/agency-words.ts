@@ -1,8 +1,9 @@
-import { countOf, msg, renderBi, fragment, counted, dotted } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, dotted, type Msg } from "./msg";
 import { type Bi, listBi } from "../i18n";
-import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
+import { agencyChecks, agencyScope, BOOKING, checkSummary, finalFor, forAgency, outcomeName, pathName, PLACES, regimeOf, releaseOf, type AgencyCheck } from "./agency";
 import { againName, DOC, reissuedByIssuer } from "./catalog";
-import { hasArrived, isOpen } from "./engine";
+import { docOf, hasArrived, isOpen, isReleased } from "./engine";
+import { isCancelled as cancelled } from "./stage";
 import { afterFilingOn } from "./env";
 import { releaseOf as customsRelease } from "./declared";
 import { agencyDecides, outcomeBlockers } from "./procedure";
@@ -57,6 +58,26 @@ export const askedFor = (s: Pick<Shipment, "customs" | "checklist">, org: string
 export const stillToComeOf = (s: Pick<Shipment, "checklist">, groups: About[]) =>
   groups.filter((g) => worst(g) === "pending" && !!g.doc && !s.checklist.some((i) => i.type === g.doc && docIn(i)));
 export const worst = (a: About) => (a.checks.some((c) => c.state === "fail") ? "fail" : a.checks.some((c) => c.state === "warn") ? "warn" : a.checks.some((c) => c.state === "pending") ? "pending" : "pass");
+
+/**
+ * What an agency's rules find wrong on the documents a company sent, one sentence a document: what it found, what to
+ * send instead, and that the agency may hold the goods as it is. Said to the sender at once, a warning never a hold, so
+ * it is corrected before the agency reads it (audit 228 KRL-08: PAFN's grounds to hold food were said to PAFN alone).
+ */
+export function agencyFindings(st: State, s: Shipment, org: string): Msg[] {
+  if (cancelled(s) || isReleased(s)) return [];
+  const out: Msg[] = [];
+  for (const o of Object.values(st.orgs).filter((x) => x.kind === "agency" && forAgency(st, s, x))) {
+    const found = agencyChecks(st, s, o).filter((c) => (c.state === "fail" || c.state === "warn") && !!c.doc && c.fixed !== false);
+    for (const a of byDocument(found)) {
+      const d = a.doc ? docOf(st, s, a.doc) : undefined;
+      if (!a.doc || d?.submittedBy !== org) continue;
+      const please = { key: reissuedByIssuer(a.doc) ? "replace" : "amend" };
+      out.push(msg("agency.toSender", { agency: { org: o.id }, doc: { docType: a.doc }, found: { list: a.checks.map((c) => ({ text: c.detail })), join: "semi" }, please }));
+    }
+  }
+  return out;
+}
 
 /** What the agency asks for a document it found wrong: what it found, and a replacement (a certificate, from whoever
  * issued it) or an amended one (the supplier's own papers); before arrival, before the goods arrive. */

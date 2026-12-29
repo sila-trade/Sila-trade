@@ -21,6 +21,7 @@ import { brokerAsked, brokerAskedOn, brokerAwaited, isCancelled, openedShipped, 
 import { actsOf, lastAct as lastActOf, advanceReceivedOf, advanceSentOf, financingAnswer, financingKind, furtherSellers, financingOf, maturityAnswer, presentedOn, replacementOf } from "./money";
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
+import { agencyFindings } from "./agency-words";
 import { actPlan } from "./workflow/act-plan";
 import { leadAct } from "./workflow/acts";
 
@@ -438,6 +439,8 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     const line = f.kind === "price" ? undefined : flagLine(f);
     if (line) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, line, { st: me.st, s }))] };
   }
+  // what an agency's rules find on a document this party sent, said to it at once (audit 228 KRL-08)
+  for (const m of agencyFindings(me.st, s, me.org.id)) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, m, { st: me.st, s }))] };
   // the dates the goods ship and arrive, the party's to give where it books the carriage (file-page.ts datesCard) and none
   // is set: with nothing else to do, they lead, what it waits on under them (run C1, N5: under CFR the supplier read
   // "There is nothing for you to do until then" with the dates blank, the documents' due dates counting from them)
