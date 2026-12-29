@@ -76,6 +76,8 @@ describe("each document type's one table", () => {
       const files = (["sea", "air", "land"] as const).flatMap((mode) => PAYMENTS.flatMap((payment) => [true, false].map((bulk) => ({ mode, payment, ...(bulk ? { bulk } : {}), incoterm: "DAP Kuwait", forwarder: "fwd", checklist: [{ type: "INV", rule: "G-RELREQ" }] } as unknown as Shipment))));
       const values: Entered[] = [{}, complete(t), { ...complete(t), basis: "lab" } as Entered, { ...complete(t), amendment: "1" }, { ...complete(t), consignee: "" }];
       const st = { orgs: {}, docs: {} };
+      // (and a file of two goods lines: which of them a health certificate covers, KRL-01)
+      files.push({ ...files[0], lines: [{ hs: "100630000000", desc: { en: "Rice", ar: "أرز" } }, { hs: "020130000000", desc: { en: "Beef", ar: "لحم بقري" } }] } as (typeof files)[number]);
       // (and as the file's forwarder fills it in: whose transport document it sends, audit t3-08)
       const shown = files.some((s) => values.some((value) => [undefined, "fwd"].some((by) => shows({ type: t, value, s, st, payment: s.payment, by }, r))));
       expect(shown, `${t}.${r.key}: shown on no form`).toBe(true);

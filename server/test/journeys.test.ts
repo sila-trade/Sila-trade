@@ -17,6 +17,7 @@ import { declStage } from "@core/declared";
 import { lineOf, setTariff, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
 import { correctable, fileContacts, planFor, type Plan } from "@core/plan";
+import { agencyFindings } from "@core/agency-words";
 import { originalsOwed } from "@core/originals";
 import { eblLive, guaranteeStage, originalsAt } from "@core/bills";
 import { fileViewHere, guideSteps, pageNames, pageThings, partyFilePage } from "@core/file-page";
@@ -47,7 +48,7 @@ import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDecl
 import * as rules from "@core/policy";
 import { COUNTRY, DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
 import { placeInArabic } from "@core/places";
-import { AGENCY_BODIES, authority } from "@core/law";
+import { AGENCY_BODIES, authority, isFoodBy } from "@core/law";
 import { handChecks, highOn, unscreened } from "@core/review";
 import { isLicensed } from "@core/roles";
 import { sellerCarries } from "@core/incoterms";
@@ -120,7 +121,9 @@ const SELLERS: Record<string, { exporter: string; country: string; from: string;
 const GOODS: Record<string, string[]> = { lamps: ["940542000000"], rice: ["100630000000"], tomatoes: ["070200000000"], lipstick: ["330410000000"],
   routers: ["851762100000"], beef: ["020130000000"], biscuits: ["190531000000"],
   // a conformity product, chilled meat and a cosmetic on one file: PAI, PAFN and the Ministry of Health each decide
-  mixed: ["940542000000", "020130000000", "330410000000"] };
+  mixed: ["940542000000", "020130000000", "330410000000"],
+  // rice and meat on one file: each certified by its own body in the exporting country (audit 228 KRL-01)
+  meal: ["100630000000", "020130000000"] };
 /** each goods line as the broker corrects its classification, within its heading: the tomatoes are in pieces, preserved
  * (no plant quarantine then), the lamps are glass parts of lamps (no conformity scheme), the beef frozen, the lipstick an
  * eye make-up */
@@ -196,7 +199,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-account", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "exempt-withdrawn", "kw-returned", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "gcc-cleared", "gcc-transhipped", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "exempt-withdrawn", "kw-returned", "two-certificates", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "gcc-cleared", "gcc-transhipped", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
   // (docs/build/FACTS-PLAN.md step 5: the exceptions manual run E1 met by hand, each now met by every payment and carriage)
   "origin-differs", "price-differs", "code-differs", "wrong-slot", "returned-late"];
 /**
@@ -258,7 +261,7 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices", "industry-exemption", "duty-exempt", "exempt-withdrawn", "kw-returned",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices", "industry-exemption", "duty-exempt", "exempt-withdrawn", "kw-returned", "two-certificates",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (a further shipment under a credit already on another file)
@@ -404,6 +407,7 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "share"], (c) => !["customs-asks-docs", "answered-in-words", "question-follow-up", "agency-asks-docs", "agency-undertaking", "agency-retest", "agency-refuses", "agency-other-path", "measure-test", "measure-ban"].includes(c.pace) || c.share === "yes"],
   // PAFN's measures on the food among mixed goods; a post's head at the post (Abdali has none named)
   [["pace", "goods"], (c) => !["measure-test", "measure-ban"].includes(c.pace) || c.goods === "mixed"],
+  [["pace", "goods"], (c) => c.pace !== "two-certificates" || c.goods === "meal"],
   // a file reaches customs only shared with it; an eBL only by sea; a bill's form is changed only by sea, before it is
   // issued (an eBL drafted in Sila switches as its own path walks); the Incoterms rule changed while nobody but the
   // parties themselves books (no forwarder or line named for it)
@@ -788,7 +792,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-account" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
-  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "exempt-withdrawn" | "kw-returned" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "exempt-withdrawn" | "kw-returned" | "two-certificates" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "gcc-cleared" | "gcc-transhipped" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "origin-uncertified" | "invoice-undetailed" | "asks-around"
   | "origin-differs" | "price-differs" | "code-differs" | "wrong-slot" | "returned-late"
@@ -2232,7 +2236,7 @@ function awbNumber(k: number): string {
   return `176-${seven}${bad ? (right + 3) % 10 : right}`;
 }
 
-function entered(type: string, part?: number): Entered {
+function entered(type: string, part?: number, also?: number): Entered {
   // (the transport document dated the day the goods shipped, and the health certificate issued by then once they have:
   // on a file opened after they arrived, or where the seller presents late, whenever they are sent)
   const s = file(), shippedOn = (s.shippedAtOpening || pace === "presents-late") && s.etd ? s.etd : undefined;
@@ -2322,7 +2326,11 @@ function entered(type: string, part?: number): Entered {
   if (type === "HEALTH") {
     const packedIn = !!docOf(st, s, "PL");
     if (flaw && !packedIn) once.add("flaw-HEALTH-batch");
-    return { ...base, verifyRef: `V-${n}`, validUntil: flaw && packedIn ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"] } };
+    // (the turn: a mixed food consignment's certificates, each from its own body: the first for every food line but the
+    // last, the further one for the last; audit 228 KRL-01)
+    const food = s.lines.map((l, i) => ({ l, i })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? [])).map(({ i }) => i + 1);
+    const lines = pace === "two-certificates" && food.length ? (also ? [food[food.length - 1]] : food.length > 1 ? food.slice(0, -1) : food) : undefined;
+    return { ...base, verifyRef: `V-${n}`, validUntil: flaw && packedIn ? ranOut : yearOn, covers: { batches: [flaw ? planted("B-9") : "B-1"], ...(lines ? { lines } : {}) } };
   }
   // the inspection report names its body and the technical evaluation it rests on, as the entry form asks (KUCAS §1–2)
   // the weight certificate (a draft survey) of goods in bulk: each line's weights, and the cargo's (D507)
@@ -2384,7 +2392,7 @@ function submit(key: string, by?: string) {
   doing(o, `sends the ${it.label.en}`, () => FORM.submitDocument(st, actor(o), id, key, { name: `${it.type}.pdf`, size: 1000, sha256: (n++).toString(16).padStart(64, "0") }, st.orgs[o].member ? "member" : "link",
     TRANSPORT.includes(it.type) ? { dates: { etd: (file().shippedAtOpening || pace === "presents-late") && file().etd ? file().etd! : iso(now), eta: file().eta ?? iso(ETA) }, ...(file().mode !== "land" ? { agent: agentNamed() } : {}),
       // (the containers the bill lists, opened with its full details)
-      ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: boxes() } : {}) } : undefined, entered(it.type, it.part)));
+      ...(how.details && file().mode === "sea" && !file().bulk && pace !== "shared-container" ? { containers: boxes() } : {}) } : undefined, entered(it.type, it.part, it.also)));
 }
 
 /** the containers a bill lists, each with its ISO 6346 check digit (or, the flawed turn's first bill, the first one
@@ -2770,6 +2778,22 @@ function moveOnce(): boolean {
   }
   // goods of Kuwait's own origin, coming back after repair abroad: the importer sets the origin before the invoice and the
   // certificate are in, then says they are returned (their export declaration in place of the GCC certificate; KCF-12)
+  // a mixed food consignment: the importer asks a further health certificate for the goods the first doesn't cover, and
+  // while only the first is in, the line it leaves out is said to want its own
+  if (pace === "two-certificates" && s.checks.some((c) => c.key === "certificate-lines")) once.add("lines-said");
+  // what an agency's rules find on a document, said at once to the company that sent it, in its step (audit 228 KRL-08)
+  for (const org of new Set([s.exporter, s.importer, s.broker].filter((x): x is string => !!x))) {
+    const found = agencyFindings(st, s, org);
+    if (!found.length || once.has(`found-${org}`)) continue;
+    once.add(`found-${org}`); once.add("found");
+    const p = planOf(org), bare = (x: string) => x.replace(/[^\p{L}\p{N}]+/gu, "");
+    const said = bare(renderMsg(found[0], "en", { st, s, viewer: org })).slice(0, 60);
+    if (p && ![p.title, typeof p.body === "string" ? p.body : "", ...(p.also ?? []).map((x) => (typeof x === "string" ? x : ""))].some((x) => bare(x).includes(said)))
+      problems.push(`${org}'s step doesn't say what an agency's rules found on the document it sent`);
+  }
+  if (pace === "two-certificates" && !turned && s.lines.some((l) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? [])) && s.checklist.some((i) => i.type === "HEALTH" && !i.doc) && rules.canAddCertificate(st, actor(imp), s)) {
+    taking(imp, "asks a further health certificate for goods the first doesn't cover", () => COMMANDS.addCertificate(st, actor(imp), id)); turned = true; return true;
+  }
   if (pace === "kw-returned" && !turned && s.declaration.state === "not_ready" && !s.checklist.some((i) => (i.type === "INV" || i.type === "COO") && !!i.doc)) {
     taking(imp, "corrects the country of origin (KW)", () => COMMANDS.correctDetails(st, actor(imp), id, { origin: "KW" })); return true;
   }
@@ -3949,6 +3973,12 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
   if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
   if (pace === "exempt-withdrawn" && turned && !s.cancelled && s.dutyExempt) problems.push("the walk never withdrew the exemption");
+  if (pace === "two-certificates" && turned && !s.cancelled) {
+    const food = s.lines.filter((l) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? [])).length, hcs = s.checklist.filter((i) => i.type === "HEALTH" && !i.part);
+    if (hcs.length < 2) problems.push("the further health certificate isn't on the file");
+    else if (hcs.every((i) => !!i.doc) && s.checks.some((c) => c.key === "certificate-lines")) problems.push("both health certificates are in, and a food line still reads as covered by none");
+    if (food > 1 && hcs[0]?.doc && !once.has("lines-said")) problems.push("the food line the first health certificate leaves out was never said to want its own");
+  }
   if (pace === "kw-returned" && turned && !s.cancelled && s.origin.country === "KW" && (!s.kwReturn || s.checklist.some((i) => i.rule === "O-COO-GCC") || !s.checklist.some((i) => i.type === "EXPORTDECL")))
     problems.push("goods of Kuwait's own origin, said to be coming back, still owe a GCC certificate or no export declaration");
   // drawn under the earlier file's credit: what it drew comes off what the credit has left

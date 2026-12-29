@@ -37,7 +37,7 @@ export type FieldCtx = { type: DocType; value: Entered; payment?: Payment;
 
 /** How the form asks a field: the closed list entry.tsx draws (a new widget is a new case there, the compiler holds it). */
 export type Widget = "text" | "number" | "date" | "currency" | "incoterm" | "check" | "choice" | "country" | "port" | "post" | "consignee"
-  | "producer" | "body" | "list" | "calls";
+  | "producer" | "body" | "list" | "calls" | "picks";
 
 export type Row = {
   /** the field on the form (`ter.number`, `covers.models` for a part of one) */
@@ -402,6 +402,10 @@ export function docFields(type: DocType): Row[] {
     { key: "covers.netKg", widget: "number", label: ui(ENTRY_UI.netWeightKg), place: "covers", id: "c-net" },
     { key: "covers.grossKg", widget: "number", label: ui(ENTRY_UI.grossWeightKg), place: "covers", id: "c-gross" },
     { key: "covers.batches", widget: "list", label: ui(ENTRY_UI.batches), place: "covers", placeholder: "B-2401, B-2402", ltr: true, ...(type === "HEALTH" ? { hint: ENTRY_UI.goodToAddTheBatches } : {}) });
+  // (which of the file's goods lines it covers, where the file has more than one: a mixed consignment's meat and grain
+  // are certified by different bodies, each its own; none picked, it covers them all; audit 228 KRL-01)
+  if (type === "HEALTH") add({ key: "covers.lines", widget: "picks", label: ui(ENTRY_UI.linesItCovers), place: "covers", read: undefined, start: () => [],
+    options: (c) => (c.s?.lines ?? []).map((l, i) => ({ value: String(i + 1), label: l.desc })), show: (c) => (c.s?.lines?.length ?? 0) > 1 });
   if (type === "COA") add({ key: "covers.batches", widget: "list", label: ui(ENTRY_UI.batchesItCovers), place: "covers", placeholder: "B-2401, B-2402", ltr: true, start: () => [] });
   if (type === "DOCONF" || type === "KTIR") add({ key: "covers.models", widget: "list", label: ui(ENTRY_UI.modelsItCovers), place: "covers", placeholder: "FW-AX3000, FW-AX3600", ltr: true, start: () => [] });
   // (a type approval covers every unit of the types it names, CITRA Decision 153/2021, Art. 11: the goods' models are

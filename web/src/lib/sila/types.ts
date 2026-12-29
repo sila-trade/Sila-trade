@@ -595,7 +595,9 @@ export type Doc = {
   verifyRef?: string;
   /** what a certificate or inspection report covers: packages, net weight (or the gross, where it states only that: PAFN
    * Resolution 6/2023 Art. 19 asks the total weight), batches; models and quantity for KUCAS goods */
-  covers?: { packages?: number; netKg?: number; grossKg?: number; batches?: string[]; models?: string[]; qty?: number };
+  covers?: { packages?: number; netKg?: number; grossKg?: number; batches?: string[]; models?: string[]; qty?: number;
+    /** the file's goods lines (1, 2, …) it covers, where it covers only some: a further certificate covers the others */
+    lines?: number[] };
   /** a KUCAS technical inspection report: the approved body that inspected, when, and the technical evaluation behind it */
   body?: string;
   inspectedAt?: string;
@@ -790,6 +792,9 @@ export type ChecklistItem = {
   /** a transport document covering several invoices: the second invoice and on (2, 3, …), each with its packing list of
    * the same part; the first is the file's own (no part) */
   part?: number;
+  /** a further certificate of its type for the same invoice (2, 3, …): goods its first doesn't cover, issued by another
+   * body (a mixed food consignment's meat and grain; audit 228 KRL-01) */
+  also?: number;
   /** when Sila last reminded its owner of it (the daily round) */
   remindedAt?: string;
 };

@@ -104,6 +104,13 @@ export const saleBeforeRelease = (s: Shipment) => !(financingKind(s) === "muraba
  * The importer or its broker adds another supplier's invoice to the file: goods bought from several suppliers, loaded
  * together. Not under a credit or a collection (one beneficiary, one drawer), and before the declaration is approved.
  */
+/**
+ * A further health certificate for goods its first doesn't cover (a mixed food consignment: the meat's from the
+ * veterinary authority, the grain's from the agriculture one; audit 228 KRL-01): by the importer's side, while the file
+ * is prepared, where it asks one. One nobody sent yet can be taken off again.
+ */
+export const canAddCertificate = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && beingPrepared(s)
+  && onImporterSide(s, a.org) && !!person(st, a) && s.checklist.some((i) => i.type === "HEALTH" && !i.also);
 export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && beingPrepared(s)
   && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && OUTSIDE_BANKS.includes(s.payment as Payment);
 /**

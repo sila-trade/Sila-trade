@@ -148,6 +148,15 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
       case "list": return wrap(r, <>{head(r, id)}
         <ListInput id={id} value={v as string[] | undefined} onChange={(x) => put(r, x)} placeholder={r.placeholder} className={cx(field, "ltr", d(r.key))} />
         {r.hint && !(v as string[] | undefined)?.length && <p className="mt-1 text-[12px] text-muted">{say(r.hint)}</p>}</>);
+      case "picks": {
+        // (a box for each option, the picked ones kept as numbers: the file's goods lines a certificate covers)
+        const picked = (v as number[] | undefined) ?? [];
+        return wrap(r, <>{head(r, id)}
+          <div id={id} className="flex flex-col gap-1">
+            {r.options!(ctx).map((o) => <label key={o.value} className="flex items-center gap-2 text-[13px]">
+              <input type="checkbox" checked={picked.includes(Number(o.value))} onChange={(e) => put(r, e.target.checked ? [...picked, Number(o.value)].sort((x, y) => x - y) : picked.filter((n) => n !== Number(o.value)))} />{say(o.label)}</label>)}
+          </div></>);
+      }
       case "currency": {
         // (the currencies with a rate, so the duty and the checks convert at a real one, and one read off the document as it is)
         const cur = String(v ?? "").trim().toUpperCase(), list = currencies();

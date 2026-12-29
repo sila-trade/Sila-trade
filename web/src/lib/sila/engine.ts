@@ -1387,7 +1387,11 @@ export function healthCover(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   const goods = goodsLines(st, s), pl = docOf(st, s, "PL");
   // (a goods line packed in several lots, their packages and weights together: lotsOf)
   const lots = pl?.lines?.length ? lotsOf(goods, pl.lines) : [];
-  const need = goods.map((l, i) => ({ l, p: lotsTotal(lots[i] ?? []) })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? []));
+  const food = goods.map((l, i) => ({ l, i, p: lotsTotal(lots[i] ?? []) })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? []));
+  // (where the certificates say which lines they cover, those lines alone: another line wants a certificate of its own,
+  // said by its own check, never a shortfall on these; audit 228 KRL-01)
+  const marked = certLines(st, s, "HEALTH");
+  const need = marked ? food.filter(({ i }) => marked.has(i + 1)) : food;
   if (!need.length) return undefined;
   const pk = need.reduce((t, { l, p }) => t + (p?.packages || l.packages || 0), 0), kg = need.reduce((t, { l, p }) => t + (p?.netKg || l.netKg || 0), 0);
   const gross = need.reduce((t, { l, p }) => t + (p?.grossKg || l.grossKg || 0), 0);
@@ -1405,6 +1409,22 @@ export function healthCover(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   const said = fragment(msg("engine.health.covers", { cert, pk: { code: cp ? fmt(cp) : "none" }, kg: { code: ck ? fmt(ck) : cg ? fmt(cg) : "none" }, kind: { key: cg ? "gross" : "net" } }));
   const shortSaid = short.length ? fragment(msg("check.validity.pass", { certs: { list: short.map((x) => ({ text: x })), join: "semi" } })) : undefined;
   return { hc, short, shortSaid, said, packages: pk, netKg: kg };
+}
+
+/**
+ * The file's goods lines (1, 2, …) its certificates of a type cover, where each of them says which (Doc.covers.lines):
+ * undefined where one says none, and so covers its consignment whole.
+ */
+export function certLines(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Set<number> | undefined {
+  const ds = PARTED.includes(type) ? partDocs(st, s, type) : [docOf(st, s, type)].filter((d): d is Doc => !!d);
+  return ds.length && ds.every((d) => d.covers?.lines?.length) ? new Set(ds.flatMap((d) => d.covers!.lines!)) : undefined;
+}
+
+/** The food lines no health certificate on the file covers, where the certificates say which lines they cover. */
+export function uncoveredFood(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): Line[] {
+  const marked = certLines(st, s, "HEALTH");
+  if (!marked) return [];
+  return goodsLines(st, s).filter((l, i) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? []) && !marked.has(i + 1));
 }
 
 /** A goods description's words, as two documents' lines are matched on them: lower case, letters and digits only. */
@@ -1553,7 +1573,7 @@ export function lotsTotal(lots: Line[]): Line | undefined {
 /** Each invoice (or packing list) on the file in sent order: the first, then each further part, as sent last. */
 export function partDocs(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc[] {
   const first = oneDocOf(st, s, type);
-  const more = s.checklist.filter((i) => i.type === type && !!i.part && !!i.doc && !i.question).sort((a, b) => a.part! - b.part!)
+  const more = s.checklist.filter((i) => i.type === type && (!!i.part || !!i.also) && !!i.doc && !i.question).sort((a, b) => (a.part ?? 1) - (b.part ?? 1) || (a.also ?? 1) - (b.also ?? 1))
     .map((i) => st.docs[i.doc!]).filter((d): d is Doc => !!d);
   return [...(first ? [first] : []), ...more];
 }
@@ -1582,8 +1602,14 @@ function together(ds: Doc[]): Doc {
   // (each supplier's marks, and how many documents it is: the sheet names it so, never as one supplier's version; manual
   // run M8, 13 November: two suppliers' invoices cited as "Invoice v2", the first's corrected one, with its marks alone)
   const marks = listBi([...new Set(ds.map((d) => d.marks?.trim()).filter((m): m is string => !!m))].map((m) => ({ en: m, ar: m })), { and: false }).en || undefined;
+  // (certificates for the same consignment cover it together: what each covers, added up; audit 228 KRL-01, the first's
+  // alone was read, so the second's goods read as not covered)
+  const covered = (k: "packages" | "netKg" | "grossKg" | "qty") => ds.every((d) => d.covers?.[k] !== undefined) ? Math.round(ds.reduce((n, d) => n + (d.covers?.[k] ?? 0), 0) * 1000) / 1000 : undefined;
+  const all = <K extends "batches" | "models">(k: K) => (ds.some((d) => d.covers?.[k]?.length) ? [...new Set(ds.flatMap((d) => d.covers?.[k] ?? []))] : undefined);
+  const covers = ds.some((d) => d.covers) ? { packages: covered("packages"), netKg: covered("netKg"), grossKg: covered("grossKg"), qty: covered("qty"), batches: all("batches"), models: all("models"),
+    lines: ds.every((d) => d.covers?.lines?.length) ? [...new Set(ds.flatMap((d) => d.covers!.lines!))].sort((a, b) => a - b) : undefined } : undefined;
   return { ...ds[0], number: listIn(ds.map((d) => d.number), "en", { and: false }), lines, total: oneCurrency ? sum("total") : undefined,
-    packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg"), afterImport: after, marks, parts: ds.length };
+    packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg"), afterImport: after, marks, parts: ds.length, ...(covers ? { covers } : {}) };
 }
 
 /** The file's document of a type to compare with the others: of one in several parts (invoices), once every part is in. */
@@ -1748,7 +1774,7 @@ export function stakeRate(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State,
 }
 
 function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
-  const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part && !isAsk(i));
+  const it = s.checklist.find((i) => i.type === type && i.doc && !i.question && !i.part && !i.also && !isAsk(i));
   // a document of this type sent again in answer to a question, newer than the checklist's, is the one that counts
   // (of two sent at the same moment, the one asked for later: customs insisting on a corrected invoice asks again)
   const answer = s.checklist.filter((i) => i.type === type && i.doc && i.question).map((i) => st.docs[i.doc!]).filter(Boolean).reduce<Doc | undefined>((a, d) => (!a || d.at >= a.at ? d : a), undefined);
@@ -2066,7 +2092,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", entryBalance: "entry-balance", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", certificateLines: "certificate-lines", entryBalance: "entry-balance", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2470,7 +2496,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const early = !!hc.date && !!made && kwDay(hc.date) < kwDay(made);
       // and every food batch shipped is on it, once it names batches
       const goods = goodsLines(st, s);
-      const foodBatches = [...new Set(batched.lines.filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); }).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
+      const marked = certLines(st, s, "HEALTH");
+      const foodBatches = [...new Set(batched.lines.filter((l, i) => { const hs = goods[i]?.hs || l.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []) && (!marked || marked.has(i + 1)); }).map((l) => l.batch?.trim()).filter((x): x is string => !!x))];
       const leftOut = named.length ? foodBatches.filter((x) => !named.some((n) => n.trim() === x)) : [];
       const cert = { docType: "HEALTH" as const, short: true as const, number: hc.number?.trim() };
       const bad: Msg[] = [
@@ -2496,6 +2523,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const c = healthCover(st, s);
     if (c && (c.hc.covers?.packages || c.hc.covers?.netKg || c.hc.covers?.grossKg)) checks.push({ key: CHECK.certificateCover, label: renderBi(msg("engine.n8", { d: { docType: "HEALTH" } })), state: c.short.length ? "fail" : "pass",
       detail: c.shortSaid ?? c.said, docs: [c.hc.id] });
+  }
+  // 5c''. a food line no health certificate covers, where they say which lines they cover: a certificate is wanted for it,
+  //      from the exporting country's authority for those goods (PAFN Resolution 6/2023 Art. 19; audit 228 KRL-01: the
+  //      chicken's certificate was failed for the rice beside it). A warning to its sender, never a hold
+  {
+    const bare = uncoveredFood(st, s), hc = docOf(st, s, "HEALTH");
+    if (bare.length && hc) checks.push({ key: CHECK.certificateLines, label: checkLabel(CHECK.certificateLines), state: "warn", docs: [hc.id],
+      detail: renderBi(msg("check.certificateLines", { cert: { docType: "HEALTH" }, goods: { list: bare.map((l) => ({ goods: l })) } }), { s }) });
   }
   // 5d. a certificate of analysis reports on one batch: every batch the packing list ships has one naming it, and none
   //     names a batch not shipped (MOH Resolution 340/2025 Art. 3(2): the batch's certificate; PAFN: the batch's analysis).

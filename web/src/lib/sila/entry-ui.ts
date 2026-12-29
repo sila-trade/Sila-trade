@@ -25,6 +25,7 @@ export const ENTRY_UI = {
   batch: b("Batch", "التشغيلة"),
   batches: b("Batches", "التشغيلات"),
   batchesItCovers: b("Batches it covers", "التشغيلات التي تشملها"),
+  linesItCovers: b("Goods it covers", "البضاعة التي تشملها"),
   ceMarkingTheEuDeclaration: b("CE marking: the EU declaration of conformity", "علامة CE: إعلان المطابقة الأوروبي"),
   certificateFromAnIsoIec: b("Certificate from an ISO/IEC 17065 body under a mutual recognition agreement", "شهادة من جهة ISO/IEC 17065 بموجب اتفاقية اعتراف متبادل"),
   certificateNumber: b("Certificate number", "رقم الشهادة"),

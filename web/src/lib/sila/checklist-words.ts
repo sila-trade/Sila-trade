@@ -113,6 +113,9 @@ export const askEachForWords = (st: Pick<State, "orgs">, by: string[]): Bi => {
   return renderBi(msg("checklist.askEachForWords.1", { names: { list: by.map((o) => ({ org: o, or: msg("part.supplier") })) } }), { st });
 };
 /** Taking an invoice not sent yet off the file. */
+/** A further health certificate for goods its first doesn't cover, and one nobody sent taken off again (KRL-01). */
+export const addCertificateWords = (): Bi => renderBi(msg("checklist.addCertificate", { cert: { docType: "HEALTH" } }));
+export const dropCertificateWords = (label: Bi): Bi => renderBi(msg("checklist.dropCertificate", { label: { name: label } }));
 export const dropInvoiceWords = (n: string | number): Bi => renderBi(msg("checklist.dropInvoiceWords.1", { n: { code: `${n}` } }));
 /** Sharing a document received on the file with another company on it. */
 export const shareTitle = (label: Bi): Bi => renderBi(msg("checklist.shareTitle.1", { v: { text: label, noun: true } }));

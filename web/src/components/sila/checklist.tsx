@@ -5,14 +5,14 @@ import { fmtDate } from "@/lib/format";
 import { askedAgain, BUYER_INSURANCE, DOC } from "@/lib/sila/catalog";
 import { importerSeat, dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote, UNNAMED_AGENT, agentRoleOf, issuerOf, owedBy, senderOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, declineInsurance, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
+import { addCertificate, addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, declineInsurance, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { creditNote } from "@/lib/sila/doc-words";
 import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly } from "@/lib/sila/engine";
-import { askableOf, askRefusal, bankCredit, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canDeclineInsurance, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canCorrect, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
+import { askableOf, askRefusal, bankCredit, canAddCertificate, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canDeclineInsurance, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canCorrect, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -31,7 +31,7 @@ import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
 import { versionWords } from "@/lib/sila/doc-words";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
-import { askForWords, brokerAskWords, checklistRowWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, shareTitle } from "@/lib/sila/checklist-words";
+import { addCertificateWords, askForWords, brokerAskWords, checklistRowWords, dropCertificateWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, shareTitle } from "@/lib/sila/checklist-words";
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
@@ -215,7 +215,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const ow = otherSuppliersWords("");
   const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
   const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !docIn(i) && toSend(i)) && canDropInvoice(me.st, me.actor, s, n));
-  const others = canAddSupplier(me.st, me.actor, s);
+  const others = canAddSupplier(me.st, me.actor, s), certs = canAddCertificate(me.st, me.actor, s);
   // the suppliers the importer knows, besides the file's own
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
   // (a GCC or Arab supplier's origin is a duty-free claim: stated, as for the first supplier)
@@ -227,6 +227,9 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
         <button onClick={() => addInvoice(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(CHECKLIST_UI.addAnInvoice)}</button>
         {others && <button onClick={onePress(() => setOther(!other))} aria-expanded={other} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(CHECKLIST_UI.anotherSupplierSInvoice)}</button>}
         {unsent.map((n) => <button key={n} onClick={() => dropInvoice(me.actor, s.id, n)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(dropInvoiceWords(n))}</button>)}
+        {certs && <button onClick={() => addCertificate(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(addCertificateWords())}</button>}
+        {certs && s.checklist.filter((i) => i.type === "HEALTH" && i.also && !i.part && !docIn(i) && toSend(i)).map((i) =>
+          <button key={i.key} onClick={() => addCertificate(me.actor, s.id, i.also)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(dropCertificateWords(i.label))}</button>)}
       </div>
       {other && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">

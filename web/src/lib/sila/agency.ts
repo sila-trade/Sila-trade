@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
+import { certLines, docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
@@ -443,7 +443,9 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
         : { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.itemsContainers", { count: counted("item", food.length), boxes: { list: [...new Set(food.map((l) => l.container!.toUpperCase().replace(/[\s-]+/g, "")))].map((x) => ({ code: x })), join: "bare" } }))) }) });
   }
   // the health certificate covers the batches on the packing list
-  const batches = food.map((l) => l.batch).filter(Boolean) as string[];
+  // (where the certificates say which lines they cover, those lines' batches: audit 228 KRL-01)
+  const marked = certLines(st, s, "HEALTH");
+  const batches = (pl?.lines ?? linesOf(st, s)).filter((l, i) => food.includes(l) && (!marked || marked.has(i + 1))).map((l) => l.batch).filter(Boolean) as string[];
   const uncovered = hc?.covers?.batches ? batches.filter((x) => !hc.covers!.batches!.includes(x)) : [];
   const cover = healthCover(st, s);
   out.push({ key: "hc-match", doc: "HEALTH", ...by(art6("19", "54.2")), label: renderBi(msg("agency.n2", { d: { docType: "HEALTH" } })),
