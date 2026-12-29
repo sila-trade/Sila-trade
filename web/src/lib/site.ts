@@ -41,14 +41,6 @@ export const SITE_NAV: NavMenu[] = [
   },
 ];
 
-/** Where Sila's data is held, said the same on the security page, in the FAQ and in the privacy policy (audit 228 KBS-07):
- * as render.yaml and the database's project have it. */
-export const HOSTING = b(
-  "Render in Frankfurt for the application, Neon in the European Union for the database",
-  "‏Render في فرانكفورت للتطبيق، و‏Neon في الاتحاد الأوروبي لقاعدة البيانات",
-  "Render во Франкфурте для приложения, Neon в Евросоюзе для базы данных",
-);
-
 /** What the site says about price: nothing is promised; terms are agreed with each business. */
 export const PRICING = b(
   "Pricing depends on your role and the shipments you handle. Talk to us and we'll set out the terms for your business.",

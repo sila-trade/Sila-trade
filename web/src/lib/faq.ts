@@ -1,5 +1,6 @@
 import type { Tri } from "./i18n";
-import { HOSTING, PRICING } from "./site";
+import { HOSTING } from "./hosting";
+import { PRICING } from "./site";
 
 // (the public site's own copy carries Russian too: it shows on the site's pages, never on the platform's)
 const b = (en: string, ar: string, ru?: string): Tri => ({ en, ar, ...(ru ? { ru } : {}) });

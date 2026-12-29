@@ -1,5 +1,5 @@
 import type { Bi } from "./i18n";
-import { HOSTING } from "./site";
+import { HOSTING } from "./hosting";
 
 // Sila's privacy policy and general terms and conditions, in the structure trade-document platforms use (numbered
 // sections and clauses, defined terms, retention per kind of data), written from what Sila does. Read by /privacy/ and
