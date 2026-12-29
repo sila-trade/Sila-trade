@@ -5,7 +5,7 @@ import { modeTerms } from "@core/mode-words";
 import { declarationOf, docOf, goodsLines, originsNamed, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
-import { goodsOfficialAr, tariffLines } from "@core/tariff";
+import { dotted, goodsOfficialAr, tariffLines } from "@core/tariff";
 // (an amount in its currency's decimals, a dinar to the fils: the one way money is written, audit 228 KUX-04)
 import { fmtAmount, fmtMoney } from "../../../web/src/lib/format";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
@@ -122,7 +122,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   v.row(ic.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
   lines.forEach((l, i) => item(l, i));
   function item(l: Line, i: number) { v.row([
-    { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: t2(l.desc), x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
+    { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: t2(l.desc), x: ic[1].x, w: ic[1].w }, { t: dotted(l.hs), x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
     { t: s.bulk && !packed.lines[i].packages ? inBulk() : `${num(packed.lines[i].packages)}${packed.lines[i].kind ? ` ${packed.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
     { t: num(packed.lines[i].netKg), x: ic[6].x, w: ic[6].w },
     { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: cur ? fmtAmount(l.value, cur, "en") : fmtMoney(l.value, vs.currencyOf(l), "en"), x: ic[8].x, w: ic[8].w },

@@ -7,6 +7,7 @@ import { CARRIAGE_TYPES, COUNTRY, GCC, docNamed, docOn, PACKAGE_KINDS, paymentOf
 import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, goodsOrigins, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
+import { placeInArabic } from "./places";
 import { bodyName, INSTRUMENT } from "./law";
 import { carriageOf, dischargedField, loadedField, modeTerms, sheetCraftField, termOf } from "./mode-words";
 import { GOODS_UI } from "./broker-ui";
@@ -244,7 +245,8 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       : p.declined ? inLang(tx, msg("filing.notInsured")) : p.unanswered ? inLang(tx, msg("filing.insuranceUnanswered")) : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
   const means = s.mode === "sea" ? dottedIn([tr?.vessel, tr?.voyage], lang)
     : s.mode === "air" ? tr?.flight ?? "" : tr?.plate ?? "";
-  const place = (p?: Bi, code?: string) => (p ? `${L(p)}${code ? ` (${code})` : ""}` : code ?? "—");
+  // (a place in its Arabic name by its code where the trade's list has one, never Latin letters among the Arabic; audit 228 KUX-10)
+  const place = (p?: Bi, code?: string) => (p ? `${L(placeInArabic(p, code))}${code ? ` (${code})` : ""}` : code ?? "—");
   const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);
   // (the totals the declaration states: its items' as filing.ts packedLines reads them, one reading for the header and the
   // lines; manual run M10: a bulk header of 25,012,400 kg over lines at 0 kg)

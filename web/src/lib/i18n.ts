@@ -288,6 +288,12 @@ export function setLatinNames(names: string[]) {
   latinKey = key;
   latinNames = own.length ? new RegExp(`(?<!\u2068)(?:${own.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g") : null;
 }
+/** A day, a month or a time kept on one line where a screen or an e-mail shows it, "25 نوفمبر 2026" never broken across
+ * two (audit 228 KUX-10, the parties card): the spaces inside it become no-break spaces. By the months' own names, as
+ * Sila writes them in English and in Arabic (format.ts fmtDate, fmtWhen). */
+const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)";
+const A_DAY = new RegExp(`\\b\\d{1,2} ${MONTH}(?: \\d{4})?(?:[,،]? (?:at )?\\d{1,2}:\\d{2}(?: ?(?:[AaPp][Mm]|ص|م)(?![\\u0621-\\u064A]))?)?|(?<![\\d ])${MONTH} \\d{4}`, "g");
+export const keepDates = (s: string) => (!s || !/\d/.test(s) ? s : s.replace(A_DAY, (m) => m.replace(/ /g, "\u00a0")));
 /** Latin text set apart from an Arabic sentence's direction (U+2068 … U+2069): its own punctuation stays at its end. */
 export const isolate = (x: string) => `\u2068${x}\u2069`;
 /** Every Latin run in an Arabic text set apart (a name, a code, a reference: "Ningbo Co., Ltd.", "SF-26-01002"), not

@@ -7,7 +7,7 @@ import { useSession } from "@/lib/auth";
 import { api, ApiError } from "@/lib/live/api";
 import { signInUrl, withLang } from "@/lib/live/session";
 import { useT } from "@/components/i18n-provider";
-import type { Bi } from "@/lib/i18n";
+import { keepDates, type Bi } from "@/lib/i18n";
 import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label, tap } from "@/components/ui";
@@ -23,7 +23,8 @@ import { TEXT_MAX } from "@/lib/sila/types";
 export function useTx() {
   const { lang } = useT();
   // (the same function while the language stays: the account page's effects that use it run once)
-  return useCallback((en: string, ar: string) => (lang === "ar" ? ar : en), [lang]);
+  // (a day kept on one line, keepDates: audit 228 KUX-10)
+  return useCallback((en: string, ar: string) => keepDates(lang === "ar" ? ar : en), [lang]);
 }
 /** A sentence the rules core says (its words functions), in the reader's language. */
 export function useSay() {
