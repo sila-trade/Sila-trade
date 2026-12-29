@@ -77,6 +77,13 @@ export function shownAfterImport(d: Pick<Doc, "afterImport" | "total" | "incoter
   return chargesAfterImport(rule) && off !== undefined && off > 0 && off < total ? off : 0;
 }
 
+/** A freight invoice's freight to the port of entry: its total less the charges in Kuwait after arrival it shows apart. */
+export function toThePort(d: Pick<Doc, "total" | "afterImport"> | undefined): number | undefined {
+  if (d?.total === undefined) return undefined;
+  const off = d.afterImport ?? 0;
+  return off > 0 && off < d.total ? d.total - off : d.total;
+}
+
 function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment): CustomsValue {
   // (of an invoice shipped in partial shipments, the part this file carries: the goods imported are what customs values)
   const inv = shippedInvoice(st, s);
@@ -106,7 +113,9 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   // the insurance's premium, from whichever of the certificate and the policy states it
   const covers = [latest(st, s, "INSCERT"), latest(st, s, "INSPOL")].filter((d): d is Doc => !!d);
   const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
-  const freight = part(sellerCarries(rule), fr, fr?.total, true);
+  // (to the port of entry: the forwarder's charges in Kuwait after arrival, where its invoice shows them, are no part of
+  // the customs value, GCC Valuation Rules Art. 1(5), WTO Valuation Agreement Art. 8.2; audit 228 KDL-01)
+  const freight = part(sellerCarries(rule), fr, toThePort(fr), true);
   // (at the premium's own currency where it states one: run C14)
   const insurance = s.insured === false && !insuranceInPrice(rule) && ins?.premium === undefined ? { state: "none" as const, kwd: 0, declined: true as const }
     : s.insured === undefined && insuresAtChoice(rule) && ins?.premium === undefined ? { state: "none" as const, kwd: 0, doc: ins, unanswered: true as const }

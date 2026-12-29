@@ -341,6 +341,10 @@ export function docFields(type: DocType): Row[] {
     add(text("issuingBody", ui(type === "FREIGHT" ? ENTRY_UI.issuedByTheForwarderOr : ENTRY_UI.insurer), { start: () => "" }),
       currencyRow(type === "FREIGHT" ? amountNeed : undefined),
       num("total", ui(type === "FREIGHT" ? ENTRY_UI.freightToKuwait : ENTRY_UI.sumInsured), type === "FREIGHT" ? { need: amountNeed, why: AMOUNT_WHY, empty: positive } : {}));
+    // (the forwarder's charges in Kuwait after the goods arrive, which customs value leaves out: it takes the freight to
+    // the port of entry alone, GCC Valuation Rules Art. 1(5), WTO Valuation Agreement Art. 8.2; audit 228 KDL-01)
+    // (entered by hand: the reader takes no figure for it)
+    if (type === "FREIGHT") add(num("afterImport", ui(ENTRY_UI.chargesInKuwait), { read: undefined }));
     // (the voyage the insurance covers, and the day its cover takes effect: UCP 600 Art. 28(e), (f)(iii))
     // (required where the terms leave the insurance to the buyer: agency.ts lawRequires, decision 19)
     if (type !== "FREIGHT") add(num("premium", ui(ENTRY_UI.premiumPaidIfItStates)),
