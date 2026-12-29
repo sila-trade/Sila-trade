@@ -51,13 +51,16 @@ describe("a question's messages", () => {
   });
 });
 
-// (customs' desk and brief: the files a post can't open, never shared or withdrawn after they reached it; brief.ts)
+// (customs' desk and brief: the files a post can't open, withdrawn after they reached it, and the counts of those never
+// shared; brief.ts)
 describe("the files a post can't open", () => {
-  it("by the posts asked, and of them the ones their importer withdrew, with when", async () => {
-    const { noAccessAt, withdrawnAt } = await import("@core/brief");
-    const st = { noAccess: [{ id: "SF-1", post: "shuwaikh" }, { id: "SF-2", post: "shuwaikh", withdrawnAt: "2026-12-02T00:00:00Z" }, { id: "SF-3", post: "nuwaiseeb", withdrawnAt: "2026-12-03T00:00:00Z" }] } as unknown as State;
-    expect(noAccessAt(st, "shuwaikh").map((w) => w.id)).toEqual(["SF-1", "SF-2"]);
-    expect(noAccessAt(st, ["shuwaikh", "nuwaiseeb"]).length).toBe(3);
+  it("by the posts asked: those their importer withdrew, with when; of those never shared, the counts", async () => {
+    const { expectedAt, noAccessAt, withdrawnAt } = await import("@core/brief");
+    const st = { noAccess: [{ id: "SF-2", post: "shuwaikh", withdrawnAt: "2026-12-02T00:00:00Z" }, { id: "SF-3", post: "nuwaiseeb", withdrawnAt: "2026-12-03T00:00:00Z" }],
+      expected: [{ post: "shuwaikh", day: "2026-12-04", n: 2 }, { post: "nuwaiseeb", day: "2026-12-04", n: 1 }] } as unknown as State;
+    expect(noAccessAt(st, "shuwaikh").map((w) => w.id)).toEqual(["SF-2"]);
+    expect(noAccessAt(st, ["shuwaikh", "nuwaiseeb"]).length).toBe(2);
+    expect(expectedAt(st, "shuwaikh")).toEqual([{ post: "shuwaikh", day: "2026-12-04", n: 2 }]);
     expect(withdrawnAt(st, ["shuwaikh", "nuwaiseeb"])).toEqual([{ id: "SF-2", post: "shuwaikh", at: "2026-12-02T00:00:00Z" }, { id: "SF-3", post: "nuwaiseeb", at: "2026-12-03T00:00:00Z" }]);
     expect(noAccessAt({} as State, "shuwaikh")).toEqual([]);
   });

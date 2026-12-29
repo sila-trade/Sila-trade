@@ -111,15 +111,19 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   };
 }
 
-/** The files arriving at the posts given that customs can't open (State.noAccess): never shared, or withdrawn. */
+/** The files at the posts given whose importer withdrew customs' access after they reached it (State.noAccess; audit
+ * PRC-02, the owner, 5 December). */
 export const noAccessAt = (st: State, posts: string | string[]) => {
   const set = new Set(Array.isArray(posts) ? posts : [posts]);
   return (st.noAccess ?? []).filter((w) => set.has(w.post));
 };
-
-/** Of them, those whose importer withdrew customs' access after they reached it (audit PRC-02, the owner, 5 December). */
-export const withdrawnAt = (st: State, posts: string | string[]) =>
-  noAccessAt(st, posts).filter((w) => !!w.withdrawnAt).map((w) => ({ id: w.id, post: w.post, at: w.withdrawnAt }));
+/** The same, by number, post and day of the withdrawal. */
+export const withdrawnAt = (st: State, posts: string | string[]) => noAccessAt(st, posts).map((w) => ({ id: w.id, post: w.post, at: w.withdrawnAt }));
+/** How many files never sent to customs are expected at the posts given, each day (State.expected; audit 228 KGV-03). */
+export const expectedAt = (st: State, posts: string | string[]) => {
+  const set = new Set(Array.isArray(posts) ? posts : [posts]);
+  return (st.expected ?? []).filter((x) => set.has(x.post));
+};
 
 /** Shipments the trader shared with customs, for the posts given (need to know, 07 §4). */
 export const sharedAt = (st: State, posts: string | string[]) => {

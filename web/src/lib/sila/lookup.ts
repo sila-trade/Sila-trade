@@ -30,7 +30,7 @@ export function lookupPage(st: State, visible: Shipment[], q: string, agency: bo
   if (!k) return undefined;
   const files = visible.filter((s) => carries(st, s, lookupKey(k)));
   // (customs: a file whose importer withdrew its access shows by its number alone, "Access withdrawn"; audit PRC-02)
-  const withdrawn = agency ? [] : (st.noAccess ?? []).filter((w) => !!w.withdrawnAt).filter((w) => !files.some((s) => s.id === w.id) && lookupKey(w.id).includes(lookupKey(k))).map((w) => w.id);
+  const withdrawn = agency ? [] : (st.noAccess ?? []).filter((w) => !files.some((s) => s.id === w.id) && lookupKey(w.id).includes(lookupKey(k))).map((w) => w.id);
   return {
     data: { files: files.map((s) => s.id), withdrawn },
     title: matchesForWords(files.length, q),

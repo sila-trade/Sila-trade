@@ -10,10 +10,11 @@ import { btn, Card, CardHeader, cx, PageHeader, tap, Btn } from "../ui";
 import { useMe } from "@/lib/sila/me";
 import { LIVE } from "@/lib/mode";
 import { lookUp } from "@/lib/live/state";
-import type { NoAccess, Shipment, State } from "@/lib/sila/types";
+import type { Expected, NoAccess, Shipment, State } from "@/lib/sila/types";
 import { fmtDate } from "@/lib/format";
 import { POSTS } from "@/lib/sila/catalog";
 import { lookupPage } from "@/lib/sila/lookup";
+import { countOf } from "@/lib/sila/msg";
 import { CUSTOMS_DESK_UI, LOOKUP_UI } from "@/lib/sila/customs-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -115,21 +116,39 @@ export function WithdrawnCard({ ids }: { ids: string[] }) {
   );
 }
 
-/** A file arriving that customs can't open (State.noAccess): its number, the companies on it, the post and the day it
- * arrives, and whether access was never granted or withdrawn. It doesn't open. */
+/** A file customs had whose importer withdrew its access (State.noAccess): its number, the post, the day it arrives and
+ * that access was withdrawn. It doesn't open. */
 export function NoAccessRow({ w, status }: { w: NoAccess; status: boolean }) {
   const { L, lang } = useT();
   const say = useSay();
   return (
     <div className="px-5 py-3" data-row>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="flex min-w-0 items-baseline gap-2"><span className="ltr shrink-0 font-mono text-[12px] text-faint">{w.id}</span>
-          <span className="truncate text-[13.5px] font-semibold">{w.exporter ? `${L(w.exporter)} → ` : ""}{w.importer ? L(w.importer) : ""}</span></span>
+        <span className="ltr min-w-0 truncate font-mono text-[12.5px]">{w.id}</span>
         <span className="shrink-0 text-[12.5px] font-medium">{w.eta ? fmtDate(w.eta, lang) : ""}</span>
       </div>
       <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[12px] text-muted">
-        <span className="min-w-0 truncate">{L(POSTS[w.post]?.name ?? { en: w.post, ar: w.post })}{w.broker ? ` · ${say(CUSTOMS_DESK_UI.brokerIs)}: ${L(w.broker)}` : ""}</span>
-        {status && <span className="shrink-0">{say(w.withdrawnAt ? CUSTOMS_DESK_UI.accessWithdrawn : CUSTOMS_DESK_UI.notGranted)}</span>}
+        <span className="min-w-0 truncate">{L(POSTS[w.post]?.name ?? { en: w.post, ar: w.post })}</span>
+        {status && <span className="shrink-0">{say(CUSTOMS_DESK_UI.accessWithdrawn)}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** How many files never sent to customs are expected at a post on a day (State.expected): the count alone, no company,
+ * goods or number (audit 228 KGV-03). */
+export function ExpectedRow({ x, status }: { x: Expected; status: boolean }) {
+  const { L, lang } = useT();
+  const say = useSay();
+  return (
+    <div className="px-5 py-3" data-row>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-[13.5px] font-semibold">{say(countOf("file", x.n))}</span>
+        <span className="shrink-0 text-[12.5px] font-medium">{fmtDate(`${x.day}T12:00:00Z`, lang)}</span>
+      </div>
+      <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[12px] text-muted">
+        <span className="min-w-0 truncate">{L(POSTS[x.post]?.name ?? { en: x.post, ar: x.post })}</span>
+        {status && <span className="shrink-0">{say(CUSTOMS_DESK_UI.notGranted)}</span>}
       </div>
     </div>
   );

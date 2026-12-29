@@ -110,7 +110,7 @@ export const CUSTOMS_DESK_UI = {
   arrivingNoAccess: b("Arriving, no access", "تصل دون إذن بالاطلاع"),
   brokerIs: b("Broker", "المخلّص"),
   notGranted: b("Not granted", "لم يُمنح الإذن"),
-  noAccessNote: b("Customs sees only the file's number and the companies on it until the importer shares it.", "لا ترى الجمارك إلا رقم الملف والشركات التي عليه حتى يشاركه المستورد."),
+  noAccessNote: b("Of a file not shared, customs sees only how many are expected at each post on each day; of one whose access was withdrawn, its number.", "من الملفات التي لم تُشارَك لا ترى الجمارك إلا عدد ما يُنتظر وصوله إلى كل مركز في كل يوم، ومن الملف الذي سُحب الإذن به رقمه."),
   eMailMeEachMorning: b("E-mail me each morning how many files arrive soon, post by post", "بريد كل صباح بعدد الملفات التي تصل قريباً، مركزاً بمركز"),
   fileContainerOrBillNumber: b("File, container or bill number", "رقم ملف أو حاوية أو سند شحن"),
   files: b("Files", "الملفات"),

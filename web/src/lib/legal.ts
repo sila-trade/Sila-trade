@@ -149,8 +149,8 @@ export const PRIVACY: LegalDoc = {
       title: b("Disclosure of data", "الإفصاح عن البيانات"),
       blocks: [
         { h: b("Within the Services", "داخل الخدمات") },
-        { p: b("Each organisation sees only the shipment files it is part of, and on each file only the documents the importer sends on to it. The customs authority and approving agencies see a file only when it is shared with them. A bank sees only what the importer shares with it through its exchange space, until that space closes.",
-          "لا ترى كل جهة إلا ملفات الشحن التي هي طرف فيها، ولا ترى في كل ملف إلا المستندات التي يرسلها المستورد إليها. ولا ترى الجمارك والجهات المعتمِدة الملف إلا إذا شورك معها. ولا يرى البنك إلا ما يشاركه المستورد معه عبر مساحة التبادل حتى تُغلق.") },
+        { p: b("Each organisation sees only the shipment files it is part of, and on each file only the documents the importer sends on to it. The customs authority and approving agencies see a file only when it is shared with them; of the files not shared, customs sees only how many are expected at each post on each day, with no company, goods or number. A bank sees only what the importer shares with it through its exchange space, until that space closes.",
+          "لا ترى كل جهة إلا ملفات الشحن التي هي طرف فيها، ولا ترى في كل ملف إلا المستندات التي يرسلها المستورد إليها. ولا ترى الجمارك والجهات المعتمِدة الملف إلا إذا شورك معها؛ ومن الملفات التي لم تُشارَك لا ترى الجمارك إلا عدد ما يُنتظر وصوله إلى كل مركز في كل يوم، دون أي شركة أو بضاعة أو رقم. ولا يرى البنك إلا ما يشاركه المستورد معه عبر مساحة التبادل حتى تُغلق.") },
         { h: b("Business transaction", "الصفقات التجارية") },
         { p: b("If Sila is involved in a merger, acquisition or sale of assets, data may be transferred. We will give notice before data is transferred and becomes subject to a different privacy policy.",
           "إذا كانت صلة طرفاً في اندماج أو استحواذ أو بيع أصول، فقد تُنقل البيانات. وسنُشعركم قبل نقلها وقبل أن تخضع لسياسة خصوصية مختلفة.") },

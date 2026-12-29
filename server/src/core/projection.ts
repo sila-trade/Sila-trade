@@ -7,7 +7,6 @@ import { askedBrief, seesDoc, seesGovSide, viewForPaced } from "@core/view";
 import { carries, lookupKey, registered } from "@core/lookup";
 import { paperNumberSql } from "@core/paper-number";
 import { VERSION } from "@core/seed";
-import type { Bi } from "../../../web/src/lib/i18n";
 import type { Doc, KybAlert, Org, Person, Shipment, State, Ws } from "@core/types";
 import { snapshot, type Q } from "../db/q";
 import { benchmarkStatesFor, benchmarksFor } from "../reference/comtrade";
@@ -183,18 +182,25 @@ export async function lookupFiles(pool: Pool, v: Viewer, q: string): Promise<str
   return st.shipments.filter((s) => carries(st, s, k) || s.docs.some((id) => docs.has(id))).map((s) => s.id);
 }
 
-/** The files customs had and their importer withdrew access to: number, post and day, nothing else of the file. */
-async function noAccessFiles(q: Q): Promise<NonNullable<State["noAccess"]>> {
-  // (never the file's data but its customs side's day of withdrawal: the companies' names come from their own records)
-  const { rows: r } = await q.query<{ id: string; post: string; eta: Date | null; at: string | null; importer: Bi | null; exporter: Bi | null; broker: Bi | null }>(
-    `select s.id, s.post, s.eta, s.data->'customs'->>'withdrawnAt' as at,
-       coalesce(i.data->'short', i.data->'name') as importer, coalesce(e.data->'short', e.data->'name') as exporter, coalesce(b.data->'short', b.data->'name') as broker
-     from shipments s left join orgs i on i.id = s.importer left join orgs e on e.id = s.exporter left join orgs b on b.id = s.broker
-     where not s.shared and not s.cancelled and s.decl_state not in ${DECLARED}
-       and (s.data->'customs'->>'withdrawnAt' is not null or (s.eta is not null and s.eta > now() - interval '1 day' and s.eta < now() + interval '60 days'))
-     order by s.eta nulls last, s.id limit 300`);
-  return r.map((x) => ({ id: x.id, post: x.post, ...(x.eta ? { eta: new Date(x.eta).toISOString() } : {}), ...(x.importer ? { importer: x.importer } : {}),
-    ...(x.exporter ? { exporter: x.exporter } : {}), ...(x.broker ? { broker: x.broker } : {}), ...(x.at ? { withdrawnAt: x.at } : {}) }));
+/** The files customs had and their importer withdrew access to: number, post and day, nothing else of the file (audit
+ * PRC-02); at an officer's post alone where they have one (audit 228 KGV-02). */
+async function noAccessFiles(q: Q, post?: string): Promise<NonNullable<State["noAccess"]>> {
+  const { rows: r } = await q.query<{ id: string; post: string; eta: Date | null; at: string }>(
+    `select s.id, s.post, s.eta, s.data->'customs'->>'withdrawnAt' as at from shipments s
+     where not s.shared and not s.cancelled and s.decl_state not in ${DECLARED} and s.data->'customs'->>'withdrawnAt' is not null
+       and ($1::text is null or s.post = $1) order by s.eta nulls last, s.id limit 300`, [post ?? null]);
+  return r.map((x) => ({ id: x.id, post: x.post, ...(x.eta ? { eta: new Date(x.eta).toISOString() } : {}), withdrawnAt: x.at }));
+}
+
+/** How many files never sent to customs are expected at each post on each day of the next 60, Kuwait's days: the count
+ * alone, never a company, goods or number (audit 228 KGV-03); an officer's post alone where they have one. */
+async function expectedFiles(q: Q, post?: string): Promise<NonNullable<State["expected"]>> {
+  const { rows: r } = await q.query<{ post: string; day: string; n: number }>(
+    `select s.post, to_char((s.eta at time zone $1)::date, 'YYYY-MM-DD') as day, count(*)::int as n from shipments s
+     where not s.shared and not s.cancelled and s.decl_state not in ${DECLARED} and s.data->'customs'->>'withdrawnAt' is null
+       and s.eta is not null and s.eta > now() - interval '1 day' and s.eta < now() + interval '60 days' and ($2::text is null or s.post = $2)
+     group by 1, 2 order by 2, 1`, [HOME.timeZone, post ?? null]);
+  return r;
 }
 
 /** Which integrity briefs a viewer may read, as a where clause and its parameters (none: null). */
@@ -258,9 +264,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   const briefs = await briefsSeen(q, v);
   if (briefs) st.briefs = await rows(q, "briefs", briefs[0], briefs[1], "order by id desc");
   // customs: the files that reached it whose importer withdrew access since, by number, post and day alone, never the
-  // file (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more); read whole on every read, a change's
-  // too, so the screen's merge keeps the list as a whole read has it
-  if (v.kind === "seat" && v.ws === "customs") st.noAccess = await noAccessFiles(q);
+  // file (audit PRC-02, the owner, 5 December: "Access withdrawn" and nothing more); and of those never sent, how many are
+  // expected at each post each day (audit 228 KGV-03). Read whole on every read, a change's too, so the screen's merge
+  // keeps the lists as a whole read has them
+  if (v.kind === "seat" && v.ws === "customs") { st.noAccess = await noAccessFiles(q, v.post); st.expected = await expectedFiles(q, v.post); }
   // a company's statement with Sila: its own people's (billing.ts), an importer's and a brokerage's alike: whoever opens a
   // file pays for it (payerOf, the owner, 22 December); a brokerage's statement read empty beside its balance (FB-101)
   if (v.kind === "seat" && (v.ws === "trade" || v.ws === "broker")) st.charges = await rows(q, "charges", "org = $1", [v.org], "order by at desc limit 500");

@@ -16,8 +16,8 @@ import type { Shipment } from "@/lib/sila/types";
 import { deskEmptyWords, morningMailWords } from "@/lib/sila/org-words";
 import { CUSTOMS_DESK_UI } from "@/lib/sila/customs-ui";
 import { arrivalAhead, arrivesWithin } from "@/lib/sila/arrival";
-import { noAccessAt } from "@/lib/sila/brief";
-import { NoAccessRow } from "@/components/sila/lookup";
+import { expectedAt, noAccessAt } from "@/lib/sila/brief";
+import { ExpectedRow, NoAccessRow } from "@/components/sila/lookup";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 /** Look up any number. */
@@ -83,9 +83,12 @@ export default function CustomsDesk() {
   const { shown, top, pager } = useGroupPages(groups, `${tab}|${post}|${win}`);
   if (!me) return null;
   const st = me.st;
-  // (files arriving that customs can't open, in the arrival window picked; one withdrawn shows whatever its arrival)
-  const closed = noAccessAt(st, post === "all" ? ALL_POSTS : post).filter((w) => w.withdrawnAt || win === "all" || (!!w.eta && arrivalAhead(w.eta, now) && arrivesWithin(w.eta, Number(win), now)));
-  const shownClosed = closed.filter((w) => which === "all" || (which === "withdrawn") === !!w.withdrawnAt);
+  // (files arriving that customs can't open: those withdrawn by number, whatever their arrival; of those never sent, how
+  // many are expected each day at each post, in the arrival window picked, and nothing else of them: audit 228 KGV-03)
+  const posts = post === "all" ? ALL_POSTS : post;
+  const withdrawn = noAccessAt(st, posts);
+  const expected = expectedAt(st, posts).filter((x) => win === "all" || (arrivalAhead(`${x.day}T12:00:00Z`, now) && arrivesWithin(`${x.day}T12:00:00Z`, Number(win), now)));
+  const never = expected.reduce((n, x) => n + x.n, 0), closed = withdrawn.length + never;
 
   return (
     <>
@@ -109,18 +112,21 @@ export default function CustomsDesk() {
         { value: "check", label: say(CUSTOMS_DESK_UI.worthACheck), count: lists.check.length, tone: toReview(lists.check) ? "warn" : undefined },
         { value: "none", label: L(noneLabel), count: lists.none.length },
         { value: "reviewed", label: say(CUSTOMS_DESK_UI.reviewed), count: lists.reviewed.length },
-        // (files arriving that customs can't open, never shared or withdrawn: their number and the companies on them alone;
-        // audit PRC-02, the owner, 5 December)
-        { value: "noaccess", label: say(CUSTOMS_DESK_UI.arrivingNoAccess), count: closed.length },
+        // (files arriving that customs can't open: withdrawn ones by number, audit PRC-02; never shared, a count per post
+        // and day, audit 228 KGV-03)
+        { value: "noaccess", label: say(CUSTOMS_DESK_UI.arrivingNoAccess), count: closed },
       ]} />
       {tab === "noaccess" ? (<>
         <div className="mb-3"><Tabs value={which} onChange={setWhich} label={say(CUSTOMS_DESK_UI.arrivingNoAccess)} items={[
-          { value: "all", label: say(CUSTOMS_DESK_UI.all), count: closed.length },
-          { value: "never", label: say(CUSTOMS_DESK_UI.notGranted), count: closed.filter((w) => !w.withdrawnAt).length },
-          { value: "withdrawn", label: say(CUSTOMS_DESK_UI.accessWithdrawn), count: closed.filter((w) => !!w.withdrawnAt).length },
+          { value: "all", label: say(CUSTOMS_DESK_UI.all), count: closed },
+          { value: "never", label: say(CUSTOMS_DESK_UI.notGranted), count: never },
+          { value: "withdrawn", label: say(CUSTOMS_DESK_UI.accessWithdrawn), count: withdrawn.length },
         ]} /></div>
-        {shownClosed.length
-          ? <Card><div className="divide-y divide-line">{shownClosed.map((w) => <NoAccessRow key={w.id} w={w} status={which === "all"} />)}</div></Card>
+        {(which !== "withdrawn" && expected.length) || (which !== "never" && withdrawn.length)
+          ? <Card><div className="divide-y divide-line">
+            {which !== "withdrawn" && expected.map((x) => <ExpectedRow key={`${x.post}|${x.day}`} x={x} status={which === "all"} />)}
+            {which !== "never" && withdrawn.map((w) => <NoAccessRow key={w.id} w={w} status={which === "all"} />)}
+          </div></Card>
           : <Card><Empty icon="filings" title={say(CUSTOMS_DESK_UI.nothingHere)} sub={say(deskEmptyWords(post === "all" ? undefined : POSTS[post]?.name))} /></Card>}
         <p className="mt-3 text-[12.5px] text-muted">{say(CUSTOMS_DESK_UI.noAccessNote)}</p>
       </>)

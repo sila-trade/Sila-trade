@@ -1588,9 +1588,12 @@ export type Rule = {
 };
 
 /** `post` and `person`: at customs, a notice for one post's officers, or for one officer (an assignment). */
-/** A file customs can't open (State.noAccess): who is on it and when it arrives, by name alone; `withdrawnAt` where its
- * importer withdrew the access customs had, none where it was never granted. */
-export type NoAccess = { id: string; post: string; eta?: string; importer?: Bi; exporter?: Bi; broker?: Bi; withdrawnAt?: string };
+/** A file customs had whose importer withdrew its access (State.noAccess): its number, post, arrival and the day of the
+ * withdrawal, nothing else of it (audit PRC-02, the owner, 5 December; its companies' names off, audit 228 KGV-03). */
+export type NoAccess = { id: string; post: string; eta?: string; withdrawnAt: string };
+/** How many files never sent to customs are expected at a post on a day (State.expected): the count alone, no company,
+ * goods or number (audit 228 KGV-03). */
+export type Expected = { post: string; day: string; n: number };
 
 export type Notice = { id: string; ws: Ws; org: string; at: string; title: Bi; body: Bi; href: string; read: boolean; post?: string; person?: string;
   /** what it says as catalogue messages with their values (docs/build/WORDING-ARCHITECTURE.md): drawn for the reader
@@ -1668,6 +1671,7 @@ export type State = {
    * they reached it (audit PRC-02; the owner, 5 December: a tab "Arriving, no access", "access withdrawn" or "not
    * granted" inside it). Their number, the companies on them, the post and the arrival day: nothing else of the file. */
   noAccess?: NoAccess[];
+  expected?: Expected[];
   /** the company this state was made for by the view (view.ts viewFor): what the view works out from what it then leaves
    * out (which documents went to a bank, whether the bank still holds them) is said once, where it was worked out */
   viewedFor?: string;
