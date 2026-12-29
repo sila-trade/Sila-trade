@@ -419,6 +419,18 @@ export const exemptLines = (st: Pick<State, "orgs">, s: Pick<Shipment, "importer
 export const canRecordDutyExempt = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor, basis?: DutyBasis) =>
   importerSeat(s, a.org) && (canSetCustomsCode(st, a) || (!!s.clientOff && !!person(st, a))) && !isCancelled(s) && !isClosed(s) && !isDeclared(s) && !s.dutyExempt
     && (basis ? exemptLines(st, s, basis).length > 0 : !s.lines.some((l) => !!l.hs) || exemptLines(st, s).length > 0);
+/**
+ * The exempting body's letter for a shipment: the latest its importer or broker uploaded, not replaced since; the
+ * exemption's number and day are its own (audit 228 KCF-01).
+ */
+export function exemptionLetter(st: Pick<State, "docs">, s: Shipment): Doc | undefined {
+  const theirs = s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "EXEMPTION" && importerSide(s, d.submittedBy));
+  return theirs.filter((d) => !replacedIn(theirs, d.id)).at(-1);
+}
+/** Withdrawing the duty exemption recorded on a shipment, with the reason: whoever may record it, until the declaration
+ * is approved (to correct it, it is recorded again; audit 228 KCF-01). */
+export const canDropDutyExempt = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) =>
+  !!s.dutyExempt && importerSeat(s, a.org) && (canSetCustomsCode(st, a) || (!!s.clientOff && !!person(st, a))) && !isCancelled(s) && !isClosed(s) && !isDeclared(s);
 /** Recording PAI's exemption for a shipment: for lines its certificate covers. */
 export const canRecordIndustry = (st: Pick<State, "orgs" | "people">, s: Shipment, a: Actor) => canRecordDutyExempt(st, s, a, "industry");
 // (a Kuwaiti trading company's, as its page offers it: a supplier abroad has no code at Kuwait customs; the audit, FD-118)

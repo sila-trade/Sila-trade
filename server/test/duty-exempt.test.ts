@@ -31,16 +31,21 @@ const hs = () => file().lines.map((l) => l.hs);
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
 
+// (the body's letter on the file first: the exemption takes its number and date, and customs checks it; audit 228 KCF-01)
+const letter = (number: string, id = FILE) => COMMANDS.addDocument(st, imp, id, "EXEMPTION", { name: "letter.pdf", size: 4096, mime: "application/pdf" }, { number });
+
 describe("a body's duty exemption for a shipment", () => {
   it("is the importer's to record, once, before the declaration, with the body's reference: the broker is told and claims it", () => {
     expect(exemptLines(st, file(), "military")).toEqual([...new Set(hs())]);
     expect(canRecordDutyExempt(st, file(), broker)).toBe(false);
     expect(() => COMMANDS.recordDutyExempt(st, broker, FILE, "military", "MOD-1")).toThrow(expect.objectContaining({ code: "not_now" }));
-    expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "military", " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
-    expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "military", "MOD-1", "2099-01-01")).toThrow(expect.objectContaining({ code: "bad_day" }));
+    expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "military", "MOD-1")).toThrow(expect.objectContaining({ code: "no_letter" }));
+    letter("MOD-1");
     expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "military", "MOD-1", "", ["000000000000"])).toThrow(expect.objectContaining({ code: "bad_lines" }));
     COMMANDS.recordDutyExempt(st, imp, FILE, "military", "MOD-1");
-    expect(file().dutyExempt).toMatchObject({ basis: "military", ref: "MOD-1", codes: [...new Set(hs())], by: imp.person });
+    // (the letter's number and date, whatever was typed)
+    const ltr = st.docs[file().dutyExempt!.letter!];
+    expect(file().dutyExempt).toMatchObject({ basis: "military", ref: "MOD-1", on: ltr.date, codes: [...new Set(hs())], by: imp.person });
     expect(file().events.some((e) => /recorded the military exemption MOD-1 for this shipment/.test(e.action.en))).toBe(true);
     const told = st.notices.find((n) => n.org === "bahar" && n.title.en.endsWith(`recorded the military exemption · ${FILE}`));
     expect(told?.body.en).toMatch(/which the duty estimate leaves out: claim it on the declaration/);
@@ -56,6 +61,7 @@ describe("a body's duty exemption for a shipment", () => {
   it("may cover some of the lines only: the estimate charges the rest", () => {
     const lines = [...new Set(hs())];
     if (lines.length < 2) return;
+    letter("KDIPA-77");
     COMMANDS.recordDutyExempt(st, imp, FILE, "investment", "KDIPA-77", "", [lines[0]]);
     expect(file().dutyExempt?.codes).toEqual([lines[0]]);
     expect(sheetDuty(st, file()).each.some((x) => !x.exempt && !x.free)).toBe(true);

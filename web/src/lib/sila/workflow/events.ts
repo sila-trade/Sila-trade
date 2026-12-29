@@ -596,6 +596,10 @@ export const EVENTS = {
     [{ to: x.broker, title: msg("notice.recordDutyExempt.1", { imp: { org: x.imp }, exemption: { name: x.exemption }, file: { code: x.s.id } }),
       body: x.repaired ? msg("notice.recordDutyExempt.2", { theirs: { code: x.theirs } }) : msg("act.exempt.claim", { theirs: { code: x.theirs }, cert: { code: x.cert ?? "" }, n: { code: String(x.n) }, total: { n: x.s.lines.length } }),
       href: "", file: x.s.id, mail: "update" }],
+  /** The importer withdrew the duty exemption it recorded, with its reason: its broker no longer claims it (KCF-01). */
+  "duty.exemptionWithdrawn": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string; imp: string; exemption: Bi; theirs: string; why: Bi }): EventNotice[] =>
+    [{ to: x.broker, title: msg("notice.dropDutyExempt.title", { imp: { org: x.imp }, exemption: { name: x.exemption }, file: { code: x.s.id } }),
+      body: msg("notice.dropDutyExempt.body", { theirs: { code: x.theirs }, why: { text: x.why } }), href: "", file: x.s.id, mail: "update" }],
   /** The importer's broker asked it for a corrected copy of a document presented to the bank. */
   "importer.correctionAsked": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; by: string; type: DocType; reason: Bi }): EventNotice[] =>
     [{ to: importerHand(x.s), title: msg("notice.askImporter.1", { org: { org: x.by }, doc: { docType: x.type }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id, mail: "correction" }],

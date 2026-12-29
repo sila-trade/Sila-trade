@@ -343,6 +343,10 @@ export const A_INDUSTRY_UI = {
   recordIt: b("Record it", "سجّلوه"),
   recordPaiSExemptionFor: b("Record PAI's exemption for this shipment", "سجّلوا إعفاء الهيئة لهذه الشحنة"),
   theLinesItCovers: b("The lines it covers", "البنود التي يشملها"),
+  uploadTheLetter: b("Upload the body's letter: the exemption takes its number and date, and customs checks it with the body", "ارفعوا كتاب الجهة: يأخذ الإعفاء رقمه وتاريخه، وتتحقق منه الجمارك لدى الجهة"),
+  uploadIt: b("Upload it", "ارفعوه"),
+  withdrawTheExemption: b("Withdraw the exemption", "سحب الإعفاء"),
+  whyWithdraw: b("Why it is withdrawn: your broker reads it", "سبب السحب: يقرؤه المخلّص"),
   valueTheRepairAddedIn: b("Value the repair added, in the invoice's currency", "القيمة التي أضافها الإصلاح، بعملة الفاتورة"),
 } as const;
 

@@ -294,6 +294,7 @@ export const TYPED = {
   returnGuaranteeToBank: spec(t(id), onFile),
   cancelGuarantee: spec(t(id), onFile, { link: true }),
   // PAI's industrial exemption for the shipment, under the importer's certificate: its reference and the day
+  dropDutyExempt: spec(t(id, text(T.reason)), onFile),
   recordDutyExempt: spec(t(id, z.enum(DUTY_BASES), text(T.ref), iso.optional(), z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), z.number().positive().max(L.amountMax).optional()), onFile),
   sendOriginals: spec(t(id, text(T.ref).optional(), text(T.ref).optional()), onFile, { link: true }),
   returnOriginals: spec(t(id, text(T.ref), text(T.ref).optional()), onFile),

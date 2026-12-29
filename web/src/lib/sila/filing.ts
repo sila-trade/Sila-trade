@@ -358,7 +358,9 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       ...papers.map((d) => ({ k: L(docNamed(s, d, "short")), v: d.number ? `${d.number}${d.date ? ` · ${fmtDate(d.date, lang)}` : ""}` : "—", from: d, id: !!d.number })),
       // a body's duty exemption, which it sent to the customs system (goods returned: their export declaration): the
       // declaration claims it under its reference
+      // (the body's letter, which customs checks with the body, Sila doesn't: audit 228 KCF-01)
       ...(s.dutyExempt ? [{ k: L(DUTY_BASIS[s.dutyExempt.basis].row), v: dottedIn([s.dutyExempt.ref, fmtDate(s.dutyExempt.on, lang), ...(s.dutyExempt.cert ? [inLang(tx, msg("filing.sheetRows.3", { cert: { code: `${s.dutyExempt.cert}` } }))] : []),
+        ...(s.dutyExempt.letter ? [inLang(tx, msg("filing.exempt.letter", { number: { code: st.docs[s.dutyExempt.letter]?.number ?? s.dutyExempt.ref } }))] : []),
         ...(repairAdded(st, s) !== undefined ? [inLang(tx, msg("filing.exempt.added", { amount: { money: repairAdded(st, s)!, currency: invoiceCurrency(st, s) } }))] : [])], lang), id: true }] : []),
     ],
   ];

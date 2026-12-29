@@ -37,6 +37,7 @@ export const COMMAND_DESKS: Record<string, Ws[]> = {
   recordGuarantee: ["trade",  "broker"],
   returnGuaranteeToBank: ["trade",  "broker"],
   recordDutyExempt: ["trade",  "broker"],
+  dropDutyExempt: ["trade",  "broker"],
   refuseCollection: ["trade"],
   askForOrder: ["trade",  "broker"],
   askDocument: ["trade",  "broker"],

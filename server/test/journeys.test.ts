@@ -3014,6 +3014,7 @@ function moveOnce(): boolean {
   if (pace === "industry-exemption" && !turned && st.orgs[imp]?.member && !!s.broker && !isDeclared(s) && s.lines.length) {
     taking(imp, "gives PAI's industrial exemption certificate and records PAI's exemption for this shipment", () => {
       COMMANDS.setIndustry(st, actor(imp), { ref: `PAI-IE-${step}`, on: iso(now), codes: [s.lines[0].hs.slice(0, 6)] });
+      COMMANDS.addDocument(st, actor(imp), id, "EXEMPTION", { name: "letter.pdf", size: 4096, mime: "application/pdf" }, { number: `B9-${step}` });
       COMMANDS.recordDutyExempt(st, actor(imp), id, "industry", `B9-${step}`);
     });
     return true;
@@ -3023,6 +3024,8 @@ function moveOnce(): boolean {
   // another basis
   if (pace === "duty-exempt" && !turned && st.orgs[imp]?.member && !!s.broker && !isDeclared(s) && s.lines.length && rules.canRecordDutyExempt(st, s, actor(imp))) {
     const bases = ["investment", "military", "diplomatic", "charity", "returned", "repaired"] as const, basis = bases[[...`${s.payment}${s.collection ?? ""}${s.mode}${s.billKind ?? ""}${s.incoterm}${s.exporter}`].reduce((a, c) => a + c.charCodeAt(0), 0) % bases.length];
+    // (a body's exemption from its letter, uploaded first; goods returned from their export declaration: KCF-01)
+    if (basis !== "returned" && basis !== "repaired") taking(imp, "uploads the body's exemption letter", () => COMMANDS.addDocument(st, actor(imp), id, "EXEMPTION", { name: "letter.pdf", size: 4096, mime: "application/pdf" }, { number: `EX-${step}` }));
     taking(imp, `records the ${basis} exemption`, () => COMMANDS.recordDutyExempt(st, actor(imp), id, basis, `EX-${step}`, basis === "returned" || basis === "repaired" ? iso(now - 30 * DAY) : iso(now), undefined, basis === "repaired" ? 250 : undefined));
     return true;
   }

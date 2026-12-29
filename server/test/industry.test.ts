@@ -52,7 +52,9 @@ describe("the industrial exemption", () => {
     expect(canRecordIndustry(st, file(), broker)).toBe(false);
     const before = sheetDuty(st, file());
     expect(before.each.some((x) => x.exempt)).toBe(false);
-    expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "industry", " ")).toThrow(expect.objectContaining({ code: "no_ref" }));
+    // (PAI's letter for the shipment first: the exemption takes its number and date; audit 228 KCF-01)
+    expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "industry", "B9-2026-55101")).toThrow(expect.objectContaining({ code: "no_letter" }));
+    COMMANDS.addDocument(st, imp, FILE, "EXEMPTION", { name: "letter.pdf", size: 4096, mime: "application/pdf" }, { number: "B9-2026-55101" });
     COMMANDS.recordDutyExempt(st, imp, FILE, "industry", "B9-2026-55101");
     expect(file().dutyExempt).toMatchObject({ basis: "industry", ref: "B9-2026-55101", cert: "PAI-IE-1", codes: [code()], by: imp.person });
     expect(file().events.some((e) => /recorded PAI's industrial exemption B9-2026-55101 for this shipment, under certificate PAI-IE-1/.test(e.action.en))).toBe(true);
@@ -65,7 +67,7 @@ describe("the industrial exemption", () => {
     // the broker is told and claims it on the declaration, from the sheet
     expect(st.notices.some((n) => n.org === "bahar" && n.title.en.endsWith(`recorded PAI's industrial exemption · ${FILE}`) && /claim it on the declaration/.test(n.body.en))).toBe(true);
     const row = sheetRows(st, file(), st.orgs.bahar, words).find((r) => r.k === "Industrial exemption (PAI)");
-    expect(row).toMatchObject({ v: expect.stringMatching(/^B9-2026-55101 · .* · certificate PAI-IE-1$/), group: "documents" });
+    expect(row).toMatchObject({ v: expect.stringMatching(/^B9-2026-55101 · .* · certificate PAI-IE-1 · on the body's letter B9-2026-55101, not verified by Sila$/), group: "documents" });
     // once
     expect(canRecordIndustry(st, file(), imp)).toBe(false);
     expect(() => COMMANDS.recordDutyExempt(st, imp, FILE, "industry", "B9-2026-55102")).toThrow(expect.objectContaining({ code: "not_now" }));

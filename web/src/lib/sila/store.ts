@@ -288,6 +288,7 @@ export const cancelGuarantee = (a: Actor, ...args: Args<"cancelGuarantee">) => d
 export const askAnotherBank = (a: Actor, ...args: Args<"askAnotherBank">) => done("askAnotherBank", a, ...args);
 export const setIndustry = (a: Actor, ...args: Args<"setIndustry">) => done("setIndustry", a, ...args);
 export const recordDutyExempt = (a: Actor, ...args: Args<"recordDutyExempt">) => done("recordDutyExempt", a, ...args);
+export const dropDutyExempt = (a: Actor, ...args: Args<"dropDutyExempt">) => done("dropDutyExempt", a, ...args);
 export const confirmPayment = (a: Actor, ...args: Args<"confirmPayment">) => done("confirmPayment", a, ...args);
 export const markPaid = (a: Actor, ...args: Args<"markPaid">) => done("markPaid", a, ...args);
 export const confirmPriceChange = (a: Actor, ...args: Args<"confirmPriceChange">) => done("confirmPriceChange", a, ...args);

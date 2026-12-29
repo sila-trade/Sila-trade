@@ -328,7 +328,7 @@ export const DOC_TYPES = [
   // company papers
   "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
   // customs and port
-  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE", "NODISPOSE",
+  "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXEMPTION", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE", "NODISPOSE",
   // general
   "COVER", "NOTE", "VCOPY", "WARRANTY", "CHARTER", "INTENT", "OTHER",
 ] as const;
@@ -1351,7 +1351,10 @@ export type Shipment = {
    * it covers, and for goods returned after repair abroad the value the repair added, which alone is charged (`added`,
    * in the invoice's currency). `cert`: under PAI's industrial exemption, the importer's certificate.
    */
-  dutyExempt?: { basis: DutyBasis; ref: string; on: string; cert?: string; codes: string[]; added?: number; by: string; at: string };
+  dutyExempt?: { basis: DutyBasis; ref: string; on: string; cert?: string; codes: string[]; added?: number; by: string; at: string;
+    /** the exempting body's letter on the file, whose number and day these are (goods returned: none, their export
+     * declaration stands for it; audit 228 KCF-01) */
+    letter?: string };
   /** under a credit: when it first counted, and the supplier was asked for its documents under it */
   creditAskedAt?: string;
   /** in the view of a party that doesn't see the credit: whether the file still waits for it to count */

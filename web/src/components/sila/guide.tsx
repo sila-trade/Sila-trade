@@ -7,7 +7,7 @@ import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { importerSeat, agentOf, docOf, isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
-import { canAmend, canAskAnotherBank, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee } from "@/lib/sila/policy";
+import { canAmend, canAskAnotherBank, canDropDutyExempt, canRecordDutyExempt, canRecordGuarantee, canRecordIndustry, canReturnGuarantee } from "@/lib/sila/policy";
 import type { Me } from "@/lib/sila/me";
 import { stepDetail, stepTitle, type Step } from "@/lib/sila/process";
 import { stepHelp } from "@/lib/sila/step-help";
@@ -18,7 +18,8 @@ import { Card, CardHeader, cx, tap } from "../ui";
 import { ItemBadge, notYet, useNow, useSay, useTx } from "./bits";
 import { NameAgent } from "./checklist";
 import { AnotherBank, RecordGuarantee, ReturnGuarantee } from "./bank-space";
-import { RecordIndustry } from "./industry";
+import { DropExemption, RecordIndustry } from "./industry";
+import { A_INDUSTRY_UI } from "@/lib/sila/account-ui";
 import { anotherBankWords } from "@/lib/sila/bank-words";
 import { guideBy, guideStatus, guideSteps } from "@/lib/sila/file-page";
 import { guideItemLine, paymentStepWords, stepDocsWords } from "@/lib/sila/guide-words";
@@ -41,7 +42,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   const [guaranteeing, setGuaranteeing] = useState(false);
   const [asking, setAsking] = useState(false);
   // (PAI's, where the importer's certificate covers the goods; any other body's, chosen in it)
-  const [exempting, setExempting] = useState<"industry" | "any" | null>(null);
+  const [exempting, setExempting] = useState<"industry" | "any" | "drop" | null>(null);
   // (the agent where the goods arrive, before the file names it, as the file's bill makes it: the carrier's, or the
   // forwarder's under its house bill; engine.ts agentOf)
   const agentIs = agentOf(me.st, s);
@@ -70,6 +71,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
   // it to the customs system, and the broker claims it on the declaration
   function exempting_(): React.ReactNode {
     const ex = s.dutyExempt;
+    // (recorded: its importer may withdraw it, with the reason, until the declaration is approved; KCF-01)
+    if (ex && canDropDutyExempt(me.st, s, me.actor)) return <button onClick={() => setExempting("drop")} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(A_INDUSTRY_UI.withdrawTheExemption)}</button>;
     if (ex && (importerSeat(s, me.org.id) || isBroker)) return null;
     if (canRecordIndustry(me.st, s, me.actor)) {
       return <button onClick={() => setExempting("industry")} className={cx(tap, "font-medium text-accent-text underline-offset-2 hover:underline")}>{say(L_GUIDE_UI.recordPaiSExemption)}</button>;
@@ -178,7 +181,8 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
       <ReturnGuarantee s={s} me={me} open={returning} onClose={() => setReturning(false)} />
       {asking && <AnotherBank s={s} me={me} onClose={() => setAsking(false)} />}
       {canRecordGuarantee(me.st, s, me.actor) && <RecordGuarantee s={s} me={me} open={guaranteeing} onClose={() => setGuaranteeing(false)} />}
-      {canRecordDutyExempt(me.st, s, me.actor) && exempting && <RecordIndustry s={s} me={me} open onClose={() => setExempting(null)} basis={exempting === "industry" ? "industry" : undefined} />}
+      {exempting === "drop" && <DropExemption s={s} me={me} open onClose={() => setExempting(null)} />}
+      {canRecordDutyExempt(me.st, s, me.actor) && exempting && exempting !== "drop" && <RecordIndustry s={s} me={me} open onClose={() => setExempting(null)} basis={exempting === "industry" ? "industry" : undefined} />}
     </Card>
   );
 }
