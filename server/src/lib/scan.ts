@@ -34,6 +34,9 @@ const ACTIVE_NAMES = [...ACTIVE].map(([name, kind]) => ({ kind, re: new RegExp(n
 // itself) was kept. A link the reader clicks (a link annotation's /A) is the reader's own act, and stays.
 const SELF_RUNNING = "an action that runs by itself";
 const AA = new RegExp(nameSrc("AA"));
+/** an object stream named in a dictionary Sila can't read as one: refused, as one it can't open */
+const FLATE = new RegExp(nameSrc("FlateDecode"));
+const TYPE_OBJSTM = new RegExp(`${nameSrc("Type")}\\s*${nameSrc("ObjStm")}`);
 const OPEN_ACTION = new RegExp(`${nameSrc("OpenAction")}\\s*(\\[|<<|(\\d+)\\s+(\\d+)\\s+R)`, "g");
 /**
  * How far one action's text may run: an action is a few hundred bytes, and one that runs past this is unreadable (and so
@@ -110,6 +113,51 @@ function entries(body: string): Map<string, string> | undefined {
     i = end;
   }
   return undefined;
+}
+/**
+ * Each stream's own dictionary, wherever it starts (audit 228 KSEC-01: read in a window of the 4096 bytes before
+ * "stream", an object stream whose dictionary was padded past it was never opened, and what it held was never checked):
+ * the text from its object's "n g obj" to the stream, found among the objects' starts, which are read once.
+ */
+function streamDicts(raw: string) {
+  const starts = [...raw.matchAll(/(?:^|[^0-9])\d+\s+\d+\s+obj\b/g)].map((m) => m.index! + m[0].length);
+  return (at: number, from: number): string => {
+    let lo = 0, hi = starts.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (starts[mid] < at) lo = mid + 1; else hi = mid; }
+    return raw.slice(Math.max(lo > 0 ? starts[lo - 1] : from, from), at);
+  };
+}
+/** A name entry's names in order, their escapes read ("/Fl#61teDecode" is /FlateDecode); [] when absent. */
+const namesIn = (v: string | undefined) => v === undefined ? [] : [...v.matchAll(/\/[^\s/<>[\]()%{}]+/g)].map((m) => nameOf(m[0]));
+/**
+ * A compressed part's data as written before its predictor (/DecodeParms /Predictor): PNG's row filters (10 to 15) or
+ * TIFF's (2, eight bits a sample). Read without it, an object stream written with one is scrambled, and its objects are
+ * never checked (audit 228 KSEC-01). Undefined for a predictor Sila can't read: the part is then refused, not passed.
+ */
+function unpredict(data: Buffer, parms: Map<string, string> | undefined): Buffer | undefined {
+  const num = (k: string, d: number) => { const v = parms?.get(k)?.trim(); return v === undefined ? d : /^\d+$/.test(v) ? Number(v) : NaN; };
+  const predictor = num("Predictor", 1), colors = num("Colors", 1), bits = num("BitsPerComponent", 8), columns = num("Columns", 1);
+  if (predictor === 1) return data;
+  if (![colors, bits, columns].every((n) => Number.isInteger(n) && n > 0)) return undefined;
+  const bpp = Math.max(1, Math.ceil((colors * bits) / 8)), row = Math.ceil((colors * bits * columns) / 8);
+  if (predictor === 2) {
+    if (bits !== 8) return undefined;
+    const out = Buffer.from(data);
+    for (let r = 0; r < out.length; r += row) for (let k = r + bpp; k < Math.min(r + row, out.length); k++) out[k] = (out[k] + out[k - bpp]) & 0xff;
+    return out;
+  }
+  if (predictor < 10 || predictor > 15) return undefined;
+  const rows = Math.floor(data.length / (row + 1)), out = Buffer.alloc(rows * row);
+  for (let r = 0; r < rows; r++) {
+    const f = data[r * (row + 1)], src = r * (row + 1) + 1, dst = r * row;
+    if (f > 4) return undefined;
+    for (let k = 0; k < row; k++) {
+      const a = k >= bpp ? out[dst + k - bpp] : 0, b = r ? out[dst - row + k] : 0, c = r && k >= bpp ? out[dst - row + k - bpp] : 0, x = data[src + k];
+      const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+      out[dst + k] = (x + (f === 0 ? 0 : f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 0xff;
+    }
+  }
+  return out;
 }
 /**
  * An action run on opening that only shows a page of the document: a destination (an array), or an action whose own
@@ -204,23 +252,32 @@ function readable(bytes: Buffer): { parts: string[]; unreadable?: string } {
   const inner: string[] = [];
   // (asked once: asked for each object stream, a file of many small ones took time growing with their square; FB-119)
   const protectedFile = /\/Encrypt\b/.test(raw);
+  const dictOf = streamDicts(raw);
   while ((m = re.exec(raw))) {
     const end = raw.indexOf("endstream", re.lastIndex);
     // a stream that never ends: no PDF writer makes one, and parsers (pdf-lib's among them) take quadratic time on many
     if (end < 0) return { parts: [], unreadable: "an incomplete part (the file may be damaged)" };
-    const head = raw.slice(Math.max(i, m.index - 4096), m.index);
-    const dict = head.slice(head.lastIndexOf("obj"));
-    if (/\/Type\s*\/ObjStm\b/.test(dict)) {
+    // (the stream's dictionary read as one, its names with their escapes read: "/Ty#70e /ObjStm" is an object stream)
+    const dict = dictOf(m.index, i), e = entries(dict);
+    const objStm = e ? nameOf(e.get("Type") ?? "") === "/ObjStm" : TYPE_OBJSTM.test(dict);
+    if (objStm) {
       const data = bytes.subarray(re.lastIndex, end);
       if (protectedFile) return { parts: [], unreadable: "protected (encrypted) contents" };
-      if (/\/Filter/.test(dict) && !/\/Filter\s*(\[\s*)?\/FlateDecode\s*\]?\s*[/>]/.test(dict)) return { parts: [], unreadable: "compressed contents Sila can't read" };
-      let content: Buffer;
+      const filters = namesIn(e?.get("Filter"));
+      if (!e || filters.length > 1 || filters.some((f) => f !== "/FlateDecode")) return { parts: [], unreadable: "compressed contents Sila can't read" };
+      // (its predictor, written directly or as the one entry of a list; one Sila can't read is refused)
+      const parmsText = e.get("DecodeParms")?.replace(/^\[\s*/, "");
+      const parms = parmsText === undefined || /^null\b/.test(parmsText) ? undefined : entries(parmsText);
+      if (parmsText !== undefined && !parms && !/^null\b/.test(parmsText)) return { parts: [], unreadable: "compressed contents Sila can't read" };
+      let content: Buffer | undefined;
       try {
         const left = MAX_INFLATED - inflated;
-        content = /\/FlateDecode/.test(dict) ? zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: left }) : data;
+        content = filters.length ? zlib.inflateSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: left }) : data;
       } catch (e) {
         return { parts: [], unreadable: (e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE" ? "compressed contents too large to check" : "compressed contents Sila can't read" };
       }
+      content = unpredict(content, parms);
+      if (!content) return { parts: [], unreadable: "compressed contents Sila can't read" };
       inflated += content.length;
       inner.push(content.toString("latin1"));
     }
@@ -283,14 +340,15 @@ export async function pdfExpands(bytes: Buffer): Promise<boolean> {
   const raw = bytes.toString("latin1");
   const re = /stream\r?\n/g;
   let m: RegExpExecArray | null, total = 0, i = 0, inline = 0, since = performance.now();
+  const dictOf = streamDicts(raw);
   while ((m = re.exec(raw))) {
     const end = raw.indexOf("endstream", re.lastIndex);
     if (end < 0) break;
     // (the other parties' requests answered between, every 50 ms)
     if (performance.now() - since > 50) { await new Promise((ok) => setImmediate(ok)); since = performance.now(); }
-    const dict = raw.slice(Math.max(i, m.index - 4096), m.index);
+    const dict = dictOf(m.index, i);
     const data = bytes.subarray(re.lastIndex, end);
-    if (/\/FlateDecode/.test(dict.slice(dict.lastIndexOf("obj")))) {
+    if (FLATE.test(dict)) {
       const most = Math.max(16 * 1024 * 1024, data.length * 100);
       // (a small part read at once, the parts read so at most 16 MB in all: read each as a stream of its own, a file of
       // many small parts took the server's thread some seconds; audit FB-119)

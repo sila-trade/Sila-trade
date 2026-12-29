@@ -170,6 +170,43 @@ describe("the check's own cost and blind spots", () => {
     expect(await activePdf(pdf)).toContain("JavaScript");
   });
 
+  // (audit 228 KSEC-01, both ways past found: the object stream's dictionary padded past the 4096 bytes before its
+  // data, and its data written with a predictor; with the names escaped too. Every predictor a writer uses, every row
+  // filter, any padding: what it holds is read as the viewer reads it)
+  it("reads an object stream however its dictionary is padded or spelt, and whatever predictor its data is written with", async () => {
+    const plain = Buffer.from("5 0 << /S /JavaScript /JS (app.alert(1)) >>", "latin1");
+    const columns = 7;
+    const png = (f: number) => {
+      const rows: Buffer[] = [], padded = Buffer.concat([plain, Buffer.alloc((columns - (plain.length % columns)) % columns, 0x20)]);
+      for (let r = 0; r * columns < padded.length; r++) {
+        const row = padded.subarray(r * columns, (r + 1) * columns), up = r ? padded.subarray((r - 1) * columns, r * columns) : Buffer.alloc(columns);
+        const enc = Buffer.alloc(columns);
+        for (let k = 0; k < columns; k++) {
+          const a = k ? row[k - 1] : 0, b = up[k], c = k && r ? up[k - 1] : 0, pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+          enc[k] = (row[k] - (f === 0 ? 0 : f === 1 ? a : f === 2 ? b : f === 3 ? (a + b) >> 1 : pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 0xff;
+        }
+        rows.push(Buffer.from([f]), enc);
+      }
+      return Buffer.concat(rows);
+    };
+    const tiff = () => { const out = Buffer.from(plain); for (let r = 0; r < out.length; r += columns) for (let k = Math.min(r + columns, out.length) - 1; k > r; k--) out[k] = (out[k] - out[k - 1]) & 0xff; return out; };
+    const writes = [
+      { parms: "", data: plain },
+      ...[0, 1, 2, 3, 4].map((f) => ({ parms: ` /DecodeParms << /Predictor 12 /Columns ${columns} >>`, data: png(f) })),
+      { parms: ` /DecodeParms [<< /Predictor 15 /Columns ${columns} >>]`, data: png(4) },
+      { parms: ` /DecodeParms << /Predictor 2 /Columns ${columns} >>`, data: tiff() },
+    ];
+    for (const w of writes) for (const pad of [0, 5000, 100_000]) for (const spelt of ["/Type /ObjStm /Filter /FlateDecode", "/Ty#70e /Obj#53tm /Filter [/Fl#61teDecode]"]) {
+      const z = zlib.deflateSync(w.data);
+      const pdf = Buffer.concat([Buffer.from(`%PDF-1.5\n4 0 obj\n<< ${spelt} /N 1 /First 4${w.parms} /Length ${z.length}${" ".repeat(pad)} >>\nstream\n`, "latin1"), z, Buffer.from("\nendstream\nendobj\ntrailer garbage", "latin1")]);
+      expect(await activePdf(pdf), JSON.stringify({ parms: w.parms, pad, spelt })).toContain("JavaScript");
+    }
+    // a predictor Sila can't read is refused, not passed
+    const z = zlib.deflateSync(plain);
+    const odd = Buffer.concat([Buffer.from(`%PDF-1.5\n4 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /DecodeParms << /Predictor 7 >> /Length ${z.length} >>\nstream\n`, "latin1"), z, Buffer.from("\nendstream\nendobj\n", "latin1")]);
+    expect(await activePdf(odd)).toEqual(["compressed contents Sila can't read"]);
+  });
+
   it("refuses a PDF whose object streams are encrypted: what they hold can't be checked", async () => {
     // AES-128, its JavaScript inside the encrypted object streams: passed before
     const pdf = readFileSync(path.join(import.meta.dirname, "fixtures/pdf/secured-aes128-script.pdf"));
