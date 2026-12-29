@@ -149,6 +149,8 @@ export const WIZARD_UI = {
   /** The wizard's own stop on goods the law bars (the reason is said above it, with its law). */
   goodsBarred: b("Sila opens no file for these goods.", "لا تفتح صلة ملفاً لهذه البضاعة."),
   localMarketOrFreeZone: b("Local market or free zone", "السوق المحلية أو منطقة حرة"),
+  nationalOrFreeZone: b("National product or free zone", "منتج وطني أو منطقة حرة"),
+  nationalProduct: b("National product", "منتج وطني"),
   yes: b("Yes", "نعم"),
   you: b("You", "أنتم"),
   yourBank: b("Your bank", "بنككم"),

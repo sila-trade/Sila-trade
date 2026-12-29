@@ -42,7 +42,10 @@ export type TariffLine = { code: string; agencies: number[]; prohibited?: number
 /** The file as a trigger reads it: each fact undefined while the file doesn't say it; `on`, the Kuwait day the goods
  * arrive, or today's. */
 /** `parties`: the countries the file's suppliers are registered in. */
-export type FileFacts = { originGroup?: "gcc" | "arab" | "other"; origin?: string; from?: string; parties?: string[]; mode?: Mode; firstImport?: boolean; on?: string };
+export type FileFacts = { originGroup?: "gcc" | "arab" | "other"; origin?: string; from?: string;
+  /** the countries the file's transport documents say the goods were loaded or transhipped in: a ban on where goods are
+   *  shipped from reads them too, whatever the file was opened with (audit KRG-09) */
+  via?: string[]; parties?: string[]; mode?: Mode; firstImport?: boolean; on?: string };
 
 /**
  * Whether a trigger holds for one line of a file: true, false, or undefined while what it reads isn't known (no tariff
@@ -61,7 +64,10 @@ export function meets(t: Trigger, line: TariffLine | undefined, file: FileFacts)
     return t.origin === "non_gcc" ? g !== "gcc" : g === t.origin;
   }
   if ("country" in t) { const c = line?.origin ?? file.origin; return c ? t.country.includes(c) : undefined; }
-  if ("shippedFrom" in t) return file.from ? t.shippedFrom.includes(file.from) : undefined;
+  if ("shippedFrom" in t) {
+    const at = [...(file.from ? [file.from] : []), ...(file.via ?? [])];
+    return at.length ? at.some((c) => t.shippedFrom.includes(c)) : undefined;
+  }
   if ("party" in t) return file.parties ? file.parties.some((c) => t.party.includes(c)) : undefined;
   if ("from" in t) return file.on ? file.on >= t.from : undefined;
   if ("mode" in t) return file.mode ? t.mode.includes(file.mode) : undefined;

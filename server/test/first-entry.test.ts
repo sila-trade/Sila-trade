@@ -86,10 +86,15 @@ describe("foreign goods by sea or air from another GCC country", () => {
   it("follows the bill's port of loading, looked up in the country its code names, and charges no duty paid at first entry", () => {
     const id = bySea();
     FORM.submitDocument(st, najd, id, bill(id).key, pdf(`B-${id}`), "link", undefined, { number: "DMM-KWI-26-0412", pol: "Ad Dammam, Saudi Arabia (SADMM)", polCode: "SADMM", consignee: "gulf" } as never);
-    expect(file(id).origin).toMatchObject({ country: "CN", from: "SA", locode: "SADMM" });
-    expect(entry(id)).toMatchObject({ owner: "najd", rule: "M-ENTRY-GCC" });
+    // (a GCC port the bill names is asked of the importer, never assumed: cleared there, or only transhipped; audit
+    // KRC-07, KDT-04)
+    expect(file(id).origin).toMatchObject({ country: "CN", stop: { cc: "SA" } });
+    expect(file(id).origin.from).toBeUndefined();
+    expect(entry(id)).toBeUndefined();
+    COMMANDS.answerStop(st, imp, id, "cleared");
+    expect(entry(id)).toMatchObject({ owner: "gulf", rule: "M-ENTRY-STOP" });
     expect(file(id).events.some((e) => /^Added for where the goods leave from: /.test(e.action.en))).toBe(true);
-    FORM.submitDocument(st, najd, id, entry(id)!.key, pdf(`E-${id}`), "link", undefined, { number: "SA-DMM-26-55120", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true } as never);
+    FORM.submitDocument(st, imp, id, entry(id)!.key, pdf(`E-${id}`), "member", undefined, { number: "SA-DMM-26-55120", issuedIn: "SA", issuingBody: "Dammam port customs", dutyPaid: true } as never);
     expect(dutySaid(st, file(id), words)).toBe("None, paid at the first point of entry, Saudi Arabia, declaration SA-DMM-26-55120");
     // opened as from the seller's stock, the bill loading in China drops the declaration nobody sent yet
     const back = bySea({ from: "SA" });
@@ -112,11 +117,13 @@ describe("foreign goods by sea or air from another GCC country", () => {
     expect(entry(jafza)).toBeUndefined();
     // the seeded file from Jebel Ali's free zone carries none either
     expect(entry("SF-26-0377")).toBeUndefined();
-    // loaded in another country than the one the free zone was said of, the free zone goes with it
+    // loaded at another GCC country's port than the one the free zone was said of: what the goods did there is asked,
+    // and cleared there, that port's declaration is the importer's to give (audit KRC-07, KDT-04)
     FORM.submitDocument(st, najd, fz, bill(fz).key, pdf(`B-${fz}`), "link", undefined, { number: "AUH-KWI-26-0031", pol: "Khalifa Port (AEKHL)", polCode: "AEKHL", consignee: "gulf" } as never);
-    expect(file(fz).origin).toMatchObject({ from: "AE" });
-    expect(file(fz).origin.freeZone).toBeUndefined();
-    expect(entry(fz)).toMatchObject({ rule: "M-ENTRY-GCC" });
+    expect(file(fz).origin).toMatchObject({ from: "SA", stop: { cc: "AE" } });
+    expect(entry(fz)).toBeUndefined();
+    COMMANDS.answerStop(st, imp, fz, "cleared");
+    expect(entry(fz)).toMatchObject({ rule: "M-ENTRY-STOP", owner: "gulf" });
   });
 });
 

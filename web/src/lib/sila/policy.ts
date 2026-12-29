@@ -916,6 +916,11 @@ export const canAnswerSurrender = (st: St, a: Actor, doc: { ebl?: { state: strin
 // ------------------------------------------------------------------ corrections (the owner, 24 December 2026: each by
 // whoever recorded it, with its reason in the history; audit round 3, property 11)
 /** The filing number MicroClear gave, mistyped or keyed onto the wrong file: the brokerage that recorded it corrects it. */
+/** Whether the goods were cleared at a GCC port the transport document says they were loaded at: the importer's side
+ * says it (its own seat, or the broker running the file for it, and the file's broker), until the declaration is approved
+ * (audit KRC-07, KDT-04). */
+export const canAnswerStop = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && !!s.origin.stop && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);
 export const canCorrectFiling = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && a.org === s.broker && isDeclaredState(s) && !!filedNumber(s) && !!person(st, a);
 /** Customs' release recorded with the wrong reference or day, or by mistake: the company that recorded it. */

@@ -6,6 +6,13 @@ import { DOC } from "./catalog";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
+/** What the goods did at a GCC port the transport document says they were loaded at (lib/sila/types.ts STOP_ANSWERS). */
+export const STOP_UI = {
+  cleared: b("Cleared there: they entered the GCC there, and the import declaration made there is needed", "أُفرج عنها هناك: دخلت دول المجلس من هناك، ويلزم بيان الاستيراد المقدّم هناك"),
+  zone: b("Kept in a free zone or a bonded warehouse there", "حُفظت في منطقة حرة أو مستودع جمركي هناك"),
+  tranship: b("Only transhipped there, under customs control", "أُعيد شحنها فقط هناك تحت الرقابة الجمركية"),
+};
+
 export const FILE_UI = {
   aNewCreditForThis: b("A new credit for this file", "اعتماد جديد لهذا الملف"),
   aNewForwarder: b("A new forwarder", "وكيل شحن جديد"),

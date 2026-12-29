@@ -103,7 +103,7 @@ function Wizard({ client }: { client: string }) {
   // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)
   const WIZARD_UI = wizardUiFor(st, importer, forClient ? me.org.id : undefined);
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
+  const { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
   // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
   // its view carries no client's account: readiness audit ws4-02, ws4-07)
@@ -147,7 +147,7 @@ function Wizard({ client }: { client: string }) {
     const id = await createShipment(me.actor, {
       // (opened by the broker for its client: the client is the importer, the broker the file's, as the opening sets it)
       ...(forClient ? { importer } : {}),
-      mode: mode!, country, from: leaves || undefined, ...(fromZone ? { freeZone: true } : {}), post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
+      mode: mode!, country, from: leaves || undefined, ...(fromZone || zoneHere ? { freeZone: true } : {}), post, exporter, forwarder, broker: to, ...(!to && waiting ? { awaitingBroker: waiting } : {}),
       // (the rule alone: the place follows from it as the file opens, catalog.ts openingPlace)
       currency: f.currency, incoterm, codes: f.codes, value: parseAmount(f.value) || undefined, ...(usedCode ? { code: usedCode } : {}),
       // with a broker still to accept, the file is shared once they do
@@ -240,6 +240,18 @@ function Wizard({ client }: { client: string }) {
         return r ? <p className="text-[12px] text-muted">{L(r.label ?? DOC.COO.name)}: {lowerFirst(L(r.note))}.</p>
           : group === "other" ? <p className="text-[12px] text-muted">{say(WIZARD_UI.noCertificateOfOriginThe)}</p> : null;
       })()}
+      {/* goods made in a GCC state and leaving from it: a national product, or a free zone's (foreign goods: audit KCF-03) */}
+      {asksZone && !barred && <div className="mt-3 grid gap-1.5">
+        <span className={cx(label, "mb-0")}>{say(WIZARD_UI.nationalOrFreeZone)}</span>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {([["local", say(WIZARD_UI.nationalProduct), L(wizardWords.national(COUNTRY[country]))],
+            ["fz", say(WIZARD_UI.freeZone), L(wizardWords.zoneGoods(COUNTRY[country]))]] as const).map(([k, n, h]) => (
+            <button key={k} onClick={() => set({ market: k })} aria-pressed={market === k} className={choiceCard(market === k)}>
+              <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
+            </button>
+          ))}
+        </div>
+      </div>}
       {asksFrom && !barred && <div className="mt-3 grid gap-1.5">
         <label className={cx(label, "mb-0")} htmlFor="leaves">{say(WIZARD_UI.whereDoTheGoodsShip)}</label>
         <Select id="leaves" value={leaves} onChange={(e) => set({ leaves: e.target.value, market: undefined })} className={field}>

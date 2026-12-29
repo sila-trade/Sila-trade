@@ -12,6 +12,15 @@ import { govName } from "./law";
 import { partAr } from "./parties";
 import { atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, sellerEnds, type Actor } from "./policy";
 import { FILE_UI } from "./file-ui";
+import type { Shipment as StopFile } from "./types";
+
+/** The question of what the goods did at a GCC port the transport document says they were loaded at: its title, what
+ * the answer waits for, and its button (components/sila/stop.tsx). */
+export const stopWords = (s: Pick<StopFile, "origin">) => ({
+  title: renderBi(msg("lead.stop.title", { place: { text: s.origin.stop?.place ?? { en: s.origin.stop?.cc ?? "", ar: s.origin.stop?.cc ?? "" } } })),
+  choose: renderBi(msg("refuse.badAnswer")),
+  save: renderBi(msg("lead.planOf.15")),
+});
 import { brokerAskWords } from "./checklist-words";
 import { partyLabel } from "./plan";
 import { commercialSetSaid, seesDoc, usersOf } from "./view";

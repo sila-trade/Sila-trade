@@ -8,7 +8,7 @@ import { importerSeat, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf,
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
-import { canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
+import { canAnswerStop, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
 import { type Bi, noStop, tidy, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeOut, isEbl } from "./bills";
@@ -106,6 +106,8 @@ export type Action =
   | { kind: "details"; label: string; only?: "forwarder" }
   /** the file's departure and arrival dates, once the carriage is booked */
   | { kind: "dates"; label: string }
+  /** what the goods did at a GCC port the transport document says they were loaded at (policy.ts canAnswerStop) */
+  | { kind: "stop"; label: string }
   /** choose the documents to send, and see who gets each */
   | { kind: "release"; label: string }
   /** the importer or its broker marks the goods released by customs, once the declaration is filed */
@@ -400,6 +402,15 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: inLang(words.tx, msg("plan.x1")) }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };
+  }
+  // a GCC port the transport document says the goods were loaded at: what they did there is the importer's side's to say
+  // (cleared there, that port's declaration is asked of it; audit KRC-07, KDT-04). With nothing else to do it leads
+  const asked = canAnswerStop(me.st, s, me.actor) && !s.origin.stop?.answer ? s.checks.find((c) => c.key === CHECK.stop) : undefined;
+  if (asked) {
+    const title = inLang(words.tx, msg("lead.stop.title", { place: { text: s.origin.stop!.place ?? { en: s.origin.stop!.cc, ar: s.origin.stop!.cc } } }), { st: me.st, s });
+    p = p.tone === "wait" && !p.hold
+      ? { tone: "do", title, body: noStop(words.L(asked.detail)), primary: { kind: "stop", label: inLang(words.tx, msg("lead.planOf.15")) }, also: [read(p.title), ...(p.also ?? [])] }
+      : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(asked.detail))}`)] };
   }
   // the rest of what the checks leave this party to settle, never a hold: said under its step as the prices are (manual
   // run E1: the invoice's origin sat in the checks alone, and the codes that differ from the file's still did)

@@ -627,6 +627,12 @@ export const RULES: Rule[] = [
   { id: "M-ENTRY-GCC", layer: "mode", type: "ENTRYDECL", owner: "exporter", due: "before_arrival", when: { modes: ["sea", "air", "land"], origin: "non_gcc", from: "gcc" }, active: true,
     source: b("GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law; GCC Customs Union single point of entry)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول، وتنتقل البضاعة بنسخة من بيانه (قانون الجمارك الموحد؛ نقطة الدخول الواحدة في الاتحاد الجمركي الخليجي)"),
     note: b("The import declaration of the GCC country the goods leave from, where they first entered: where it shows the duty paid there, Kuwait doesn't charge it again", "بيان الاستيراد في الدولة الخليجية التي تُشحن منها البضاعة، حيث دخلت أولاً: إذا أثبت سداد الرسوم هناك لا تُحصّل مرة أخرى في الكويت") },
+  // a GCC port the transport document says the goods were loaded at, where the importer (or its broker) says they were
+  // cleared: they entered the customs union there, and its declaration is the importer's to give, whoever sold them
+  // (audit KRC-07, KDT-04: a Chinese supplier was asked for a UAE declaration it never made)
+  { id: "M-ENTRY-STOP", layer: "mode", type: "ENTRYDECL", owner: "importer", due: "before_arrival", when: { stopCleared: true }, active: true,
+    source: b("GCC customs union: duty is collected once, at the first point of entry, and the goods move on with a copy of its declaration (GCC Common Customs Law; GCC Customs Union single point of entry)", "الاتحاد الجمركي الخليجي: تُحصّل الرسوم مرة واحدة في منفذ الدخول الأول، وتنتقل البضاعة بنسخة من بيانه (قانون الجمارك الموحد لدول مجلس التعاون؛ نقطة الدخول الواحدة)"),
+    note: b("The import declaration of the GCC port the goods were cleared at, as the transport document names it: where it shows the duty paid there, Kuwait doesn't charge it again", "بيان الاستيراد في الميناء الخليجي الذي أُفرج فيه عن البضاعة، كما يذكره مستند النقل: إذا أثبت سداد الرسوم هناك فلا تُحصّلها الكويت مرة أخرى") },
   { id: "M-DO", layer: "mode", type: "DO", owner: "agent", due: "before_declaration", when: { modes: ["sea", "air"] }, active: true, source: S.order,
     note: b("The release to collect the goods, issued after arrival; the declaration is made against it", "إذن استلام البضاعة، يصدر بعد الوصول؛ ويُقدَّم البيان مقابله") },
   // terms of sale: customs values the goods CIF at the port or place of import, adding to the price the freight and the

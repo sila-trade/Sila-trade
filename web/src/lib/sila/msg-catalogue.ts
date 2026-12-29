@@ -410,6 +410,19 @@ export const MESSAGES = {
   "check.place.none": {
     en: "{doc}: {there}, which isn't one of Kuwait's ports of entry; the file's is {here}", ar: "{doc}: {there}، وهو ليس من منافذ الدخول في الكويت؛ ومنفذ الدخول في الملف {here}", p: { doc: "docType", there: "text", here: "post" },
   },
+  "check.loading.other": {
+    en: "{doc}: loaded at {there}, while the file says the goods leave from {here}. Correct the file's details or the document", ar: "{doc}: شُحنت البضاعة من {there}، والملف يذكر أنها تغادر من {here}. صحّحوا بيانات الملف أو المستند", p: { doc: "docType", there: "text", here: "text" },
+  },
+  "check.stop.ask": {
+    en: "{doc}: loaded at {place}. Say whether the goods were cleared there, kept in a free zone or a warehouse, or only transhipped: cleared there, the import declaration made there is needed", ar: "{doc}: شُحنت البضاعة من {place}. اذكروا هل أُفرج عنها هناك، أو حُفظت في منطقة حرة أو مستودع، أو أُعيد شحنها فقط: إن أُفرج عنها هناك فيلزم بيان الاستيراد المقدّم هناك", p: { doc: "docType", place: "text" },
+  },
+  "check.stop.said": {
+    en: "{doc}: loaded at {place}; the goods were {answer, select, cleared {cleared there} zone {kept in a free zone or a warehouse there} other {only transhipped there}}, as the importer's side said", ar: "{doc}: شُحنت البضاعة من {place}؛ {answer, select, cleared {وأُفرج عنها هناك} zone {وحُفظت في منطقة حرة أو مستودع هناك} other {وأُعيد شحنها فقط هناك}} كما ذكر جانب المستورد", p: { doc: "docType", place: "text", answer: "key" },
+  },
+  "lead.stop.title": { en: "Say what the goods did at {place}", ar: "اذكروا ما جرى للبضاعة في {place}", p: { place: "text" } },
+  "checkLaw.loading": { en: "The transport document's place of loading is where the file says the goods leave from; the bans on goods shipped from a country read the document's own", ar: "مكان الشحن في مستند النقل هو ما يذكره الملف لمغادرة البضاعة؛ وحظر البضاعة المشحونة من بلد يقرأ ما في المستند نفسه" },
+  "checkLaw.loadingPractice": { en: "Another place than the file's is said for the importer to correct; a ban on where goods are shipped from holds the file either way", ar: "يُذكر للمستورد مكان غير الذي في الملف ليصحّحه؛ ويوقف الحظرُ على مكان الشحن الملفَ في الحالتين" },
+  "checkLaw.stop": { en: "Goods loaded at a GCC port were cleared there, kept in a free zone or a warehouse, or only transhipped: the importer's side says which; cleared there, that point of entry's declaration is needed", ar: "البضاعة المشحونة من ميناء خليجي إما أُفرج عنها هناك أو حُفظت في منطقة حرة أو مستودع أو أُعيد شحنها فقط: يذكر جانب المستورد أيها؛ وإن أُفرج عنها هناك فيلزم بيان منفذ الدخول ذاك" },
   "check.place.other": {
     en: "{doc}: {there}, not {here}, the file's port of entry", ar: "{doc}: {there}، وليس {here} منفذ الدخول في الملف", p: { doc: "text", there: "post", here: "post" },
   },
@@ -1240,6 +1253,8 @@ export const MESSAGES = {
   "history.askSupplier.4": { en: "{head}, and for its shipping documents once it is in", ar: "{head}، وتُطلب مستندات الشحن بعد ورودها", p: { head: "msg" } },
   "history.nameSupplier.1": { en: "{id} named as the supplier", ar: "سُمّي {id} مورّداً", p: { id: "org" } },
   "history.askForOrder.1": { en: "{order} asked of {next}", ar: "طُلب {order} من {next}", p: { next: "org", order: "docType" } },
+  "history.loadedAt.stop": { en: "Loaded at {pol}, as the transport document says: the importer says whether the goods were cleared there", ar: "شُحنت من {pol} كما في مستند النقل: ويذكر المستورد هل أُفرج عن البضاعة هناك", p: { pol: "text" } },
+  "history.answerStop": { en: "Said the goods were {answer, select, cleared {cleared at {place}} zone {kept in a free zone or a warehouse at {place}} other {only transhipped at {place}}}", ar: "ذكر أن البضاعة {answer, select, cleared {أُفرج عنها في {place}} zone {حُفظت في منطقة حرة أو مستودع في {place}} other {أُعيد شحنها فقط في {place}}}", p: { answer: "key", place: "text" } },
   "history.loadedAt.1": { en: "Leaves from {pol}, as the transport document says", ar: "تغادر من {pol} كما في مستند النقل", p: { pol: "text" } },
   "history.loadedAt.2": { en: "Added for where the goods leave from: {label}", ar: "أُضيف لمكان مغادرة البضاعة: {label}", p: { label: "name" } },
   "history.loadedAt.3": { en: "No longer needed for where the goods leave from: {label}", ar: "لم يعد مطلوباً لمكان مغادرة البضاعة: {label}", p: { label: "name" } },
@@ -1657,8 +1672,8 @@ export const MESSAGES = {
   "credit.payBank": { en: "{bank}{bic, select, none {} other { · SWIFT {bic}}}{account, select, none {} other { · account {account}}}", ar: "{bank}{bic, select, none {} other { · SWIFT {bic}}}{account, select, none {} other { · الحساب {account}}}", p: { bank: "code", bic: "code", account: "code" },
     note: "The beneficiary's bank as its proforma invoice gives it: its name, SWIFT code and account (credit.ts)." },
   "check.label": {
-    en: "{k, select, measures {No ban on these goods} conditions {Conditions the law sets on these goods} weights {Weights and packages agree} references {Transport references are well formed} landed {What landed matches the transport document} place {Transport document names the file's port of entry} consignee {Licence holder is the consignee} clauses {Insurance covers what the terms of sale ask} life {Food in date when it arrives} entry {Live animals enter at a post with a veterinary quarantine} issuer {Documents signed by their senders} origin {Origin agrees} originClaim {Duty-free origin claim} goods {Certificate is for these goods} batches {Batches analysed} report {Inspected by an approved body} maker {Maker and batches named} approval {Models approved} other {}}",
-    ar: "{k, select, measures {لا حظر على هذه البضاعة} conditions {شروط القانون على هذه البضاعة} weights {تطابق الأوزان والطرود} references {مراجع النقل سليمة} landed {ما وصل يطابق مستند النقل} place {مستند النقل يذكر منفذ الدخول في الملف} consignee {صاحب الرخصة هو المرسل إليه} clauses {التأمين يغطي ما تطلبه شروط البيع} life {الأغذية صالحة عند وصولها} entry {الحيوانات الحية تدخل من منفذ فيه محجر بيطري} issuer {المستندات موقّعة من مرسليها} origin {المنشأ متطابق} originClaim {الإعفاء من الرسوم بالمنشأ} goods {الشهادة تخص هذه البضاعة} batches {الدفعات محلَّلة} report {فحص من جهة معتمدة} maker {الصانع والدفعات مذكورة} approval {الطرازات معتمدة} other {}}",
+    en: "{k, select, stop {What the goods did where they were loaded in the GCC} loading {Where the goods were loaded agrees with the file} measures {No ban on these goods} conditions {Conditions the law sets on these goods} weights {Weights and packages agree} references {Transport references are well formed} landed {What landed matches the transport document} place {Transport document names the file's port of entry} consignee {Licence holder is the consignee} clauses {Insurance covers what the terms of sale ask} life {Food in date when it arrives} entry {Live animals enter at a post with a veterinary quarantine} issuer {Documents signed by their senders} origin {Origin agrees} originClaim {Duty-free origin claim} goods {Certificate is for these goods} batches {Batches analysed} report {Inspected by an approved body} maker {Maker and batches named} approval {Models approved} other {}}",
+    ar: "{k, select, stop {ما جرى للبضاعة حيث شُحنت في دول المجلس} loading {مكان الشحن يطابق الملف} measures {لا حظر على هذه البضاعة} conditions {شروط القانون على هذه البضاعة} weights {تطابق الأوزان والطرود} references {مراجع النقل سليمة} landed {ما وصل يطابق مستند النقل} place {مستند النقل يذكر منفذ الدخول في الملف} consignee {صاحب الرخصة هو المرسل إليه} clauses {التأمين يغطي ما تطلبه شروط البيع} life {الأغذية صالحة عند وصولها} entry {الحيوانات الحية تدخل من منفذ فيه محجر بيطري} issuer {المستندات موقّعة من مرسليها} origin {المنشأ متطابق} originClaim {الإعفاء من الرسوم بالمنشأ} goods {الشهادة تخص هذه البضاعة} batches {الدفعات محلَّلة} report {فحص من جهة معتمدة} maker {الصانع والدفعات مذكورة} approval {الطرازات معتمدة} other {}}",
     p: { k: "key" },
     note: "A check of the file's documents by its name, by the check's key (engine.ts checkLabel); a check named after a document keeps its own words beside it." },
   "dd.finding": {
@@ -2590,6 +2605,8 @@ export const MESSAGES = {
   "goods.dealMeansWords.14": { en: "{rule} terms", ar: "شرط التسليم {rule}", p: { rule: "code" } },
   "goods.dealMeansWords.15": { en: "From the {zone}.", ar: "من {zone}.", p: { zone: "text" } },
   "goods.dealMeansWords.16": { en: "Imported into {country}, the duty paid there.", ar: "مستوردة إلى {country} وسُدّدت رسومها هناك.", p: { country: "text" } },
+  "goods.dealMeansWords.national": { en: "Made in {country} outside its free zones: duty-free in Kuwait with the GCC {coo}", ar: "صُنعت في {country} خارج مناطقها الحرة: معفاة من الرسوم في الكويت ب{coo} الخليجية", p: { country: "text", coo: "docType" } },
+  "goods.dealMeansWords.zone": { en: "Made in or shipped from a free zone in {country}: foreign goods, the duty charged in Kuwait, and no GCC {coo} asked", ar: "صُنعت في منطقة حرة في {country} أو شُحنت منها: بضاعة أجنبية، تُحصّل رسومها في الكويت، ولا تُطلب لها {coo} الخليجية", p: { country: "text", coo: "docType" } },
   "goods.dealMeansWords.17": { en: "Held in a free zone in {country}, not imported there.", ar: "محفوظة في منطقة حرة في {country} دون استيرادها.", p: { country: "text" } },
   "goods.dealMeansWords.19": { en: "How {buyer, select, client {does your client pay} other {do you pay}} {named, select, yes {{sup}} other {the supplier}}?", ar: "كيف {buyer, select, client {يدفع عميلكم} other {تدفعون}} إلى {named, select, yes {{sup}} other {المورد}}؟", p: { named: "key", sup: "text", buyer: "key" } },
   "goods.dealMeansWords.20": { en: "Under {doc} {ref}", ar: "بموجب {doc} {ref}", p: { ref: "code", doc: "docType" } },
@@ -6250,6 +6267,8 @@ export const MESSAGES = {
   "refuse.notAsked.2": { en: "Nothing asked of you on this file is left to decline, or you have sent documents on it: write to the importer instead", ar: "لم يبقَ ما تعتذرون عنه في هذا الملف، أو أرسلتم مستندات فيه: راسلوا المستورد بدلاً من ذلك" },
   "refuse.paidOrTitlePassed": { en: "The importer has paid for these goods or holds their title: closing the file is for the importer to agree to", ar: "دفع المستورد ثمن هذه البضاعة أو يحوز سند ملكيتها: إغلاق الملف أمر يوافق عليه المستورد" },
   "refuse.released.2": { en: "Customs released the goods: the file ends with the release", ar: "أفرجت الجمارك عن البضاعة: ينتهي الملف بالإفراج" },
+  "refuse.notYoursStop": { en: "The importer or its broker says this, until the declaration is approved", ar: "يذكر ذلك المستورد أو مخلّصه إلى أن يُعتمد البيان" },
+  "refuse.badAnswer": { en: "Choose one of the answers", ar: "اختاروا إحدى الإجابات" },
   "refuse.notYours.8": { en: "The file's broker or its importer closes it", ar: "يغلق الملفَ مخلّصُه أو مستورده" },
   "refuse.noReason.6": { en: "Say why the file is cancelled", ar: "اذكروا سبب إلغاء الملف" },
   "refuse.notImporter.2": { en: "Only the applicant asks its bank to cancel the credit", ar: "لا يطلب إلغاء الاعتماد إلا طالب فتحه" },

@@ -330,6 +330,11 @@ export const DOC_TYPES = [
   "COVER", "NOTE", "VCOPY", "WARRANTY", "CHARTER", "INTENT", "OTHER",
 ] as const;
 export type DocType = (typeof DOC_TYPES)[number];
+/** What the goods did at a GCC port a transport document says they were loaded at: cleared there (entered the customs
+ * union), kept in a free zone or a warehouse, or only transhipped under customs control (GCC Common Customs Law, Arts. 85,
+ * 88; the customs union collects duty once, at the first point of entry). */
+export const STOP_ANSWERS = ["cleared", "zone", "tranship"] as const;
+export type GccStop = { cc: string; place?: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
 export const GOODS_KINDS = ["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"] as const;
@@ -1023,7 +1028,11 @@ export type Shipment = {
   /** where the goods leave from: the place once known (the importer may not know it when it opens the file; the
    * transport document's port of loading fills it in) */
   /** `freeZone`: the goods leave from a free zone in the `from` country, never entered there (GCC customs union: imports from outside) */
-  origin: { country: string; place?: Bi; from?: string; locode?: string; freeZone?: true };
+  /** `stop`: a GCC port a transport document says the goods were loaded at, other than where the file says they leave
+   * from: whether they were cleared there, kept in a free zone or a warehouse, or only transhipped is asked of the
+   * importer (or its broker), never assumed; cleared, the declaration of that first point of entry is asked of it
+   * (audit KRC-07, KDT-04) */
+  origin: { country: string; place?: Bi; from?: string; locode?: string; freeZone?: true; stop?: GccStop };
   /** the days before arrival its customs post asks to see the file, as the post's head set them (OD-74): what is due
    * before arrival falls due by then, one deadline, the earlier */
   postNotice?: number;
@@ -1538,6 +1547,8 @@ export type Rule = {
     /** "gcc": the goods leave from a GCC country other than the one they were made in, from its own market (already inside
      * the customs union); "outside": they don't (from where they were made, or a free zone there, in transit) */
     from?: "gcc" | "outside";
+    /** the goods were cleared at a GCC port the transport document says they were loaded at (Shipment origin.stop) */
+    stopCleared?: true;
     /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
     invoiceUncertified?: true;
     /** only while no national invoice stands for it (Customs Instruction 58/2015; engine.ts nationalInvoice) */

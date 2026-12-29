@@ -235,6 +235,9 @@ export const wizardWords = {
   /** goods leaving another GCC state: from its local market (duty paid there) or a free zone there */
   localMarket: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.16", { country: { text: country } })),
   freeZone: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.17", { country: { text: country } })),
+  /** goods made in a GCC state, leaving from it: a national product, or made in or shipped from a free zone there */
+  national: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.national", { country: { text: country }, coo: { docType: "COO" } })),
+  zoneGoods: (country: Bi): Bi => renderBi(msg("goods.dealMeansWords.zone", { country: { text: country }, coo: { docType: "COO" } })),
   enteredGcc: (country: Bi): Bi => renderBi(msg("goods.gcc.entered", { country: { text: country }, decl: { docType: "DECL" } })),
   /** what the draft picked up already has, so the one meant is recognised: a list of names that hold commas of their
    * own ("Co., Ltd."; "Table, kitchen or other household articles"), so semicolons between them, the goods and the

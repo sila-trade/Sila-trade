@@ -18,7 +18,7 @@ const TILES = "690721000000";
 let st: State;
 const imp = { org: "gulf", person: "p-fatima" }, sup = { org: "jebel", person: "p-rashid" };
 const words = { tx: (en: string) => en, lang: "en" as const, L: (x: { en: string }) => x.en };
-/** UAE-origin tiles from Jebel Ali Distribution, with its invoice and its GCC certificate of origin. */
+/** UAE-origin tiles from Jebel Ali Distribution, with its invoice, and its GCC certificate of origin where one is asked. */
 function tiles() {
   const id = COMMANDS.createShipment(st, imp, { country: "AE", from: "AE", exporter: "jebel", currency: "USD", incoterm: "CFR", codes: [TILES], value: 10000, share: true,
     broker: "mirqab", autoRelease: true, mode: "sea", post: "shuwaikh", payment: "open" } as never) as string;
@@ -27,7 +27,8 @@ function tiles() {
   const send = (type: string, entered: Record<string, unknown>) => FORM.submitDocument(st, sup, id, s.checklist.find((i) => i.type === type && !i.doc)!.key, { name: `${type}.pdf`, size: 1000 }, "member", undefined, entered);
   send("PROFORMA", { number: "JAD-PI-26-0041", date: "2026-11-20" });
   send("INV", { number: "JAD-INV-26-0041", date: "2026-11-25" });
-  send("COO", { form: "gcc", issuedIn: "AE", number: "MOE-GCC-26-0041", date: "2026-11-26", producer: "jebel",
+  // (goods out of a free zone are foreign goods: no GCC certificate of origin is asked of them, audit KCF-03)
+  if (s.checklist.some((i) => i.type === "COO" && !i.doc)) send("COO", { form: "gcc", issuedIn: "AE", number: "MOE-GCC-26-0041", date: "2026-11-26", producer: "jebel",
     issuingBody: "Ministry of Economy, UAE" });
   return s;
 }
@@ -47,7 +48,7 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
     expect(dutySaid(st, s, words as never)).toMatch(/^About KWD\s[\d,.]+: the duty-free claim isn't met$/);
   });
 
-  it("customs' duty at stake is the sheet's own duty on the claim's lines, with or without the freight and insurance the price leaves out", () => {
+  it("goods out of a free zone put nothing at stake: the sheet charges the rate, with or without the freight and insurance the price leaves out", () => {
     for (const terms of ["CFR", "FOB", "EXW"]) {
       st = seed(NOW);
       const s = tiles();
@@ -61,7 +62,10 @@ describe("the duty on goods whose duty-free origin claim isn't met", () => {
         }
         const est = sheetDuty(st, s), stake = signalsOf(st, s).find((x) => x.key === "check-origin")?.stake;
         const onClaim = est.each.filter((x) => x.claimFails).reduce((a, x) => a + x.kwd, 0);
-        expect({ terms, freight, stake }).toEqual({ terms, freight, stake: Math.round(onClaim) });
+        // (goods out of a free zone make no duty-free claim, no GCC certificate being asked of them: nothing is at stake,
+        // the sheet charges the tariff's rate on every line; audit KCF-03)
+        expect({ terms, freight, stake }).toEqual({ terms, freight, stake: undefined });
+        expect(onClaim).toBeGreaterThan(0);
       }
     }
   });

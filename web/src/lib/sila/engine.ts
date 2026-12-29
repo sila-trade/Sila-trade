@@ -28,7 +28,7 @@ import { sameCompany } from "./parties";
 import { filedInCustoms, registeredAt } from "./declared";
 import { LIBRARY } from "./library";
 import { currentDocs, docIn, dueReason, fromQuestion, offChecklist, optionalAsked, rowDoc, rowDocId, stillToCome } from "./rows";
-import { placeInArabic } from "./places";
+import { bareName, isLocode, placeInArabic } from "./places";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -181,11 +181,14 @@ export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "cate
   if (r.when.collections && !(s.payment === "cad" && r.when.collections.includes(s.collection ?? "dp"))) return false;
   if (r.when.incoterms && !r.when.incoterms.some((t) => (s.incoterm ?? "").toUpperCase().startsWith(t))) return false;
   if (r.when.modes && !r.when.modes.includes(s.mode)) return false;
-  if (r.when.origin === "gcc" && !GCC.includes(s.origin.country)) return false;
-  if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country)) return false;
+  // (goods made in or shipped from a GCC free zone are foreign goods, GCC Common Customs Law Arts. 85, 88: never a national
+  // product's rules, a foreign one's; audit KCF-03)
+  if (r.when.origin === "gcc" && (!GCC.includes(s.origin.country) || s.origin.freeZone)) return false;
+  if (r.when.origin === "non_gcc" && GCC.includes(s.origin.country) && !s.origin.freeZone) return false;
   // (goods from a free zone there never entered the GCC: they are imports from outside, charged in Kuwait)
   const fromGccMarket = !!(s.origin.from && s.origin.from !== s.origin.country && GCC.includes(s.origin.from)) && !s.origin.freeZone;
   if (r.when.from === "gcc" && !fromGccMarket) return false;
+  if (r.when.stopCleared && s.origin.stop?.answer !== "cleared") return false;
   if (r.when.from === "outside" && fromGccMarket) return false;
   if ((r.when.origin === "arab" || r.when.origin === "other") && originGroup(s.origin.country) !== r.when.origin) return false;
   if (!aboutGoods(r)) return true;
@@ -2026,7 +2029,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { stop: "stop", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2251,6 +2254,25 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       // a place that is none of the posts, where the document's carriage ends in Kuwait: said, for its sender to check
       checks.push({ key: "place", label: checkLabel("place"), state: "warn",
         detail: renderBi(msg("check.place.none", { doc: { docType: tr.type }, there: { text: tr.pod }, here: { post: s.post } }), { s }), docs: [tr.id] });
+  }
+  // 3c'. where the transport document loaded the goods, against where the file says they leave: another port is said,
+  //     for the importer to put right in the file's details or have the document corrected (the bans read the document's
+  //     own port either way: banFacts; audit KRG-09)
+  if (tr) {
+    const cc = portCountry(tr.polCode, tr.pol?.en), here = s.origin.from ?? s.origin.country;
+    const samePlace = !!s.origin.place && !!tr.pol?.en && bareName(s.origin.place.en) === bareName(tr.pol.en);
+    const other = !!cc && !s.origin.stop && (cc !== here || (!!s.origin.locode && !!tr.polCode && tr.polCode !== s.origin.locode && !samePlace));
+    if (other) checks.push({ key: CHECK.loading, label: checkLabel("loading"), state: "warn",
+      detail: renderBi(msg("check.loading.other", { doc: { docType: tr.type }, there: { text: tr.pol?.en ? tr.pol : b(tr.polCode ?? "", tr.polCode ?? "") }, here: { text: leavesFrom(s) } }), { s }), docs: [tr.id] });
+  }
+  // 3c''. a GCC port the transport document says the goods were loaded at, other than where the file says they leave
+  //     from: what they did there is the importer's side's to say (cleared there, its declaration is asked; audit
+  //     KRC-07, KDT-04), shown once said
+  if (s.origin.stop) {
+    const stop = s.origin.stop, doc = { docType: tr?.type ?? transportDocType(s) }, place = { text: stop.place ?? b(stop.cc, stop.cc) };
+    checks.push(stop.answer
+      ? { key: CHECK.stop, label: checkLabel("stop"), state: "pass", detail: renderBi(msg("check.stop.said", { doc, place, answer: { key: stop.answer } }), { s }), docs: tr ? [tr.id] : [] }
+      : { key: CHECK.stop, label: checkLabel("stop"), state: "warn", detail: renderBi(msg("check.stop.ask", { doc, place }), { s }), docs: tr ? [tr.id] : [] });
   }
   // 4. Kuwaiti licence holder named as consignee; licence valid. Goods the Import Law leaves outside it (fresh produce,
   //    live animals for meat: Law 43/1964 Art. 4) need no licence: nothing asked of it where the file holds only them
@@ -3218,8 +3240,23 @@ export const barredOrigin = (cc?: string) => (cc ? fullBanAt([], { origin: cc })
 /** The countries a file's suppliers are registered in, as the full bans read them. */
 export const partyCountries = (st: Pick<State, "orgs">, orgs: (string | undefined)[]) =>
   [...new Set(orgs.map((o) => (o ? st.orgs[o]?.country : undefined)).filter((c): c is string => !!c))];
-/** What the full bans read on a file: its facts, and the countries its suppliers are registered in. */
-export const banFacts = (st: Pick<State, "orgs">, s: Shipment): FileFacts => ({ ...factsOf(s), parties: partyCountries(st, [s.exporter, ...(s.suppliers ?? [])]) });
+/** A port a document prints, as its country: by the UN/LOCODE its sender picked or printed (in brackets, or alone). */
+const portCountry = (code?: string, said?: string): string | undefined => {
+  const c = code && isLocode(code) ? code : /\(([A-Z]{2}[A-Z2-9]{3})\)/.exec(said ?? "")?.[1] ?? (isLocode(said?.trim().toUpperCase()) ? said!.trim().toUpperCase() : undefined);
+  return c?.slice(0, 2);
+};
+/**
+ * The countries a file's transport documents say its goods were loaded or transhipped in, whatever the file was opened
+ * with: what the bans on where goods are shipped from read (the boycott law: goods shipped from Israel, Law 21/1964;
+ * audit KRG-09, where a bill loaded at Haifa passed on a file opened from Shanghai).
+ */
+export const shippedVia = (st: Pick<State, "docs">, s: Shipment): string[] =>
+  [...new Set(CARRIAGE_TYPES.map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d)
+    .flatMap((d) => [portCountry(d.polCode, d.pol?.en), portCountry(undefined, d.transhipAt)]).filter((c): c is string => !!c))];
+/** What the full bans read on a file: its facts, where its transport documents say the goods were loaded, and the
+ * countries its suppliers are registered in. */
+export const banFacts = (st: Pick<State, "orgs"> & Partial<Pick<State, "docs">>, s: Shipment): FileFacts =>
+  ({ ...factsOf(s), ...(st.docs ? { via: shippedVia({ docs: st.docs }, s) } : {}), parties: partyCountries(st, [s.exporter, ...(s.suppliers ?? [])]) });
 /** The words a full ban is refused with: what the law bars, and where. */
 export const fullBanWords = (r: Requirement) => msg("engine.originCheck.1", { what: { text: r.what }, cite: { text: citeText(r.cite) } });
 /** A list of names in one sentence: the shared list builder (i18n.ts listBi). */
@@ -3346,8 +3383,9 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
     need: catalogued("engine.t29"),
     ...(producer.activity === "maker" ? { state: "ok" as const, detail: fragment(msg("engine.originClaim.1", { producer: { org: producer.id } }), { st }) }
       : { state: "fails" as const, detail: fragment(msg("engine.originClaim.2", { producer: { org: producer.id } }), { st }) }) });
-  // not out of a free zone
-  if (coo) proofs.push({ key: "zone", cite: ccl("85", "88"),
+  // not out of a free zone (said whenever the file or its parties say a free zone, with or without a certificate: goods
+  // out of one are foreign and no GCC certificate is asked of them, audit KCF-03)
+  if (coo || s.origin.freeZone || zone) proofs.push({ key: "zone", cite: ccl("85", "88"),
     need: catalogued("engine.t30"),
     // (the file's own answer first: the goods leave from a free zone, whatever the companies' records say; OD-76, M18)
     ...(s.origin.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.fileFreeZone", { from: { text: landIn(s.origin.from ?? country) } })) }
@@ -3362,7 +3400,8 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
     // stands for the certificate. Until 11 December it waited on a certificate alone, beside the proofs, so a national
     // invoice that stood for it (Customs Instruction 58/2015) left the duty reading "None once the certificate of origin
     // backs the duty-free claim"; demo run 5, R5-4)
-    state: proofs.find((p) => p.key === "form")?.state === "missing" ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
+    // (goods out of a free zone fail the claim whatever else is shown: no certificate is asked of them, audit KCF-03)
+    state: bad.some((p) => p.key === "zone") ? ("fail" as const) : proofs.find((p) => p.key === "form")?.state === "missing" ? ("pending" as const) : bad.length ? ("fail" as const) : unsure.length ? ("warn" as const) : ("pass" as const) };
 }
 
 /** A chamber of commerce by its name ("Qassim Chamber of Commerce", "غرفة الشرقية"): never the government agency a GCC

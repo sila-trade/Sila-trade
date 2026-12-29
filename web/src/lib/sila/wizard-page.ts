@@ -1,3 +1,4 @@
+import { HOME } from "./home";
 import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { modeTerms } from "./mode-words";
 import { BILL_KINDS, COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
@@ -184,8 +185,12 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const leaves = asksFrom ? (f.leaves ?? "") : supplierCountry || country;
   const zone = f.exporter && f.exporter !== "__new" && st.orgs[f.exporter]?.country === leaves ? st.orgs[f.exporter]?.freeZone : undefined;
   const asksMarket = asksFrom && !!leaves && leaves !== country && GCC.includes(leaves) && !GCC.includes(country) && !zone;
-  const market = asksMarket ? f.market : undefined;
+  // goods made in a GCC state and leaving from it: a national product, or made in or shipped from a free zone there, which
+  // are foreign goods (GCC Common Customs Law Arts. 85, 88), charged in Kuwait, no GCC certificate asked (audit KCF-03)
+  const asksZone = !asksFrom && !!country && GCC.includes(country) && country !== HOME.country && leaves === country && !zone;
+  const market = asksMarket || asksZone ? f.market : undefined;
   const fromZone = asksFrom && !!leaves && leaves !== country && GCC.includes(leaves) && !GCC.includes(country) && (!!zone || market === "fz");
+  const zoneHere = !asksFrom && !!country && GCC.includes(country) && leaves === country && (!!zone || (asksZone && market === "fz"));
   // goods the law bars outright open no file either: where they are made, where they are shipped from, who sells them
   // (the boycott law, the UN's goods bans: audit LW-01)
   const barred = fullBanAt([...f.codes.map((hs) => ({ hs })), ...others.flatMap((o) => o.codes.map((hs) => ({ hs, origin: o.origin || otherHome(o) })))],
@@ -231,7 +236,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     id: "draft", goods, category, mode: mode ?? "sea", payment: f.payment || undefined, ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
     ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}), ...(telex ? { originals: { how: "telex" as const } } : {}),
     // (in bulk, a charter party bill and a weight certificate; one multimodal bill from origin: as the file will ask them)
-    ...(bulk ? { bulk: true } : {}), ...(multimodal ? { multimodal: true } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves, ...(fromZone ? { freeZone: true as const } : {}) } : {}) }, post,
+    ...(bulk ? { bulk: true } : {}), ...(multimodal ? { multimodal: true } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves, ...(fromZone ? { freeZone: true as const } : {}) } : {}), ...(zoneHere ? { freeZone: true as const } : {}) }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
     importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x",
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: (forClient ? by : broker) || undefined,
@@ -303,7 +308,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   // and the opening was refused as "isn't in the form Sila expects", audit FC-101)
   const typedValue = f.value.trim() ? parseAmount(f.value) : 0, valueOk = !f.value.trim() || (typedValue !== undefined && typedValue > 0 && typedValue <= ENTERED_LIMITS.amountMax);
   const ok: Record<Step, boolean> = {
-    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market),
+    supplier: !!f.exporter && (f.exporter !== "__new" || (!!f.newName.trim() && isEmail(f.newEmail) && !!f.newCountry)) && !!country && !barred && (!asksFrom || !!leaves) && (!asksMarket || !!market) && (!asksZone || !!market),
     goods: codesOk && othersOk && valueOk,
     deal: !!mode && !!incoterm && !!f.payment && (!others.length || SEVERAL.includes(f.payment)) && (mode !== "sea" || !!f.bill) && (!asksInsured || !!f.insured),
     transport: !!post && fwdOk,
@@ -317,7 +322,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const needs: Record<Step, Bi | null> = {
     supplier: needOf([[barred, WIZARD_UI.goodsBarred, "said"], [!f.exporter, WIZARD_UI.whoIsYourSupplier], [newSup && !f.newName.trim(), WIZARD_UI.supplierSCompanyName],
       [newSup && !isEmail(f.newEmail), UI.itsEmail], [newSup && !f.newCountry, WIZARD_UI.country], [!country, WIZARD_UI.goodsMadeIn],
-      [asksFrom && !leaves, WIZARD_UI.whereDoTheGoodsShip], [asksMarket && !market, WIZARD_UI.localMarketOrFreeZone]]),
+      [asksFrom && !leaves, WIZARD_UI.whereDoTheGoodsShip], [asksMarket && !market, WIZARD_UI.localMarketOrFreeZone], [asksZone && !market, WIZARD_UI.nationalOrFreeZone]]),
     goods: needOf([[!codesOk || !othersOk, WIZARD_UI.whatAreYouImporting], [!valueOk, WIZARD_UI.approximateValueIfYouKnow]]),
     deal: needOf([[!mode, WIZARD_UI.howDoTheGoodsTravel], [!incoterm, WIZARD_UI.deliveryTerms],
       [!f.payment || (others.length > 0 && !SEVERAL.includes(f.payment)), wizardWords.howPay(newSup ? b(f.newName.trim(), f.newName.trim()) : st.orgs[f.exporter]?.short, forClient)],
@@ -326,6 +331,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),
     payment: null,
   };
-  return { clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found, asksInsured };
+  return { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found, asksInsured };
 }
 export type WizardModel = ReturnType<typeof wizardModel>;

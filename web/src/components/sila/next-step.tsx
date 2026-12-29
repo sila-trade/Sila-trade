@@ -12,6 +12,7 @@ import { RecordSurrenderAccepted, SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
+import { AnswerStop } from "./stop";
 import { InstructGoods } from "./bank-acts";
 import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
 import { canNameBroker, canSetDistribution, releaseTargets } from "@/lib/sila/policy";
@@ -75,6 +76,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   const [payTo, setPayTo] = useState<string | undefined>();
   // the seller's instruction to the bank its goods are consigned to
   const [instructing, setInstructing] = useState(false);
+  // what the goods did at a GCC port the transport document says they were loaded at
+  const [stopping, setStopping] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -93,6 +96,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "broker") onBroker?.();
     else if (a.kind === "details") onDetails?.(a.only);
     else if (a.kind === "dates") onDates?.();
+    else if (a.kind === "stop") setStopping(true);
     else if (a.kind === "bank") setNaming(true);
     else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "guarantee") setGuaranteeing("record");
@@ -168,6 +172,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       <ReleaseModal s={s} me={me} open={releasing} onClose={() => setReleasing(false)} />
       {(plan.primary?.kind === "released") && <MarkReleased s={s} me={me} open={marking} onClose={() => setMarking(false)} />}
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
+      {(plan.primary?.kind === "stop" || plan.secondary?.kind === "stop") && <AnswerStop s={s} me={me} open={stopping} onClose={() => setStopping(false)} />}
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {(plan.primary?.kind === "guarantee" || plan.secondary?.kind === "guarantee") && <RecordGuarantee s={s} me={me} open={guaranteeing === "record"} onClose={() => setGuaranteeing("")} />}
       {(plan.primary?.kind === "guaranteeBack" || plan.primary?.kind === "guaranteeToBank" || plan.primary?.kind === "guaranteeCancel") && <ReturnGuarantee s={s} me={me} open={guaranteeing === "back"} onClose={() => setGuaranteeing("")} />}
