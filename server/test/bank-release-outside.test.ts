@@ -26,7 +26,7 @@ let st: State;
 const file = () => st.shipments.find((s) => s.id === FILE)!;
 const meFor = (org: string, v: State) => {
   const p = Object.values(v.people).find((x) => x.org === org)!;
-  return { ws: v.orgs[org].kind === "broker" ? "broker" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+  return { ws: v.orgs[org].kind === "broker" ? "broker" : v.orgs[org].kind === "bank" ? "bank" : "trade", org: v.orgs[org], person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
 };
 
 beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false }); });
@@ -102,7 +102,11 @@ describe("the release by a bank not on Sila", () => {
     const bank = { org: file().bank!, person: bankPerson.id };
     expect(canAnswerBankRelease(st, file(), imp)).toBe(false);
     expect(canAnswerBankRelease(st, file(), bank)).toBe(true);
+    // (and its plan leads with the answer: confirm or refuse, wherever it may answer)
+    const bankPlan = () => { const v = viewFor(st, bank.org); return planFor(v.shipments.find((x) => x.id === FILE)!, meFor(bank.org, v), Date.parse(AT), EN as never); };
+    expect([bankPlan().primary?.kind, bankPlan().secondary?.kind]).toEqual(["releaseConfirm", "releaseRefuse"]);
     COMMANDS.answerBankRelease(st, bank, FILE, true);
+    expect(bankPlan().primary?.kind).not.toBe("releaseConfirm");
     expect(file().bankRelease?.confirmed?.by).toBe(bankPerson.id);
     expect(canAnswerBankRelease(st, file(), bank)).toBe(false);
     expect(approveBlockers(st, file(), broker).map((b) => b.code)).not.toContain("bank_documents");

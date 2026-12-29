@@ -110,8 +110,7 @@ export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor)
     sub: importerBanksSub(st, s, unnamed),
     banks: banks.map((bank) => {
       const space = !!bankSpace(st, s, bank), finished = done(bank);
-      // (its link only where this company holds its code: Sila e-mails it to the bank, audit KSEC-06)
-      const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank && !!r.token).sort((x, y) => y.at.localeCompare(x.at))[0];
+      const last = st.requests.filter((r) => r.shipment === s.id && r.to === bank).sort((x, y) => y.at.localeCompare(x.at))[0];
       const owed = s.checklist.some((i) => i.owner === bank && isOpen(i));
       return { bank, row: importerBankRow(st, s, bank), last,
         sendMore: space && !finished, close: (space || owed) && !finished && !bankAtWork(st, s, bank),
@@ -127,7 +126,7 @@ export function importerBanksCard(st: State, s: Shipment, org: string, a: Actor)
 export function sellerBankCard(st: State, s: Shipment, org: string) {
   if (org !== s.exporter || !throughBanks(s)) return undefined;
   const named = s.sellerBank ? st.orgs[s.sellerBank] : undefined;
-  const link = named && !bankJoined(st, s, named.id) ? st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && requestOpen(r) && !!r.token) : undefined;
+  const link = named && !bankJoined(st, s, named.id) ? st.requests.find((r) => r.shipment === s.id && r.to === named.id && r.from === s.exporter && requestOpen(r)) : undefined;
   return { named, link, words: sellerBankWords(st, s) };
 }
 

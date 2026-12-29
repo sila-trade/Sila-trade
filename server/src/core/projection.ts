@@ -19,6 +19,7 @@ import { COLL, DECLARED, emptyState, UNRELEASED } from "./rows";
 import { clock } from "@core/env";
 import { HOME } from "@core/home";
 import { kwDay } from "../../../web/src/lib/format";
+import { linksFor } from "./link-codes";
 import { openRow } from "./sealed";
 
 // What one viewer sees, in the State shape the screens read (docs/architecture/ARCHITECTURE.md §5). Everything is
@@ -412,9 +413,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     }
     st.requests = st.requests.map((r) => (failed.has(r.token) && (r.from === v.org || r.to === v.org) ? { ...r, mailNotSent: failed.get(r.token) } : r));
   }
-  // (a link's code is its addressee's alone, sent to it by Sila's e-mail: its sender never holds it, so it can't act
-  // through the link as the party it went to, audit KSEC-06; the sender sees the request, its state and its e-mail's)
-  st.requests = st.requests.map((r) => (r.to === v.org ? r : { ...r, token: "", replaced: undefined }));
+  // (each link's code with its addressee alone: link-codes.ts)
+  st.requests = linksFor(st, v.org);
   // UN Comtrade's benchmarks for the products and origins on the goods lines in view, and each product from every country:
   // customs' alone, so a trader never sees the reference prices its values are compared with
   const keys = new Set<string>();
