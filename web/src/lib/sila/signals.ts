@@ -116,8 +116,8 @@ export function valueReview(st: State, s: Shipment) {
         const src = v.world ? fragment(msg("signals.valueReview.1", { from: { country: l.origin ?? "" } })) : from;
         // where it stands first, then the two prices it rests on; duty-free goods have no duty at stake however low
         const free = lineOf(l.hs)?.rate === 0 && v.ratio < LOOK_CLOSELY;
-        const atMsg = msg("signals.benchmark", { stand: { text: stand.word }, pct: { code: String(pct) }, declared: { money: v.declared, digits: 2 }, per: { text: v.per }, src: { text: src },
-          benchmark: { money: v.benchmark, digits: 2 }, years: { text: yearsSaid(v.years) }, free: { key: free ? "yes" : "no" } }); const at = renderBi(atMsg);
+        const atMsg = msg("signals.benchmark", { stand: { text: stand.word }, pct: { code: String(pct) }, declared: { money: v.declared }, per: { text: v.per }, src: { text: src },
+          benchmark: { money: v.benchmark }, years: { text: yearsSaid(v.years) }, free: { key: free ? "yes" : "no" } }); const at = renderBi(atMsg);
         // the export declaration, when it prices the line, gives the duty at stake instead
         const stake = state !== "ok" && !priced.has(hs6) && v.stake > 0 ? v.stake : undefined;
         bench = { state, text: stake ? fragment(msg("signals.valueReview.3", { at: { msg: atMsg }, stake: { money: stake, digits: 0 } })) : at, ...(stake ? { stake } : {}) };

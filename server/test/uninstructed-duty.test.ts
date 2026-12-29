@@ -65,8 +65,8 @@ describe("a GCC anti-dumping duty Kuwait's customs hasn't instructed", () => {
     expect(card.rows![0].antiDumping!.en).toContain("hasn't issued an instruction for yet: not in the estimate, and charged from the day customs instructs it");
     expect(card.rows![0].antiDumping!.ar).toContain("لا يدخل في التقدير");
     const sig = signalsOf(st, file(id)).find((x) => x.key === "antidumping-853650900001")!;
-    expect(sig.text.en).toMatch(/It would come to about KWD\s?1,289/);
-    expect(sig.text.ar).toContain("ويبلغ نحو");
+    expect(sig.text.en).toMatch(/It would come to ≈ KWD\s?1,289/);
+    expect(sig.text.ar).toContain("ويبلغ ≈");
   });
 
   it("an instructed measure stays in the duty: coated aluminium sheet from China (Instruction 16/2025)", () => {
@@ -77,6 +77,6 @@ describe("a GCC anti-dumping duty Kuwait's customs hasn't instructed", () => {
     expect(e.antiDumpingKwd).toBeCloseTo(614, 3);
     const sig = signalsOf(st, file(id)).find((x) => x.key === "antidumping-760612100002")!;
     expect(sig.text.en).not.toContain("not in the estimate");
-    expect(sig.text.en).toMatch(/About KWD\s?614/);
+    expect(sig.text.en).toMatch(/≈ KWD\s?614/);
   });
 });

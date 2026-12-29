@@ -183,11 +183,13 @@ export function roundTo(currency: string | undefined, n: number) {
 export const halfUnit = (currency?: string) => 0.5 / 10 ** minorUnits(currency ?? "");
 
 /** An amount in a currency as documents write it: whole, or with the currency's own decimals once it has a fraction
- * ("EUR 11,640", "EUR 3,166.40", never "3,166.4"; manual run 11, M145). */
+ * ("EUR 11,640", "EUR 3,166.40", never "3,166.4"; manual run 11, M145). A dinar's amount (three decimals: the fils, the
+ * baisa) always to its smallest unit, whole or not: "KWD 1,250.500", "KWD 1,250.000" (audit 228 KUX-04, the dinar
+ * written four ways, some to one decimal). */
 export function fmtAmount(n: number, currency: string, lang: Lang) {
   if (!Number.isFinite(n)) return "—";
   const digits = minorUnits(currency);
-  return numberFormat(loc(lang), Number.isInteger(n) ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  return numberFormat(loc(lang), Number.isInteger(n) && digits !== 3 ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }
 
 /** A price for one unit as documents write it: whole, or with at least the currency's decimals and as many more as the
@@ -217,11 +219,15 @@ export function fmtFils(n: number, lang: Lang) {
   return Number.isFinite(n) ? withCurrency(fmtFilsNum(n, lang), HOME.currency.code, lang) : "—";
 }
 
-/** The home currency as customs' figures at stake read it: its code before the figure in English, its name after it in
- * Arabic ("KWD 1,250", "1,250 د.ك"). `digits`: the decimals it shows (0: to the dinar), else as many as it has. */
+/** The home currency, its code before the figure in English and its name after it in Arabic: to the fils
+ * ("KWD 1,250.500", "1,250.500 د.ك"), or rounded where `digits` says so (customs' figures at stake, to the dinar), and
+ * then marked as rounded ("≈ KWD 1,250", "≈ 1,250 د.ك"; audit 228 KUX-04). */
 export function fmtHomeAt(n: number, lang: Lang, digits?: number) {
-  const x = digits === undefined || !Number.isFinite(n) ? fmtNum(n, lang) : numberFormat(loc(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(digits === 0 ? Math.round(n) : n);
-  return withCurrency(x, HOME.currency.code, lang);
+  const full = HOME.currency.decimals;
+  if (!Number.isFinite(n)) return "—";
+  if (digits === undefined || digits >= full) return withCurrency(fmtFilsNum(n, lang), HOME.currency.code, lang);
+  const x = numberFormat(loc(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(digits === 0 ? Math.round(n) : n);
+  return `≈ ${withCurrency(x, HOME.currency.code, lang)}`;
 }
 
 /** The same, where the heading already names the currency. */

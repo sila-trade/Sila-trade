@@ -47,7 +47,8 @@ export type RefOf = {
   person: { person: string; or?: Msg; org?: string; owns?: true };
   /** an amount: with `currency`, as documents write it ("USD 12,400.50"); without, in the home currency, in fils
    * (`fils`) or to `digits` decimals ("KWD 1,234") */
-  money: { money: number; currency?: string; digits?: number; fils?: true };
+  // (digits 0: rounded to the dinar, a figure at stake, and said as rounded, "≈ KWD 765"; else to the fils: audit 228 KUX-04)
+  money: { money: number; currency?: string; digits?: 0; fils?: true };
   /** a day (`year: false`: without its year, for a date this season; `month`: the month alone, "September 2026", of a
    * day or a month "2026-09"); none yet (`date` unset) chooses `none` */
   date: { date: string | undefined; year?: false; time?: true; month?: true };

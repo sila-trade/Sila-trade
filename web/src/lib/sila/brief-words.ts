@@ -35,7 +35,7 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
   const avg = g.noticeDays;
   if (avg !== undefined) out.push(renderBi(msg("brief.sentAhead", { when: { key: avg > 0 ? "before" : avg < 0 ? "after" : "on" }, days: { text: countAfter("day", Math.abs(avg)) } })));
   out.push(renderBi(msg("brief.caught", { problems: { text: countAfter("docProblem", g.caught) } })));
-  if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { money: g.stake }, files: { text: files(g.staked) }, decl: { docType: "EXPORTDECL" } })));
+  if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { money: g.stake, digits: 0 }, files: { text: files(g.staked) }, decl: { docType: "EXPORTDECL" } })));
   if (g.invoices > 0) out.push(renderBi(msg("brief.signedByVerified", { signed: { n: g.signedByVerified }, invoices: { n: g.invoices } })));
   const held = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
   if (held.length) out.push(renderBi(msg("brief.onHold", { names: { list: held.map((o) => ({ text: o.short })), join: "bare" } })));
@@ -45,6 +45,6 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
 /** A month's brief as Sila kept it, in one line: files sent in, problems caught, duty at stake, the post, when made. */
 export function monthBriefWords(m: Pick<Brief, "figures" | "post" | "at">): Bi {
   const f = m.figures, post = POSTS[m.post]?.name ?? b(m.post, m.post);
-  const stake = f.stake > 0 ? edged(fragment(msg("brief.monthBriefWords.1", { stake: { money: f.stake } })), " ", "") : b("", "");
+  const stake = f.stake > 0 ? edged(fragment(msg("customs.atStakeWords.1", { k: { money: f.stake, digits: 0 } })), " ", "") : b("", "");
   return renderBi(msg("brief.line", { files: { n: f.files }, caught: { n: f.caught }, stake: { text: stake }, post: { text: post }, at: { date: m.at } }));
 }

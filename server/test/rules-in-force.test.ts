@@ -152,7 +152,7 @@ describe("the rules in force (the Kuwait sources review)", () => {
     expect(sig()!.more!.en).toMatch(/^Ceramic sinks, .+, from 8 Jul 2025 to 7 Jul 2030$/);
     // with the invoice, its amount: 51% of 1,000, beside the tariff's 5% on the same value
     invoice(id, "691010000000", "CN", 1000);
-    expect(sig()!.text.en).toMatch(/\. About KWD 510$/);
+    expect(sig()!.text.en).toMatch(/\. ≈ KWD 510$/);
     // the same goods from another origin, or another line from the same: none
     expect(signalsOf(st, file(open(["691010000000"], { country: "TR" }))).some((x) => x.key.startsWith("antidumping-"))).toBe(false);
     expect(signalsOf(st, file(open(["940542000000"]))).some((x) => x.key.startsWith("antidumping-"))).toBe(false);

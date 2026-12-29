@@ -170,7 +170,7 @@ describe("a duty-free origin through a free zone", () => {
     const { st, s } = desks();
     const claim = originClaim(st, s)!;
     const row = sheetRows(st, s, st.orgs[s.broker ?? "mirqab"], { L: (x: { en: string }) => x.en, tx: (en: string) => en, lang: "en" }).find((r) => r.k === "Duty, Sila's estimate");
-    expect(row?.v).toMatch(/^About KWD\s.+: the duty-free claim isn't met$/);
+    expect(row?.v).toMatch(/^KWD\s.+: the duty-free claim isn't met$/);
     expect(claim.stake).toBeGreaterThan(0);
   });
   it("a producer Sila knows nothing of rests on its certificate: the issuing chamber vouches for it, nothing is asked", () => {

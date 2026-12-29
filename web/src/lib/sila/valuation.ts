@@ -119,6 +119,6 @@ export function priceStand(ratio: number): { state: "ok" | "bad"; word: Bi } {
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
   const land = COUNTRY[l.origin] ?? b(l.origin, l.origin);
   const pct = Math.round(v.ratio * 100), stand = priceStand(v.ratio).word;
-  return renderBi(msg("valuation.line", { line: { text: { en: noStop(l.desc.en), ar: noStop(l.desc.ar) } }, stand: { text: { en: lowerFirst(stand.en), ar: stand.ar } }, pct: { code: String(pct) }, declared: { money: v.declared, digits: 2 },
-    per: { text: v.per }, benchmark: { money: v.benchmark, digits: 2 }, world: { key: v.world ? "yes" : "no" }, land: { text: land }, years: { text: yearsSaid(v.years) }, stake: { key: v.stake > 0 ? "yes" : "no" }, atStake: { money: v.stake, digits: 0 } }));
+  return renderBi(msg("valuation.line", { line: { text: { en: noStop(l.desc.en), ar: noStop(l.desc.ar) } }, stand: { text: { en: lowerFirst(stand.en), ar: stand.ar } }, pct: { code: String(pct) }, declared: { money: v.declared },
+    per: { text: v.per }, benchmark: { money: v.benchmark }, world: { key: v.world ? "yes" : "no" }, land: { text: land }, years: { text: yearsSaid(v.years) }, stake: { key: v.stake > 0 ? "yes" : "no" }, atStake: { money: v.stake, digits: 0 } }));
 }

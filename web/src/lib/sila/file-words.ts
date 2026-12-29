@@ -154,7 +154,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
  * said as the declaration sheet says it, with its reason (filing.ts dutySaid). */
 // (under DDP the duty is the supplier's, and no figure of it is kept on the file: the owner's decision 20)
 export function dutyAboutWords({ kwd, inPrice }: { kwd: number; inPrice: boolean }): Bi {
-  return inPrice ? catalogued("fileWords.dutyAboutWords.1") : fragment(msg("fileWords.dutyAboutWords.2", { f: { money: kwd, fils: true as const } }));
+  return inPrice ? catalogued("fileWords.dutyAboutWords.1") : fragment(msg("billing.amount", { amount: { money: kwd, fils: true } }));
 }
 
 /**

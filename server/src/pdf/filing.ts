@@ -5,6 +5,8 @@ import { modeTerms } from "@core/mode-words";
 import { declarationOf, docOf, goodsLines, originsNamed, shippedInvoice } from "@core/engine";
 import { filingChecks, filingDocs, filingLeftOut, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetRows, tariffQty, tariffUnitWord } from "@core/filing";
 import { HOME } from "@core/home";
+// (an amount in its currency's decimals, a dinar to the fils: the one way money is written, audit 228 KUX-04)
+import { fmtAmount, fmtMoney } from "../../../web/src/lib/format";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
 import type { Line, Org, Shipment, State } from "@core/types";
 import { msg, renderBi } from "@core/msg";
@@ -120,7 +122,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
     { t: String(i + 1), x: ic[0].x, w: ic[0].w }, { t: t2(l.desc), x: ic[1].x, w: ic[1].w }, { t: l.hs, x: ic[2].x, w: ic[2].w, font: f.m }, { t: l.origin, x: ic[3].x, w: ic[3].w },
     { t: s.bulk && !packed.lines[i].packages ? inBulk() : `${num(packed.lines[i].packages)}${packed.lines[i].kind ? ` ${packed.lines[i].kind}` : ""}`, x: ic[4].x, w: ic[4].w }, { t: qty(l, i), x: ic[5].x, w: ic[5].w },
     { t: num(packed.lines[i].netKg), x: ic[6].x, w: ic[6].w },
-    { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: cur ? num(l.value) : `${vs.currencyOf(l)} ${num(l.value)}`, x: ic[8].x, w: ic[8].w },
+    { t: num(packed.lines[i].grossKg), x: ic[7].x, w: ic[7].w }, { t: cur ? fmtAmount(l.value, cur, "en") : fmtMoney(l.value, vs.currencyOf(l), "en"), x: ic[8].x, w: ic[8].w },
     { t: Number.isFinite(est.each[i]?.cifKwd) ? fils(est.each[i].cifKwd) : "-", x: ic[9].x, w: ic[9].w },
     { t: est.each[i]?.gcc && !est.each[i]?.claimFails ? w2("0% GCC", "0% خليجي") : est.each[i]?.claimFails ? w2(`${est.each[i].rate}%: claim not met`, `${est.each[i].rate}%: المطالبة غير مستوفاة`) : `${est.each[i]?.rate ?? 0}%`, x: ic[10].x, w: ic[10].w, ...(est.each[i]?.claimFails ? { color: WARN } : {}) }, { t: fils(est.each[i]?.dutyKwd ?? 0), x: ic[11].x, w: ic[11].w },
   ], 8);
@@ -132,7 +134,7 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   }
   v.row([{ t: w2("Total", "الإجمالي"), x: ic[0].x, w: 70, font: f.b }, { t: s.bulk && !packed.total.packages ? inBulk() : num(packed.total.packages), x: ic[4].x, w: ic[4].w, font: f.b },
     { t: num(packed.total.netKg), x: ic[6].x, w: ic[6].w, font: f.b },
-    { t: num(packed.total.grossKg), x: ic[7].x, w: ic[7].w, font: f.b }, { t: cur ? num(shipped?.total ?? 0) : vs.totals.map((x) => `${x.currency} ${num(x.amount)}`).join(" + "), x: ic[8].x, w: ic[8].w, font: f.b },
+    { t: num(packed.total.grossKg), x: ic[7].x, w: ic[7].w, font: f.b }, { t: cur ? fmtAmount(shipped?.total ?? 0, cur, "en") : vs.totals.map((x) => fmtMoney(x.amount, x.currency, "en")).join(" + "), x: ic[8].x, w: ic[8].w, font: f.b },
     { t: Number.isFinite(est.cifKwd) ? fils(est.cifKwd) : "-", x: ic[9].x, w: ic[9].w, font: f.b },
     { t: fils(est.dutyKwd), x: ic[11].x, w: ic[11].w, font: f.b }], 8);
   // the anti-dumping duty on each item it falls on, apart from the customs duty: box 37A its bulletin, 37B the duty;

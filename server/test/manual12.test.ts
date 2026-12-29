@@ -117,7 +117,7 @@ describe("customs' anti-dumping signal counts every line the measure covers (D50
     expect(sig).toHaveLength(1);
     expect(sig[0].text.en).toMatch(/^Vitreous china wash basins and close-coupled water closets: anti-dumping duty: 51% /);
     // 51% of the CIF value of both lines, KWD 1,500
-    expect(sig[0].text.en).toMatch(/\. About KWD 765$/);
+    expect(sig[0].text.en).toMatch(/\. ≈ KWD 765$/);
   });
 });
 

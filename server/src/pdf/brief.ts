@@ -2,7 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { type BriefFigures, monthName, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "@core/brief";
 import { COUNTRY, POSTS } from "@core/catalog";
 import { HS_CHAPTERS } from "@core/hs-chapters";
-import { HOME } from "@core/home";
+import { fmtHomeAt } from "../../../web/src/lib/format";
 import { arDays, arFiles } from "../../../web/src/lib/i18n";
 import type { State } from "@core/types";
 import { A4, both, day, fontsOf, M, MUTED, stamp, two, writer } from "./kit";
@@ -39,7 +39,6 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
   const w = writer(out, f);
   const place = POSTS[post]?.name ?? { en: post, ar: post }, where = place.en;
   const pct = (n: number, of: number) => (of ? ` (${Math.round((n / of) * 100)}%)` : "");
-  const kwd = HOME.currency.code;
   const table = (rows: [string, string][]) => { for (const [l, v] of rows) w.row([{ t: l, x: M, w: 300 }, { t: v, x: M + 310, w: A4.w - 2 * M - 310 }], 9); };
 
   w.text("Sila", { size: 11, font: f.b, color: MUTED });
@@ -52,7 +51,7 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
     // (no file's arrival known yet: no average, never "on the day of arrival" over none; SIM-S3-013)
     ...(g.noticeDays === undefined ? [] : [[w2("Shared, on average", "شوركت، في المتوسط"), w2(sharedAhead(g.noticeDays), sharedAheadAr(g.noticeDays))] as [string, string]]),
     [w2("Problems the checks found", "مشكلات وجدتها الفحوص"), String(g.caught)],
-    [w2("Duty at stake", "الرسوم المعرّضة للخطر"), g.stake ? w2(`${kwd} ${g.stake.toLocaleString("en-GB")} on ${g.staked} file${g.staked === 1 ? "" : "s"}`, `${kwd} ${g.stake.toLocaleString("en-GB")} على ${filesAr(g.staked)}`) : w2("None found", "لا شيء")],
+    [w2("Duty at stake", "الرسوم المعرّضة للخطر"), g.stake ? w2(`${fmtHomeAt(g.stake, "en", 0)} on ${g.staked} file${g.staked === 1 ? "" : "s"}`, `${fmtHomeAt(g.stake, "ar", 0)} على ${filesAr(g.staked)}`) : w2("None found", "لا شيء")],
     [w2("Invoices signed by a verified exporter", "فواتير وقّعها مصدّر موثّق"), g.invoices ? w2(`${g.signedByVerified} of ${g.invoices}`, `${g.signedByVerified} من ${g.invoices}`) : w2("No invoices", "لا فواتير")],
     ...(g.onHold.length ? [[w2("Exporters whose verification is on hold", "مصدّرون عُلّق التحقق منهم"), g.onHold.map((x) => (st.orgs[x] ? t2(st.orgs[x].short) : x)).join("\n")]] as [string, string][] : []),
   ];

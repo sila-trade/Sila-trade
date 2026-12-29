@@ -12,7 +12,7 @@ describe("money in Arabic", () => {
     expect(fmtFils(10, "ar")).toBe("10.000 د.ك");
     expect(fmtFils(-10, "ar").replace(LRM, "")).toBe("-10.000 د.ك");
     expect(fmtFils(1250.5, "ar")).toBe("1,250.500 د.ك");
-    expect(fmtHomeAt(1250, "ar", 0)).toBe("1,250 د.ك");
+    expect(fmtHomeAt(1250, "ar", 0)).toBe("≈ 1,250 د.ك");
     expect(fmtMoney(1250.5, "KWD", "ar")).toBe("1,250.500 د.ك");
     for (const x of [fmtFils(10, "ar"), fmtFils(-10, "ar"), fmtMoney(3, "kwd", "ar")]) expect(x).not.toMatch(/د\.ك\./);
   });
@@ -25,7 +25,7 @@ describe("money in Arabic", () => {
   it("English keeps the code ahead of the figure", () => {
     expect(fmtMoney(49968, "USD", "en")).toBe("USD 49,968");
     expect(fmtFils(10, "en")).toBe("KWD 10.000");
-    expect(fmtHomeAt(1250, "en", 0)).toBe("KWD 1,250");
+    expect(fmtHomeAt(1250, "en", 0)).toBe("≈ KWD 1,250");
   });
   it("an amount said in an Arabic sentence carries no Latin code", () => {
     expect(render(msg("filing.exempt.added", { amount: { money: 49968, currency: "USD" } }), "ar")).toBe("القيمة المضافة 49,968 دولار أمريكي");
