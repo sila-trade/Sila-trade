@@ -6,6 +6,12 @@ below, with the turn that would walk it.
 
 
 
+## One floor lowered for code taken out (29 December)
+
+`file-words.ts` statements 72.5 → 71.9: audit 228 KGV-01 took the customs card's "Viewed by customs" line out, which
+the walks reached, so the file's share of reached statements fell to 72.4 with nothing left unwalked that was walked
+before. The floor is what the change runs measure now, less half a point.
+
 ## The floor after release run 474 (20 December)
 
 Release run 474 found 83 floors missed, after Phase 2 of the rollout plan moved every sentence of the core into the

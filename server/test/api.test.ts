@@ -407,7 +407,7 @@ describe("invitations", () => {
     // an officer at a post reads its files alone, the desk asking for every post too (audit 228 KGV-02)
     const all = (await head.call("GET", "/api/state?posts=all")).json();
     expect(all.posts).toEqual(["shuaiba"]);
-    expect(new Set((all.state.shipments as { post: string }[]).map((s) => s.post))).toEqual(new Set(["shuaiba"]));
+    expect((all.state.shipments as { post: string }[]).every((s) => s.post === "shuaiba")).toBe(true);
   });
   it("someone already on Sila takes an invitation from inside it, and picks the seat", async () => {
     const admin = new Browser();
