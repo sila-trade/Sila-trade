@@ -1,4 +1,4 @@
-import { CHECK, ownWord } from "./engine";
+import { CHECK, lineAdds, ownWord } from "./engine";
 import { placeField, type PlaceField } from "./mode-words";
 import { type Bi, unitIn, upperFirst } from "../i18n";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
@@ -118,7 +118,7 @@ export function versionChanges(was: Doc, now: Doc, mode?: Mode): Msg | undefined
   // (a line's amount where it changed on its own, not as its quantity times its price: "line 2 amount 16,300 →
   // 13,600", the figure the supplier corrected; and then no total that only sums the lines, "total 33,700 → 31,000",
   // a sum the paper never printed: run K, 10 November)
-  const off = (l: { qty?: number; unitPrice?: number; value?: number }) => l.value !== undefined && l.qty !== undefined && l.unitPrice !== undefined && Math.abs(l.qty * l.unitPrice - l.value) > 0.005;
+  const off = (l: { qty?: number; unitPrice?: number; value?: number }) => l.value !== undefined && l.qty !== undefined && l.unitPrice !== undefined && !lineAdds({ qty: l.qty, unitPrice: l.unitPrice, value: l.value }, now.currency ?? was.currency);
   const sums = (d: Doc, ls: typeof wl) => ls.length > 0 && d.total !== undefined && Math.abs(ls.reduce((a, l) => a + (l.value ?? 0), 0) - d.total) <= 0.005;
   let amounts = false;
   if (wl.length !== nl.length) out.push(msg("docWords.versionChanges.1", { length: { n: wl.length }, length2: { n: nl.length } }));

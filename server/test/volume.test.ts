@@ -90,7 +90,8 @@ describe("V1, V2: an invoice of 5,000 lines", () => {
   it("V1 one line's price changed by a cent in 1,000 is found, and named", () => {
     const a = withInvoice(N);
     const inv = Object.values(a.x.docs).find((d) => d.type === "INV" && a.s.docs.includes(d.id))!;
-    inv.lines![432].value = Number((inv.lines![432].value + 0.01).toFixed(2));
+    // (the price, as the test says: an amount a cent out is within its price's rounding, audit 228 KDR-04)
+    inv.lines![432].unitPrice = Number((inv.lines![432].unitPrice + 0.01).toFixed(2));
     const m = runChecks(a.x, a.s).find((k) => k.key === "math")!;
     expect(m.state).toBe("fail");
     expect(m.detail.en).toContain("433");

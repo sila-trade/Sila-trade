@@ -1842,6 +1842,17 @@ export function repairAdded(st: Pick<State, "docs">, s: Shipment): number | unde
  * or, with only two documents, what each one says.
  */
 // what a document doesn't state (0) is neither a match nor a difference
+/**
+ * An invoice line adds up: its quantity times its price makes its amount, to half the currency's smallest unit; or, the
+ * amount being what is paid and the price printed rounded to its own places, its amount over its quantity rounds to the
+ * price as printed (7 x 14.29 for 100.00; audit 228 KDR-04). The one rule for the check and the version's changes.
+ */
+export function lineAdds(l: { qty: number; unitPrice: number; value: number }, currency?: string): boolean {
+  if (Math.abs(l.qty * l.unitPrice - l.value) <= 0.5 * 10 ** -minorUnits(currency ?? "") + 1e-9) return true;
+  // (a price is printed to at least the currency's places, "2.00" kept as 2)
+  const places = Math.min(6, Math.max(minorUnits(currency ?? ""), /\.(\d+)$/.exec(String(l.unitPrice))?.[1].length ?? 0)), f = 10 ** places;
+  return l.qty > 0 && Math.round(Number(((l.value / l.qty) * f).toPrecision(12))) / f === l.unitPrice;
+}
 // (a weight certificate's draft survey gives the net weight of goods in bulk, which have no tare: its weight either way)
 // (a weight certificate's figures are its lines', which its sender confirmed: totals kept from before were the reader's,
 // once its first line's; audit t5-03)
@@ -2129,7 +2140,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const lines = d.lines ?? [];
         // (half the smallest unit: a cent in dollars, a fils in dinars, a yen; floating point's own error aside)
         const half = 0.5 * 10 ** -minorUnits(d.currency ?? s.currency) + 1e-9;
-        const lineBad = lines.filter((l) => Math.abs(l.qty * l.unitPrice - l.value) > half);
+        const lineBad = lines.filter((l) => !lineAdds(l, d.currency ?? s.currency));
         const sum = lines.reduce((a, l) => a + l.value, 0);
         // (a D-rule invoice that shows apart what it includes after import, value.ts shownAfterImport, is written either way:
         // its goods' lines priced with it, making the total, or without it, the charge its own line beside them; audit t3b-01)
