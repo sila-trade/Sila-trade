@@ -2774,6 +2774,11 @@ function moveOnce(): boolean {
     taking(imp, "corrects the country of origin (KW)", () => COMMANDS.correctDetails(st, actor(imp), id, { origin: "KW" })); return true;
   }
   if (pace === "kw-returned" && s.origin.country === "KW" && !s.kwReturn && rules.canAnswerReturn(st, s, actor(imp))) {
+    // (the importer's step asks it: its own lead where it would only wait, else a line under the step it has)
+    const p = planOf(imp);
+    const asks = renderMsg({ id: "lead.kwReturn.title" }, "en", {});
+    if (p && p.primary?.kind !== "kwReturn" && !(p.also ?? []).some((x) => typeof x === "string" && x.startsWith(asks)))
+      problems.push(`the importer's step doesn't ask whether the goods are Kuwait's own, coming back: ${p.title}`);
     taking(imp, "says the goods are Kuwait's own, coming back", () => COMMANDS.answerReturn(st, actor(imp), id, "returned")); return true;
   }
   // the bill loaded at a GCC port: the importer says what the goods did there
