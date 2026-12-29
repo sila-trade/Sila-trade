@@ -19,7 +19,8 @@ const open = (more: Partial<NewShipment> = {}) => COMMANDS.createShipment(st, im
 } as NewShipment) as string;
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-beforeEach(() => { resetEnv(); setEnv({ fabricate: false }); st = seed(AT); });
+// (on the scenario's clock: the goods' arrival is read against today, never the machine's)
+beforeEach(() => { resetEnv(); setEnv({ fabricate: false, now: () => Date.parse(AT) }); st = seed(AT); });
 
 describe("the post's notice on the importer's Customs card", () => {
   it("says the days the post's head set, while the goods are to come and the file goes to customs", () => {

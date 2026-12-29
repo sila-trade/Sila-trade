@@ -151,8 +151,13 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   // the code its declarations are filed under in customs' system, as it stands now (its admin may give or change it
   // after registering), for the reviewer to check with customs; and the registration's other lines as written: whose
   // record it takes up, and who signs for it (registerCompany writes them; none was read here: the audit, FD-102)
-  if (o.kind === "trading" && (o.ids.customsCode || v?.evidence.some((e) => e.label.en === CUSTOMS_CODE.en)))
-    out.push(info("customs", CUSTOMS_CODE, o.ids.customsCode ? fragment(msg("act.registerCompany.2", { trim: { code: o.ids.customsCode } })) : catalogued("actions.t40")));
+  // (the reviewer checks it with customs by hand, as a paper with its issuer; the company is approved before it all the
+  // same, its declarations marking the code not verified until it is: audit 228 KON-04)
+  if (o.kind === "trading" && o.ids.customsCode) {
+    const done = v?.handChecked?.customs;
+    out.push(done ? { ...pass("customs", CUSTOMS_CODE, fragment(msg("review.customsCodeChecked", { code: { code: o.ids.customsCode }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }), { st })), byHand: done }
+      : { ...manual("customs", CUSTOMS_CODE, fragment(msg("act.registerCompany.2", { trim: { code: o.ids.customsCode } }))), byHand: {} });
+  } else if (o.kind === "trading" && v?.evidence.some((e) => e.label.en === CUSTOMS_CODE.en)) out.push(info("customs", CUSTOMS_CODE, catalogued("actions.t40")));
   for (const e of v?.evidence ?? []) if (!rebuilt(e.label)) out.push((e.ok ? pass : info)(`ev-${e.label.en}`, e.label, e.note, e.doc));
 
   // the same registration or licence already on Sila, under another company

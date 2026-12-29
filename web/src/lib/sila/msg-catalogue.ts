@@ -2892,6 +2892,8 @@ export const MESSAGES = {
   "act.claimAccount.1": { en: "Invited by {by} through a request link", ar: "بدعوة من {by} عبر رابط طلب", p: { by: "text" } },
   "act.registerCompany.1": { en: "{trim}: to be checked against the registry", ar: "{trim}: للتحقق مقابل السجل", p: { trim: "code" } },
   "act.registerCompany.2": { en: "{trim}: to be checked with customs", ar: "{trim}: للتحقق لدى الجمارك", p: { trim: "code" } },
+  "review.customsCodeChecked": { en: "{code}, checked with customs by {by} on {at}", ar: "{code}، تحقّق منه لدى الجمارك {by} في {at}", p: { code: "code", by: "person", at: "date" } },
+  "filing.codeUnverified": { en: "{code} (not verified)", ar: "{code} (غير متحقَّق منه)", p: { code: "code" } },
   "act.registerCompany.3": { en: "{trim}: to be checked", ar: "{trim}: للتحقق", p: { trim: "code" } },
   "act.registerCompany.5": { en: "{trim}, {trim2}", ar: "{trim}، {trim2}", p: { trim: "code", trim2: "code" } },
   "act.registerCompany.6": { en: "{trim} ({trim2})", ar: "{trim} ({trim2})", p: { trim: "code", trim2: "code" } },

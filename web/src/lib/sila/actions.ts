@@ -6284,6 +6284,8 @@ function applyChanges(st: State, a: Actor, o: Org, cs: OrgChange[]) {
     else if (c.key === "signatories") o.signatories = c.list ?? [c.now];
     else if (c.key === "aeo") o.ids = { ...o.ids, aeo: c.now, aeoBy: c.by };
     else o.ids = { ...o.ids, [c.key]: c.now };
+    // (a new customs code the reviewer approved is checked: the one its declarations state as verified; KON-04)
+    if (c.key === "customsCode") o.customsCodeChecked = c.now;
     audit(st, a, "admin", renderBi(msg("audit.changeApplied", { org: { org: o.id }, what: { name: changeLabel(c.key) }, now: { code: c.now } }), { st }));
   }
 }
@@ -9532,6 +9534,8 @@ export function checkByHand(st: State, a: Actor, id: string, key: string) {
   need(c, "no_check", catalogued("refuse.noCheck"));
   if (c.done) return;
   v!.handChecked = { ...v!.handChecked, [key]: { by: a.person, at: now() } };
+  // (the customs code checked: the one its declarations state as verified, until it changes; audit 228 KON-04)
+  if (key === "customs" && st.orgs[v!.org]?.ids.customsCode) st.orgs[v!.org].customsCodeChecked = st.orgs[v!.org].ids.customsCode;
   audit(st, a, "admin", renderBi(msg("audit.checkByHand.1", { org: { org: v!.org, owns: true }, label: { name: c.label } }), { st }));
 }
 

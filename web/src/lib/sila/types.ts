@@ -57,6 +57,9 @@ export type Org = {
     aeo?: string; aeoBy?: string;
     /** a bank's business identifier code (ISO 9362) and any company's legal entity identifier (ISO 17442), given with its papers */
     bic?: string; lei?: string };
+  /** the customs code Sila's reviewer checked with customs (the declaration states any other as not verified: audit 228
+   * KON-04) */
+  customsCodeChecked?: string;
   /** When the company first accepted Sila's eBL terms (eblRulebook says which version, and by whom). */
   eblTerms?: string;
   /** the eBL Rulebook version the company accepted, by whose signature and when (accepted again on a new version) */

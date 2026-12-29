@@ -307,7 +307,8 @@ function seedWorld(nowIso: string): State {
     v: VERSION, seededAt: nowIso, orgs: {}, people: {}, docs: {}, shipments: [], papers: [], mandates: [], requests: [],
     verifications: [], reviews: [], rules: JSON.parse(JSON.stringify(RULES)), notices: [], messages: [], mails: [], posts: {}, audit: [],
   };
-  for (const o of ORGS) st.orgs[o.id] = { ...o };
+  // (a verified importer's customs code, checked with customs when it was verified: audit 228 KON-04)
+  for (const o of ORGS) st.orgs[o.id] = { ...o, ...(o.verified === "verified" && o.ids.customsCode ? { customsCodeChecked: o.ids.customsCode } : {}) };
   for (const p of PEOPLE) st.people[p.id] = { ...p };
   for (const [org, k] of Object.entries(KYB)) {
     const checks = Object.fromEntries(Object.entries(k.checks).map(([key, [state, day, source, ref]]) => [key, { state, source, ...(day !== undefined ? { at: at(day, 10) } : {}), ...(ref ? { ref } : {}) }])) as Record<KybKey, KybCheck>;

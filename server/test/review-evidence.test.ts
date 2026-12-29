@@ -54,8 +54,11 @@ describe("what registration writes reaches Sila's reviewer (FD-102)", () => {
     expect(reviewed(st, v)).toBe(true);
     expect(unshown(st, v)).toEqual([]);
     expect(unnamedCopies(st, v)).toEqual([]);
-    // (facts for the reviewer to read, no check of Sila's: they add nothing to tick off, nor to the summary's counts)
-    expect(reviewOf(st, v, AT).filter((c) => c.key === "customs" || c.key.startsWith("ev-")).every((c) => c.state === "info" || c.state === "pass")).toBe(true);
+    // (facts for the reviewer to read, no check of Sila's: they add nothing to tick off, nor to the summary's counts;
+    // the customs code is the reviewer's to check with customs by hand, KON-04)
+    expect(reviewOf(st, v, AT).filter((c) => c.key.startsWith("ev-")).every((c) => c.state === "info" || c.state === "pass")).toBe(true);
+    const code = reviewOf(st, v, AT).find((c) => c.key === "customs");
+    expect(c.code ? code?.state === "manual" && !!code.byHand : !code || code.state === "info").toBe(true);
   });
 
   it("every application of the example scenario Sila reviews line by line", () => {
@@ -72,7 +75,7 @@ describe("what registration writes reaches Sila's reviewer (FD-102)", () => {
     expect(reviewOf(st, appOf(st, x.org), AT).find((c) => c.key === "customs")?.note.en).toBe("Not given yet");
     COMMANDS.setCustomsCode(st, { org: x.org, person: x.person }, "118799");
     const line = reviewOf(st, appOf(st, x.org), AT).find((c) => c.key === "customs");
-    expect(line?.state).toBe("info");
+    expect(line?.state).toBe("manual");
     expect(line?.note.en).toContain("118799");
   });
 });

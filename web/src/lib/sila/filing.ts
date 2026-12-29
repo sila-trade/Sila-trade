@@ -277,7 +277,8 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: L(docOn(s, "CR")), v: ids.cr ?? "—", id: true, box: ["12"] },
       { k: L(docOn(s, "IL")), v: ids.importLicence ?? "—", from: il, id: true },
       // the code the declaration names the importer by in Kuwait Customs' system, from its account
-      { k: inLang(tx, msg("filing.x8")), v: ids.customsCode ?? "—", id: true, box: ["43"] },
+      // (marked not verified until Sila's reviewer checked that code with customs: audit 228 KON-04)
+      { k: inLang(tx, msg("filing.x8")), v: !ids.customsCode ? "—" : imp.customsCodeChecked === ids.customsCode ? ids.customsCode : inLang(tx, msg("filing.codeUnverified", { code: { code: ids.customsCode } })), id: true, box: ["43"] },
       // its GCC authorised economic operator certificate, where it holds one (audit LKW-014)
       ...((kept ? kept.aeo : imp.ids.aeo) ? [{ k: inLang(tx, msg("filing.x9")), v: `${(kept ? kept.aeo : imp.ids.aeo)!} · ${country((kept ? kept.aeoBy : imp.ids.aeoBy) ?? "")}`, id: true, box: ["44"] as FormBox[] }] : []),
       // (each invoice's seller: a file with two suppliers has two exporters)
