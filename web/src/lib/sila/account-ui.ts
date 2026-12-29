@@ -366,3 +366,21 @@ export const A_WORKSPACES_UI = {
   agency: b("Agency", "الجهة"),
   aNewTradingCompany: b("A new trading company or brokerage? ", "شركة تجارية أو مكتب تخليص جديد؟ "),
 } as const;
+
+/** The field a form's refusal names, by the server's path for it: what to give or check (audit 228 KUX-12). */
+export const FIELD_UI: Record<string, Bi> = {
+  "company.name": b("Give the company's name, as its commercial register gives it.", "اذكروا اسم الشركة كما في سجلها التجاري."),
+  "company.nameAr": b("Check the company's name in Arabic.", "راجعوا اسم الشركة بالعربية."),
+  "company.cr": b("Give the company's commercial registration number.", "اذكروا رقم السجل التجاري للشركة."),
+  "company.city": b("Give the company's city.", "اذكروا مدينة الشركة."),
+  "company.licence": b("Give the company's licence number.", "اذكروا رقم ترخيص الشركة."),
+  "company.customsCode": b("Give the company's customs code.", "اذكروا الرمز الجمركي للشركة."),
+  "person.name": b("Give your name.", "اذكروا اسمكم."),
+  "person.nameAr": b("Check your name in Arabic.", "راجعوا اسمكم بالعربية."),
+  "person.role": b("Check your job title.", "راجعوا مسمّاكم الوظيفي."),
+  name: b("Give your name.", "اذكروا اسمكم."),
+  password: b("Give a password.", "اكتبوا كلمة مرور."),
+  username: b("Give a username.", "اكتبوا اسم مستخدم."),
+  phone: b("Check the phone number.", "راجعوا رقم الهاتف."),
+  role: b("Check the job title.", "راجعوا المسمّى الوظيفي."),
+};

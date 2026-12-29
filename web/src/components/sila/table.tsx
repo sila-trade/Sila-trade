@@ -99,7 +99,7 @@ export function ShipmentTable({ rows, st, href, me }: { rows: Shipment[]; st: St
                     <Td className="max-w-[15rem]"><ShipSide s={s} st={st} side="to" self={self} /></Td>
                     <Td className="w-40"><Progress s={s} /></Td>
                     <Td>{badge(s)}</Td>
-                    <Td className={cx("whitespace-nowrap text-[12.5px]")}><div>{fmtDate(s.eta, lang)}</div><div className="text-[12px] text-faint">{rel(s.eta, lang)}</div></Td>
+                    <Td className={cx("whitespace-nowrap text-[12.5px]")}><div>{fmtDate(s.eta, lang)}</div>{s.eta && <div className="text-[12px] text-faint">{rel(s.eta, lang)}</div>}</Td>
                   </tr>
                 ))}
               </tbody>

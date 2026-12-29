@@ -11,18 +11,9 @@ const ROOT = path.join(__dirname, "..");
 const WEB = path.join(ROOT, "../web/src");
 const read = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? read(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
 const SCREENS = ["components/live/auth.tsx", "components/sign-drawer.tsx", "lib/live/sign.ts", "app/account/page.tsx"].map((f) => fs.readFileSync(path.join(WEB, f), "utf8")).join("\n");
-/** Codes no screen meets, and why. */
-const NO_SCREEN: Record<string, string> = {
-  anchoring_off: "the ledger's anchoring, an admin switch", bad_org: "an admin's screening call with a bad id", brokers_only: "the reader's statistics, API",
-  diligence_off: "an admin switch", forbidden: "DCSA's interop, another platform", gmail_not_configured: "the ops page's mail test, a setting",
-  interop_off: "DCSA's interop switched off, another platform", key_not_for_workspace: "an API key used where it isn't", key_not_valid: "an API key",
-  no_link: "an API call without its link", no_sign_in: "the account service, a server's setting", no_such_desk: "a seat header naming no desk",
-  not_checked: "an admin's screening call", not_customs: "a customs route called by another", not_verified: "an API route before verification",
-  nothing_to_read: "the reader called with nothing", read_only_key: "an API key", refused: "a refusal whose own words travel with it",
-  regulation_watch_off: "an admin switch", screening_off: "an admin switch", sign_in_sila: "a staff route called by another", sila_admins_only: "Sila's staff routes",
-  unknown_command: "the command route, a client's slip", unknown_job: "an admin's job name", username_taken: "the account service's own conflict",
-  not_yours: "the pay route: the billing card is shown only to those who may", not_your_seat: "the session's seat, a client's slip",
-};
+/** Codes whose words travel with them: none other, as any code can reach a screen (audit 228 KUX-12: an admin's switch,
+ * left without words as "no screen meets it", read as its code). */
+const NO_SCREEN: Record<string, string> = { refused: "a refusal whose own words travel with it" };
 describe("every refusal the server sends a screen has its words (FB-108)", () => {
   const made = new Map<string, string>();
   for (const f of read(path.join(ROOT, "src"))) for (const m of fs.readFileSync(f, "utf8").matchAll(/HttpError\(\s*\d+\s*,\s*"([a-z_0-9]+)"/g)) made.set(m[1], path.relative(ROOT, f));

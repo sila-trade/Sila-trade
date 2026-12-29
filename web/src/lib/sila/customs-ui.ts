@@ -140,7 +140,7 @@ export const OFFICERS_UI = {
 
 export const POST_UI = {
   daysBeforeArrivalAFile: b("Days before arrival a file should be sent, if you set them", "عدد الأيام قبل الوصول لإرسال الملف، إن حدّدتموها"),
-  forTheHeadOfThe: b("For the head of the post.", "لرئيس المركز."),
+  forTheHeadOfThe: b("The post's settings are changed by the head of the post. Ask your post's head to change one.", "يغيّر رئيس المركز إعدادات المركز. اطلبوا منه تغيير ما تريدون."),
   none: b("None", "لا شيء"),
   notice: b("Notice", "الإشعار المسبق"),
   overview: b("Overview", "نظرة عامة"),

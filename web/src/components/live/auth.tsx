@@ -12,7 +12,7 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { btn, cx, field, label, tap } from "@/components/ui";
 import { domainOnlyWords, passwordRuleWords, weakPasswordWords } from "@/lib/sila/org-words";
-import { A_AUTH_UI, A_REGISTER_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
+import { A_AUTH_UI, A_REGISTER_UI, FIELD_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { REFUSAL_UI } from "@/lib/sila/live-ui";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -36,6 +36,13 @@ export function useSay() {
  * one language) and says them as it draws, so a refusal follows the page's language (audit FF-121, FD-111: a link page
  * kept its refusal in the language of its first effect, English on an Arabic page, and kept it after a switch).
  */
+/** The field a form's refusal names (the server says it: "company.name: …"), in the reader's words: "Give the
+ * company's name" (audit 228 KUX-12: a form said only that some details were missing). */
+const fieldWords = (detail: string): Bi | undefined => {
+  const first = /^([\w.]+):/.exec(detail)?.[1];
+  return first ? FIELD_UI[first] ?? FIELD_UI[first.split(".").pop()!] : undefined;
+};
+
 export function problemWords(e: unknown): Bi {
   const code = e instanceof ApiError ? e.code : "network";
   const detail = e instanceof ApiError ? e.message : "";
@@ -55,7 +62,7 @@ export function problemWords(e: unknown): Bi {
     case "customs_code_invalid": return A_AUTH_UI.customsCodeInvalid;
     case "invitation_kind": return A_AUTH_UI.thisInvitationIsForAnother;
     case "already_claimed": return A_AUTH_UI.thisCompanyAlreadyHasAn;
-    case "invalid": return A_AUTH_UI.someDetailsAreMissingOr;
+    case "invalid": return fieldWords(detail) ?? A_AUTH_UI.someDetailsAreMissingOr;
     // asking to join customs from a head's link (join/page.tsx)
     case "link_not_found": return A_AUTH_UI.thisLinkIsnTRight;
     case "join_closed": return A_AUTH_UI.thisLinkNoLongerOpens;
@@ -65,9 +72,10 @@ export function problemWords(e: unknown): Bi {
     case "join_waiting": return A_AUTH_UI.youHaveAlreadyAskedThe;
     case "join_full": return A_AUTH_UI.tooManyAreWaitingOn;
     case "network": return A_AUTH_UI.silaCanTBeReached;
-    // (a code the account pages have no words of their own for: the refusal's words every page says it with
-    // (live-ui.ts REFUSAL_UI), then the server's sentence in English, never on an Arabic page; audit CR3-009)
-    default: return REFUSAL_UI[code] ?? (detail ? { en: detail, ar: A_AUTH_UI.somethingWentWrongTryAgain.ar } : A_AUTH_UI.somethingWentWrongTryAgain);
+    // (a code the account pages have no words of their own for: the rules' own reason where they refused, else the
+    // refusal's words every page says it with (live-ui.ts REFUSAL_UI), else a plain sentence; never the server's code
+    // or its sentence for the logs, in either language: audit CR3-009, 228 KUX-12)
+    default: return (e instanceof ApiError ? e.reason : undefined) ?? REFUSAL_UI[code] ?? A_AUTH_UI.somethingWentWrongTryAgain;
   }
 }
 
