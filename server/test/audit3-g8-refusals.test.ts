@@ -119,6 +119,7 @@ describe("G8: nothing to act on, or a bad input from the party that may act", ()
   it("no_measure", () => { expect(refused(() => COMMANDS.liftBan(st, sila(), { body: "pafn", lifts: ["NONE/2026"], ref: "4/2026", issued: AT }))).toBe("no_measure"); });
   it("no_rules_named", () => { st.regChanges = [{ id: "RC-G8", state: "open" } as never]; const c = st.regChanges[0]; expect(refused(() => COMMANDS.decideRegChange(st, sila(), c.id, "rules_changed", "x", []))).toBe("no_rules_named"); });
   it("no_post", () => { expect(refused(() => COMMANDS.addPersonAt(st, sila(), "kgac", { name: "Officer X", email: "officer.x@example.com", post: "nowhere" }))).toBe("no_post"); });
+  it("no_role", () => { expect(refused(() => COMMANDS.addPersonAt(st, sila(), "kgac", { name: "Officer X", email: "officer.x@example.com", post: "shuaiba" }))).toBe("no_role"); });
   it("bad_basis", () => { const id = open(); COMMANDS.acceptShipment(st, broker(), id); expect(refused(() => COMMANDS.recordDutyExempt(st, broker(), id, "nonsense" as never, "R1"))).toBe("bad_basis"); });
   it("no_forwarder", () => { const id = open(); expect(refused(() => COMMANDS.nameForwarder(st, seller(), id, "gulf"))).toBe("no_forwarder"); });
   it("no_broker", () => {

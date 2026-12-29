@@ -13,9 +13,10 @@ import { fillAgenciesLive } from "../src/ops/columns";
 import { freshDb } from "./db";
 import { deltaHolds } from "./delta";
 
-// A customs or agency desk reads the files at the posts it shows and its person's own, not every file sent in
-// (core/projection.ts, deskPosts); it is told how many open files each post has, as its desk counts them; a number is
-// found at any post, on what the desk sees of a file; a change at another post comes to it as nothing.
+// A customs officer at a post reads that post's files alone, whatever its desk asks for (audit 228 KGV-02), and the
+// pre-arrival desk (no post) every post's; an agency desk the posts it shows and its person's own (core/projection.ts,
+// deskPosts). Each is told how many open files each post it reads has, as its desk counts them; a number is found on
+// what the desk sees of a file; a change at another post comes to it as nothing.
 
 let pool: Pool, close: () => Promise<void>;
 const officer = (person: string, post?: string): Viewer => ({ kind: "seat", ws: "customs", org: "kgac", person, ...(post ? { post } : {}) });
@@ -39,7 +40,7 @@ afterAll(async () => { await close(); });
 
 describe("a file off the desk once it is done or its goods are in (the owner, 1 November)", () => {
   it("leaves the count when marked released, or when its arrival date has passed, as the desk's own rule does", async () => {
-    const v = officer("p-fahad", "shuwaikh");
+    const v = officer("p-noura");
     const count = async (post: string) => (await postCounts(pool, v))![post] ?? 0;
     const f = every.shipments.find((s) => isOpenForCustoms(s) && !!s.eta)!;
     const n = await count(f.post);
@@ -59,21 +60,23 @@ describe("a file off the desk once it is done or its goods are in (the owner, 1 
 });
 
 describe("a desk read by its posts", () => {
-  it("reads its own post's files; another post's when its desk shows it, or one asked for by name", async () => {
+  it("an officer at a post reads its own post's files, whichever posts or files its desk asks for", async () => {
     const fahad = officer("p-fahad", "shuwaikh");
     expect(ids(await projection(pool, fahad))).toEqual(at(every, "shuwaikh"));
-    expect(ids(await projection(pool, fahad, { posts: ["airport"] }))).toEqual(at(every, "shuwaikh", "airport"));
-    expect(ids(await projection(pool, fahad, { posts: ["all"] }))).toEqual(ids(every));
+    expect(ids(await projection(pool, fahad, { posts: ["airport"] }))).toEqual(at(every, "shuwaikh"));
+    expect(ids(await projection(pool, fahad, { posts: ["all"] }))).toEqual(at(every, "shuwaikh"));
     const away = every.shipments.find((s) => s.post === "airport")!;
-    expect(ids(await projection(pool, fahad, { files: [away.id] }))).toEqual([...at(every, "shuwaikh"), away.id].sort());
+    expect(ids(await projection(pool, fahad, { files: [away.id] }))).toEqual(at(every, "shuwaikh"));
+    expect(ids(await projection(pool, fahad, { only: [away.id] }))).toEqual([]);
     // (the files themselves read as the pre-arrival desk reads them)
     const own = (await projection(pool, fahad)).shipments;
     expect(own).toEqual(every.shipments.filter((s) => s.post === "shuwaikh"));
   });
 
   it("counts each post's open files as customs' desk and each agency's desk count them", async () => {
-    const counts = (await postCounts(pool, officer("p-fahad", "shuwaikh")))!;
+    const counts = (await postCounts(pool, officer("p-noura")))!, own = (await postCounts(pool, officer("p-fahad", "shuwaikh")))!;
     for (const p of Object.keys(POSTS)) expect(counts[p] ?? 0, `customs at ${p}`).toBe(sharedAt(every, p).filter(isOpenForCustoms).length);
+    for (const p of Object.keys(POSTS)) expect(own[p] ?? 0, `shuwaikh's officer, at ${p}`).toBe(p === "shuwaikh" ? counts[p] ?? 0 : 0);
     for (const [org, person] of [["pafn", "p-dana"], ["pai", "p-sara"]]) {
       const v: Viewer = { kind: "seat", ws: "agency", org, person };
       const st = await projection(pool, v), o = st.orgs[org];
@@ -91,12 +94,14 @@ describe("a desk read by its posts", () => {
     expect((await pool.query("select id, agencies_live as a from shipments order by id")).rows).toEqual(before);
   });
 
-  it("finds a number at any post, on what the desk sees of a file only", async () => {
-    const fahad = officer("p-fahad", "shuwaikh");
+  it("finds a number at the posts the desk reads, on what it sees of a file only", async () => {
+    const fahad = officer("p-fahad", "shuwaikh"), noura = officer("p-noura");
     const away = every.shipments.find((s) => s.post !== "shuwaikh" && (s.refs.bl || s.refs.awb || s.refs.cmr))!;
     const ref = (away.refs.bl ?? away.refs.awb ?? away.refs.cmr)!;
-    expect(await lookupFiles(pool, fahad, ref.toLowerCase().replace(/\s/g, ""))).toContain(away.id);
-    expect(await lookupFiles(pool, fahad, ` ${ref} `)).toContain(away.id);
+    expect(await lookupFiles(pool, noura, ref.toLowerCase().replace(/\s/g, ""))).toContain(away.id);
+    expect(await lookupFiles(pool, noura, ` ${ref} `)).toContain(away.id);
+    // (an officer at another post: nothing, audit 228 KGV-02)
+    expect(await lookupFiles(pool, fahad, ref)).not.toContain(away.id);
     // a document on a file sent in that customs doesn't see: its number finds nothing
     const importer = await projection(pool, { kind: "seat", ws: "trade", org: every.shipments.find((s) => s.post === "shuwaikh")!.importer, person: "p-fatima" });
     const kept = importer.shipments.filter((s) => every.shipments.some((x) => x.id === s.id)).flatMap((s) => s.docs.map((d) => ({ s, d: importer.docs[d] })))

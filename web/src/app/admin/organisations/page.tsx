@@ -58,7 +58,7 @@ export default function Organisations() {
   const [n, setN] = useState({ en: "", ar: "", email: "", country: HOME.country, city: "", modes: [] as Mode[] });
   const [body, setBody] = useState<{ id: string; email: string } | null>(null);
   const [at, setAt] = useState<Org | null>(null);
-  const [m, setM] = useState({ name: "", nameAr: "", email: "", title: "", post: "" });
+  const [m, setM] = useState({ name: "", nameAr: "", email: "", title: "", post: "", role: "" });
   // a company Sila removed is gone from the list (its record stays in the audit log)
   // (agencies are set aside in the MVP: none is listed or added: docs/build/MVP-PLAN.md §1)
   const orgs = me ? listedOrgs(me.st.orgs) : [];
@@ -119,7 +119,7 @@ export default function Organisations() {
               </div>
               <div className="mt-0.5 text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}{onFiles(o) ? say(orgCountsWords(files(o.id))) : ""}{staffed(o) ? say(orgCountsWords(undefined, people(o.id))) : ""}{!o.member ? say(AD_ORGANISATIONS_UI.requestLinkOnly) : ""}</div>
               {/* (People opens for a seat that may delete accounts too, each act in it by its own permission: r2 FD-121) */}
-              {(staffed(o) || (canDeleteAccount(st, me.actor) && people(o.id) > 0)) && <div className="mt-1 flex gap-4">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className={cx(act, "text-accent-text")}>{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}
+              {(staffed(o) || (canDeleteAccount(st, me.actor) && people(o.id) > 0)) && <div className="mt-1 flex gap-4">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0], role: "" }); setAt(o); }} className={cx(act, "text-accent-text")}>{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}
                 {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.people)}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
               {paymentsOff(o) && <div className="text-muted">{say(AD_ORGANISATIONS_UI.paymentsAreOff)}</div>}
@@ -147,7 +147,7 @@ export default function Organisations() {
                   <Td className="ltr text-start font-mono text-[12px] text-muted">{[o.ids.cr, o.ids.importLicence, o.ids.customsCode, o.ids.brokerLicence, o.ids.chamber].filter(Boolean).map((x) => <span key={x} className="block whitespace-nowrap">{x}</span>)}{![o.ids.cr, o.ids.importLicence, o.ids.customsCode, o.ids.brokerLicence, o.ids.chamber].some(Boolean) && "—"}</Td>
                   <Td className="tabular-nums">{onFiles(o) ? files(o.id) : "—"}</Td>
                   <Td><div className="flex flex-wrap gap-1.5"><Badge tone={verifiedTone(o.verified)}>{o.verified === "verified" ? say(AD_ORGANISATIONS_UI.verified) : o.verified === "pending" ? say(AD_ORGANISATIONS_UI.pending) : say(AD_ORGANISATIONS_UI.notVerified)}</Badge>{!o.member && <Badge tone="neutral">{say(AD_ORGANISATIONS_UI.requestLinkOnly2)}</Badge>}{o.suspended && <Badge tone="bad">{say(AD_ORGANISATIONS_UI.suspended)}</Badge>}</div>{o.suspended && <div className="mt-1 text-[12px] text-muted">{o.suspended.reason}</div>}</Td>
-                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0] }); setAt(o); }} className={cx(act, "me-3 text-accent-text")}>{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className={cx(act, "me-3 text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.people)}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
+                  <Td className="whitespace-nowrap text-[12.5px]">{staffed(o) && <button onClick={() => { setM({ name: "", nameAr: "", email: "", title: "", post: Object.keys(POSTS)[0], role: "" }); setAt(o); }} className={cx(act, "me-3 text-accent-text")}>{say(AD_ORGANISATIONS_UI.addAPerson)}</button>}{staffed(o) && people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className={cx(act, "me-3 text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.people)}</button>}{o.kind !== "operator" && o.kind !== "customs" && <div className="inline-flex gap-3">
                     {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.edit)}</button>}
                     {canSuspendOrg(st, me.actor) && (o.suspended
                       ? <button onClick={() => suspendOrg(me.actor, o.id, null)} className={cx(act, "text-ok")}>{say(AD_ORGANISATIONS_UI.reinstate)}</button>
@@ -231,7 +231,7 @@ export default function Organisations() {
         </div>}
       </Modal>
       <Modal open={!!at} onClose={() => setAt(null)} title={say(addPersonAtWords(st, at?.id ?? ""))}
-        footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!m.name.trim(), AD_ORGANISATIONS_UI.fullName], [!emailOk(m.email), AD_ORGANISATIONS_UI.workEMail]])} onClick={async () => { if (at && !(await addPersonAt(me.actor, at.id, { name: m.name, nameAr: m.nameAr, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined }))) return; setAt(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.addAndInvite)}</Btn></>}>
+        footer={<><button onClick={() => setAt(null)} className={btn.secondary}>{say(UI.cancel)}</button><Btn wait={needOf([[!m.name.trim(), AD_ORGANISATIONS_UI.fullName], [!emailOk(m.email), AD_ORGANISATIONS_UI.workEMail], [at?.kind === "customs" && !m.role, AD_ORGANISATIONS_UI.customsRole]])} onClick={async () => { if (at && !(await addPersonAt(me.actor, at.id, { name: m.name, nameAr: m.nameAr, email: m.email.trim(), title: m.title || undefined, post: at.kind === "customs" && m.post ? m.post : undefined, ...(at.kind === "customs" ? { admin: m.role === "head" } : {}) }))) return; setAt(null); }} className={btn.primary}>{say(AD_ORGANISATIONS_UI.addAndInvite)}</Btn></>}>
         <p className="mb-3 text-[13px] text-muted">{say(AD_ORGANISATIONS_UI.theyGetAnInvitationBy)}{(at?.kind === "bank" || at?.kind === "carrier") && (!at.member || at.verified !== "verified") ? say(opensAccountWords(st, at.id)) : ""}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="m-name">{say(AD_ORGANISATIONS_UI.fullName)}</label><input maxLength={TEXT_MAX.name} id="m-name" value={m.name} onChange={(e) => setM({ ...m, name: e.target.value })} className={field} /></div>
@@ -241,6 +241,11 @@ export default function Organisations() {
           {at?.kind === "customs" && <div><label className={label} htmlFor="m-post">{say(AD_ORGANISATIONS_UI.customsPost)}</label>
             <Select id="m-post" value={m.post} onChange={(e) => setM({ ...m, post: e.target.value })} className={field}>
               {Object.entries(POSTS).map(([k, x]) => <option key={k} value={k}>{L(x.name)}</option>)}<option value="">{say(AD_ORGANISATIONS_UI.preArrivalDeskAllPosts)}</option>
+            </Select></div>}
+          {/* (a post's head or an officer, chosen each time: none by default, audit 228 KGV-05) */}
+          {at?.kind === "customs" && <div><label className={label} htmlFor="m-role">{say(AD_ORGANISATIONS_UI.customsRole)}</label>
+            <Select id="m-role" value={m.role} onChange={(e) => setM({ ...m, role: e.target.value })} className={field}>
+              <option value="">{say(AD_ORGANISATIONS_UI.chooseRole)}</option><option value="head">{say(AD_ORGANISATIONS_UI.headOfPost)}</option><option value="officer">{say(AD_ORGANISATIONS_UI.customsOfficer)}</option>
             </Select></div>}
         </div>
       </Modal>

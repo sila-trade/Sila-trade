@@ -390,7 +390,7 @@ describe("invitations", () => {
   it("Sila adds the head of a customs post", async () => {
     const admin = new Browser();
     await admin.login("mariam@sila.example.com");
-    const r = await admin.cmd("addPersonAt", ["kgac", { name: "Salem Al-Ajmi", email: "s.alajmi@customs.example.com", post: "shuaiba" }]);
+    const r = await admin.cmd("addPersonAt", ["kgac", { name: "Salem Al-Ajmi", email: "s.alajmi@customs.example.com", post: "shuaiba", admin: true }]);
     expect(r.json().changed, r.body).toBe(true);
     const token = tokenIn(await lastLink("s.alajmi@customs.example.com"));
     const head = new Browser();
@@ -402,17 +402,17 @@ describe("invitations", () => {
     const files = st.state.shipments as { post: string; customs: { shared: boolean } }[];
     expect(files.every((s) => s.customs.shared && s.post === "shuaiba")).toBe(true);
     expect(st.posts).toEqual(["shuaiba"]);
-    expect(Object.keys(st.postCounts).length).toBeGreaterThan(1);
-    // every file sent to customs, whatever its post, when the desk shows every post
+    expect(Object.keys(st.postCounts)).toEqual(["shuaiba"]);
+    // an officer at a post reads its files alone, the desk asking for every post too (audit 228 KGV-02)
     const all = (await head.call("GET", "/api/state?posts=all")).json();
-    expect(all.posts).toBe("all");
-    expect(new Set((all.state.shipments as { post: string }[]).map((s) => s.post)).size).toBeGreaterThan(1);
+    expect(all.posts).toEqual(["shuaiba"]);
+    expect(new Set((all.state.shipments as { post: string }[]).map((s) => s.post))).toEqual(new Set(["shuaiba"]));
   });
   it("someone already on Sila takes an invitation from inside it, and picks the seat", async () => {
     const admin = new Browser();
     await admin.login("mariam@sila.example.com");
     // Noor works at Gulf Horizon (her invitation above); customs adds her too, at her address as she wrote it
-    expect((await admin.cmd("addPersonAt", ["kgac", { name: "Noor Al-Rashed", email: "Noor@gulfhorizon.example.com" }])).json().changed).toBe(true);
+    expect((await admin.cmd("addPersonAt", ["kgac", { name: "Noor Al-Rashed", email: "Noor@gulfhorizon.example.com", admin: false }])).json().changed).toBe(true);
     const noor = new Browser();
     await noor.login("noor@gulfhorizon.example.com", "harbour-lights-2026-x");
     const me = (await noor.call("GET", "/api/auth/me")).json();

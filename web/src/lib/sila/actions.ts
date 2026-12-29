@@ -7133,6 +7133,9 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   need(canAddPersonAt(st, a, org), "not_sila", catalogued("refuse.notSila"));
   const o = st.orgs[org];
   need(o.kind !== "customs" || !m.post || POSTS[m.post], "no_post", catalogued("refuse.noPost"));
+  // (customs' people by the role Sila chose for each, a post's head or an officer: none is its head by default; the head
+  // then invites and sets up the post's own officers, audit 228 KGV-05)
+  need(o.kind !== "customs" || m.admin !== undefined, "no_role", catalogued("refuse.noRole"));
   const email = m.email.trim().toLowerCase();
   // a line's, agent's or bank's desk named by its mailbox (it opened the links Sila sent): opening its account gives
   // that mailbox a name and a seat, rather than a second person with the same address
@@ -7147,9 +7150,9 @@ export function addPersonAt(st: State, a: Actor, org: string, m: NewMember & { p
   const team = o.kind === "trading" || o.kind === "broker";
   // (an agency's first person Sila adds heads it, and those after are its officers unless named its head: the
   // simulation, SIM-S3-018, every agency officer read "Head"; customs' heads, one a post, and others as before)
-  const head = m.admin ?? (o.kind !== "agency" || !Object.values(st.people).some((x) => x.org === org && !x.left && x.id !== id && x.admin));
+  const head = o.kind === "customs" ? m.admin === true : m.admin ?? (o.kind !== "agency" || !Object.values(st.people).some((x) => x.org === org && !x.left && x.id !== id && x.admin));
   st.people[id] = { ...(desk ?? {}), id, org, name, email: m.email.trim(), invited: now(), ...(head ? { admin: true } : {}),
-    role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? fragment(msg("people.customsRole", { head: { key: "yes" }, post: { post: m.post } })) : catalogued("actions.t45")) : head ? catalogued("actions.t46") : b("", ""),
+    role: title ? { en: title, ar: title } : team ? b("", "") : o.kind === "customs" ? (m.post ? fragment(msg("people.customsRole", { head: { key: head ? "yes" : "no" }, post: { post: m.post } })) : head ? catalogued("actions.t45") : catalogued("actions.t64")) : head ? catalogued("actions.t46") : b("", ""),
     post: o.kind === "customs" ? m.post : undefined };
   delete st.people[id].unnamed;
   // the company hears that someone was added to its team other than by its own admins

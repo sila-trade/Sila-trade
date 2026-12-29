@@ -32,7 +32,7 @@ describe("one name rule for every name-taking command (FD-125, FD-103)", () => {
       const made = code(() => COMMANDS.addMember(st, gulfAdmin(st), { name: en, nameAr: ar, email: `x${CASES.indexOf([en, ar, want])}@gulf.example` }));
       expect(made, `addMember ${en} / ${ar}`).toBe(want);
       st = seed(AT);
-      const at = code(() => COMMANDS.addPersonAt(st, sila, "kgac", { name: en, nameAr: ar, email: `y@kgac.example` }));
+      const at = code(() => COMMANDS.addPersonAt(st, sila, "kgac", { name: en, nameAr: ar, email: `y@kgac.example`, admin: false }));
       expect(at === want || (want === null && at !== "bad_name" && at !== "bad_name_latin"), `addPersonAt ${en} / ${ar}: ${at}`).toBe(true);
     }
   });

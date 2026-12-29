@@ -472,7 +472,7 @@ export const TYPED = {
     z.object({ kind: z.literal("bank"), name: z.object({ en: text(T.name), ar: text(T.name) }).strict(), email, country: z.string().length(2), city: text(T.title).optional() }).strict(),
     z.object({ kind: z.literal("agency"), body: text(T.paperNo), email }).strict(),
   ])), (a) => { const d = a[0] as { kind: string; email: string }; return d.kind === "carrier" || d.kind === "bank" ? { partyEmails: [{ email: d.email, kind: d.kind }] } : {}; }),
-  addPersonAt: spec(t(id, z.object({ name: text(T.name), nameAr: text(T.name).optional(), email, title: text(T.title).optional(), post: id.optional() }).strict()), (a) => ({ orgs: [a[0] as string], eblOf: [a[0] as string] })),
+  addPersonAt: spec(t(id, z.object({ name: text(T.name), nameAr: text(T.name).optional(), email, title: text(T.title).optional(), post: id.optional(), admin: z.boolean().optional() }).strict()), (a) => ({ orgs: [a[0] as string], eblOf: [a[0] as string] })),
   // a brokerage's admin assigns a client to people on its team (actions.ts assignClient)
   assignClient: spec(t(id, z.array(id).max(100)), (a) => ({ mandates: [a[0] as string] })),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(T.label).nullable().optional() }).strict()), () => ({})),

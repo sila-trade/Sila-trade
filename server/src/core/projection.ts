@@ -68,7 +68,10 @@ export type Reach = { files?: string[]; history?: boolean; only?: string[]; sinc
  * viewer's files aren't read by post (null).
  */
 export function deskPosts(v: Viewer, reach: Pick<Reach, "posts">): string[] | null {
-  if (v.kind !== "seat" || (v.ws !== "customs" && v.ws !== "agency") || !v.post || reach.posts?.includes("all")) return null;
+  if (v.kind !== "seat" || (v.ws !== "customs" && v.ws !== "agency") || !v.post) return null;
+  // (an officer at a post, that post alone, whichever the desk asks for: audit 228 KGV-02)
+  if (v.ws === "customs") return [v.post];
+  if (reach.posts?.includes("all")) return null;
   return [...new Set([v.post, ...(reach.posts ?? [])])];
 }
 
