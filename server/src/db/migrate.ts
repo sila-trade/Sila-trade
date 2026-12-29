@@ -12,6 +12,10 @@ export function migrationsFolder() {
   throw new Error("migrations folder not found");
 }
 
+/** The migrations the folder's journal lists, each with the time it was made (drizzle's created_at for it). */
+export const journalOf = (dir: string): { when: number; tag: string }[] =>
+  (JSON.parse(fs.readFileSync(path.join(dir, "meta/_journal.json"), "utf8")) as { entries: { when: number; tag: string }[] }).entries;
+
 /** One instance migrates at a time, across every instance on the database (the ledger's locks are 7_317_001 to 003). */
 export const MIGRATE_LOCK = 7_317_004;
 
@@ -33,6 +37,11 @@ export async function migrate(db: Db, driver: "pg" | "neon") {
       await lock.query("select pg_advisory_lock($1)", [MIGRATE_LOCK]);
       if (driver === "neon") await migrateNeon(db as never, { migrationsFolder: migrationsFolderPath });
       else await migratePg(db, { migrationsFolder: migrationsFolderPath });
+      // (and every migration of the journal is in: the migrator applies only those newer than the last applied, so one
+      // older than it, merged late, is skipped without a word; the server refuses to start then. Audit 228 KAR-01)
+      const applied = new Set(((await lock.query("select created_at from drizzle.__drizzle_migrations")) as { rows: { created_at: string | number }[] }).rows.map((r) => Number(r.created_at)));
+      const missing = journalOf(migrationsFolderPath).filter((e) => !applied.has(e.when)).map((e) => e.tag);
+      if (missing.length) throw new Error(`migrations skipped, older than the last applied: ${missing.join(", ")}. Apply them by hand, then start again`);
     } finally {
       await lock.query("select pg_advisory_unlock($1)", [MIGRATE_LOCK]).catch(() => undefined);
       lock.release();

@@ -33,4 +33,16 @@ describe("FB-114: instances migrating one database at once", () => {
       expect(rows.every((r: { n: number }) => r.n === 1)).toBe(true);
     } finally { await Promise.all(conns.map((c) => c.close())); }
   });
+
+  // (the migrator applies only migrations newer than the last applied: one older that never ran is skipped without a word,
+  // so the start refuses, naming it; audit 228 KAR-01)
+  it("a migration older than the last applied that never ran: the start refuses, naming it", async () => {
+    const c = await connect(at(PROBE), "pg", 2);
+    try {
+      await migrate(c.db, "pg");
+      const first = (await sql(PROBE, "select created_at from drizzle.__drizzle_migrations order by created_at limit 1"))[0] as { created_at: string };
+      await sql(PROBE, `delete from drizzle.__drizzle_migrations where created_at = ${Number(first.created_at)}`);
+      await expect(migrate(c.db, "pg")).rejects.toThrow(/migrations skipped, older than the last applied: /);
+    } finally { await c.close(); }
+  });
 });
