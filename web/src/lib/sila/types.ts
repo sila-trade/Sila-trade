@@ -1322,7 +1322,10 @@ export type Shipment = {
    * The importer's bank isn't on Sila and released the documents in its own system: the importer recorded that release,
    * under the bank's reference (`on`, the day the bank released them).
    */
-  bankRelease?: { bank: string; ref: string; on: string; at: string; by: string };
+  /** the importer's record of its bank's release of the documents, from the bank's notice. Where the bank works on Sila
+   * it is the importer's word until the bank confirms it (`onSila`), or refuses it, which takes the record off (audit
+   * KWF-03: the importer recorded a D/P release the bank never made, and the bank and the seller were locked out) */
+  bankRelease?: { bank: string; ref: string; on: string; at: string; by: string; onSila?: true; confirmed?: { at: string; by: string } };
   /**
    * The goods arrived before the original bills of lading, still with the importer's bank: the bank issued its shipping
    * guarantee to the carrier, and the shipping agent issues the delivery order against it instead of an original. The
@@ -1482,8 +1485,15 @@ export type Asked = { id: string; importer: string; exporter: string; goods: Bi;
   /** the importer sends the documents on itself (no autoRelease): they reach the broker as it does, not on accepting */
   sentOn?: true };
 
+/** A verified company's change of its own record, waiting on Sila's reviewer: the record keeps what it had until the
+ * reviewer approves it (audit KON-01: a verified importer took another company's name, customs code and AEO and stayed
+ * verified). `by`: an AEO certificate's GCC state; `list`: the signatories a paper names. */
+export type OrgChange = { key: "name" | "city" | "cr" | "importLicence" | "brokerLicence" | "chamber" | "customsCode" | "aeo" | "bic" | "lei" | "carrierCode" | "signatories";
+  now: string; by?: string; list?: string[]; doc?: string };
 export type Verification = {
   id: string;
+  /** a verified company's changes, applied once the reviewer approves (audit KON-01) */
+  pending?: OrgChange[];
   org: string;
   at: string;
   state: "pending_review" | "verified" | "rejected";

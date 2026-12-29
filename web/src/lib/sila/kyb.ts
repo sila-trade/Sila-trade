@@ -1,3 +1,4 @@
+import type { OrgChange } from "./types";
 import { msg, fragment, listed, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "./types";
@@ -216,3 +217,8 @@ export function verifyingWords(st: Pick<State, "verifications">, o: Pick<Org, "i
     banner: catalogued("kyb.t29"),
     ...(why ? { why } : {}) };
 }
+
+/** A change of a verified company's record it asked Sila's reviewer for, still under review: the record shows what it
+ * had beside it (audit KON-01). */
+export const changeAsked = (st: Pick<State, "verifications">, org: string, key: OrgChange["key"]) =>
+  st.verifications.find((v) => v.org === org && !v.person && v.state === "pending_review")?.pending?.find((c) => c.key === key);

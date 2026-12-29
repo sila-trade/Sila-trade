@@ -8,7 +8,7 @@ import { importerSeat, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf,
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
-import { canAnswerStop, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
+import { canAnswerBankRelease, canAnswerStop, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
 import { type Bi, noStop, tidy, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeOut, isEbl } from "./bills";
@@ -108,6 +108,8 @@ export type Action =
   | { kind: "dates"; label: string }
   /** what the goods did at a GCC port the transport document says they were loaded at (policy.ts canAnswerStop) */
   | { kind: "stop"; label: string }
+  /** the bank confirms or refuses the importer's record of its release (policy.ts canAnswerBankRelease) */
+  | { kind: "releaseConfirm"; label: string } | { kind: "releaseRefuse"; label: string }
   /** choose the documents to send, and see who gets each */
   | { kind: "release"; label: string }
   /** the importer or its broker marks the goods released by customs, once the declaration is filed */
@@ -402,6 +404,13 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: `${noStop(words.L(priced.detail))}. ${ask}`, primary: { kind: "link", href: "#documents", label: inLang(words.tx, msg("plan.x1")) }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(priced.detail))}. ${ask}`)] };
+  }
+  // the importer's record of the bank's release, the bank's to confirm or refuse where it works on Sila (audit KWF-03)
+  if (canAnswerBankRelease(me.st, s, me.actor)) {
+    const said = s.checks.find((c) => c.key === CHECK.releaseUnconfirmed);
+    p = { tone: "do", title: inLang(words.tx, msg("lead.releaseConfirm.title", { imp: { org: s.importer } }), { st: me.st, s }), body: said ? noStop(words.L(said.detail)) : "",
+      primary: { kind: "releaseConfirm", label: inLang(words.tx, msg("lead.releaseConfirm.yes")) }, secondary: { kind: "releaseRefuse", label: inLang(words.tx, msg("lead.releaseConfirm.no")) },
+      also: [read(p.title), ...(p.also ?? [])] };
   }
   // a GCC port the transport document says the goods were loaded at: what they did there is the importer's side's to say
   // (cleared there, that port's declaration is asked of it; audit KRC-07, KDT-04). With nothing else to do it leads

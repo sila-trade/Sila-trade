@@ -308,6 +308,14 @@ export const EVENTS = {
       href: "", file: x.s.id, set: x.set, mail: "decision" }],
   /** A bank delivered the documents on the seller's instruction: to the importer itself, it hears it has them (and the
    * goods); to a party the seller named, it hears they went there. */
+  /** The importer recorded its bank's release of the documents, from the bank's notice: the bank and the seller hear it,
+   *  the bank asked to confirm it where it works on Sila (audit KWF-03). */
+  "bank.releaseRecorded": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; bank: string; imp: string; onSila: boolean }): EventNotice[] => [
+    { to: x.bank, title: msg("notice.releaseRecorded", { imp: { org: x.imp }, bank: { org: x.bank }, file: { code: x.s.id } }), body: msg(x.onSila ? "notice.releaseRecorded.ask" : "notice.releaseRecorded.said"), href: "", file: x.s.id, mail: "decision" },
+    ...(x.s.exporter ? [{ to: x.s.exporter, title: msg("notice.releaseRecorded", { imp: { org: x.imp }, bank: { org: x.bank }, file: { code: x.s.id } }), body: msg("notice.releaseRecorded.said"), href: "", file: x.s.id, mail: "update" as const }] : [])],
+  /** The bank confirmed or refused the importer's record of its release: the importer hears it. */
+  "bank.releaseAnswered": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: string; ok: boolean }): EventNotice[] =>
+    [{ to: x.s.importer, title: msg("notice.releaseAnswered", { bank: { org: x.bank }, ok: { key: x.ok ? "yes" : "no" }, file: { code: x.s.id } }), body: msg(x.ok ? "notice.releaseAnswered.yes" : "notice.releaseAnswered.no"), href: "", file: x.s.id, mail: "update" }],
   "bank.delivered": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "exporter">; bank: string; drawee: boolean; to: string; pay: boolean; due: string; ref: string; goods: boolean }): EventNotice[] =>
     [x.drawee
       ? { to: importerHand(x.s), title: msg("notice.bankAct.7", { bank: { org: x.bank }, file: { code: x.s.id } }),

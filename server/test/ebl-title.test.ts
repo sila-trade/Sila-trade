@@ -360,10 +360,13 @@ describe("the parties", () => {
     expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "KRUNG" })).toThrow(/8 or 11/);
     expect(() => COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "KRTHTHBK", lei: "5493001KJTIIGC8Y1R13" })).toThrow(/LEI/);
     COMMANDS.addPaper(st, sb, "BANKLIC", f("bl1"), { number: "BOT-0042" }, { bic: "krththbk", lei: "5493001KJTIIGC8Y1R12" });
-    expect(st.orgs.krung.ids).toMatchObject({ bic: "KRTHTHBK", lei: "5493001KJTIIGC8Y1R12" });
+    // (a verified bank's codes wait on Sila's reviewer: audit KON-01)
+    expect(st.verifications.find((x) => x.org === "krung" && x.state === "pending_review")?.pending).toEqual(expect.arrayContaining([expect.objectContaining({ key: "bic", now: "KRTHTHBK" }), expect.objectContaining({ key: "lei", now: "5493001KJTIIGC8Y1R12" })]));
     // its authority to sign names who signs for it: on its links, its signer is one of them
     expect(() => COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" }, { signatories: ["NS"] })).toThrow(/full name/);
     COMMANDS.addPaper(st, sb, "AUTH", f("au1"), { number: "BR-2026-11" }, { signatories: [" Nok  Sirikul", "Somchai Prasert", "Nok Sirikul"] });
+    // (a verified bank's signatories wait on Sila's reviewer too: audit KON-01)
+    (() => { const v = st.verifications.find((x) => x.org === "krung" && !x.person && x.state === "pending_review")!; COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Checked with its issuer"); })();
     expect(st.orgs.krung.signatories).toEqual(["Nok Sirikul", "Somchai Prasert"]);
     expect(signatoriesOf(st.orgs.krung)).toEqual(["Nok Sirikul", "Somchai Prasert"]);
     // the server takes the names with the paper (its command's arguments are checked before the command runs)
@@ -375,6 +378,8 @@ describe("the parties", () => {
     const line = { org: "pearl", person: "p-pearl" };
     expect(() => COMMANDS.addPaper(st, line, "CARRIAGE", f("cg1"), { number: "PGL-TERMS-2026" }, { code: "P3" })).toThrow(/2 to 4 letters/);
     COMMANDS.addPaper(st, line, "CARRIAGE", f("cg1"), { number: "PGL-TERMS-2026" }, { code: "pgln" });
+    // (a verified line's code waits on Sila's reviewer: audit KON-01)
+    (() => { const v = st.verifications.find((x) => x.org === "pearl" && !x.person && x.state === "pending_review")!; COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Checked with SMDG"); })();
     expect(st.orgs.pearl.carrier).toMatchObject({ code: "PGLN", provider: "SMDG" });
     // a paper its role doesn't give isn't its
     expect(() => COMMANDS.addPaper(st, sb, "IL", f("il1"), { number: "IL-1" })).toThrow(/isn't one of the company's papers/);

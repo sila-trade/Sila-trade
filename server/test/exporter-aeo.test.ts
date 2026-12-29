@@ -25,6 +25,9 @@ describe("the GCC exporter's AEO code on the declaration sheet (C005)", () => {
     const aeoRow = () => rows().find((r) => r.k === "Exporter's authorised economic operator code");
     expect(aeoRow()).toBeUndefined();
     COMMANDS.setAeo(st, najd, "SA-AEO-0042", "SA");
+    // (a verified company's AEO certificate waits on Sila's reviewer: audit KON-01)
+    expect(aeoRow()).toBeUndefined();
+    (() => { const v = st.verifications.find((x) => x.org === "najd" && !x.person && x.state === "pending_review")!; COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Checked with its issuer"); })();
     expect(aeoRow()).toMatchObject({ v: "SA-AEO-0042 · Saudi Arabia" });
   });
 });

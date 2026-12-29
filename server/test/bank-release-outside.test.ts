@@ -4,7 +4,7 @@ import { COMMANDS } from "@core/actions";
 import { docsWithBank } from "@core/bank";
 import { resetEnv, setEnv } from "@core/env";
 import { planFor } from "@core/plan";
-import { canRecordBankRelease, canRecordBankReleaseFromNotice } from "@core/policy";
+import { canAnswerBankRelease, canRecordBankRelease, canRecordBankReleaseFromNotice } from "@core/policy";
 import { approveBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -66,7 +66,7 @@ describe("the release by a bank not on Sila", () => {
     expect(payment()).toBe("done");
     expect(docsWithBank(st, file())).toBeUndefined();
     expect(approveBlockers(st, file(), broker).map((b) => b.code)).not.toContain("bank_documents");
-    expect(file().events.some((e) => /recorded that Qibla Bank released the documents to it.*QB-REL-1/.test(e.action.en))).toBe(true);
+    expect(file().events.some((e) => /recorded from the bank's notice that Qibla Bank released the documents to it.*QB-REL-1/.test(e.action.en))).toBe(true);
     // the workflow reads it as the bank's release, after what that release follows
     expect([...observe(st, file(), Date.parse(AT))]).toEqual(expect.arrayContaining(["set:sent", "bank:complying", "importer:honoured", "bank:released"]));
     // once
@@ -97,6 +97,14 @@ describe("the release by a bank not on Sila", () => {
     COMMANDS.recordBankRelease(st, imp, FILE, "QB-REL-1");
     expect(file().bankRelease?.ref).toBe("QB-REL-1");
     expect(docsWithBank(st, file())).toBeUndefined();
+    // (the importer's record is its word until the bank on Sila confirms it: audit KWF-03)
+    const bankPerson = Object.values(st.people).find((x) => x.org === file().bank && !x.left)!;
+    const bank = { org: file().bank!, person: bankPerson.id };
+    expect(canAnswerBankRelease(st, file(), imp)).toBe(false);
+    expect(canAnswerBankRelease(st, file(), bank)).toBe(true);
+    COMMANDS.answerBankRelease(st, bank, FILE, true);
+    expect(file().bankRelease?.confirmed?.by).toBe(bankPerson.id);
+    expect(canAnswerBankRelease(st, file(), bank)).toBe(false);
     expect(approveBlockers(st, file(), broker).map((b) => b.code)).not.toContain("bank_documents");
   });
 

@@ -7,7 +7,7 @@ import { MarkReleased } from "./released-mark";
 import type { Me } from "@/lib/sila/me";
 import { type Action, partyLabel, planFor } from "@/lib/sila/plan";
 import { docOn } from "@/lib/sila/catalog";
-import { answerBrokerAsk, confirmPayment, markPaid, passOn, releaseDocuments, setDistribution, takeBack } from "@/lib/sila/store";
+import { answerBankRelease, answerBrokerAsk, confirmPayment, markPaid, passOn, releaseDocuments, setDistribution, takeBack } from "@/lib/sila/store";
 import { RecordSurrenderAccepted, SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
@@ -97,6 +97,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "details") onDetails?.(a.only);
     else if (a.kind === "dates") onDates?.();
     else if (a.kind === "stop") setStopping(true);
+    else if (a.kind === "releaseConfirm") answerBankRelease(me.actor, s.id, true);
+    else if (a.kind === "releaseRefuse") answerBankRelease(me.actor, s.id, false);
     else if (a.kind === "bank") setNaming(true);
     else if (a.kind === "bankRelease") setRecording(true);
     else if (a.kind === "guarantee") setGuaranteeing("record");

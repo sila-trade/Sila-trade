@@ -38,12 +38,13 @@ beforeEach(() => { resetEnv(); st = seed(AT); setEnv({ fabricate: false, now: ()
 describe("F1-IMP-017 the importer gives its customs code (settings; account-rules.test.ts)", () => {
   it("the importer's own person sets it; a broker or customs can't, and nobody sets another company's", () => {
     expect(code(() => COMMANDS.setCustomsCode(st, imp, "4410287"))).toBe("ok");
-    expect(st.orgs.gulf.ids.customsCode).toBe("4410287");
+    // (a verified company's code waits on Sila's reviewer: audit KON-01)
+    expect(st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")?.pending?.find((c) => c.key === "customsCode")?.now).toBe("4410287");
     expect(code(() => COMMANDS.setCustomsCode(st, broker, "4410288"))).toBe("not_yours");
     expect(code(() => COMMANDS.setCustomsCode(st, officer, "4410288"))).toBe("not_yours");
     // (a supplier abroad has no code at Kuwait customs to give, and never sets the importer's: FD-118)
     expect(code(() => COMMANDS.setCustomsCode(st, seller, "4410289"))).toBe("not_yours");
-    expect(st.orgs.gulf.ids.customsCode).toBe("4410287");
+    expect(st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")?.pending?.find((c) => c.key === "customsCode")?.now).toBe("4410287");
   });
 });
 

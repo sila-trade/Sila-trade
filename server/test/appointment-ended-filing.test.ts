@@ -6,6 +6,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { releasePlan } from "@core/view";
 import { actsNow } from "@core/workflow/acts";
+import { REGISTRY } from "../src/core/registry";
 
 // The importer ends its broker's appointment after the declaration was approved and before it was filed: the approval comes off with the broker, which can no longer record the filing, and the file waits for another broker (audit FL-02, its proof test moved here). The audit found: the importer ends its broker's appointment after the broker approved the declaration and before it is filed:
 // the broker stays on the file and records the filing; the importer can't give the file to another broker
@@ -56,5 +57,23 @@ describe("t3b-03: a broker whose appointment ended keeps the files it filed", ()
     expect(releasePlan(st, s)?.to ?? []).not.toContain(broker.org);
     const sendOn = actsNow(st, s, Date.now()).find((a) => a.act.id === "documents.sendOn");
     expect(sendOn?.state ?? "none").not.toBe("open");
+  });
+});
+
+// The server loads, for an ended appointment, every file the core takes the broker off: a file it left out kept its
+// broker filing for a client that had ended it (audit KWF-02). Held over every declaration state.
+describe("KWF-02: the server loads every file an ended appointment takes the broker off", () => {
+  const STATES = ["not_ready", "draft", "approved", "filed", "audited", "released"] as const;
+  const where = REGISTRY.endMandate!.need(["M-1"] as never, { org: "gulf", person: "p-fatima" } as never).filesWhere![0].where;
+  for (const state of STATES) it(`a declaration ${state}`, () => {
+    const s = st.shipments.find((x) => x.id === FILE)!;
+    s.declaration = { ...s.declaration, state };
+    const broker = s.broker!;
+    const m = st.mandates.find((x) => x.importer === s.importer && x.broker === broker && x.state === "active")!;
+    const imp = { org: s.importer, person: Object.values(st.people).find((p) => p.org === s.importer && !p.left)!.id };
+    COMMANDS.endMandate(st, imp, m.id);
+    const loaded = !new RegExp(`decl_state not in \\([^)]*'${state}'`).test(where);
+    // the core took the broker off: the server loaded the file for it
+    expect(s.broker !== broker && !loaded, state).toBe(false);
   });
 });

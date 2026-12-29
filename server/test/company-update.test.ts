@@ -20,8 +20,10 @@ describe("updating the company's details", () => {
   it("a renewed import licence with a new number: the number follows it, and Sila checks it", () => {
     expect(st.orgs.gulf.verified).toBe("verified");
     COMMANDS.addPaper(st, gulf, "IL", file("il2"), { number: "IL-2027-000777", validUntil: "2027-10-01T00:00:00.000Z" });
-    expect(st.orgs.gulf.ids.importLicence).toBe("IL-2027-000777");
+    // (a verified company's new number waits on Sila's reviewer: audit KON-01)
+    expect(st.orgs.gulf.ids.importLicence).not.toBe("IL-2027-000777");
     const v = st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")!;
+    expect(v.pending).toEqual(expect.arrayContaining([expect.objectContaining({ key: "importLicence", now: "IL-2027-000777" })]));
     expect(v).toBeTruthy();
     expect(v.evidence.find((e) => e.label.en === "Import licence number")?.note?.en).toMatch(/→ IL-2027-000777/);
     // the company keeps working while Sila checks
@@ -30,9 +32,10 @@ describe("updating the company's details", () => {
   });
   it("a new commercial registration with a new name and address", () => {
     COMMANDS.addPaper(st, gulf, "CR", file("cr2"), { number: st.orgs.gulf.ids.cr! }, { name: "Gulf Horizon General Trading Co. W.L.L.", address: "Block 1, Street 3, Shuwaikh Industrial" });
-    expect(st.orgs.gulf.name.en).toBe("Gulf Horizon General Trading Co. W.L.L.");
-    expect(st.orgs.gulf.city.en).toBe("Block 1, Street 3, Shuwaikh Industrial");
+    // (the name and address wait on Sila's reviewer, the record keeping its own: audit KON-01)
+    expect(st.orgs.gulf.name.en).not.toBe("Gulf Horizon General Trading Co. W.L.L.");
     const v = st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")!;
+    expect(v.pending?.map((c) => c.key)).toEqual(expect.arrayContaining(["name", "city"]));
     expect(v.evidence.map((e) => e.label.en)).toEqual(expect.arrayContaining(["Legal name", "Registered address"]));
     // the same number isn't a change
     expect(v.evidence.some((e) => e.label.en === "Commercial registration number")).toBe(false);

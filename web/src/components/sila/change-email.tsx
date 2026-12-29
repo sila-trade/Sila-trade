@@ -1,4 +1,5 @@
 "use client";
+import { changeAsked } from "@/lib/sila/kyb";
 import { useState } from "react";
 import { useT } from "../i18n-provider";
 import { btn, cx, field, Select, tap, Btn } from "../ui";
@@ -101,6 +102,7 @@ export function CustomsCodeLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span className="ltr break-all">{code || (may ? say(A_CHANGE_EMAIL_UI.notGivenYet) : "—")}</span>
+      {changeAsked(me.st, me.org.id, "customsCode") && <span className="text-[12.5px] text-muted"><span className="ltr">{changeAsked(me.st, me.org.id, "customsCode")!.now}</span> · {say(A_CHANGE_EMAIL_UI.underReview)}</span>}
       {may && <button type="button" onClick={() => setV(code)} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{code ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
     </span>
   );
@@ -126,6 +128,7 @@ export function AeoLine({ me }: { me: Me }) {
   if (v === null) return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
       <span>{aeo ? <><span className="ltr">{aeo}</span> · {L(COUNTRY[aeoBy ?? ""] ?? { en: aeoBy ?? "", ar: aeoBy ?? "" })}</> : may ? say(A_CHANGE_EMAIL_UI.noneGiven) : "—"}</span>
+      {changeAsked(me.st, me.org.id, "aeo") && <span className="text-[12.5px] text-muted"><span className="ltr">{changeAsked(me.st, me.org.id, "aeo")!.now}</span> · {say(A_CHANGE_EMAIL_UI.underReview)}</span>}
       {may && <button type="button" onClick={() => setV({ n: aeo ?? "", by: aeoBy ?? "KW" })} className={cx(tap, "text-[12.5px] font-medium text-accent-text hover:underline")}>{aeo ? say(A_CHANGE_EMAIL_UI.change) : say(A_CHANGE_EMAIL_UI.add)}</button>}
       {may && aeo && <button type="button" onClick={() => setAeo(me.actor, null)} className={cx(tap, "text-[12.5px] font-medium text-muted hover:underline")}>{say(A_CHANGE_EMAIL_UI.remove)}</button>}
     </span>

@@ -239,6 +239,8 @@ export const A_CHANGE_EMAIL_UI = {
   changeEMail: b("Change e-mail", "غيّروا البريد"),
   contactEMail: b("Contact e-mail", "بريد التواصل"),
   customsCode: b("Customs code", "الكود الجمركي"),
+  // (a verified company's change, waiting on Sila's reviewer: audit KON-01)
+  underReview: b("asked, under Sila's review", "مطلوب، قيد مراجعة صلة"),
   issuedOn: b("Issued on", "تاريخ الإصدار"),
   issuedBy: b("Issued by the customs of", "صادرة من جمارك"),
   noneGiven: b("None given", "لم تُقدَّم"),

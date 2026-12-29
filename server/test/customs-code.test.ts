@@ -29,8 +29,13 @@ describe("the importer's customs code", () => {
     // (held to the rule registration holds it to: a number as customs prints it, never "ABC"; audit RUN-001)
     expect(() => COMMANDS.setCustomsCode(st, { org: "gulf", person: "p-fatima" }, "ABC")).toThrow(expect.objectContaining({ code: "bad_customs_code" }));
     COMMANDS.setCustomsCode(st, { org: "gulf", person: "p-fatima" }, "104582");
+    // (a verified company's code waits on Sila's reviewer: audit KON-01)
+    expect(st.orgs.gulf.ids.customsCode).not.toBe("104582");
+    (() => { const v = st.verifications.find((x) => x.org === "gulf" && !x.person && x.state === "pending_review")!; COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Checked with its issuer"); })();
     expect(st.orgs.gulf.ids.customsCode).toBe("104582");
-    expect(st.audit[0].what.en).toBe("Set the company's customs code to 104582");
+    // (asked of Sila's reviewer, then changed on its approval, each in the log: audit KON-01)
+    expect(st.audit.some((x) => /^Asked Sila's reviewer to change the customs code to 104582$/i.test(x.what.en))).toBe(true);
+    expect(st.audit.some((x) => /^Changed .* record on the reviewer's approval: customs code 104582$/i.test(x.what.en))).toBe(true);
     expect(() => COMMANDS.setCustomsCode(st, { org: "mirqab", person: Object.values(st.people).find((p) => p.org === "mirqab")!.id }, "1")).toThrow(expect.objectContaining({ code: "not_yours" }));
     expect(() => COMMANDS.setCustomsCode(st, { org: "gulf", person: "p-fatima" }, " ")).toThrow(expect.objectContaining({ code: "bad_customs_code" }));
   });

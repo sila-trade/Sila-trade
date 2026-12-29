@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
 import { STOP_ANSWERS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
-import { DECLARED } from "./rows";
+import { DECLARED, FILED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
 import { OPERATOR } from "@core/gov";
@@ -363,6 +363,7 @@ export const TYPED = {
   // corrections, each by whoever recorded the record, with its reason (the owner, 24 December 2026)
   correctFiling: spec(t(id, z.string().trim().min(3).max(40), text(T.note)), onFile),
   answerStop: spec(t(id, z.enum(STOP_ANSWERS)), onFile),
+  answerBankRelease: spec(t(id, z.boolean()), onFile),
   correctRelease: spec(t(id, z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), off: z.boolean().optional() }).strict(), text(T.note)), onFile),
   correctCourier: spec(t(id, z.string().trim().max(80), z.string().trim().max(80), text(T.note)), onFile, { link: true }),
   withdrawAdvance: spec(t(id, text(T.note)), onFile, { link: true }),
@@ -423,7 +424,9 @@ export const TYPED = {
   chooseBroker: spec(t(id, id, z.boolean()), (a, actor) => ({ files: [a[0] as string], orgs: [a[1] as string], mandatesOf: [actor.org] })),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] })),
   // (with the client's files the brokerage has or is asked for that aren't declared: they come back to the client, D260)
-  endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string], filesWhere: [{ where: `not cancelled and decl_state not in ${DECLARED} and importer = (select importer from mandates where id = $1) and (broker = (select broker from mandates where id = $1) or awaiting_broker = (select broker from mandates where id = $1))`, params: [a[0]] }] })),
+  // (an approved declaration not filed yet comes off with the appointment, so the files it is on are loaded too: the
+  // brokerage kept filing for a client that had ended it, audit KWF-02)
+  endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string], filesWhere: [{ where: `not cancelled and decl_state not in ${FILED} and importer = (select importer from mandates where id = $1) and (broker = (select broker from mandates where id = $1) or awaiting_broker = (select broker from mandates where id = $1))`, params: [a[0]] }] })),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
   addPaper: spec(t(docType, file, stated, paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
   inviteOrg: spec(t(text(T.name), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string })),

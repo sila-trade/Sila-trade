@@ -4,7 +4,7 @@ import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOrigina
 import { GCC, DOC_GROUPS, POSTS, postTakes, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, billOfTitle, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { releaseToConfirm, importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -1142,6 +1142,11 @@ const bankReleaseDue = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets"
  * (UCP 600 Arts. 14(b), 16; URC 522 Art. 7; CLAUDE.md: a credit's documents are examined by the bank): its customer
  * waits on it, never settles "outside" and records a release the bank hasn't given (round 2 FC-103: under a credit the
  * bank issued on its link, the importer was led to settle and record while the bank's page waited for the originals). */
+/** The file's bank works on Sila: its record of a release is its own, the importer's only its word (audit KWF-03). */
+export const bankOnSila = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => bankWorksHere(st, s);
+/** The bank says whether the importer's record of its release, made from its notice while it works on Sila, is right. */
+export const canAnswerBankRelease = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
+  !isCancelled(s) && a.org === releaseToConfirm(s)?.bank && !!person(st, a);
 const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !!st.orgs[s.bank ?? ""]?.member || collectingAnswer(s) === "accepted"
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (!!presentedOn(x) || !!receivedOf(x) || !!actsOf(x)?.length || !!adviceOf(x)));
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they

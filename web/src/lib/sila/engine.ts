@@ -2029,7 +2029,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { stop: "stop", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { releaseUnconfirmed: "release-unconfirmed", stop: "stop", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2274,6 +2274,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       ? { key: CHECK.stop, label: checkLabel("stop"), state: "pass", detail: renderBi(msg("check.stop.said", { doc, place, answer: { key: stop.answer } }), { s }), docs: tr ? [tr.id] : [] }
       : { key: CHECK.stop, label: checkLabel("stop"), state: "warn", detail: renderBi(msg("check.stop.ask", { doc, place }), { s }), docs: tr ? [tr.id] : [] });
   }
+  // 3c'''. the importer's record of its bank's release, the bank working on Sila and not yet confirming it: said to every
+  //     reader, never a hold (audit KWF-03)
+  const unconfirmed = releaseToConfirm(s);
+  if (unconfirmed)
+    checks.push({ key: CHECK.releaseUnconfirmed, label: checkLabel(CHECK.releaseUnconfirmed), state: "warn",
+      detail: renderBi(msg("check.releaseUnconfirmed", { imp: { org: s.importer }, bank: { org: unconfirmed.bank }, day: { date: unconfirmed.on } }), { st, s }), docs: [] });
   // 4. Kuwaiti licence holder named as consignee; licence valid. Goods the Import Law leaves outside it (fresh produce,
   //    live animals for meat: Law 43/1964 Art. 4) need no licence: nothing asked of it where the file holds only them
   const licensed = goodsLines(st, s).some((l) => !onList(IMPORT_LAW_EXCLUDED, l.hs)) || !goodsLines(st, s).length;
@@ -3911,6 +3917,9 @@ export function readContainers(s: Shipment) {
  * of lading it holds haven't reached the importer (handing them over is how a bank releases goods shipped on paper).
  * When it released them: its record, else the day the importer received the originals from it.
  */
+/** The importer's record of a release, made from the notice of a bank that works on Sila, the bank not having confirmed it
+ * yet: the record is only the importer's word until then (audit KWF-03). */
+export const releaseToConfirm = (s: Partial<Pick<Shipment, "bankRelease">>) => s.bankRelease?.onSila && !s.bankRelease.confirmed ? s.bankRelease : undefined;
 export const bankReleasedAt = (s: Partial<Pick<Shipment, "bankHold" | "bankRelease" | "originals">>): string | undefined =>
   s.bankHold?.released?.at
   // (its release of the documents, recorded by the importer from its notice: the bill endorsed to it, or its release letter)

@@ -185,6 +185,9 @@ describe("the importer's GCC authorised economic operator certificate in box 44 
     expect(() => COMMANDS.setAeo(st, { org: "mirqab", person: broker.id }, "AEO-123", "KW")).toThrow();
     expect(() => COMMANDS.setAeo(st, imp, "AEO-123", "CN")).toThrow();
     COMMANDS.setAeo(st, imp, "AEO-123", "SA");
+    // (a verified company's AEO certificate waits on Sila's reviewer: audit KON-01)
+    expect(st.orgs.gulf.ids.aeo).toBeUndefined();
+    (() => { const v = st.verifications.find((x) => x.org === "gulf" && !x.person && x.state === "pending_review")!; COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, true, "Checked with its issuer"); })();
     expect(st.orgs.gulf.ids).toMatchObject({ aeo: "AEO-123", aeoBy: "SA" });
     expect(row(before, "Authorised economic operator")).toMatchObject({ v: "AEO-123 · Saudi Arabia", box: ["44"] });
     expect(rows(before, ar).find((r) => r.box?.includes("44"))?.k).toBe("المشغل الاقتصادي المعتمد");
