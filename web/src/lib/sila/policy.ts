@@ -4,7 +4,7 @@ import { lastDayOf, advancePending, adviceDue, dealRow, ownDeal, awaitingOrigina
 import { GCC, DOC_GROUPS, POSTS, postTakes, hasAgent, insuranceUnanswered, PAPER_TYPES, papersFor, sellerCarries, TRANSPORT_ITEMS, billRow, billOfTitle, transportRow } from "./catalog";
 import { LIBRARY } from "./library";
 import { lineOf } from "./tariff";
-import { releaseToConfirm, importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
+import { kwGoodsIn, releaseToConfirm, importerSeat, amendmentWaiting, importerSide, paperOf, askedOnly, askersOf, beingPrepared, billsOut, collectingOf, customsReview, customsSide, declarationOf, declStage, docOf, exemptible, filedInCustoms, fileParties, suppliersOf, goodsOriginOf, handable, handedBy, hasArrived, isAsk, isClosed, shipped, isDeclared, isDone, isOpen, isReleased, namedParties, orderBill, orderOf, owedBy, paperBills, partiesOf, priceDecision, reachedCustomsAt, releaseOf, sharedWithCustoms, strangersOn } from "./engine";
 import { afterFilingOn, clock, inSandbox } from "./env";
 import { kwDay } from "../format";
 import type { Bi } from "../i18n";
@@ -935,6 +935,9 @@ export const canAnswerSurrender = (st: St, a: Actor, doc: { ebl?: { state: strin
  * (audit KRC-07, KDT-04). */
 export const canAnswerStop = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && !!s.origin.stop && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);
+/** The importer's side says it, as it says what the goods did at a GCC port, until the declaration is approved. */
+export const canAnswerReturn = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && kwGoodsIn(s) && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);
 export const canCorrectFiling = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && a.org === s.broker && isDeclaredState(s) && !!filedNumber(s) && !!person(st, a);
 /** Customs' release recorded with the wrong reference or day, or by mistake: the company that recorded it. */

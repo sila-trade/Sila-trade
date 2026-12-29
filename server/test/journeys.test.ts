@@ -196,7 +196,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-account", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "gcc-cleared", "gcc-transhipped", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "exempt-withdrawn", "kw-returned", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "gcc-cleared", "gcc-transhipped", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
   // (docs/build/FACTS-PLAN.md step 5: the exceptions manual run E1 met by hand, each now met by every payment and carriage)
   "origin-differs", "price-differs", "code-differs", "wrong-slot", "returned-late"];
 /**
@@ -258,7 +258,7 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   "ebl-away-refused", "ebl-from-carrier", "ebl-carrier-paper", "exemption", "adds-document", "codes-confirmed", "broker-ended", "broker-quits", "sharing-off",
   "supplier-suspended", "broker-suspended", "forwarder-removed", "supplier-removed", "person-leaves", "licence-lapsed", "details-changed", "account-changed", "files-cleared",
   "shared-later", "withdrawn", "auto-later", "auto-off", "licence-renewed", "monitoring-cleared", "monitoring-confirmed", "verification-refused", "tariff-changed",
-  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices", "industry-exemption", "duty-exempt",
+  "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "invoice-differs", "unappointed-waiting", "flawed", "two-invoices", "industry-exemption", "duty-exempt", "exempt-withdrawn", "kw-returned",
   // (title passes from the seller to the buyer itself only where no bank holds it; a bank takes no eBL from another platform)
   ...(pay === "open" || pay === "advance" || pay === "ncv" ? ["ebl-away-back", "ebl-from-platform", "ebl-attached"] as Pace[] : []),
   // (a further shipment under a credit already on another file)
@@ -788,7 +788,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "originals-short" | "corrects-codes" | "broker-removed" | "line-removed" | "agent-removed" | "importer-removed" | "release-adds-rule" | "tariff-adds" | "unshared-early" | "resent" | "prepares-early" | "transfer-currency" | "transfer-account" | "invoice-differs" | "unappointed-waiting" | "insurance-late" | "invoice-other-buyer"
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
-  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
+  | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "exempt-withdrawn" | "kw-returned" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
   | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "gcc-cleared" | "gcc-transhipped" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "origin-uncertified" | "invoice-undetailed" | "asks-around"
   | "origin-differs" | "price-differs" | "code-differs" | "wrong-slot" | "returned-late"
@@ -956,7 +956,7 @@ const ITEM_RULES: [string, (x: State, s: ReturnType<typeof file>, a: { org: stri
 // an act a step that waits or is done never leads with
 const ACTING = ["submit", "surrender", "details", "bank", "broker", "supplier", "release", "send", "passOn", "askSeller", "confirm"];
 // what the walk's parties type in their own words (a reason, an instruction): shown as they wrote it, in any language
-const TYPED = ["No capacity this month", "The notify party differs from the declaration", "Invoice description differs from the credit", "Presented later than 21 days after the date of shipment", "The price is above what we agreed", "Cash flow", "No relationship with the remitting bank",
+const TYPED = ["No capacity this month", "The body revoked its decision", "The notify party differs from the declaration", "Invoice description differs from the credit", "Presented later than 21 days after the date of shipment", "The price is above what we agreed", "Cash flow", "No relationship with the remitting bank",
   "The order fell through", "The goods were sold to another buyer", "We can't make the goods by the date asked", "No space on the sailings in that window", "Agreed with the buyer", "Operations desk",
   "The goods are made; we ship as agreed", "The sale is off: the collection ended unpaid", "Goods of a barred origin", "We don't call at that port", "We don't act for that line",
   "The applicant's credit line is fully used", "The new date runs past the applicant's facility", "The marks and numbers differ from the packing list",
@@ -2768,6 +2768,14 @@ function moveOnce(): boolean {
     const to = s.origin.country === "IN" ? "VN" : "IN";
     taking(imp, `corrects the country of origin (${to})`, () => COMMANDS.correctDetails(st, actor(imp), id, { origin: to })); return true;
   }
+  // goods of Kuwait's own origin, coming back after repair abroad: the importer sets the origin before the invoice and the
+  // certificate are in, then says they are returned (their export declaration in place of the GCC certificate; KCF-12)
+  if (pace === "kw-returned" && !turned && s.declaration.state === "not_ready" && !s.checklist.some((i) => (i.type === "INV" || i.type === "COO") && !!i.doc)) {
+    taking(imp, "corrects the country of origin (KW)", () => COMMANDS.correctDetails(st, actor(imp), id, { origin: "KW" })); return true;
+  }
+  if (pace === "kw-returned" && s.origin.country === "KW" && !s.kwReturn && rules.canAnswerReturn(st, s, actor(imp))) {
+    taking(imp, "says the goods are Kuwait's own, coming back", () => COMMANDS.answerReturn(st, actor(imp), id, "returned")); return true;
+  }
   // the bill loaded at a GCC port: the importer says what the goods did there
   if ((pace === "gcc-cleared" || pace === "gcc-transhipped") && s.origin.stop && !s.origin.stop.answer && rules.canAnswerStop(st, s, actor(imp))) {
     const answer = pace === "gcc-cleared" ? "cleared" : "tranship";
@@ -3024,6 +3032,15 @@ function moveOnce(): boolean {
   // the importer exempt from duty on another body's decision (a military body, a mission, a charity, KDIPA's licensed
   // investment), or the goods returned: it records it with the body's reference (the export declaration's), each walk
   // another basis
+  // (or a body's exemption recorded on its letter, then withdrawn with the reason: the duty is charged again; KCF-01)
+  if (pace === "exempt-withdrawn" && !turned && st.orgs[imp]?.member && !!s.broker && !isDeclared(s) && s.lines.length && rules.canRecordDutyExempt(st, s, actor(imp))) {
+    taking(imp, "uploads the body's exemption letter", () => COMMANDS.addDocument(st, actor(imp), id, "EXEMPTION", { name: "letter.pdf", size: 4096, mime: "application/pdf" }, { number: `EX-${step}` }));
+    taking(imp, "records the investment exemption", () => COMMANDS.recordDutyExempt(st, actor(imp), id, "investment", `EX-${step}`, iso(now)));
+    return true;
+  }
+  if (pace === "exempt-withdrawn" && turned && s.dutyExempt && rules.canDropDutyExempt(st, s, actor(imp))) {
+    taking(imp, "withdraws the exemption: the body revoked it", () => COMMANDS.dropDutyExempt(st, actor(imp), id, "The body revoked its decision")); return true;
+  }
   if (pace === "duty-exempt" && !turned && st.orgs[imp]?.member && !!s.broker && !isDeclared(s) && s.lines.length && rules.canRecordDutyExempt(st, s, actor(imp))) {
     const bases = ["investment", "military", "diplomatic", "charity", "returned", "repaired"] as const, basis = bases[[...`${s.payment}${s.collection ?? ""}${s.mode}${s.billKind ?? ""}${s.incoterm}${s.exporter}`].reduce((a, c) => a + c.charCodeAt(0), 0) % bases.length];
     // (a body's exemption from its letter, uploaded first; goods returned from their export declaration: KCF-01)
@@ -3926,6 +3943,9 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   // origin owe none anyway)
   if ((pace === "industry-exemption" || pace === "duty-exempt") && turned && !s.cancelled && s.dutyExempt?.basis !== "repaired" && sheetDuty(st, s).each.some((x) => !x.exempt && !x.free && s.dutyExempt?.codes.some((c) => x.tariff?.code.startsWith(c)))) problems.push(`the ${s.dutyExempt?.basis} exemption leaves a line it covers in the duty estimate`);
   if (pace === "duty-exempt" && !turned) problems.push("the walk never recorded the exemption");
+  if (pace === "exempt-withdrawn" && turned && !s.cancelled && s.dutyExempt) problems.push("the walk never withdrew the exemption");
+  if (pace === "kw-returned" && turned && !s.cancelled && s.origin.country === "KW" && (!s.kwReturn || s.checklist.some((i) => i.rule === "O-COO-GCC") || !s.checklist.some((i) => i.type === "EXPORTDECL")))
+    problems.push("goods of Kuwait's own origin, said to be coming back, still owe a GCC certificate or no export declaration");
   // drawn under the earlier file's credit: what it drew comes off what the credit has left
   // the financing granted by the bank under its reference; under Murabaha, the goods sold before they were released
   if ((pace === "trust-receipt" || pace === "murabaha") && isDeclared(s) && !s.cancelled) {

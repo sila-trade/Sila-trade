@@ -170,10 +170,12 @@ export const lineUnder = (s: Parameters<typeof ruleApplies>[1], rules: Rule[]) =
 };
 /** The rules that ask a kind of document on this file. */
 export const rulesAsking = (s: Pick<Shipment, "checklist">, type: DocType): Rule[] => RULES.filter((r) => r.type === type && s.checklist.some((i) => i.rule === r.id));
-export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection; bulk?: true; multimodal?: true; invoiceUncertified?: true; gccInvoice?: true }, kw?: KwLine[]) {
+export function ruleApplies(r: Rule, s: Pick<Shipment, "mode" | "origin" | "category"> & Partial<Pick<Shipment, "kwReturn">> & { post?: string; incoterm?: string; payment?: Payment; collection?: Collection; bulk?: true; multimodal?: true; invoiceUncertified?: true; gccInvoice?: true }, kw?: KwLine[]) {
   if (!r.active) return false;
   if (r.when.invoiceUncertified && !s.invoiceUncertified) return false;
   if (r.when.noGccInvoice && s.gccInvoice) return false;
+  // (goods of Kuwait's own origin returned: their export declaration, never a GCC certificate; audit 228 KCF-12)
+  if (r.when.returned !== undefined && r.when.returned !== (s.kwReturn?.answer === "returned")) return false;
   if (r.when.bulk !== undefined && r.when.bulk !== !!s.bulk) return false;
   if (r.when.multimodal !== undefined && r.when.multimodal !== !!s.multimodal) return false;
   if (r.when.posts && !(s.post && r.when.posts.includes(s.post))) return false;
@@ -238,6 +240,9 @@ export const closedAt = (s: Pick<Shipment, "declaration" | "cancelled">) =>
 
 /** The answer the file's collecting bank gave to the collection (one a bank no longer on the file gave doesn't count). */
 export { collectingOf } from "./money";
+/** Goods of Kuwait's own origin coming in from abroad, not from a free zone: whether they are goods Kuwait exported,
+ * coming back, is the importer's side's to say (GCC Common Customs Law, Art. 105; audit 228 KCF-12). */
+export const kwGoodsIn = (s: Pick<Shipment, "origin">) => s.origin.country === "KW" && !s.origin.freeZone && s.origin.from !== "KW";
 /** A check by its name, as the catalogue gives it (check.label). */
 // (by the last word of its key, as the catalogue keys it: "shelf-life" is "life"; a hyphenated key passed whole matched
 // none, and seven checks went unnamed on the file's Record and the filing package: readiness audit ws3-05, 21 December)
@@ -2040,7 +2045,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2285,6 +2290,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       ? { key: CHECK.stop, label: checkLabel("stop"), state: "pass", detail: renderBi(msg("check.stop.said", { doc, place, answer: { key: stop.answer } }), { s }), docs: tr ? [tr.id] : [] }
       : { key: CHECK.stop, label: checkLabel("stop"), state: "warn", detail: renderBi(msg("check.stop.ask", { doc, place }), { s }), docs: tr ? [tr.id] : [] });
   }
+  // 3c'''. goods of Kuwait's own origin coming in from abroad: whether they are Kuwait's exported goods coming back is the
+  //     importer's side's to say (returned, their export declaration in place of the GCC certificate; audit 228 KCF-12)
+  if (kwGoodsIn(s))
+    checks.push(s.kwReturn
+      ? { key: CHECK.kwReturn, label: checkLabel(CHECK.kwReturn), state: "pass", detail: renderBi(msg("check.kwReturn.said", { answer: { key: s.kwReturn.answer } }), { s }), docs: [] }
+      : { key: CHECK.kwReturn, label: checkLabel(CHECK.kwReturn), state: "warn", detail: renderBi(msg("check.kwReturn.ask", { exp: { docType: "EXPORTDECL" } }), { s }), docs: [] });
   // 3c'''. the importer's record of its bank's release, the bank working on Sila and not yet confirming it: said to every
   //     reader, never a hold (audit KWF-03)
   // 3c⁗ The release the importer's side marked before the filing was recorded, or after an agency's refusal was: its

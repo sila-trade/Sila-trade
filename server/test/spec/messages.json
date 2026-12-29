@@ -2858,6 +2858,16 @@
    ]
   },
   {
+   "en": "{name} withdrew KDIPA's investment exemption · {file}",
+   "ar": "سحب المستورد {name} إعفاء هيئة تشجيع الاستثمار المباشر · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
    "en": "{name} sent you the customs duty exemption letter · {file}",
    "ar": "أرسل المستورد {name} إليكم كتاب الإعفاء الجمركي · {file}",
    "to": [

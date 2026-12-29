@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { STOP_ANSWERS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { STOP_ANSWERS, RETURN_ANSWERS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED, FILED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -364,6 +364,7 @@ export const TYPED = {
   // corrections, each by whoever recorded the record, with its reason (the owner, 24 December 2026)
   correctFiling: spec(t(id, z.string().trim().min(3).max(40), text(T.note)), onFile),
   answerStop: spec(t(id, z.enum(STOP_ANSWERS)), onFile),
+  answerReturn: spec(t(id, z.enum(RETURN_ANSWERS)), onFile),
   answerBankRelease: spec(t(id, z.boolean()), onFile),
   correctRelease: spec(t(id, z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), off: z.boolean().optional() }).strict(), text(T.note)), onFile),
   correctCourier: spec(t(id, z.string().trim().max(80), z.string().trim().max(80), text(T.note)), onFile, { link: true }),
@@ -602,7 +603,7 @@ export const TYPED = {
     // each condition a short list: every rule is weighed on every file, so none may be made heavy
     when: z.object({ modes: z.array(z.enum(MODES)).min(1).max(MODES.length).optional(), origin: z.enum(ORIGIN_GROUPS).optional(), goods: z.array(z.enum(GOODS_KINDS)).min(1).max(GOODS_KINDS.length).optional(), agencies: z.array(z.number().int().min(0).max(999)).max(50).optional(), hs: z.array(z.string().regex(/^\d{2,12}$/)).max(500).optional(), conformity: z.boolean().optional(), incoterms: z.array(text(10)).max(11).optional(), payments: z.array(z.enum(PAYMENT_KINDS)).min(1).max(PAYMENT_KINDS.length).optional(), collections: z.array(z.enum(COLLECTIONS)).min(1).max(COLLECTIONS.length).optional(),
       posts: z.array(id).min(1).max(20).optional(), trigger: trigger.refine((x) => JSON.stringify(x).length <= 20_000, "trigger too large").optional(),
-      bulk: z.boolean().optional(), multimodal: z.boolean().optional(), from: z.enum(["gcc", "outside"]).optional(), stopCleared: z.literal(true).optional(), invoiceUncertified: z.literal(true).optional(), noGccInvoice: z.literal(true).optional() }).strict(),
+      bulk: z.boolean().optional(), multimodal: z.boolean().optional(), from: z.enum(["gcc", "outside"]).optional(), stopCleared: z.literal(true).optional(), invoiceUncertified: z.literal(true).optional(), noGccInvoice: z.literal(true).optional(), returned: z.boolean().optional() }).strict(),
     source: bi, note: bi, optional: bi.optional(),
     // a goods rule built from the requirements: the requirements it asks for, and the body that issues its permit
     law: z.array(z.string().regex(/^[a-z0-9-]{2,60}$/)).min(1).max(20).optional(), issuer: z.string().regex(/^[a-z-]{2,30}$/).optional(),

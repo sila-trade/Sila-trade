@@ -50,6 +50,7 @@
         "category": "recorded",
         "mode": "recorded",
         "origin": "recorded",
+        "kwReturn": "recorded",
         "postNotice": "recorded",
         "stepOrder": "recorded",
         "post": "recorded",

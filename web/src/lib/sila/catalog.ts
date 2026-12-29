@@ -589,10 +589,15 @@ export const RULES: Rule[] = [
   // one is asked once such an invoice is in, and comes off while unsent once a corrected one does, engine.ts reorigin)
   { id: "O-COO-INV", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", when: { origin: "other", invoiceUncertified: true }, active: true, source: S.instr43,
     note: b("The invoice doesn't give each line's origin: a certificate of origin from the chamber of commerce states it. Not needed once a corrected invoice does", "لا تذكر الفاتورة منشأ كل بند: تذكره شهادة منشأ من غرفة التجارة. ولا تلزم إذا ذكرته فاتورة مصحّحة") },
-  { id: "O-COO-GCC", layer: "origin", type: "COO", form: "gcc", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc", noGccInvoice: true }, active: true, source: b("GCC customs union rules", "قواعد الاتحاد الجمركي الخليجي"),
+  { id: "O-COO-GCC", layer: "origin", type: "COO", form: "gcc", label: b("GCC certificate of origin", "شهادة المنشأ الخليجية"), owner: "exporter", due: "before_shipping", when: { origin: "gcc", noGccInvoice: true, returned: false }, active: true, source: b("GCC customs union rules", "قواعد الاتحاد الجمركي الخليجي"),
     // (not needed once the invoice is a national invoice: issued by a company of a GCC State for its national goods,
     // stating their origin and naming their producer, Customs Instruction 58/2015; engine.ts reorigin)
     note: b("National product of a GCC state, for duty-free entry. Not needed once the invoice, issued by a company of a GCC state, states the national origin and names the producer", "منتج وطني لدولة خليجية، للإعفاء من الرسوم. ولا تلزم إذا ذكرت الفاتورة، الصادرة من شركة في دولة خليجية، المنشأ الوطني واسم المنتج") },
+  // goods of Kuwait's own origin coming back, as the importer's side said: Kuwait's export declaration they left under
+  // shows them its own, and they come back without duty; no GCC certificate is asked of them (audit 228 KCF-12)
+  { id: "O-EXPORT-RET", layer: "origin", type: "EXPORTDECL", owner: "importer", due: "before_arrival", when: { returned: true }, active: true,
+    source: b("GCC Common Customs Law, Art. 105: goods exported and returned are exempt from duty, shown by their export declaration", "قانون الجمارك الموحد لدول مجلس التعاون، المادة 105: تُعفى من الرسوم البضائع المصدّرة المعادة، ويثبتها بيان تصديرها"),
+    note: b("Kuwait's export declaration the goods left under: they come back without duty against it", "بيان التصدير الكويتي الذي غادرت البضاعة بموجبه: تعود من دون رسوم مقابله") },
   { id: "O-COO-ARAB", layer: "origin", type: "COO", form: "arab", label: b("Arab certificate of origin (GAFTA)", "شهادة المنشأ العربية (منطقة التجارة الحرة العربية)"), owner: "exporter", due: "before_shipping", when: { origin: "arab" }, active: true, source: b("Greater Arab Free Trade Area, rules of origin", "منطقة التجارة الحرة العربية الكبرى، قواعد المنشأ"),
     // (Jordan issues its certificates of origin electronically from 2 November 2025: Customs Circular 53/2025, research T9-004)
     note: b("Goods of Arab origin, for duty-free entry. Jordan's are issued electronically from 2 November 2025", "بضائع ذات منشأ عربي، للإعفاء من الرسوم. وتصدر شهادات المملكة الأردنية إلكترونياً اعتباراً من 2 نوفمبر 2025") },

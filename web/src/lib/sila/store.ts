@@ -345,6 +345,7 @@ export const answerSurrender = (a: Actor, ...args: Args<"answerSurrender">) => d
 export const recordSurrenderAccepted = (a: Actor, ...args: Args<"recordSurrenderAccepted">) => done("recordSurrenderAccepted", a, ...args);
 export const correctFiling = (a: Actor, ...args: Args<"correctFiling">) => done("correctFiling", a, ...args);
 export const answerStop = (a: Actor, ...args: Args<"answerStop">) => done("answerStop", a, ...args);
+export const answerReturn = (a: Actor, ...args: Args<"answerReturn">) => done("answerReturn", a, ...args);
 export const answerBankRelease = (a: Actor, ...args: Args<"answerBankRelease">) => done("answerBankRelease", a, ...args);
 export const correctRelease = (a: Actor, ...args: Args<"correctRelease">) => done("correctRelease", a, ...args);
 export const correctCourier = (a: Actor, ...args: Args<"correctCourier">) => done("correctCourier", a, ...args);

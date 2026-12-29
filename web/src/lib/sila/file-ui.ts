@@ -16,6 +16,15 @@ export const STOP_UI = {
   tranship: b("Only transhipped there, under customs control", "أُعيد شحنها فقط هناك تحت الرقابة الجمركية"),
 };
 
+/** Whether goods of Kuwait's own origin are Kuwait's exported goods coming back (lib/sila/types.ts RETURN_ANSWERS). */
+export const RETURN_UI = {
+  title: b("Whether the goods are Kuwait's own, coming back", "هل البضاعة كويتية عائدة"),
+  choose: b("one of the answers", "إحدى الإجابات"),
+  save: b("Answer", "أجيبوا"),
+  returned: b("Yes: goods exported from Kuwait, coming back (after repair abroad, or unsold). Kuwait's export declaration they left under is needed", "نعم: بضاعة صُدّرت من الكويت وتعود (بعد إصلاحها في الخارج أو لعدم بيعها). ويلزم بيان التصدير الكويتي الذي غادرت بموجبه"),
+  not: b("No: goods made in Kuwait, not exported from it before", "لا: بضاعة صُنعت في الكويت ولم تُصدَّر منها من قبل"),
+};
+
 export const FILE_UI = {
   aNewCreditForThis: b("A new credit for this file", "اعتماد جديد لهذا الملف"),
   aNewForwarder: b("A new forwarder", "وكيل شحن جديد"),

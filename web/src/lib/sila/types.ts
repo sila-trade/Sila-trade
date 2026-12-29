@@ -337,6 +337,9 @@ export type DocType = (typeof DOC_TYPES)[number];
  * union), kept in a free zone or a warehouse, or only transhipped under customs control (GCC Common Customs Law, Arts. 85,
  * 88; the customs union collects duty once, at the first point of entry). */
 export const STOP_ANSWERS = ["cleared", "zone", "tranship"] as const;
+/** Whether goods of Kuwait's own origin, coming in from abroad, are goods Kuwait exported coming back (GCC Common
+ * Customs Law, Art. 105: returned without duty against their Kuwaiti export declaration): the importer's side says it. */
+export const RETURN_ANSWERS = ["returned", "not"] as const;
 export type GccStop = { cc: string; place?: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
@@ -1137,6 +1140,9 @@ export type Shipment = {
    * the GCC certificate of origin (Customs Instruction 58/2015). Sila keeps it as the invoices come in (engine.ts reorigin).
    */
   gccInvoice?: true;
+  /** goods of Kuwait's own origin coming in from abroad: whether they are goods Kuwait exported, coming back, as the
+   * importer's side said (policy.ts canAnswerReturn; audit 228 KCF-12) */
+  kwReturn?: { answer: (typeof RETURN_ANSWERS)[number]; at: string; by: string };
   /**
    * A party asked for documents hands them, on this file, to another company that sends them for it (the supplier to
    * its forwarder at origin, a forwarder or the line to its agent): all it owes, those asked of it later too, or the
@@ -1570,7 +1576,9 @@ export type Rule = {
     /** only while an invoice on the file doesn't state the goods' origin with its exporter's certification */
     invoiceUncertified?: true;
     /** only while no national invoice stands for it (Customs Instruction 58/2015; engine.ts nationalInvoice) */
-    noGccInvoice?: true };
+    noGccInvoice?: true;
+    /** only where the importer's side said the goods are Kuwait's own, returned (true), or didn't say so (false) */
+    returned?: boolean };
   /** the requirements (regulation/requirements.ts) a goods rule asks the document for */
   law?: string[];
   /** the Kuwaiti body (law.ts) that issues a permit or approval the rule asks for */

@@ -8,7 +8,7 @@ import { importerSeat, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf,
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
-import { canAnswerBankRelease, canAnswerStop, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
+import { canAnswerBankRelease, canAnswerReturn, canAnswerStop, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
 import { type Bi, noStop, tidy, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeOut, isEbl } from "./bills";
@@ -108,6 +108,8 @@ export type Action =
   | { kind: "dates"; label: string }
   /** what the goods did at a GCC port the transport document says they were loaded at (policy.ts canAnswerStop) */
   | { kind: "stop"; label: string }
+  /** whether goods of Kuwait's own origin are Kuwait's exported goods coming back (policy.ts canAnswerReturn) */
+  | { kind: "kwReturn"; label: string }
   /** the bank confirms or refuses the importer's record of its release (policy.ts canAnswerBankRelease) */
   | { kind: "releaseConfirm"; label: string } | { kind: "releaseRefuse"; label: string }
   /** choose the documents to send, and see who gets each */
@@ -420,6 +422,15 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: noStop(words.L(asked.detail)), primary: { kind: "stop", label: inLang(words.tx, msg("lead.planOf.15")) }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(asked.detail))}`)] };
+  }
+  // goods of Kuwait's own origin coming in from abroad: whether they are Kuwait's exported goods coming back is the
+  // importer's side's to say (returned, their export declaration in place of the GCC certificate; audit 228 KCF-12)
+  const back = canAnswerReturn(me.st, s, me.actor) && !s.kwReturn ? s.checks.find((c) => c.key === CHECK.kwReturn) : undefined;
+  if (back) {
+    const title = inLang(words.tx, msg("lead.kwReturn.title"), { st: me.st, s });
+    p = p.tone === "wait" && !p.hold
+      ? { tone: "do", title, body: noStop(words.L(back.detail)), primary: { kind: "kwReturn", label: inLang(words.tx, msg("lead.planOf.15")) }, also: [read(p.title), ...(p.also ?? [])] }
+      : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(back.detail))}`)] };
   }
   // the rest of what the checks leave this party to settle, never a hold: said under its step as the prices are (manual
   // run E1: the invoice's origin sat in the checks alone, and the codes that differ from the file's still did)
