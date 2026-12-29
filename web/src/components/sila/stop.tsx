@@ -4,7 +4,6 @@ import type { Me } from "@/lib/sila/me";
 import { answerStop } from "@/lib/sila/store";
 import { STOP_ANSWERS, type Shipment } from "@/lib/sila/types";
 import { STOP_UI } from "@/lib/sila/file-ui";
-import { stopWords } from "@/lib/sila/file-words";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { btn, Btn, Modal } from "../ui";
 import { useSay } from "./bits";
@@ -14,7 +13,7 @@ import { useSay } from "./bits";
 export function AnswerStop({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
   const say = useSay();
   const [answer, setAnswer] = useState<(typeof STOP_ANSWERS)[number] | "">(s.origin.stop?.answer ?? "");
-  const w = stopWords(s);
+  const w = STOP_UI;
   const save = () => { if (answer) answerStop(me.actor, s.id, answer); onClose(); };
   return (
     <Modal open={open} onClose={onClose} title={say(w.title)}

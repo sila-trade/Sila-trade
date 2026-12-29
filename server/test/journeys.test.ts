@@ -196,7 +196,7 @@ const MORE_TURNS: Pace[] = ["line-declines", "agent-declines", "appointment-decl
   "corrects-codes", "broker-removed", "line-removed", "agent-removed", "importer-removed", "release-adds-rule", "tariff-adds", "unshared-early", "resent", "prepares-early", "transfer-currency", "transfer-account", "invoice-differs", "unappointed-waiting", "insurance-late", "invoice-other-buyer",
   "unpaid-held", "unpaid-lapsed", "unpaid-delivered", "refused-returning", "returning-named", "refused-instructions", "maturity-differs", "flawed",
   "waiver-declined", "not-waived-returned", "instructions-honoured", "refused-twice", "waived-holding",
-  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
+  "unpaid-returned", "unpaid-protested", "unpaid-delivered-free", "held-returned", "unpaid-again-refused", "dishonoured-held", "named-bill", "two-invoices", "shipping-guarantee", "industry-exemption", "duty-exempt", "drawn-under-credit", "bulk", "multimodal", "seller-forwarder", "carriage-stated", "mode-moved", "telex-agreed", "telex-released", "draws-later", "corrects-origin", "gcc-cleared", "gcc-transhipped", "arranges-later", "asks-extra", "origin-uncertified", "invoice-undetailed", "asks-around", "hands-some", "forwarder-hands", "shared-container", "two-suppliers", "suppliers-named", "trust-receipt", "murabaha", "opened-arrived", "opened-shipped", "presents-late", "broker-after-docs", "broker-at-arrival", "broker-after-release", "broker-ended-prepared",
   // (docs/build/FACTS-PLAN.md step 5: the exceptions manual run E1 met by hand, each now met by every payment and carriage)
   "origin-differs", "price-differs", "code-differs", "wrong-slot", "returned-late"];
 /**
@@ -286,6 +286,9 @@ const pacesOf = (pay: string): Pace[] => ([...timingsOf(pay), "returns-invoice",
   // by the importer; the country of origin; the clearance left to another party; the telex release agreed later or chosen
   // at release; drawn under a credit already issued)
   "carriage-stated" as Pace, "mode-moved" as Pace, "corrects-origin" as Pace, "arranges-later" as Pace,
+  // (the bill loaded at a GCC port the file didn't name: the importer says the goods were cleared there, its declaration
+  // then asked of it, or only transhipped; audit KRC-07, KDT-04)
+  "gcc-cleared" as Pace, "gcc-transhipped" as Pace,
   // (no broker chosen at opening, the importer chooses one once the supplier's documents are in, once the goods are in, or
   // once the delivery order is in too)
   "broker-after-docs" as Pace, "broker-at-arrival" as Pace, "broker-after-release" as Pace,
@@ -413,6 +416,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   [["pace", "carriage"], (c) => c.pace !== "cancel-arrived" || c.carriage !== "land"],
   [["pace", "pay"], (c) => !["cancel-arrived", "cancel-drafted", "cancel-ebl"].includes(c.pace) || c.pay !== "da"],
   [["pace", "dates"], (c) => c.pace !== "dates-moved" || c.dates === "known"],
+  // (a bill loaded at Jebel Ali on goods of Chinese origin, by sea)
+  [["pace", "seller", "carriage"], (c) => !c.pace.startsWith("gcc-") || (c.seller === "ningbo" && c.carriage.startsWith("sea"))],
   // the eBL's turns by sea with an eBL; one issued by the carrier itself, from its own system or another platform, to a
   // supplier on Sila that books with the line; a body's exemption on plants (PAAF's permit and phytosanitary certificate)
   [["pace", "carriage"], (c) => !c.pace.startsWith("ebl-") || c.carriage === "sea-ebl"],
@@ -784,7 +789,7 @@ type Pace = "as-told" | "bank-late" | "takes-late" | "pays-late" | "returns-invo
   | "unpaid-held" | "unpaid-lapsed" | "unpaid-delivered" | "refused-returning" | "returning-named" | "refused-instructions" | "maturity-differs" | "flawed"
   | "waiver-declined" | "not-waived-returned" | "instructions-honoured" | "refused-twice" | "waived-holding"
   | "unpaid-returned" | "unpaid-protested" | "unpaid-delivered-free" | "held-returned" | "unpaid-again-refused" | "dishonoured-held" | "named-bill" | "two-invoices" | "shipping-guarantee" | "industry-exemption" | "duty-exempt" | "drawn-under-credit" | "bulk" | "multimodal" | "seller-forwarder"
-  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
+  | "carriage-stated" | "mode-moved" | "telex-agreed" | "telex-released" | "draws-later" | "corrects-origin" | "gcc-cleared" | "gcc-transhipped" | "arranges-later" | "broker-after-docs" | "broker-at-arrival" | "broker-after-release" | "broker-ended-prepared" | "asks-extra"
   | "origin-uncertified" | "invoice-undetailed" | "asks-around"
   | "origin-differs" | "price-differs" | "code-differs" | "wrong-slot" | "returned-late"
   | "hands-some" | "forwarder-hands" | "shared-container" | "two-suppliers" | "suppliers-named" | "trust-receipt" | "murabaha" | "opened-arrived" | "opened-shipped" | "presents-late" | "says-paid";
@@ -2348,7 +2353,9 @@ function entered(type: string, part?: number): Entered {
     // (bulk has no packages; its charter party bill says it is subject to the charter party)
     ...(s.bulk ? { charterParty: iso(AT - 20 * DAY).slice(0, 10) } : { packages: 10 * carried }),
     // (opened with its full details, the ports are picked from UN/LOCODE's list)
-    ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}) };
+    ...(how.details && s.origin.locode ? { polCode: s.origin.locode } : {}), ...(how.details && POSTS[s.post].locode ? { podCode: POSTS[s.post].locode } : {}),
+    // (loaded at a GCC port the file didn't name)
+    ...(pace.startsWith("gcc-") ? { pol: "Jebel Ali", polCode: "AEJEA" } : {}) };
   if (type === "LC") {
     // available with the seller's bank where the seller presents through it, else with any bank
     const plain = { ...base, currency: "USD", total: 100_000, latestShipment: iso(ETD + 10 * DAY).slice(0, 10), validUntil: iso(ETA + 30 * DAY).slice(0, 10), availableWith: how.sellerBank ? SELLER_BANK.name : "Any bank" };
@@ -2758,6 +2765,11 @@ function moveOnce(): boolean {
   if (pace === "corrects-origin" && !turned && s.declaration.state === "not_ready" && !s.checklist.some((i) => (i.type === "INV" || i.type === "COO") && !!i.doc)) {
     const to = s.origin.country === "IN" ? "VN" : "IN";
     taking(imp, `corrects the country of origin (${to})`, () => COMMANDS.correctDetails(st, actor(imp), id, { origin: to })); return true;
+  }
+  // the bill loaded at a GCC port: the importer says what the goods did there
+  if ((pace === "gcc-cleared" || pace === "gcc-transhipped") && s.origin.stop && !s.origin.stop.answer && rules.canAnswerStop(st, s, actor(imp))) {
+    const answer = pace === "gcc-cleared" ? "cleared" : "tranship";
+    taking(imp, `says the goods were ${answer === "cleared" ? "cleared" : "only transhipped"} at Jebel Ali`, () => COMMANDS.answerStop(st, actor(imp), id, answer)); return true;
   }
   // a document the law doesn't require, asked of the supplier once it is named
   if (pace === "asks-extra" && !turned && st.orgs[s.exporter] && !s.checklist.some((i) => i.type === "INSPECTION")) { taking(imp, "asks the supplier for an inspection certificate", () => COMMANDS.askDocument(st, actor(imp), id, "INSPECTION", s.exporter)); return true; }

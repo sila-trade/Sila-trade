@@ -151,6 +151,9 @@ export const WIZARD_UI = {
   localMarketOrFreeZone: b("Local market or free zone", "السوق المحلية أو منطقة حرة"),
   nationalOrFreeZone: b("National product or free zone", "منتج وطني أو منطقة حرة"),
   nationalProduct: b("National product", "منتج وطني"),
+  // (goods made in a GCC state and leaving from it: a national product, or a free zone's, foreign goods; audit KCF-03)
+  nationalHint: b("Made outside the free zones: duty-free in Kuwait as a GCC national product", "صُنعت خارج المناطق الحرة: معفاة من الرسوم في الكويت منتجاً وطنياً خليجياً"),
+  zoneHint: b("Made in or shipped from a free zone: foreign goods, the duty charged in Kuwait", "صُنعت في منطقة حرة أو شُحنت منها: بضاعة أجنبية، تُحصّل رسومها في الكويت"),
   yes: b("Yes", "نعم"),
   you: b("You", "أنتم"),
   yourBank: b("Your bank", "بنككم"),

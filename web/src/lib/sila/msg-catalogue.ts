@@ -2605,8 +2605,6 @@ export const MESSAGES = {
   "goods.dealMeansWords.14": { en: "{rule} terms", ar: "شرط التسليم {rule}", p: { rule: "code" } },
   "goods.dealMeansWords.15": { en: "From the {zone}.", ar: "من {zone}.", p: { zone: "text" } },
   "goods.dealMeansWords.16": { en: "Imported into {country}, the duty paid there.", ar: "مستوردة إلى {country} وسُدّدت رسومها هناك.", p: { country: "text" } },
-  "goods.dealMeansWords.national": { en: "Made in {country} outside its free zones: duty-free in Kuwait with the GCC {coo}", ar: "صُنعت في {country} خارج مناطقها الحرة: معفاة من الرسوم في الكويت ب{coo} الخليجية", p: { country: "text", coo: "docType" } },
-  "goods.dealMeansWords.zone": { en: "Made in or shipped from a free zone in {country}: foreign goods, the duty charged in Kuwait, and no GCC {coo} asked", ar: "صُنعت في منطقة حرة في {country} أو شُحنت منها: بضاعة أجنبية، تُحصّل رسومها في الكويت، ولا تُطلب لها {coo} الخليجية", p: { country: "text", coo: "docType" } },
   "goods.dealMeansWords.17": { en: "Held in a free zone in {country}, not imported there.", ar: "محفوظة في منطقة حرة في {country} دون استيرادها.", p: { country: "text" } },
   "goods.dealMeansWords.19": { en: "How {buyer, select, client {does your client pay} other {do you pay}} {named, select, yes {{sup}} other {the supplier}}?", ar: "كيف {buyer, select, client {يدفع عميلكم} other {تدفعون}} إلى {named, select, yes {{sup}} other {المورد}}؟", p: { named: "key", sup: "text", buyer: "key" } },
   "goods.dealMeansWords.20": { en: "Under {doc} {ref}", ar: "بموجب {doc} {ref}", p: { ref: "code", doc: "docType" } },

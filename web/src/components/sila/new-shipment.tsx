@@ -244,8 +244,8 @@ function Wizard({ client }: { client: string }) {
       {asksZone && !barred && <div className="mt-3 grid gap-1.5">
         <span className={cx(label, "mb-0")}>{say(WIZARD_UI.nationalOrFreeZone)}</span>
         <div className="grid gap-2 sm:grid-cols-2">
-          {([["local", say(WIZARD_UI.nationalProduct), L(wizardWords.national(COUNTRY[country]))],
-            ["fz", say(WIZARD_UI.freeZone), L(wizardWords.zoneGoods(COUNTRY[country]))]] as const).map(([k, n, h]) => (
+          {([["local", say(WIZARD_UI.nationalProduct), say(WIZARD_UI.nationalHint)],
+            ["fz", say(WIZARD_UI.freeZone), say(WIZARD_UI.zoneHint)]] as const).map(([k, n, h]) => (
             <button key={k} onClick={() => set({ market: k })} aria-pressed={market === k} className={choiceCard(market === k)}>
               <span className="block font-medium text-fg">{n}</span><span className="mt-0.5 block text-[12px] text-muted">{h}</span>
             </button>
