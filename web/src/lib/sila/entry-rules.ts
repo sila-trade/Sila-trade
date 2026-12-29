@@ -42,7 +42,7 @@ export type Kind = "invoice" | "packing" | "origin";
 /** A weight certificate weighs goods in bulk (catalog.ts B-WEIGHT): each line's weight, no packages, kind or marks (D217,
  * D245). */
 export const weighsOnly = (t: DocType) => t === "WEIGHT";
-export const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
+export const kindOf = (t: DocType): Kind | undefined => (COMMERCIAL.includes(t) || t === "EXPORTDECL" || t === "ENTRYDECL" ? "invoice" : PACKING.includes(t) ? "packing" : t === "COO" ? "origin" : undefined);
 /** A proforma's line asks what the offer is: the goods, how many, at what price; their code and origin are the commercial invoice's. */
 export const bareLine = (type: DocType) => type === "PROFORMA";
 /**
@@ -52,7 +52,7 @@ export const bareLine = (type: DocType) => type === "PROFORMA";
  * recorded at shipment opening, at the commercial invoice it's redundant"; R5-2, a packing list's correction form asked
  * it). Where a document prints a code, the reader still reads it and the checks compare it.
  */
-export const statesLineCode = (type: DocType) => type === "EXPORTDECL";
+export const statesLineCode = (type: DocType) => type === "EXPORTDECL" || type === "ENTRYDECL";
 /**
  * Whether a document's line `i` is coded on its form: by what the document is (statesLineCode), or a commercial
  * invoice's line the file holds no code for. The invoice's lines are the declaration's goods lines (engine.ts goodsLines),

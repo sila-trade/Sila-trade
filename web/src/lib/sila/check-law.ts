@@ -70,6 +70,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("kw-law-21-1964", "2"), practice: catalogued("checkLaw.loadingPractice") },
   stop: { rule: catalogued("checkLaw.stop"),
     cite: cite("gcc-ccl", "85", "88") },
+  "entry-balance": { rule: renderBi(msg("checkLaw.entryBalance", { doc: { docType: "ENTRYDECL" } })),
+    cite: cite("gcc-ccl", "69", "73") },
   "kw-return": { rule: renderBi(msg("checkLaw.kwReturn", { exp: { docType: "EXPORTDECL" } })),
     cite: cite("gcc-ccl", "105") },
   landed: { rule: renderBi(msg("checkLaw.n9", { d: { docType: "DO" } })),

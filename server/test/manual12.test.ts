@@ -73,7 +73,8 @@ beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: ()
 
 describe("the declaration at the first point of entry says nothing of the duty until its sender does (D506, M11 F109)", () => {
   it("a new form leaves the duty unanswered, and signing waits for the answer", () => {
-    const e = { ...startEntry("ENTRYDECL", file("SF-26-0389"), st), number: "DMM-26-T-3116045", issuedIn: "SA", issuingBody: "King Abdulaziz Port customs, Dammam" };
+    // (its goods lines as it gives them: quantity, unit and value by line, counted against the files under its number)
+    const e = { ...startEntry("ENTRYDECL", file("SF-26-0389"), st), number: "DMM-26-T-3116045", issuedIn: "SA", issuingBody: "King Abdulaziz Port customs, Dammam", lines: file("SF-26-0389").lines.map(({ estimate: _, ...l }) => l) };
     expect(e.dutyPaid).toBeUndefined();
     expect(entryProblem("ENTRYDECL", e, tx)).toMatch(/^Say whether the duty was paid there or the goods passed in transit/);
     expect(entryMissing("ENTRYDECL", e)).toContain("dutyPaid");

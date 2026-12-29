@@ -243,6 +243,27 @@ export { collectingOf } from "./money";
 /** Goods of Kuwait's own origin coming in from abroad, not from a free zone: whether they are goods Kuwait exported,
  * coming back, is the importer's side's to say (GCC Common Customs Law, Art. 105; audit 228 KCF-12). */
 export const kwGoodsIn = (s: Pick<Shipment, "origin">) => s.origin.country === "KW" && !s.origin.freeZone && s.origin.from !== "KW";
+/**
+ * The first point of entry's declaration on a file, against every file on Sila under the same number: each of its lines
+ * (by its tariff code to eight digits and its unit) against what the files' invoices bring in under it. `over`: the
+ * first line they take more of than it declares; `before`: how many other files took goods under it. Only where it
+ * gives its lines and is said again (audit 228 KRL-04: one declaration "covered" any quantity on any number of files).
+ */
+export function entryBalance(st: Pick<State, "docs" | "shipments"> & Partial<Pick<State, "papers">>, s: Shipment) {
+  const d = docOf(st, s, "ENTRYDECL"), no = d?.number ? paperNumber(d.number) : "";
+  if (!d || !no || !d.lines?.length) return undefined;
+  const under = st.shipments.filter((x) => !x.cancelled && paperNumber(docOf(st, x, "ENTRYDECL")?.number ?? "") === no);
+  const key = (l: { hs?: string; unit?: string }) => `${(l.hs ?? "").slice(0, 8)}|${(l.unit ?? "").trim().toLowerCase()}`;
+  const taken = new Map<string, number>();
+  for (const x of under) for (const l of docOf(st, x, "INV")?.lines ?? []) taken.set(key(l), (taken.get(key(l)) ?? 0) + (l.qty || 0));
+  const declared = new Map<string, number>();
+  for (const l of d.lines) declared.set(key(l), (declared.get(key(l)) ?? 0) + (l.qty || 0));
+  const line = d.lines.find((l) => (declared.get(key(l)) ?? 0) > 0 && (taken.get(key(l)) ?? 0) > declared.get(key(l))!);
+  const over = line ? { line, unit: line.unit, declared: declared.get(key(line))!, taken: taken.get(key(line)) ?? 0 } : undefined;
+  if (!over && under.length < 2) return undefined;
+  return { doc: d.id, number: d.number!.trim(), before: under.length - 1, over };
+}
+
 /** A check by its name, as the catalogue gives it (check.label). */
 // (by the last word of its key, as the catalogue keys it: "shelf-life" is "life"; a hyphenated key passed whole matched
 // none, and seven checks went unnamed on the file's Record and the filing package: readiness audit ws3-05, 21 December)
@@ -2045,7 +2066,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", entryBalance: "entry-balance", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2298,6 +2319,18 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       : { key: CHECK.kwReturn, label: checkLabel(CHECK.kwReturn), state: "warn", detail: renderBi(msg("check.kwReturn.ask", { exp: { docType: "EXPORTDECL" } }), { s }), docs: [] });
   // 3c'''. the importer's record of its bank's release, the bank working on Sila and not yet confirming it: said to every
   //     reader, never a hold (audit KWF-03)
+  // 3c⁗'. the first point of entry's declaration, by its number, against what every file on Sila under it takes of each
+  //     of its lines: over it, customs may charge the duty on the difference (it writes the balance off, so a warning
+  //     only); said again, what is left. Other companies' files are counted, never named (audit 228 KRL-04)
+  const bal = entryBalance(st, s);
+  if (bal) {
+    const doc = { docType: "ENTRYDECL" as const }, number = { code: bal.number };
+    checks.push(bal.over
+      ? { key: CHECK.entryBalance, label: checkLabel(CHECK.entryBalance), state: "warn", docs: [bal.doc],
+        detail: renderBi(msg("check.entryBalance.over", { doc, number, goods: { goods: bal.over.line }, taken: { n: bal.over.taken }, declared: { n: bal.over.declared }, unit: { text: { en: bal.over.unit, ar: bal.over.unit } } }), { s }) }
+      : { key: CHECK.entryBalance, label: checkLabel(CHECK.entryBalance), state: "pass", docs: [bal.doc],
+        detail: renderBi(msg("check.entryBalance.left", { doc, number, before: { n: bal.before } }), { s }) });
+  }
   // 3c⁗ The release the importer's side marked before the filing was recorded, or after an agency's refusal was: its
   //     word against the file's, never a hold (audit KWF-01: CCL Art. 63(a), no release before the procedures are done)
   const early = releaseMarkedEarly(s);
@@ -4282,7 +4315,7 @@ export function readDocument(
       return { ...base, vessel: s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length], charges: 145 + boxes * 95 + fils / 1000, freeUntil: addDays(eta, 5), returnBy: addDays(eta, 14), ...opts.extra };
     }
     // the GCC declaration at the first point of entry: its duty's entitlement number, from its barcode
-    case "ENTRYDECL": return { ...base, entitlement: hash(`${s.id}|entitlement`).replace(/\D/g, "").padEnd(10, "7").slice(0, 10), ...opts.extra };
+    case "ENTRYDECL": return { ...base, lines, entitlement: hash(`${s.id}|entitlement`).replace(/\D/g, "").padEnd(10, "7").slice(0, 10), ...opts.extra };
     default: return { ...base, ...opts.extra };
   }
 }
