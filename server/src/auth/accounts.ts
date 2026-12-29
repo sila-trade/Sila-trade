@@ -106,9 +106,16 @@ export async function setPassword(q: Q, c: Config, userId: string, password: str
   const u = (await q.query<{ kc_id: string | null }>("select kc_id from users where id = $1", [userId])).rows[0];
   if (!u?.kc_id) throw new HttpError(409, "no_sign_in");
   await setKcPassword(c, u.kc_id, password).catch(asHttp);
-  await signOutKcUser(c, u.kc_id).catch(() => undefined);
-  await q.query("delete from sessions where user_id = $1", [userId]);
-  // (and the API keys made on the account: taking it back ends what was made with it, audit SC-06)
+  await passwordChanged(q, c, userId);
+}
+
+/** A password changed, by a reset or on the account page: one rule for both, before the e-mail that says so. Every
+ * other session ends, here and at Keycloak, and the API keys made on the account are revoked: taking the account back
+ * ends what was made with it (audit SC-06, 228 KSEC-05). `keep`: the session it was changed from, on the account page. */
+export async function passwordChanged(q: Q, c: Config, userId: string, keep?: string) {
+  const u = (await q.query<{ kc_id: string | null }>("select kc_id from users where id = $1", [userId])).rows[0];
+  if (u?.kc_id && keycloakOn(c)) await signOutKcUser(c, u.kc_id).catch(() => undefined);
+  await q.query("delete from sessions where user_id = $1 and id <> $2", [userId, keep ?? ""]);
   await q.query("update api_keys set revoked_at = now() where user_id = $1 and revoked_at is null", [userId]);
 }
 

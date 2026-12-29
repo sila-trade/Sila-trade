@@ -108,7 +108,7 @@ describe("the client's address behind the hosted app's proxies (Cloudflare, then
     const r = await plain.inject({ method: "GET", url: "/api/test-ip", remoteAddress: "198.51.100.9", headers: { "x-forwarded-for": "203.0.113.7" } });
     expect(r.json().ip).toBe("198.51.100.9");
     await plain.close();
-    expect(() => loadConfig({ ...process.env, NODE_ENV: "production", TEST_ROUTES: "false", TRUST_PROXY: "true" })).toThrow(/TRUST_PROXY/);
+    expect(() => loadConfig({ ...process.env, NODE_ENV: "production", SILA_ENV: "test", TEST_ROUTES: "false", TRUST_PROXY: "true" })).toThrow(/TRUST_PROXY/);
     // (the test routes only on this machine: on a public address they aren't there; audit SEC-A018)
     const pub = await buildApp({ ...loadConfig(), LOG_LEVEL: "silent", TEST_ROUTES: true, PUBLIC_URL: "https://sila-iyj8.onrender.com" }, pool);
     expect((await pub.inject({ method: "GET", url: "/api/test/mail?to=x@y.example" })).statusCode).toBe(404);

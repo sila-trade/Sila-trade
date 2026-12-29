@@ -161,7 +161,7 @@ describe("sessions", () => {
 
 describe("the request log", () => {
   it("keeps a request's path and the names of its query values, never the values", () => {
-    expect(logReq({ method: "GET", url: "/request/?t=SECRET-TOKEN&lang=ar", ip: "1.2.3.4" })).toEqual({ method: "GET", url: "/request/?t=-&lang=-", remoteAddress: "1.2.3.4" });
+    expect(logReq({ method: "GET", url: "/request/?t=SECRET-TOKEN&lang=ar", ip: "1.2.3.4" } as never)).toEqual({ method: "GET", url: "/request/?t=-&lang=-" });
     expect(JSON.stringify(logReq({ method: "GET", url: "/api/auth/oidc/callback?code=abc&state=def" }))).not.toMatch(/abc|def/);
   });
 });

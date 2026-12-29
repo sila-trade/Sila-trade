@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import type { Org, Person } from "@core/types";
-import { keycloakOn } from "../auth/accounts";
+import { keycloakOn, passwordChanged } from "../auth/accounts";
 import { open, seal, sha256hex } from "../auth/crypto";
 import { kcCredentialList, kcCredentials, removeKcCredential, setKcEmail } from "../auth/kc-admin";
 import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf, wakeUrlOf } from "../auth/oidc";
@@ -190,7 +190,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
         const lang = (await pool.query<{ lang: string }>("select lang from users where id = $1", [user.id])).rows[0]?.lang === "ar" ? "ar" : "en";
         if (flow.signature === "password") {
           const here = await readSession(pool, req.cookies[sessionCookie()]);
-          await pool.query("delete from sessions where user_id = $1 and id <> $2", [user.id, here?.id ?? ""]);
+          await passwordChanged(pool as never, config, user.id, here?.id);
           await queueMail(pool, user.email, "passwordChanged", {}, lang);
         } else {
           // the last authenticator taken away, its recovery codes go with it: left behind, Keycloak would ask for one at

@@ -60,6 +60,19 @@ describe("the server's log", () => {
     expect(out.join("")).not.toContain("@");
   });
 
+  // (audit 228 KSEC-10: the request's number and its user, never the address of the machine it came from)
+  it("writes no machine's address, IPv4 or IPv6, wherever a line carries it; a time of day stays", async () => {
+    const out: string[] = [];
+    const app = Fastify({ logger: { level: "info", ...LOG_RULES, serializers: { req: logReq }, stream: new Writable({ write(c, _e, cb) { out.push(String(c)); cb(); } }) } });
+    app.get("/api/x", async (req) => { req.log.warn({ err: "from 203.0.113.7 and 2001:db8:85a3::8a2e:370:7334", ip: "::ffff:198.51.100.9" }, "at 2026-11-10T08:00:00.000Z"); return { ok: true }; });
+    await app.inject({ method: "GET", url: "/api/x", remoteAddress: "198.51.100.23" });
+    await app.close();
+    const all = out.join("");
+    for (const ip of ["203.0.113.7", "2001:db8", "198.51.100", "8a2e:370"]) expect(all).not.toContain(ip);
+    expect(all).toContain("08:00:00.000Z");
+    for (const l of out) expect(() => JSON.parse(l)).not.toThrow();
+  });
+
   it("the log transport names the outbox row, never the address or the subject", () => {
     const src = fs.readFileSync(path.resolve(import.meta.dirname, "../src/mail/outbox.ts"), "utf8");
     const transport = src.split("\n").filter((l) => /log\.(info|warn|debug)\(/.test(l) && /log transport/.test(l));

@@ -78,12 +78,19 @@ const ADDRESS = /(?<!\\)[^\s@<>()[\]"',;:\\]+@[^\s@<>()[\]"',;:\\]+/g;
  * after every serializer: masking the values before them rewrote Fastify's request object, and the request lines lost
  * their method and address (release run 453).
  */
-export const maskAddresses = (line: string) => line.replace(ADDRESS, "-");
+/**
+ * The address of a person's machine (IPv4, or IPv6 of three colons or more: a time of day has two), masked on every
+ * line as an e-mail address is: the log keeps the request's number and its user, never where it came from (audit 228
+ * KSEC-10). The rate limits and sessions that need it read it from the request, not the log.
+ */
+const MACHINE = /\b(?:\d{1,3}\.){3}\d{1,3}\b|(?<![\w:])(?:[0-9a-f]{0,4}:){3,7}[0-9a-f]{0,4}(?![\w:])/gi;
+export const maskAddresses = (line: string) => line.replace(ADDRESS, "-").replace(MACHINE, "-");
 export const LOG_RULES = { redact: LOG_REDACT, hooks: { streamWrite: maskAddresses } };
 
-/** A request as the log keeps it: the query's values never written (links, invitations and resets carry tokens there). */
-export const logReq = (r: { method: string; url: string; ip?: string }) =>
-  ({ method: r.method, url: String(r.url).replace(/([?&][^=&#]*=)[^&#]*/g, "$1-"), remoteAddress: r.ip });
+/** A request as the log keeps it: the query's values never written (links, invitations and resets carry tokens there),
+ * and not where it came from (audit 228 KSEC-10). */
+export const logReq = (r: { method: string; url: string }) =>
+  ({ method: r.method, url: String(r.url).replace(/([?&][^=&#]*=)[^&#]*/g, "$1-") });
 
 /**
  * TRUST_PROXY as Fastify takes it: every proxy, the trusted proxies' addresses, or a hop count (the nearest n hops

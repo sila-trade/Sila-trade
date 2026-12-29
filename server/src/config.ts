@@ -7,6 +7,14 @@ const bool = z.union([z.boolean(), z.string()]).transform((v) => v === true || v
 
 const Schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /**
+   * Which deployment this is, named by its settings and never guessed (audit 228 KSEC-04): `production` (real companies'
+   * data: no sandbox, test sign-in, payment simulation or Tap test key), `test`, or `development`. Needed wherever the
+   * server runs built (NODE_ENV=production, as every image does).
+   */
+  SILA_ENV: z.enum(["production", "test", "development"]).optional(),
+  /** Production's addresses besides those below, comma-separated, as the deployment's settings name them (a new domain). */
+  PRODUCTION_HOSTS: z.string().optional(),
   PORT: z.coerce.number().int().default(8080),
   HOST: z.string().default("0.0.0.0"),
   DATABASE_URL: z.string().min(1),
@@ -227,10 +235,15 @@ export type Config = z.infer<typeof Schema> & { secure: boolean };
  * PAYMENTS=sim and the preview desks (audit R3-6-003). */
 export const PRODUCTION_HOSTS = ["sila-trading.com", "sila-production.onrender.com", "sila.kw"];
 /** Production by its address or its database (sila_production), whatever its other settings say. */
-export function onProduction(c: Pick<Config, "PUBLIC_URL" | "DATABASE_URL">): boolean {
+export function onProduction(c: Pick<Config, "PUBLIC_URL" | "DATABASE_URL"> & Partial<Pick<Config, "SILA_ENV" | "PRODUCTION_HOSTS">>): boolean {
+  return c.SILA_ENV === "production" || looksLikeProduction(c);
+}
+/** Production by its address or its database, whatever SILA_ENV says: the net under the setting. */
+function looksLikeProduction(c: Pick<Config, "PUBLIC_URL" | "DATABASE_URL"> & Partial<Pick<Config, "PRODUCTION_HOSTS">>): boolean {
   const host = (() => { try { return new URL(c.PUBLIC_URL).hostname.toLowerCase(); } catch { return ""; } })();
   const db = (() => { try { return decodeURIComponent(new URL(c.DATABASE_URL).pathname.slice(1)).toLowerCase(); } catch { return c.DATABASE_URL.toLowerCase(); } })();
-  return PRODUCTION_HOSTS.some((h) => host === h || host.endsWith(`.${h}`)) || db.includes("production");
+  const hosts = [...PRODUCTION_HOSTS, ...(c.PRODUCTION_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean)];
+  return hosts.some((h) => host === h || host.endsWith(`.${h}`)) || db.includes("production");
 }
 
 export function databaseUrl(raw: string, name?: string) {
@@ -260,6 +273,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Configuration is incomplete:\n${lines}`);
   }
   const c = parsed.data;
+  // (the deployment names what it is: a built server without SILA_ENV doesn't start, and "test" or "development" on
+  // Production's address or database is refused, audit 228 KSEC-04)
+  if (c.NODE_ENV === "production" && !c.SILA_ENV) throw new Error("SILA_ENV is needed where the server runs built: production or test");
+  if (c.SILA_ENV && c.SILA_ENV !== "production" && looksLikeProduction(c)) throw new Error(`SILA_ENV=${c.SILA_ENV} is refused on Production's address or database`);
   if (!c.EBL) c.EBL = onProduction(c) ? "off" : "on";
   if (c.NODE_ENV === "production" && c.TEST_ROUTES) throw new Error("TEST_ROUTES is refused in production");
   // test data only (ADR 0017): on Production's address or database whatever NODE_ENV and the rest say (final audit FB-02)

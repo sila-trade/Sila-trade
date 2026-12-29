@@ -64,9 +64,11 @@ A new sub-processor is added here before it receives any data, and the users tol
 
 ## Transfers out of Kuwait, the EU and the UK
 
-The sandbox runs in Frankfurt. Production is to be hosted in Kuwait (CITRA's cloud framework for government data); the
-transfers above are then to Google for e-mail only, under its standard contractual clauses, and data leaves Kuwait
-only as CITRA's regulation allows.
+Sila runs in Frankfurt (EU), Test and Production alike, and says so (the security page, the decks). That stands until
+government bodies or banks bring real data: before they do, hosting in Kuwait (CITRA's cloud framework for government
+data) and NCSC's view are settled again (the owner's decision on audit 228 KSEC-07). Hosted in Kuwait, the transfers
+above are to Google for e-mail only, under its standard contractual clauses, and data leaves Kuwait only as CITRA's
+regulation allows.
 
 ## Assessment: sanctions screening and due diligence (DPIA, Art. 35)
 

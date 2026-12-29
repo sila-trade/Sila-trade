@@ -39,7 +39,7 @@ export function testSignInRoutes(app: FastifyInstance, pool: Pool, config: Confi
       const cred = user?.kc_id ? await keycloakCredential(pool, config.TEST_SIGN_IN_SCHEMA, user.kc_id) : null;
       // (a wrong password and an address with no account read the same, as Keycloak's own form says them)
       if (!user || !cred || !(await keycloakPasswordMatches(cred, b.data.password))) {
-        req.log.warn({ ip: req.ip }, "sandbox sign-in: wrong e-mail or password");
+        req.log.warn("sandbox sign-in: wrong e-mail or password");
         await hit(pool, account);
         throw new HttpError(401, "wrong_password");
       }
@@ -53,7 +53,7 @@ export function testSignInRoutes(app: FastifyInstance, pool: Pool, config: Confi
       const seat = seats.length === 1 ? seats[0].person.id : null;
       const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
       await pool.query("update users set last_login_at = now() where id = $1", [user.id]);
-      req.log.warn({ user: user.id, ip: req.ip }, "sandbox sign-in without Keycloak");
+      req.log.warn({ user: user.id }, "sandbox sign-in without Keycloak");
       reply.setCookie(sessionCookie(), s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
       reply.header("cache-control", "no-store");
       // one company: straight into its workspace; more, or an invitation waiting: the chooser (as routes/oidc.ts)

@@ -27,9 +27,10 @@ export default function Security() {
       </Section>
       <Section title={tx("Protection at every layer", "حماية في كل طبقة", "Защита на каждом уровне")}>
         <div className="mb-4">
-          <Callout title={tx("Hosted in Kuwait", "مستضافة في الكويت", "Размещение в Кувейте")}>
-            {tx("Sila's data is held in Kuwait, on independently audited infrastructure.",
-              "تُحفظ بيانات صلة في الكويت، على بنية تحتية خاضعة لتدقيق مستقل.", "Данные Sila хранятся в Кувейте, на инфраструктуре, прошедшей независимый аудит.")}
+          <Callout title={tx("Where the data is held", "أين تُحفظ البيانات", "Где хранятся данные")}>
+            {tx("Sila's data is held today in the European Union (Frankfurt), with providers whose infrastructure is independently audited. Hosting in the country of a government or bank that requires it comes before it works in Sila.",
+              "تُحفظ بيانات صلة اليوم في الاتحاد الأوروبي (فرانكفورت)، لدى مزوّدين تخضع بنيتهم التحتية لتدقيق مستقل. وتُستضاف في بلد الجهة الحكومية أو البنك الذي يشترط ذلك قبل أن يعمل في صلة.",
+              "Сегодня данные Sila хранятся в Европейском союзе (Франкфурт), у провайдеров, чья инфраструктура проходит независимый аудит. Размещение в стране госоргана или банка, который этого требует, обеспечивается до начала его работы в Sila.")}
           </Callout>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -41,7 +42,7 @@ export default function Security() {
           <Card icon={Radar} title={tx("Suppliers screened", "موردون مفحوصون", "Поставщики проходят проверку")}>{tx("Against sanctions lists every morning.", "يُفحصون مقابل قوائم العقوبات كل صباح.", "По санкционным спискам каждое утро.")}</Card>
           <Card icon={Eye} title={tx("Only what is sent", "لكل جهة ما يُرسل إليها فقط", "Только то, что отправлено")}>{tx("Each company sees its own shipments; customs sees only files sent to its post.", "ترى كل شركة شحناتها، ولا ترى الجمارك إلا الملفات المرسلة إلى مركزها الجمركي.", "Каждая компания видит свои поставки; таможня видит только файлы, направленные на её пост.")}</Card>
           <Card icon={ScrollText} title={tx("Every action logged", "كل إجراء مسجّل", "Журнал всех действий")}>{tx("Who did what and when, including every time a file is opened.", "من قام بكل إجراء ومتى، بما في ذلك كل مرة يُفتح فيها الملف.", "Кто, что и когда сделал, включая каждое открытие файла.")}</Card>
-          <Card icon={Server} title={tx("Data residency", "إقامة البيانات", "Место хранения данных")}>{tx("Data is stored in accordance with regional data residency requirements.", "تُحفظ البيانات وفقاً لمتطلبات إقامة البيانات المعمول بها في المنطقة.", "Данные хранятся в соответствии с региональными требованиями к месту хранения данных.")}</Card>
+          <Card icon={Server} title={tx("Data residency", "إقامة البيانات", "Место хранения данных")}>{tx("Where an organisation's data must be held in a particular country, Sila agrees it with the organisation in writing.", "حيث يجب أن تُحفظ بيانات جهة ما في بلد بعينه، تتفق صلة على ذلك مع الجهة كتابةً.", "Если данные организации должны храниться в определённой стране, Sila согласует это с ней письменно.")}</Card>
         </div>
         <div className="mt-4">
           <Callout title={tx("Recognised in law", "معترف بها قانوناً", "Признано законом")}>

@@ -16,7 +16,7 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 
 const SECRET = "x".repeat(40);
 const PRODUCTION: NodeJS.ProcessEnv = {
-  NODE_ENV: "production", DATABASE_URL: "postgresql://u:p@ep-example.eu-central-1.aws.neon.tech/neondb?sslmode=require", DB_NAME: "sila_production",
+  NODE_ENV: "production", SILA_ENV: "production", DATABASE_URL: "postgresql://u:p@ep-example.eu-central-1.aws.neon.tech/neondb?sslmode=require", DB_NAME: "sila_production",
   DB_DRIVER: "pg", DB_POOL: "5", PUBLIC_URL: "https://sila-trading.com", APP_SECRET: SECRET, CHAIN_KEY_SEED: SECRET,
   KEYCLOAK_URL: "https://sila-production-signin.onrender.com", KEYCLOAK_CLIENT_SECRET: "c".repeat(20), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(20),
   CLAMAV: "off", MAIL_TRANSPORT: "log", SCREENING: "on", DILIGENCE: "on", BENCHMARKS: "on", FX_RATES: "on", REGULATION_WATCH: "off",
@@ -32,6 +32,18 @@ describe("I17-05: under Production's settings no test or demo path starts", () =
     expect(c.SANDBOX).toBe("off");
     expect(c.TEST_ROUTES).toBe(false);
     expect(c.PAYMENTS).toBe("off");
+  });
+  // (audit 228 KSEC-04: the deployment says what it is, on any address; the address and database are the net under it)
+  it("a built server names its deployment, Production by that name refuses every test path wherever it runs, and no other name is taken on Production's address or database", () => {
+    expect(refused({ SILA_ENV: undefined })).toEqual(expect.stringMatching(/SILA_ENV is needed/));
+    const elsewhere = { PUBLIC_URL: "https://sila-gov.example.kw", DB_NAME: "sila_live" };
+    expect(onProduction(load(elsewhere))).toBe(true);
+    for (const extra of [{ SANDBOX: "on" }, { PAYMENTS: "sim" }, { TEST_SIGN_IN: "on", SANDBOX: "on" }, { TEST_ROUTES: "true" }, { AGENCY_PREVIEW: "on" }])
+      expect(refused({ ...elsewhere, ...extra }), JSON.stringify(extra)).not.toBeNull();
+    for (const env of ["test", "development"]) {
+      expect(refused({ SILA_ENV: env })).toEqual(expect.stringMatching(/refused on Production's address or database/));
+      expect(refused({ SILA_ENV: env, PUBLIC_URL: "https://sila-iyj8.onrender.com", PRODUCTION_HOSTS: "sila-iyj8.onrender.com", DB_NAME: "sila" })).toEqual(expect.stringMatching(/refused on Production's address/));
+    }
   });
   it("the test routes, the sandbox, the payment simulation, the sandbox's sign-in and the agencies' preview are each refused", () => {
     expect(refused({ TEST_ROUTES: "true" })).toEqual(expect.stringMatching(/TEST_ROUTES/));

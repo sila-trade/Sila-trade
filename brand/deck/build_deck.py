@@ -331,7 +331,7 @@ state = [("Resilient supply", "Food, medicine and goods keep moving when routes 
          ("International standards", "Pre-arrival processing (WTO Trade Facilitation Agreement Art. 7.1) and advance electronic data (WCO SAFE Framework)."),
          ("Clean trade", "Fake certificates, undervaluation and duplicate invoices caught early: a stronger case in FATF follow-up."),
          ("Protected revenue", "Duty assessed on verified values, benchmarked by product and origin."),
-         ("Data kept in Kuwait", "Hosted in Kuwait under national cybersecurity rules; only fingerprints ever leave."),
+         ("Where the data is held", "In the EU (Frankfurt) today; in Kuwait, under national cybersecurity rules, before any government or bank data. Only fingerprints go on the chain."),
          ("A national platform", "A Kuwaiti trade backbone that can grow into the single window by 2030.")]
 cells = "".join(f'<div style="padding:22px 30px 22px 0;border-top:1px solid rgba(15,42,87,.14)"><div style="display:flex;gap:18px;align-items:baseline"><span class="num" style="font-size:32px">({i + 1:02d})</span><span class="T" style="font-size:36px">{a}</span></div><p class="small" style="margin-top:8px;padding-left:66px">{b}</p></div>' for i, (a, b) in enumerate(state))
 D.add(f"""

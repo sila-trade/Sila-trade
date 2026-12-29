@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetEnv } from "@core/env";
 import { buildApp } from "../src/app";
+import { passwordChanged } from "../src/auth/accounts";
 import { apiKeyAfterReauth, createApiKey } from "../src/auth/apikeys";
 import { createSession } from "../src/auth/sessions";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -203,5 +204,22 @@ describe("API keys", () => {
     const deep = `{"args":[${"[".repeat(5000)}1${"]".repeat(5000)}],"key":"probe-deep-01"}`;
     const r = await app.inject({ method: "POST", url: "/api/commands/sendMessage", payload: deep, headers: { authorization: `Bearer ${k.key}`, "content-type": "application/json" } });
     expect(r.statusCode).toBe(422);
+  });
+});
+
+describe("a password changed, by a reset or on the account page (audit 228 KSEC-05)", () => {
+  // (both go through passwordChanged: a reset, setPassword, ends every session; the account page keeps its own)
+  it("ends the person's other sessions and revokes every key made on the account, before the e-mail says so", async () => {
+    const org = (await pool.query<{ org: string }>("select org from people where id = 'p-khalid'")).rows[0].org;
+    const key = await createApiKey(pool, { userId: user, person: "p-khalid", org, name: "Before the change", access: "act", days: 90 });
+    const other = await createSession(pool, user, { mfaDone: true, person: "p-khalid" });
+    await passwordChanged(pool as never, loadConfig(), user, session);
+    expect((await withKey(key.key, "GET", "/api/state")).json().error).toBe("key_not_valid");
+    const left = (await pool.query<{ id: string }>("select id from sessions where user_id = $1", [user])).rows.map((r) => r.id);
+    expect(left).toEqual([session]);
+    expect(left).not.toContain(other.id);
+    // a reset keeps none
+    await passwordChanged(pool as never, loadConfig(), user);
+    expect((await pool.query("select 1 from sessions where user_id = $1", [user])).rowCount).toBe(0);
   });
 });

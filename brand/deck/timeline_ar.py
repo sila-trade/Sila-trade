@@ -28,7 +28,7 @@ TEXT = {
     "The brokerage, its client and the customs official taking part": "مشاركة مكتب التخليص وعميله وموظف الجمارك",
     "Their feedback, written down": "تدوين ملاحظاتهم",
     "The company established": "اكتمال تأسيس الشركة",
-    "Data hosted in Kuwait, compliant": "استضافة البيانات في الكويت، وفق المتطلبات",
+    "Kuwait hosting agreed before government or bank data": "الاتفاق على الاستضافة في الكويت قبل أي بيانات حكومية أو مصرفية",
 
     "Month 2": "الشهر 2",
     "Roll-out and official talks": "التوسع والمحادثات الرسمية",
