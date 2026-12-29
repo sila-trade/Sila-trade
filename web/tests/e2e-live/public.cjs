@@ -40,7 +40,7 @@ const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/pla
   };
 
   // ---- every public page, each language, laptop and phone
-  for (const [lang, viewport] of [["en", { width: 1360, height: 900 }], ["ar", { width: 390, height: 844 }], ["ru", { width: 390, height: 844 }], ["ar", { width: 1360, height: 900 }]]) {
+  for (const [lang, viewport] of [["en", { width: 1360, height: 900 }], ["ar", { width: 390, height: 844 }], ["en", { width: 390, height: 844 }], ["ar", { width: 1360, height: 900 }]]) {
     const p = await page(lang, viewport);
     const bad = [];
     for (const path of PUBLIC) {

@@ -3,7 +3,7 @@
 Not a translation of build_plan.py, but the same argument in the same order of ideas: the problem, what the state gets,
 what the trade gets, then the plan. The plan starts from the mandate, as CargoX's did in Egypt (owner, 10 Nov): Russia has
 no channel for the trade documents themselves before arrival (preliminary information, the new checkpoint technology,
-the delivery notice to FNS and automatic release all run on declared data; research/notes/15_ext_russia_market.md §9), so a Government decision
+the delivery notice to FNS and automatic release all run on declared data; markets/ru/research/15_ext_russia_market.md §9), so a Government decision
 makes every import's documents go through Sila before the goods arrive, mandatory from the start, 2027 (owner, 10 Nov:
 mandatory use straight off the bat; the one figure that grows is Sila's share of the declarations). The importer
 pays, in roubles (owner, 10 Nov: no "free" anywhere; in Egypt the exporter pays, which the Egypt slide says as a
@@ -16,18 +16,21 @@ Words: Russian practice in plain terms (партия, декларация, пр
 parties where "all parties" says it (owner, 9 Nov).
 
 The design is build_plan.py's: its helpers, styles and slide frame, imported; the helpers that hold English words are
-given their Russian here. Figures and sources: research/notes/15_ext_russia_market.md; the revenue:
-research/models/russia-financials/plan.py.
+given their Russian here. Figures and sources: markets/ru/research/15_ext_russia_market.md; the revenue:
+markets/ru/research/russia-financials/plan.py.
 
     python3 build_plan_ru.py && NODE_PATH=$(npm root -g) DECK=plan-ru node render.js --previews
 """
 import os
 import re
+import sys
+# (moved out of the Kuwait build, audit 228 KUX-09: its design, fonts and pictures stay in brand/deck)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../brand/deck"))
 import build_plan as P
 from build_plan import (at, title, bubble, item, tick, svg, stat, tile, ic, mix, journey_col, journey_band, comp_card, tl_point,
                         NAVY, INK, BODY, MUTED, FAINT, SEA, SEA_SOFT, LINE, OK, OK_SOFT, BAD, BAD_SOFT, PALE, CARD_LINE, RULE_DARK, IMG)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../brand/deck")
 SLIDES = []
 
 
@@ -635,7 +638,7 @@ slide(f"""
 """, src="Приказ ФТС 455 от 27.05.2026; уведомление о поставке: ФНС, 101-ФЗ; Альта-Софт и СКБ Контур (сайты компаний); реестр таможенных представителей: alta.ru (02.10.2026); прайсы: selsup.ru (август 2026 года); CargoX (research 09 §8.3); research/notes/15 §9.")
 
 # ================================================================================================= источники выручки
-# the forecast's own numbers (research/models/russia-financials/plan.py): the share of imports and the revenue it brings
+# the forecast's own numbers (markets/ru/research/russia-financials/plan.py): the share of imports and the revenue it brings
 STREAMS = [("Предварительная проверка", "Импортёр, за каждую импортную партию", "3 000 ₽ за партию", "100% импорта с 2027 года: обязательна", (7.2, 7.2, 7.2)),
            ("Декларирование", "Импортёр, если поручает декларацию Sila", "12 000 ₽ за декларацию", "4% в 2027 году, 16% в 2030, 31% в 2035", (1.2, 4.6, 8.9))]
 SHOW = ("2027", "2030", "2035")
@@ -665,7 +668,7 @@ slide(f"""
     f'{ic("chart-no-axes-column", 26, SEA)}<span style="font-size:19px;line-height:1.45;color:{NAVY}"><b style="font-weight:600">Что растёт.</b> За проверку платит каждая импортная партия с первого года: 2,4 млн × 3 000 ₽ = 7,2 млрд ₽ в год, без роста. Растёт только доля деклараций, которые подаёт Sila: 4% в 2027 году, 31% в 2035 году, по нижней цене рынка. Весь рынок декларирования: 2,4 млн × 12–26 тыс. ₽ = 29–62 млрд ₽ в год.</span></div>')}
 {at(120, 740, 1680, f'<div class="card" style="padding:22px 30px;display:flex;align-items:center;gap:22px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">{bubble("ban", 50, SEA, "#fff")}'
     f'<div><div style="font-size:21px;font-weight:600;color:{NAVY}">Что Sila не взимает</div><p style="font-size:18px;line-height:1.45;color:{BODY};margin-top:4px">Хранение, портовые и терминальные сборы, демередж и таможенные платежи остаются за складами, терминалами, линиями и государством. Sila работает с их документами, но этих платежей не взимает.</p></div></div>')}
-""", src="Модель: research/models/russia-financials/plan.py; импортные декларации: ≈ 2,4 млн в год (оценка по докладу ФТС за 2025 год); прайсы представителей 12–26 тыс. ₽ (selsup.ru, август 2026 года).")
+""", src="Модель: markets/ru/research/russia-financials/plan.py; импортные декларации: ≈ 2,4 млн в год (оценка по докладу ФТС за 2025 год); прайсы представителей 12–26 тыс. ₽ (selsup.ru, август 2026 года).")
 
 # ================================================================================================= цены
 PRICE3 = [("С 2027 года", "Предварительная проверка", ["3 000 ₽ за каждую импортную партию", "Обязательна для всего импорта; ставка согласуется с государством, одна для всех партий"],
@@ -697,7 +700,7 @@ slide(f"""
 """, src="Египет: CargoX, прайс и справочный центр (note 04 §4); прайсы представителей: selsup.ru (август 2026 года).")
 
 # ================================================================================================= прогноз выручки
-# research/models/russia-financials/plan.py prints these (RUB bn, 2026 prices, revenue only): volume x share x price
+# markets/ru/research/russia-financials/plan.py prints these (RUB bn, 2026 prices, revenue only): volume x share x price
 YEARS = list(range(2027, 2036))
 DECLS = 2.4  # млн импортных деклараций в год
 FILED = [1.0] * 9
@@ -755,7 +758,7 @@ slide(f"""
 </div>
 {plan_table()}
 {at(120, 942, 1680, f'<p style="font-size:16px;line-height:1.5;color:{BODY}">Выручка до расходов, в ценах 2026 года, при объёме импорта на уровне 2025 года; за 2027–2035 годы {f1(sum(TOTAL_R))} млрд ₽. Не включены доходы от банков и от импорта других стран.</p>')}
-""", src="Модель: research/models/russia-financials/plan.py; объёмы и цены: research/notes/15_ext_russia_market.md.")
+""", src="Модель: markets/ru/research/russia-financials/plan.py; объёмы и цены: markets/ru/research/15_ext_russia_market.md.")
 
 # ================================================================================================= render
 EMPH = f".emph{{background:{SEA_SOFT};border-color:{mix(SEA, .22, SEA_SOFT)}}}"

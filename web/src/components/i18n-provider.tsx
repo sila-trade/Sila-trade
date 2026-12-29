@@ -10,9 +10,9 @@ applyZone();
 
 const KEY = "lang";
 const EVT = "sanad-lang";
-// the language chosen: Russian is the public site's alone, and the platform reads it as English
+// the language chosen: Arabic or English (one chosen before Russian was taken off the site, audit 228 KUX-09, reads as English)
 const readSite = (): SiteLang => {
-  try { const v = localStorage.getItem(KEY); return v === "ar" || v === "ru" ? v : "en"; } catch { return "en"; }
+  try { return localStorage.getItem(KEY) === "ar" ? "ar" : "en"; } catch { return "en"; }
 };
 const read = (): Lang => (readSite() === "ar" ? "ar" : "en");
 /** The language the reader chose, read now: for what leaves the page on its first render, before the store is read

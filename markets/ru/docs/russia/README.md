@@ -1,8 +1,8 @@
 # Adapting Sila for Russia: developer handover
 
 This is the starting point for adapting Sila to the Russian plan: the business plan in
-`brand/deck/Sila-Business-Plan-RU.pdf` (its source, `brand/deck/build_plan_ru.py`; its market figures,
-`research/notes/15_ext_russia_market.md`; its revenue model, `research/models/russia-financials/plan.py`).
+`markets/ru/brand/Sila-Business-Plan-RU.pdf` (its source, `markets/ru/brand/build_plan_ru.py`; its market figures,
+`markets/ru/research/15_ext_russia_market.md`; its revenue model, `markets/ru/research/russia-financials/plan.py`).
 
 It says what Sila is today, how the code is built, which parts are generic and which are Kuwait's, where each Kuwaiti
 part lives and what the Russian plan needs in its place, the decisions to take with the owner before writing code, and

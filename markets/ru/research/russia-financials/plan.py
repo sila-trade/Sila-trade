@@ -1,8 +1,8 @@
-# The Russian business plan's revenue (brand/deck/build_plan_ru.py, "Прогноз выручки"): revenue only, RUB bn, by stream,
+# The Russian business plan's revenue (markets/ru/brand/build_plan_ru.py, "Прогноз выручки"): revenue only, RUB bn, by stream,
 # in 2026 prices (no indexation), import volume held flat at 2025's level.
 #
 # The plan starts from the mandate, as CargoX's did in Egypt (owner, 9 Nov): the trade documents behind every import go
-# through Sila before the goods arrive, by a decision of the Government and FCS, mandatory for every import from 2027. Russia has no channel for these documents today (research/notes/15_ext_russia_market.md §9):
+# through Sila before the goods arrive, by a decision of the Government and FCS, mandatory for every import from 2027. Russia has no channel for these documents today (markets/ru/research/15_ext_russia_market.md §9):
 # customs gets the carrier's preliminary information and the declarant's copies, nothing from the documents' issuers.
 #
 # The importer pays (owner, 10 Nov: "importers pay"). In Egypt the foreign exporter pays CargoX; in Russia the fee is the

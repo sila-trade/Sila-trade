@@ -60,7 +60,7 @@ ${step(ring, `<div style="font-size:14.5px;font-weight:600;color:#55657c">Рез
   for (const [name, html, w, h] of [["screen-customs-desk-ru.jpg", desk, 1155, 637], ["screen-agency-plan-ru.jpg", plan, 770, 623]]) {
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     await p.setContent(`<!doctype html><meta charset="utf-8"><style>${base}</style>${html}`); await p.waitForTimeout(500);
-    await p.screenshot({ path: path.join(__dirname, "assets/img", name), type: "jpeg", quality: 92, clip: { x: 0, y: 0, width: w, height: h } });
+    await p.screenshot({ path: path.join(__dirname, "../../../brand/deck/assets/img", name), type: "jpeg", quality: 92, clip: { x: 0, y: 0, width: w, height: h } });
     console.log(name);
   }
   await b.close();
