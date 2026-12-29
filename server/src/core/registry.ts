@@ -43,6 +43,8 @@ const line = z.object({
   origin: z.string().length(2), batch: text(LINE_MAX.batch).optional(), packSize: text(LINE_MAX.packSize).optional(), container: text(LINE_MAX.container).optional(), produced: iso.optional(), expires: iso.optional(), model: text(LINE_MAX.model).optional(), estimate: z.literal(true).optional(),
   // a vehicle's year of manufacture, as the invoice gives it (the invoice form asks it of a car's line: MOCI Resolution 59/2010)
   year: z.number().int().min(L.yearMin).max(L.yearMax).optional(),
+  // the duty paid on it at a GCC first point of entry, as its declaration gives it (audit 228 KRL-04)
+  duty: money.optional(),
   // the kind of its packages, a UN/ECE Recommendation 21 code
   kind: z.string().regex(/^[A-Z]{2}$/).optional(),
 }).strict();

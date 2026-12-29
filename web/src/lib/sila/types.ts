@@ -419,6 +419,8 @@ export type Line = {
   /** a vehicle's year of manufacture, as the invoice gives it: its tariff line and whether it may be imported turn on it
    * (MOCI Resolution 59/2010, Art. 2) */
   year?: number;
+  /** the duty paid on it at a GCC first point of entry, as that declaration gives it by line (audit 228 KRL-04) */
+  duty?: number;
   /** a stand-in from the codes the importer gave when opening the file: only its code and origin are firm */
   estimate?: true;
   /** a stand-in for a further supplier's goods: the number of that supplier's invoice on the file (its first is 1) */

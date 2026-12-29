@@ -246,7 +246,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
         <div className="mb-2 text-[13px] font-semibold">{say(ENTRY_UI.whatItCovers)}</div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{covers.map(draw)}</div>
       </div> : covers.length > 1 ? <div className="grid gap-3 sm:grid-cols-2">{covers.map(draw)}</div> : covers.map(draw)}
-      {k && <LinesEditor kind={k} type={type} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={linesCurrency(rows.map((r) => r.key), value, s?.currency)}
+      {k && <LinesEditor kind={k} type={type} dutyThere={type === "ENTRYDECL" && !!value.dutyPaid} lines={value.lines ?? []} onChange={(lines) => set({ lines })} origin={s?.origin.country ?? "CN"} currency={linesCurrency(rows.map((r) => r.key), value, s?.currency)}
         codes={codesAt(st, s, type, part)} fileCodes={s?.lines.map((l) => l.hs) ?? []} foodGoods={!!s?.lines.some((l) => isFoodBy(lineOf(l.hs)?.agencies ?? []))} boxes={s ? fileContainers(s).length : 0} />}
       {/* (the marks printed on the packages: with each line's packages and weights the invoice stands for the packing list) */}
       {at("after").map((r) => <div key={r.key} className="mt-3">{draw(r)}</div>)}
@@ -257,7 +257,7 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
 }
 
 /** The goods lines a document lists: one card per line, each code looked up in Kuwait's tariff as it is typed. */
-function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fileCodes, foodGoods, boxes = 0 }: { kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; fileCodes: string[]; foodGoods: boolean; boxes?: number }) {
+function LinesEditor({ dutyThere, kind, type, lines, onChange, origin, currency, codes, fileCodes, foodGoods, boxes = 0 }: { dutyThere?: boolean; kind: Kind; type: DocType; lines: Line[]; onChange: (l: Line[]) => void; origin: string; currency: string; codes: string[]; fileCodes: string[]; foodGoods: boolean; boxes?: number }) {
   const tx = useTx(), say = useSay();
   const doubt = useContext(Doubt), filled = useContext(Filled), missing = useContext(Missing), law = useContext(Law), left = useContext(Left);
   const mark = (k: string) => (doubt.includes(k) ? doubtful : left && missing.includes(k) ? required : filled.includes(k) && autofilled);
@@ -358,6 +358,10 @@ function LinesEditor({ kind, type, lines, onChange, origin, currency, codes, fil
               })()}
               {(type === "INV" || kind === "packing") && kw?.decree !== undefined && <div className="mt-3 max-w-xs">
                 <label htmlFor={`l${i}-model`} className={label}>{say(ENTRY_UI.model)}</label><input maxLength={LINE_MAX.model} id={`l${i}-model`} value={l.model ?? ""} onChange={(e) => put(i, { model: e.target.value })} className={cx(field, "ltr", mark(`lines.${i}.model`))} /><Check k={`lines.${i}.model`} /></div>}
+              {/* the duty paid on the line at the GCC first point of entry, where it was paid there (KRL-04) */}
+              {dutyThere && <div className="mt-3 max-w-xs">
+                <label htmlFor={`l${i}-duty`} className={label}>{say(ENTRY_UI.dutyPaidThere)}</label>
+                <NumberField id={`l${i}-duty`} value={l.duty ?? ""} onValue={(n) => put(i, { duty: n })} className={cx(field, "ltr", mark(`lines.${i}.duty`))} /></div>}
               {/* a vehicle's year of manufacture: its tariff line and whether it may be imported turn on it */}
               {type === "INV" && !!code && onList(VEHICLES, code) && <div className="mt-3 max-w-xs">
                 <label htmlFor={`l${i}-year`} className={label}>{say(ENTRY_UI.yearOfManufacture)}{law.some((x) => x.key === `lines.${i}.year`) && <span className="text-bad"> *</span>}</label>

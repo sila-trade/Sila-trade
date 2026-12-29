@@ -225,6 +225,7 @@ export const ENTRY_UI = {
   whatItCovers: b("What it covers", "ما تشمله"),
   whatItRestsOn: b("What it rests on", "ما يستند إليه"),
   yearOfManufacture: b("Year of manufacture", "سنة الصنع"),
+  dutyPaidThere: b("Duty paid there", "الرسوم المدفوعة هناك"),
   yourAccountNumberOrIban: b("Your account number or IBAN", "رقم حسابكم أو الآيبان"),
   yourBank: b("Your bank", "بنككم"),
 } as const;
