@@ -96,6 +96,8 @@ describe("the bank account is optional (the owner, 10 November)", () => {
     expect(lines.some((c) => c.key === "bank")).toBe(false);
     expect(reviewSummary(lines)).toMatchObject({ high: 0, medium: 0 });
     expect(asked()).toHaveLength(0);
+    // (its extract's registration, checked with the registry by the reviewer by hand: KON-07)
+    COMMANDS.checkByHand(st, mariam, application()!.id, "registry");
     COMMANDS.decideVerification(st, mariam, application()!.id, true, "", "maker");
     expect(kybStatus(nb())).toBe("verified");
     expect(eblReady(st, "ningbo")).toBe(true);
@@ -140,7 +142,8 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(application()).toMatchObject({ ready: expect.any(String) });
     ran({ extract: { read: true, number: true, name: true, signatory: true }, letter: { read: true, account: true, name: true } });
     const k = nb().kyb!;
-    expect(k.checks.registry).toMatchObject({ state: "ok", ref: "91330212MA2H000006", source: { en: expect.stringMatching(/^Ningbo Administration for Market Regulation, no\. 91330212MA2H000006: printed on the extract issued .*, under the company's name$/) } });
+    // (the extract naming it and its number: the reviewer's to check with the registry, no outside source having; KON-07)
+    expect(k.checks.registry).toMatchObject({ state: "pending", source: { en: expect.stringMatching(/^Ningbo Administration for Market Regulation, no\. 91330212MA2H000006: printed on the extract issued .*, under the company's name; check it with the registry, or by the extract's verification code$/) } });
     expect(k.checks.signatory).toMatchObject({ state: "ok", source: { en: "Chen Wei, Legal representative: named on the registry extract" } });
     expect(k.checks.bank).toMatchObject({ state: "ok", source: { en: "6222021001123456789 · BKNBCN2N: an account in China in the company's name, on its bank's letter" } });
     expect(st.audit.some((a) => a.who.en === "Sila's automatic checks" && /^Checked Ningbo Everbright Lighting by the fixed rules: /.test(a.what.en))).toBe(true);
@@ -150,6 +153,7 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(application()!.checked).toBeTruthy();
     expect(st.notices.some((n) => n.ws === "admin" && /^Ready to review: Ningbo Everbright/.test(n.title.en) && /^Sila's checks are in: /.test(n.body.en))).toBe(true);
     expect(reviewSummary(reviewOf(st, application()!))).toMatchObject({ high: 0, medium: 0 });
+    COMMANDS.checkByHand(st, mariam, application()!.id, "registry");
     COMMANDS.decideVerification(st, mariam, application()!.id, true, "", "maker");
     expect(kybStatus(nb())).toBe("verified");
     // what its extract shows it does, as the reviewer read it
@@ -308,7 +312,7 @@ describe("found on a live run", () => {
   it("the registry check says when the extract was issued, as the supplier gave it", () => {
     COMMANDS.giveKyb(st, chen, { ...given, issued: "2026-09-13T00:00:00.000Z" }, pdf("extract.pdf"), pdf("letter.pdf"));
     ran({ extract: { read: true, number: true, name: true, signatory: true } });
-    expect(nb().kyb!.checks.registry.source.en).toMatch(/: printed on the extract issued 13 Sept? 2026, under the company's name$/);
+    expect(nb().kyb!.checks.registry.source.en).toMatch(/: printed on the extract issued 13 Sept? 2026, under the company's name; /);
   });
   it("by sea, a forwarder in Kuwait issues the delivery order; one abroad leaves it to the agent the bill of lading names", () => {
     const open = (forwarder: string) => {

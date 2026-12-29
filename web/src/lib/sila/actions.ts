@@ -9236,10 +9236,13 @@ function kybByRules(st: State, o: Org, r: Diligenced) {
   // a file Sila made, or another company's, refuses the supplier (verdict); nothing is made from it
   const usable = !found("made") && !found("copied") && !found("same");
   const unread = catalogued("actions.t58");
+  // checked only by a source outside the company's own files: the EU's VAT register (VIES) here, the Global LEI register
+  // holding it under the number it gave (kybByLei); its extract naming it and its number is the reviewer's to check with
+  // the registry, or by the extract's verification code, by hand (a text match is no check: audit 228 KON-07)
   if (open("registry")) {
     if (r.vat?.valid && r.vat.fits) make("registry", renderBi(msg("act.viesValid", { number: { code: r.vat.number ?? "" }, name: { code: r.vat.name ?? "" } })), `VAT ${r.vat.number}`);
     else if (x?.read && x.number && x.name && usable && !found("old"))
-      make("registry", renderBi(msg("act.extractPrinted", { authority: { code: g.authority ?? "" }, no: { code: g.registryNo ?? "" }, on: { date: g.issued ?? doc?.date ?? g.at } })), g.registryNo);
+      k.checks.registry = { state: "pending", at: now(), source: renderBi(msg("act.extractPrinted", { authority: { code: g.authority ?? "" }, no: { code: g.registryNo ?? "" }, on: { date: g.issued ?? doc?.date ?? g.at } })) };
     else if (x && !x.read) ask("registry", unread, "medium");
     else if (x && !x.number) ask("registry", renderBi(msg("act.kybByRules.2", { registryNo: { code: `${g.registryNo}` } })), "high");
     else if (x && !x.name) ask("registry", renderBi(msg("act.kybByRules.3", { o: { text: o.name } })), "high");

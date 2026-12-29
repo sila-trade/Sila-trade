@@ -468,7 +468,7 @@ describe("a company that can't be what it says", () => {
     for (const c of handChecks(st, v)) expect((await admin.cmd("checkByHand", [v.id, c.key])).json().changed).toBe(true);
   };
 
-  it("a supplier's extract and bank letter read on Sila's server: registry, signatory and account made by the rules; the application waits for the reviewer, nothing weighing", async () => {
+  it("a supplier's extract and bank letter read on Sila's server: signatory and account made by the rules, the registry the reviewer's to check by hand; the application waits for the reviewer, nothing weighing", async () => {
     const imp = new Browser(); await imp.login("fatima@gulfhorizon.example.com");
     const org = (await imp.cmd("inviteOrg", ["Hangzhou Bright Optics Co., Ltd.", "CN", "export@brightoptics.cn", "exporter"])).json().result as string;
     const extract = await textPdf("bright-extract", ["Zhejiang Administration for Market Regulation", "Business licence", "Unified social credit code: 91330000733796106P",
@@ -479,7 +479,8 @@ describe("a company that can't be what it says", () => {
     await screenDue(pool, quiet, heard);
     await diligenceDue(pool, ctx, quiet, heard, 50);
     const o = (await admin.state()).orgs[org];
-    expect(o.kyb!.checks.registry).toMatchObject({ state: "ok", ref: "91330000733796106P" });
+    // (the extract naming it and its number, with no outside register holding it: the reviewer's to check by hand, KON-07)
+    expect(o.kyb!.checks.registry).toMatchObject({ state: "pending" });
     expect(o.kyb!.checks.signatory).toMatchObject({ state: "ok", source: { en: "Zhou Lan, Legal representative: named on the registry extract" } });
     expect(o.kyb!.checks.bank).toMatchObject({ state: "ok", source: { en: "6222021009987654321 · HZCBCN2H: an account in China in the company's name, on its bank's letter" } });
     // the signatory it named was screened and looked up among public office holders, like the people on Sila
@@ -506,10 +507,10 @@ describe("a company that can't be what it says", () => {
     await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), v = st.verifications.find((x) => x.org === org && !x.person)!;
     // the checks are in, nothing found; its four papers agree with the registration and their files, which the reviewer
-    // still checks by hand with their issuers, and decides
+    // still checks by hand with their issuers, as its customs code with customs (KON-04), and decides
     expect(v).toMatchObject({ state: "pending_review", checked: expect.any(String) });
-    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0, manual: 4 });
-    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: 4 to check by hand."]);
+    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0, manual: 5 });
+    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: 5 to check by hand."]);
     expect(st.orgs[org].verified).toBe("pending");
     // each checked with its issuer by the reviewer, on the record: then verified
     expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().refused).toBe("not_checked");

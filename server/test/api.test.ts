@@ -402,7 +402,8 @@ describe("invitations", () => {
     const files = st.state.shipments as { post: string; customs: { shared: boolean } }[];
     expect(files.every((s) => s.customs.shared && s.post === "shuaiba")).toBe(true);
     expect(st.posts).toEqual(["shuaiba"]);
-    expect(Object.keys(st.postCounts)).toEqual(["shuaiba"]);
+    // (the open files at its own post alone: none at all where it has none)
+    expect(Object.keys(st.postCounts).every((p) => p === "shuaiba")).toBe(true);
     // an officer at a post reads its files alone, the desk asking for every post too (audit 228 KGV-02)
     const all = (await head.call("GET", "/api/state?posts=all")).json();
     expect(all.posts).toEqual(["shuaiba"]);

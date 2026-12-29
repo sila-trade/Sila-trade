@@ -2654,7 +2654,9 @@ function verifyMove(): boolean {
   const v = st.verifications.find((x) => x.state === "pending_review" && !x.person && parties().includes(x.org) && applicationComplete(st, x));
   if (!v) return false;
   const o = st.orgs[v.org], sila = actor("sila");
-  if (o.kyb?.given && o.kyb.checks.registry.state !== "ok") {
+  // (once for what it gave: its registry extract is the reviewer's to check by hand after them, KON-07)
+  const ran = o.dd?.checks.find((c) => c.key === "papers");
+  if (o.kyb?.given && o.kyb.checks.registry.state !== "ok" && (!ran || ran.at < o.kyb.given.at)) {
     COMMANDS.diligenced(st, null, o.id, { checks: [{ key: "papers", state: "clear", at: iso(now), source: { en: "", ar: "" }, note: { en: "", ar: "" }, read: [] }], extract: { read: true, number: true, name: true, signatory: true }, letter: { read: true, account: true, name: true } } as never);
     snapshot(`Sila's checks run on ${owns(nm(o.id))} application`);
     return true;

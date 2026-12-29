@@ -3467,7 +3467,7 @@ export const MESSAGES = {
   "act.leiRegister": { en: "Global LEI register: registered as {reg}, active, LEI {lei}", ar: "السجل العالمي لمعرّفات LEI: مسجّلة برقم {reg}، نشطة، LEI {lei}", p: { reg: "code", lei: "code" } },
   "act.leiConfirmed": { en: "Registry confirmed for {org} at the Global LEI register ({reg})", ar: "تأكّد سجل {org} في السجل العالمي لمعرّفات LEI ({reg})", p: { org: "org", reg: "code" } },
   "act.viesValid": { en: "EU VAT register (VIES): {number}, valid, {name}", ar: "سجل ضريبة القيمة المضافة الأوروبي (VIES): {number}، صالح، {name}", p: { number: "code", name: "code" } },
-  "act.extractPrinted": { en: "{authority}, no. {no}: printed on the extract issued {on}, under the company's name", ar: "{authority}، رقم {no}: مطبوع في المستخرج الصادر {on} باسم الشركة", p: { authority: "code", no: "code", on: "date" } },
+  "act.extractPrinted": { en: "{authority}, no. {no}: printed on the extract issued {on}, under the company's name; check it with the registry, or by the extract's verification code", ar: "{authority}، رقم {no}: مطبوع في المستخرج الصادر {on} باسم الشركة؛ تحقّقوا منه لدى السجل أو برمز التحقق في المستخرج", p: { authority: "code", no: "code", on: "date" } },
   "act.checkedByRules": { en: "Checked {org} by the fixed rules: {what}", ar: "تحققت القواعد الثابتة من {org}: {what}", p: { org: "org", what: "list" } },
   "act.docNumber": { en: "{doc} number", ar: "رقم {doc}", p: { doc: "docType" } },
   "act.givenWith": { en: "{now}: given with the {doc}, to be checked", ar: "{now}: مقدَّم مع {doc}، للتحقق", p: { now: "code", doc: "docType" } },
