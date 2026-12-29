@@ -1,5 +1,5 @@
 import { notSaid, sentencesOf } from "@core/workflow/text-props";
-import { type Bi, tidy } from "../../../web/src/lib/i18n";
+import { type Bi, isolateLatin, tidy } from "../../../web/src/lib/i18n";
 import { MAIL, type MailKind } from "@core/mail";
 import { msg, renderBi } from "@core/msg";
 import type { Doc, Shipment } from "@core/types";
@@ -19,7 +19,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
  * reference left to right in an Arabic line too, as the screens set them apart (bidi.ts refParts): round 2 FF-105. */
 const WHOLE = /(\d{1,2} [A-Za-z\u0621-\u064A]{3,} \d{4})|((?=[A-Za-z0-9\-/.]*\d)(?=[A-Za-z0-9\-/.]*[A-Za-z-])[A-Za-z0-9][A-Za-z0-9\-/.]*[A-Za-z0-9])/g;
 const NOWRAP = "white-space:nowrap;unicode-bidi:isolate";
-export const inline = (s: string) => {
+export const inline = (raw: string) => {
+  const s = isolateLatin(raw);
   let out = "", at = 0;
   for (const m of s.matchAll(WHOLE)) {
     out += esc(s.slice(at, m.index));
@@ -29,9 +30,29 @@ export const inline = (s: string) => {
   return out + esc(s.slice(at));
 };
 
+/**
+ * An e-mail's subject: in its reader's language alone (the other is in the body), to about 70 characters, the file's
+ * reference kept whole where it ends the subject (audit 228 KUX-06: the subject ran both languages, past what an inbox
+ * shows).
+ */
+const SUBJECT = 70;
+export function subjectIn(x: Bi, lang: "en" | "ar"): string {
+  const s = tidy(x[lang] || x.en).replace(/\s+/g, " ").trim();
+  if (s.length <= SUBJECT) return s;
+  const ref = / · (\S+)$/.exec(s), head = ref ? s.slice(0, ref.index) : s, room = SUBJECT - (ref ? ref[0].length : 0) - 1;
+  const cut = head.slice(0, room).replace(/\s+\S*$/, "");
+  return `${cut || head.slice(0, room)}…${ref ? ref[0] : ""}`;
+}
+
+/** A link from an e-mail opens in the language the e-mail was written for its reader (lib/lang-chain.ts). */
+export function withLang(url: string, lang: "en" | "ar"): string {
+  try { const u = new URL(url); u.searchParams.set("lang", lang); return u.toString(); } catch { return url; }
+}
+
 function render(lang: "en" | "ar", subject: Bi, lines: Bi[], link: { url: string; label: Bi } | null, foot?: Bi): Rendered {
   const order: ("en" | "ar")[] = lang === "ar" ? ["ar", "en"] : ["en", "ar"];
-  const text = order.map((l) => [subject[l], "", ...lines.map((x) => x[l]), ...(link ? ["", `${link.label[l]}: ${link.url}`] : []), ...(foot ? ["", foot[l]] : [])].join("\n")).join("\n\n— — —\n\n");
+  const w = (s: string, l: "en" | "ar") => (l === "ar" ? isolateLatin(s) : s);
+  const text = order.map((l) => [w(subject[l], l), "", ...lines.map((x) => w(x[l], l)), ...(link ? ["", `${w(link.label[l], l)}: ${link.url}`] : []), ...(foot ? ["", w(foot[l], l)] : [])].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px">
 <p style="font-size:17px;font-weight:600;margin:0 0 12px">${inline(subject[l])}</p>
 ${lines.map((x) => `<p style="margin:0 0 10px">${inline(x[l])}</p>`).join("\n")}
@@ -41,7 +62,7 @@ ${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${inline(foot[
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
 </div></body></html>`;
-  return { subject: lang === "ar" ? `${subject.ar} · ${subject.en}` : `${subject.en} · ${subject.ar}`, text: tidy(text), html: tidy(html) };
+  return { subject: subjectIn(subject, lang), text: tidy(text), html: tidy(html) };
 }
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -194,8 +215,10 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
     [l === "ar" ? "البضاعة" : "Goods", d.file.goods[l]],
     ...(d.file.arrives && !arrivalSaid ? [[l === "ar" ? "الوصول" : d.file.arrived ? "Arrived" : "Arrives", `${d.file.arrives[l]}${d.file.at ? ` · ${d.file.at[l]}` : ""}`] as [string, string]] : []),
   ] : [];
-  const text = order.map((l) => [hello[l], "", head[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...lines.map((x) => `- ${x[l]}`),
-    ...(ask ? ["", ask[l]] : []), "", `${t.cta[l]}: ${d.url}`, "", foot[l]].join("\n")).join("\n\n— — —\n\n");
+  const w = (s: string, l: "en" | "ar") => (l === "ar" ? isolateLatin(s) : s);
+  const url = withLang(d.url, lang);
+  const text = order.map((l) => [...[hello[l], "", head[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...lines.map((x) => `- ${x[l]}`),
+    ...(ask ? ["", ask[l]] : []), ""].map((s) => w(s, l)), `${w(t.cta[l], l)}: ${url}`, "", w(foot[l], l)].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px;text-align:${l === "ar" ? "right" : "left"}">
 <p style="margin:0 0 10px;color:#5b6b82">${inline(hello[l])}</p>
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">${inline(head[l])}</p>
@@ -203,13 +226,12 @@ ${said ? `<p style="margin:0 0 12px">${inline(said[l])}</p>` : ""}
 ${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;border:1px solid #dbe5f0;border-radius:10px;border-collapse:separate;background:#f7fafd">${facts(l).map(([k, v]) => `<tr><td style="padding:7px 12px;color:#5b6b82;font-size:13px;width:90px;vertical-align:top">${esc(k)}</td><td style="padding:7px 12px;font-size:14px">${inline(v)}</td></tr>`).join("")}</table>` : ""}
 ${lines.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${lines.map((x) => `<li style="margin:0 0 6px">${inline(x[l])}</li>`).join("")}</ul>` : ""}
 ${ask ? `<p style="margin:12px 0 0">${inline(ask[l])}</p>` : ""}
-<p style="margin:18px 0"><a href="${esc(d.url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
+<p style="margin:18px 0"><a href="${esc(url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
 ${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${inline(foot[l])}</p>` : ""}</div>`;
   const html = `<!doctype html><html><body style="background:#f4f8fc;padding:24px"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:28px">
 <p style="font-family:Inter,Arial,sans-serif;font-weight:600;font-size:18px;color:#0b1b33;margin:0 0 20px">Sila · صلة</p>
 ${order.map(block).join('<hr style="border:none;border-top:1px solid #dbe5f0;margin:0 0 24px">')}
 </div></body></html>`;
   // (about a shipment, its conversation names it: the news is the e-mail's first line under the greeting)
-  const both = (x: Bi) => (lang === "ar" ? `${x.ar} · ${x.en}` : `${x.en} · ${x.ar}`);
-  return { subject: both(d.topic ?? d.subject), text: tidy(text), html: tidy(html), news: both(head) };
+  return { subject: subjectIn(d.topic ?? d.subject, lang), text: tidy(text), html: tidy(html), news: subjectIn(head, lang) };
 }

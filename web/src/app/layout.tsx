@@ -8,6 +8,9 @@ import "./globals.css";
 import { I18nProvider } from "@/components/i18n-provider";
 import { LiveErrors } from "@/components/live";
 import { BRAND } from "@/lib/brand";
+import { chainLang } from "@/lib/lang-chain";
+import { HOME } from "@/lib/sila/home";
+import { langOfCountry } from "@/lib/sila/countries";
 
 const DESCRIPTION = "Trade and customs on one platform: importers, exporters, forwarders, customs brokers, banks, customs and the approving agencies work from the same shipment file, with every document checked as it is submitted.";
 
@@ -25,8 +28,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f5f8fc" };
 
-// Applies the saved language direction before first paint, so Arabic users don't see a flash of LTR.
-const setDir = `try{if(localStorage.getItem("lang")==="ar"){document.documentElement.lang="ar";document.documentElement.dir="rtl"}}catch(e){}`;
+// The language and its direction set before the first paint, by the same chain the app reads (lib/lang-chain.ts): an
+// Arabic reader never sees the page laid out left to right first.
+const setDir = `try{var l=(${chainLang.toString()})(${JSON.stringify(langOfCountry(HOME.country))});document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

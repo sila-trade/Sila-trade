@@ -61,7 +61,7 @@ describe("a shipment's e-mails to one person, in one conversation", () => {
     const b = await send({ to: "gulf", email: "fatima@gulf-thread.org", subject: "Declaration approved" });
     // (in the reader's language first: this importer is in Kuwait)
     expect(a.subject.startsWith(`الشحنة ${s.id} من `)).toBe(true);
-    expect(a.subject).toContain(`Shipment ${s.id} from ${supplier}`);
+    expect(a.subject).not.toContain("Shipment");
     expect(b.subject).toBe(a.subject);
     // the news leads the e-mail, under the greeting
     expect(a.textContent.split("\n").slice(0, 3).join("\n")).toContain("Commercial invoice submitted");
@@ -83,7 +83,7 @@ describe("a shipment's e-mails to one person, in one conversation", () => {
     expect(other.headers?.["In-Reply-To"]).not.toBe(one.headers?.["In-Reply-To"]);
     const buyer = st.orgs.gulf.short.en;
     const sup = await send({ to: s.exporter!, email: "sales@supplier-thread.org", subject: "Documents asked" });
-    expect(sup.subject.startsWith(`Shipment ${s.id} to ${buyer} · `)).toBe(true);
+    expect(sup.subject.startsWith(`Shipment ${s.id} to ${buyer.slice(0, 20)}`)).toBe(true);
   });
 
   it("leaves an invitation and an e-mail about no shipment on their own, under their news", async () => {

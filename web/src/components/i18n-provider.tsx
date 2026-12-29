@@ -4,16 +4,18 @@ import { SPELLED } from "@/lib/sila/spell";
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { DICT, isolateNames, tidy, type Bi, type DictKey, type Lang, type SiteLang } from "@/lib/i18n";
 import { applyZone } from "@/lib/time-zone";
+import { CHOSEN, chainLang, LANG_EVENT as EVT } from "@/lib/lang-chain";
+import { HOME } from "@/lib/sila/home";
+import { langOfCountry } from "@/lib/sila/countries";
 
 // clock times read in the viewer's own time zone (the owner, 3 November): its choice, else its device's
 applyZone();
 
-const KEY = "lang";
-const EVT = "sanad-lang";
-// the language chosen: Arabic or English (one chosen before Russian was taken off the site, audit 228 KUX-09, reads as English)
-const readSite = (): SiteLang => {
-  try { return localStorage.getItem(KEY) === "ar" ? "ar" : "en"; } catch { return "en"; }
-};
+const KEY = CHOSEN;
+const HOME_LANG = langOfCountry(HOME.country);
+// the language: the reader's choice, else their account's, the link's, the browser's, the country's (lib/lang-chain.ts)
+const readSite = (): SiteLang => chainLang(HOME_LANG);
+
 const read = (): Lang => (readSite() === "ar" ? "ar" : "en");
 /** The language the reader chose, read now: for what leaves the page on its first render, before the store is read
  * (the sign-in page opened in English for an Arabic reader, FL-08). */

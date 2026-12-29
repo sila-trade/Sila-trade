@@ -1,4 +1,5 @@
 "use client";
+import { accountLang } from "@/lib/lang-chain";
 import type { Bi } from "../i18n";
 import type { PartyRole } from "../sila/parties";
 import type { Ws } from "../sila/types";
@@ -33,7 +34,7 @@ export const currentMe = () => me;
 export function refreshMe(): Promise<void> {
   // (asked quietly: signed out comes back as an answer, never a 401 in the console of a page anyone may read; OD-90)
   loading = api<Me | { signedOut: true }>("GET", "/api/auth/me?quiet=1")
-    .then((m) => { if ("signedOut" in m) { me = null; return; } me = m; setCsrf(m.csrf); })
+    .then((m) => { if ("signedOut" in m) { me = null; return; } me = m; setCsrf(m.csrf); accountLang(m.user?.lang); })
     .catch((e) => { if (e instanceof ApiError && e.status === 401) me = null; else throw e; })
     .finally(() => { loading = null; emit(); });
   return loading;

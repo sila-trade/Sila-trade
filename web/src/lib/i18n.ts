@@ -290,6 +290,12 @@ export function setLatinNames(names: string[]) {
 }
 /** Latin text set apart from an Arabic sentence's direction (U+2068 … U+2069): its own punctuation stays at its end. */
 export const isolate = (x: string) => `\u2068${x}\u2069`;
+/** Every Latin run in an Arabic text set apart (a name, a code, a reference: "Ningbo Co., Ltd.", "SF-26-01002"), not
+ * only the names the screens know: what leaves Sila (an e-mail) reads the same in any program (audit 228 KUX-06, the
+ * stop of "Ltd." jumped to the run's far side). Text already set apart is left as it is. */
+const LATIN_RUN = /(?<![A-Za-z0-9&'’.,()\-/])[A-Za-z0-9][A-Za-z0-9&'’.,()\-/ ]*[A-Za-z0-9.)]/g;
+export const isolateLatin = (s: string) => (!s || !/[\u0600-\u06FF]/.test(s) ? s
+  : isolateNames(s).split(/(\u2068[^\u2069]*\u2069)/).map((part) => (part.startsWith("\u2068") ? part : part.replace(LATIN_RUN, (m) => (/[A-Za-z]/.test(m) ? isolate(m) : m)))).join(""));
 /**
  * A Latin run whose last mark (its full stop, its closing bracket) stands right before Arabic punctuation ("Ningbo
  * Everbright Lighting Co., Ltd.؛", "Gulf Foods (Kuwait)؟"): no sentence ends there, so the mark is the run's own, and

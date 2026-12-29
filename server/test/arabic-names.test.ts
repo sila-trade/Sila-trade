@@ -25,7 +25,7 @@ describe("the account e-mails greet by the name in each language", () => {
     });
   }
   it("a name kept as one (a mail queued before) reads the same in both", () => {
-    expect(TEMPLATES.verify({ url: URL, name: "Reem" }, "ar").text).toContain("مرحباً Reem،");
+    expect(TEMPLATES.verify({ url: URL, name: "Reem" }, "ar").text).toContain("مرحباً \u2068Reem\u2069،");
   });
   it("the resend and the change of address take the name from the person's seat", async () => {
     const asked: unknown[][] = [];

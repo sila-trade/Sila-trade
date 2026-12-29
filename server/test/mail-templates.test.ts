@@ -20,10 +20,10 @@ describe("the account e-mails", () => {
     it(`${name}, read in ${lang === "en" ? "English" : "Arabic"} first`, () => {
       const r = (TEMPLATES[name] as (d: unknown, l: "en" | "ar") => { subject: string; text: string; html: string })(SAMPLE[name], lang);
       for (const x of [r.subject, r.text, r.html]) expect(x).not.toMatch(/undefined|\[object|NaN|\$\{/);
-      // both languages, the reader's first
-      const [first, second] = r.subject.split(" · ");
-      expect(/[؀-ۿ]/.test(first)).toBe(lang === "ar");
-      expect(/[؀-ۿ]/.test(second)).toBe(lang === "en");
+      // the subject in the reader's language alone, short enough for an inbox (audit 228 KUX-06); both in the body
+      expect(/[؀-ۿ]/.test(r.subject)).toBe(lang === "ar");
+      expect(r.subject.length).toBeLessThanOrEqual(71);
+      expect(/[؀-ۿ]/.test(r.text) && /[A-Za-z]{4}/.test(r.text)).toBe(true);
       expect(r.html).toContain('dir="rtl"');
       if ("url" in SAMPLE[name] || "signIn" in SAMPLE[name]) expect(r.text).toContain(URL);
     });
@@ -125,7 +125,7 @@ describe("an e-mail about a file says the file's reference once (manual run 3, D
       file: { id: "SF-26-01002", goods: { en: "Tomatoes, fresh or chilled", ar: "طماطم، طازجة أو مبردة" } } }, "en");
     for (const half of m.text.split("— — —")) expect(half.match(/SF-26-01002/g)?.length).toBe(1);
     expect(m.text).toContain("Bayan Foods Trading sends you an order\nFile: SF-26-01002");
-    expect(m.news).toMatch(/^Bayan Foods Trading sends you an order · يرسل/);
+    expect(m.news).toBe("Bayan Foods Trading sends you an order");
   });
 });
 
