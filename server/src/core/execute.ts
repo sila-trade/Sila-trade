@@ -159,12 +159,22 @@ export async function statementFor(pool: Pool, caller: Caller, name: CommandName
   return tx(pool, async (q) => {
     const slice = new Slice(q);
     await slice.load(spec.need(args as never[], caller.actor, caller.kind === "link" ? caller.shipment : undefined), caller.actor);
+    // (the checks the act passes before it runs, as execute makes them)
     checkActor(slice.st, caller);
     checkLinkScope(slice, caller);
+    checkRegistered(slice, caller, name);
     try {
       return statementOf(slice.st, caller.actor, { name, args } as SignedAct, new Date(clock()).toISOString());
     } catch {
-      // (what it acts on isn't there: the act would be refused the same)
+      // (no statement where the act can't run: its own refusal, from the rules on a copy of what it reads, as running
+      // it would answer; a file the caller has no part in reads as one that doesn't exist, as in execute)
+      const work = structuredClone(slice.st), fn = COMMANDS[name] as (st: State, a: Actor | null, ...rest: unknown[]) => unknown;
+      beginRun();
+      try { fn(work, caller.actor, ...args); }
+      catch (e) {
+        const named = typeof args[0] === "string" ? slice.st.shipments.find((x) => x.id === args[0]) : undefined;
+        if (e instanceof Refused && !(caller.kind === "seat" && named && !seesFile(slice.st, caller.actor, named))) throw refusedError(e.code, e.reason);
+      }
       throw new HttpError(404, "not_found");
     }
   });

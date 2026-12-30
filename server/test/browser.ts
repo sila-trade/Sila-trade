@@ -168,7 +168,9 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
       let signature: string | undefined;
       if (isSigned(name)) {
         const begun = await this.call("POST", "/api/sign/begin", { lang: "en", act: { name, args } });
-        if (begun.statusCode === 200) {
+        // (refused as it is signed: the person sees the act's refusal there, and nothing is sent)
+        if (begun.statusCode !== 200) return begun;
+        {
           const { id, confirmed, methods } = begun.json() as { id: string; confirmed?: unknown; methods?: string[] };
           const code = this.link && methods?.includes("code") ? await defaults.code?.() : undefined;
           if (this.link) signature = (await this.finish(id, code ? { method: "code", name: "Chen Wei", code } : { method: "name", name: "Chen Wei" })).json().signature;
