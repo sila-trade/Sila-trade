@@ -9838,17 +9838,17 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
 }
 
 /** The days a company registered from an address no one confirms stays on Sila (audit 228 KON-02, the owner). */
-export const UNCONFIRMED_DAYS = 7;
+export const CONFIRM_DAYS = 7;
 
 /**
- * A company registered from an address nobody confirmed within UNCONFIRMED_DAYS goes, as Sila removes one (audit 228
+ * A company registered from an address nobody confirmed within CONFIRM_DAYS goes, as Sila removes one (audit 228
  * KON-02, the owner): nobody's company, its name and numbers count against no one, and its address can register again.
  */
 export function expireUnconfirmed(st: State, a: Actor, id: string) {
   const o = st.orgs[id];
-  need(!!o?.unconfirmed && !o.removed && Date.parse(now()) - Date.parse(o.unconfirmed) >= UNCONFIRMED_DAYS * DAY, "not_expired", catalogued("refuse.notExpired"));
+  need(!!o?.unconfirmed && !o.removed && Date.parse(now()) - Date.parse(o.unconfirmed) >= CONFIRM_DAYS * DAY, "not_expired", catalogued("refuse.notExpired"));
   // (nobody is told: no one ever signed in to it)
-  removed(st, a, id, "", msg("audit.expireUnconfirmed", { short: { org: id }, n: { n: UNCONFIRMED_DAYS } }));
+  removed(st, a, id, "", msg("audit.expireUnconfirmed", { short: { org: id }, n: { n: CONFIRM_DAYS } }));
 }
 
 /** A company off Sila, whoever removes it and why (removeOrg, expireUnconfirmed): its audit line says which. */

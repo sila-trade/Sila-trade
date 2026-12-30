@@ -16,6 +16,8 @@ export const REFUSAL_UI: Record<string, Bi> = {
   // (the ten the screens met with no words, and the billing card's two: round 2 FB-108)
   same_email: b("That is already your sign-in address.", "هذا عنوان دخولكم الحالي."),
   too_many_invitations: b("Your company's invitations for today are used up. Try again tomorrow.", "استُنفدت دعوات شركتكم لهذا اليوم. حاولوا غداً."),
+  // (the reader's share of scanned pages for one sender in a day: audit 228 KRD-17)
+  pages_today: b("Sila has read as many scanned pages for you as it does in a day. Type this one, or try again tomorrow.", "قرأت صلة لكم اليوم أقصى عدد من الصفحات الممسوحة. اكتبوا بيانات هذا المستند، أو حاولوا غداً."),
   type_your_name: b("Sign with your name and the code e-mailed to you.", "وقّعوا باسمكم والرمز المرسل إلى بريدكم."),
   use_your_account: b("You have a Sila account: sign with your sign-in.", "لديكم حساب في صلة: وقّعوا بتسجيل دخولكم."),
   already_signed: b("This was signed already.", "سبق توقيع هذا."),

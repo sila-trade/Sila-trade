@@ -19,7 +19,7 @@ import { hit, LIMITS, take } from "../auth/ratelimit";
 import { sessionCookie, csrfFor, endAllSessions, endOtherSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
 import { claimSent, createAuthToken, invitedOrgOf, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
-import { UNCONFIRMED_DAYS } from "@core/actions";
+import { CONFIRM_DAYS } from "@core/actions";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
@@ -198,7 +198,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (u && !u.email_verified_at) {
       // (the registration it waits to make goes with the new link, while it is within its days: KON-02)
       const pending = (await pool.query<{ data: Record<string, unknown> | null }>(`select data from auth_tokens where purpose = 'verify' and user_id = $1
-        and data ? 'reg' and created_at > now() - make_interval(days => $2) order by created_at desc limit 1`, [u.id, UNCONFIRMED_DAYS])).rows[0]?.data;
+        and data ? 'reg' and created_at > now() - make_interval(days => $2) order by created_at desc limit 1`, [u.id, CONFIRM_DAYS])).rows[0]?.data;
       const token = await createAuthToken(pool, "verify", { userId: u.id, email: u.email, ...(pending ? { data: pending } : {}) });
       await queueMail(pool, u.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: await personName(pool as never, u.id, u.name) }, u.lang as "en" | "ar");
     }

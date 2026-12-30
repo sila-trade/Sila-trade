@@ -329,7 +329,7 @@ describe("the parties", () => {
     expect(roleOf(st.orgs.pearl)).toBe("line");
     expect(roleOf(st.orgs.gma)).toBe("agent");
     expect(partyPapers("exporter", "TH")).toEqual(["EXTRACT"]);
-    expect(partyPapers("agent")).toEqual(["CR", "SIG", "KCCI", "KPALIC", "AGENTAPPT"]);
+    expect(partyPapers("agent")).toEqual(["CR", "SIG", "KPALIC", "AGENTAPPT"]);
     expect(partyPapers("line", "AE")).toEqual(["EXTRACT", "AUTH", "CARRIAGE"]);
     // each paper says what it is asked under, and the article is in the text Sila holds
     for (const t of ["SIG", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE", "CBL"] as const) expect(PAPER_BASIS[t]?.length, t).toBeGreaterThan(0);
