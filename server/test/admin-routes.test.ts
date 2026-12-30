@@ -167,7 +167,7 @@ describe("a browser's live stream of what changed", () => {
     // (with the dates its sender read, as the form sends them: registry.ts updateDates)
     const read = (await pool.query<{ etd: string | null; eta: string | null }>("select data->>'etd' as etd, data->>'eta' as eta from shipments where id = 'SF-26-0389'")).rows[0];
     const act = await app.inject({ method: "POST", url: "/api/commands/updateDates", headers: { cookie, "x-sila-csrf": csrf },
-      payload: { args: ["SF-26-0389", "2026-10-02T06:00:00.000Z", "2026-11-20T06:00:00.000Z", { etd: read.etd ?? undefined, eta: read.eta ?? undefined }], key: "events-test-1" } });
+      payload: { args: ["SF-26-0389", "2026-10-02T06:00:00.000Z", "2026-11-20T06:00:00.000Z", { etd: read.etd ?? undefined, eta: read.eta ?? undefined }, "The carrier moved the sailing"], key: "events-test-1" } });
     expect(act.statusCode).toBe(200);
     expect(await until(() => first.text().includes("event: changed"))).toBe(true);
     // eight more from the same session: the first is ended, the newest kept

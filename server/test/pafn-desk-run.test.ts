@@ -104,7 +104,9 @@ describe("PAFN's desk, the only one acting", () => {
   });
 
   it("the truck arrives; PAFN draws a sample and records the laboratory's results, never ahead of their day", async () => {
-    await run(IMP, "updateDates", [FILE, day(-1), day(-0.01)]);
+    // (a ship date off the consignment note's says why: audit 228 KRL-09)
+    const was = await file();
+    await run(IMP, "updateDates", [FILE, day(-1), day(-0.01), { etd: was.etd, eta: was.eta }, "The truck left two days before the date on the consignment note"]);
     const x = { line: 0, batch: "NFI-B-4401", qty: "6 x 1 L", seal: "PAFN-S-77120", drawnBy: "p-dana", lab: "PAFN Central Laboratory, Shuwaikh" };
     await expect(run(PAFN, "recordSample", [FILE, { ...x, on: day(2) }])).rejects.toMatchObject({ status: 409, refused: "sample_ahead" });
     await run(PAFN, "recordSample", [FILE, { ...x, on: day(0) }]);

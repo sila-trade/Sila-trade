@@ -15,6 +15,7 @@ import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { pdfExpands } from "../src/lib/scan";
 import { opsStatus } from "../src/ops/status";
 import { browsers } from "./browser";
+import { onePagePdf } from "./sample-pdf";
 import { freshDb, lastSignCode } from "./db";
 
 // What one caller can make the server hold: no file that takes the memory to read, nothing read before its sender is
@@ -73,7 +74,7 @@ describe("what one caller can make the server hold", () => {
     const was = app; app = await buildApp(tight, pool);
     try {
       const s = new Browser(); s.link = "t-0412";
-      const r = await s.call("POST", "/api/blobs", Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"), { "content-type": "application/pdf" });
+      const r = await s.call("POST", "/api/blobs", onePagePdf("plain"), { "content-type": "application/pdf" });
       expect([r.statusCode, r.json().error]).toEqual([507, "storage_full"]);
     } finally { await app.close(); app = was; }
     const full = (await opsStatus(pool, tight, jobs)).checks.find((c) => c.name === "storage")!;
@@ -101,7 +102,7 @@ describe("what one caller can make the server hold", () => {
     });
     const coming = [await slow(), await slow()];
     await new Promise((r) => setTimeout(r, 500));
-    const pdf = Buffer.from("%PDF-1.7\n% one more\n%%EOF\n");
+    const pdf = onePagePdf("one more");
     const busy = await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" });
     expect([busy.statusCode, busy.json().error]).toEqual([503, "busy"]);
     // and photos joined into a PDF, held in the same room meanwhile
@@ -139,11 +140,10 @@ describe("what one caller can make the server hold", () => {
     const small = await Promise.all([90, 150].map(async (shade) => (await s.call("POST", "/api/blobs", await sharp({ create: { width: 120, height: 160, channels: 3, background: { r: shade, g: shade, b: shade } } }).jpeg().toBuffer(), { "content-type": "image/jpeg" })).json().sha256));
     const two = await s.call("POST", "/api/blobs/pages", { pages: small });
     expect(two.statusCode, two.body).toBe(201);
-    // a "photo" that isn't one is refused, not a failure of the server
-    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(`a photo ${Date.now()}`)]);
-    const { sha256 } = (await s.call("POST", "/api/blobs", jpg, { "content-type": "image/jpeg" })).json();
-    const bad = await s.call("POST", "/api/blobs/pages", { pages: [sha256, sha256] });
-    expect([bad.statusCode, bad.json().error]).toEqual([422, "unreadable_image"]);
+    // a "photo" that isn't one is refused as it comes in, not a failure of the server (audit 228 KDR-03)
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from("a photo")]);
+    const bad = await s.call("POST", "/api/blobs", jpg, { "content-type": "image/jpeg" });
+    expect([bad.statusCode, bad.json().error]).toEqual([422, "damaged_file"]);
   });
 
   it("keeps a refused command's arguments by their fingerprint only", async () => {

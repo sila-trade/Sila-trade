@@ -17,6 +17,9 @@ describe("a Hijri day is the Gregorian day Umm al-Qura gives it", () => {
       const h = parts(t), day = new Date(t).toISOString().slice(0, 10);
       if (h.year < ENTERED_LIMITS.hijriYearMin || h.year > ENTERED_LIMITS.hijriYearMax) continue;
       expect(fromHijri(h.year, h.month, h.day), `${h.day}/${h.month}/${h.year}`).toBe(day);
+      // (a month of 29 days has no 30th)
+      const last = parts(t - 86_400_000);
+      if (h.day === 1 && last.day === 29) expect(fromHijri(last.year, last.month, 30), `30/${last.month}/${last.year}`).toBeNull();
       if (t % (7 * 86_400_000) === 0) {
         const dmy = `${String(h.day).padStart(2, "0")}/${String(h.month).padStart(2, "0")}/${h.year}`;
         expect(dayFromTyped(dmy)).toBe(day);

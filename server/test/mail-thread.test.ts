@@ -38,7 +38,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { batchMail({ quiet: 5, max: 15 }); server.close(); await close(); });
 
-const config = () => loadConfig({ ...process.env, TEST_ROUTES: "false", MAIL_TRANSPORT: "brevo", BREVO_API_KEY: "xkeysib-test", BREVO_BASE: base, MAIL_FROM: "Sila <team@sila-mail.org>", PUBLIC_URL: "https://sila-trading.com" });
+const config = () => loadConfig({ ...process.env, TEST_ROUTES: "false", MAIL_TRANSPORT: "brevo", BREVO_API_KEY: "xkeysib-test", BREVO_BASE: base, MAIL_FROM: "Sila <team@sila-mail.org>", PUBLIC_URL: "https://sila-trading.com", FILES_KEY: "ab".repeat(32) });
 let k = 0;
 /** one e-mail as a command writes it, sent at once; what went out */
 const send = async (m: { to: string; email: string; subject: string; kind?: string; shipment?: string }) => {

@@ -12,6 +12,7 @@ import { compare, prefill, type Reading } from "../src/reader/fields";
 import { drainReads, stats, type ReaderCtx } from "../src/reader/reader";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
+import { onePagePdf } from "./sample-pdf";
 import { freshDb, lastSignCode } from "./db";
 import { worker } from "./worker";
 
@@ -58,8 +59,8 @@ async function pl(x: { number: string; date: string; desc?: string; hs?: string;
   put(48, 190, x.desc ?? "LED lamps"); put(250, 190, x.hs ?? "940542000000"); put(330, 190, n(x.packages)); if (x.netKg !== undefined) put(400, 190, n(x.netKg)); put(480, 190, n(x.grossKg));
   return Buffer.from(await d.save());
 }
-/** Bytes with no text at all: nothing to read. */
-const blank = () => Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from(`% ${randomBytes(4).toString("hex")}\n%%EOF\n`)]);
+/** A page with no text at all: nothing to read. */
+const blank = () => onePagePdf(randomBytes(4).toString("hex"));
 const v = <T>(value: T, confidence = 0.97) => ({ value, confidence, page: 1 });
 
 describe("what a reader reads", () => {

@@ -129,7 +129,9 @@ describe("a food import by land, step by step", () => {
 
   it("only a licensed broker approves; approved, the file is declared and Sila's part ends", async () => {
     // the truck reaches the border while the declaration is with the licensed broker
-    await run(IMP, "updateDates", [FILE, day(-1), day(-0.01)]);
+    // (a ship date off the consignment note's says why: audit 228 KRL-09)
+    const was = await file();
+    await run(IMP, "updateDates", [FILE, day(-1), day(-0.01), { etd: was.etd, eta: was.eta }, "The truck left two days before the date on the consignment note"]);
     await refused(CLERK, "approveDeclaration", [FILE], "not_licensed");
     await run(LICENSED, "approveDeclaration", [FILE]);
     const s = await file();
@@ -139,7 +141,8 @@ describe("a food import by land, step by step", () => {
     // importer and broker while customs hasn't released the goods: SCN-003, close-uncleared.test.ts)
     await refused(IMP, "correctDetails", [FILE, { exporter: "dhow" }], "declared");
     // (its dates still move until the goods are released: the truck may yet come early or late, D241)
-    await run(IMP, "updateDates", [FILE, day(-1), day(-0.005)]);
+    // (the arrival alone: the ship date stays as recorded)
+    await run(IMP, "updateDates", [FILE, (await file()).etd, day(-0.005)]);
     // the importer and the broker are told, with the declaration sheet to file from
     const st = await dbState(pool);
     expect(st.notices.some((n) => n.org === "dhow" && n.href.includes(FILE) && /^Declaration approved ·/.test(n.title.en))).toBe(true);
