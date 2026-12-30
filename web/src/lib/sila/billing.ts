@@ -93,7 +93,7 @@ export function reversePayment(st: State, org: string, p: { kind: "refund" | "ch
   if (p.kind === "refund" && p.amount > acc.balance) return "beyond_balance" as const;
   const balance = acc.balance - p.amount;
   st.orgs[org] = { ...o, billing: { ...o.billing, files: acc.files, balance } };
-  addCharge(st, { id, org, at, kind: p.kind, amount: -p.amount, balance, of: p.payment, ...(paid.pay ? { pay: { ...paid.pay, ref: p.ref } } : {}), ...(p.by ? { by: p.by } : {}) });
+  addCharge(st, { id, org, at, kind: p.kind, amount: -p.amount, balance, of: p.payment, pay: { ...paid.pay!, ref: p.ref }, ...(p.by ? { by: p.by } : {}) });
   return "taken" as const;
 }
 
