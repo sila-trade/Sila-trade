@@ -5,8 +5,8 @@ framework) and the legal register is the database (DL 148/2025 gives effect to e
 token per document on a public chain costs gas per document, puts a footprint abroad and still depends on the
 operator's keys (research/03 §2, research/23 §8).
 
-**Superseded in part** by 0022 (6 October 2026): each delivery of a document and each eBL's title now go on the
-same chain as tokens, the way CargoX records them; the ledger and its anchors stay as they are.
+**In force again** (0030, 30 December 2026): 0022 had put each delivery of a document and each eBL's title on the
+same chain as tokens; a public chain now carries the roots only, and deliveries stay in Sila's own register.
 
 **Decision.**
 - Every command writes, in its own transaction, one event per history it touches: a file's (`file:<id>`) or a

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { databaseUrl, loadConfig } from "../src/config";
+import { databaseUrl, loadConfig, NETWORKS } from "../src/config";
 import { readerFrom } from "../src/reader/reader";
 import { dcsaFrom, interopOn } from "../src/dcsa/pint";
 
@@ -32,6 +32,11 @@ describe("configuration", () => {
   it("puts deliveries and titles on chain only with anchoring set up and a key seed", () => {
     const base = { DATABASE_URL: "postgresql://u:p@h/x", APP_SECRET: "x".repeat(40), PUBLIC_URL: "https://sila.example" };
     expect(() => loadConfig({ ...base, CHAIN_DOCUMENTS: `0x${"1".repeat(40)}` })).toThrow(/Deliveries on chain need anchoring/);
+    // (a public network carries the ledger's roots and nothing else, whatever else is set: audit 228 KCH-05)
+    for (const [name, net] of Object.entries(NETWORKS)) for (const k of ["CHAIN_DOCUMENTS", "CHAIN_TITLES"]) {
+      const env = { ...base, CHAIN_NETWORK: name, ANCHOR_RPC_URL: net.rpc, ANCHOR_CHAIN_ID: String(net.chainId), ANCHOR_CONTRACT: `0x${"2".repeat(40)}`, ANCHOR_KEY: `0x${"3".repeat(64)}`, CHAIN_KEY_SEED: "x".repeat(40), CHAIN_DOCUMENTS: `0x${"1".repeat(40)}`, [k]: `0x${"1".repeat(40)}` };
+      if (net.chainId === NETWORKS.local.chainId) expect(() => loadConfig(env), name).not.toThrow(); else expect(() => loadConfig(env), name).toThrow(/local node only/);
+    }
     expect(() => loadConfig({ ...base, ANCHOR_RPC_URL: "http://127.0.0.1:8545" })).toThrow(/together/);
   });
 

@@ -26,7 +26,7 @@ edited away.
 | [0019](0019-reference-data-and-the-daily-round.md) | A file is built from Sila's reference data (the tariff's lines, UN/LOCODE's places), and Sila's daily round keeps it moving | Accepted |
 | [0020](0020-pdfs-sila-makes.md) | The PDFs Sila makes are made on the server from the documents' own files, kept once with their fingerprint, and verifiable | Accepted |
 | [0021](0021-party-due-diligence.md) | Due diligence on every party, by one method | Accepted |
-| [0022](0022-deliveries-and-titles-on-chain.md) | Every delivery of a document, and every eBL's title, on a public chain as CargoX records them | Accepted |
+| [0022](0022-deliveries-and-titles-on-chain.md) | Every delivery of a document, and every eBL's title, on a public chain as CargoX records them | Superseded by 0030 |
 | [0023](0023-scans-autofill.md) | Scans are read by Sila's OCR, and a form is filled only when the sender presses Autofill | Accepted |
 | [0024](0024-stop-at-the-declaration.md) | Sila's part of a file ends when the licensed broker approves the declaration | Accepted |
 | [0025](0025-regulatory-corpus.md) | Sila holds the law it applies, article by article, and every rule cites the articles it rests on | Accepted |
@@ -34,3 +34,4 @@ edited away.
 | [0027](0027-api-keys.md) | A person's own systems use Sila through API keys that act as that person in one seat, and never sign | Accepted |
 | [0028](0028-optional-records-after-filing.md) | After the filing, customs or the broker may record the examination and the release as MicroClear shows them, by choice; the decision stays customs' | Accepted |
 | [0029](0029-rules-from-law-every-post.md) | The document rules are the law's, written and checked by Sila, the same at every post; a post sets only its own way of working (its notice) | Accepted |
+| [0030](0030-roots-only-on-a-public-chain.md) | A public chain carries the ledger's roots and nothing else; deliveries, document types, addresses and keys stay in Sila's own register | Accepted |

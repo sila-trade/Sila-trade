@@ -312,6 +312,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (anchoring !== 0 && anchoring !== 4) throw new Error("Anchoring needs ANCHOR_RPC_URL, ANCHOR_CHAIN_ID, ANCHOR_CONTRACT and ANCHOR_KEY together");
   if ((c.CHAIN_DOCUMENTS || c.CHAIN_TITLES) && !(anchoring === 4 && c.CHAIN_DOCUMENTS && c.CHAIN_KEY_SEED))
     throw new Error("Deliveries on chain need anchoring set up, CHAIN_DOCUMENTS and CHAIN_KEY_SEED (CHAIN_TITLES for eBLs)");
+  // a public network carries the ledger's roots only (ADR 0009, back in force: audit 228 KCH-05): deliveries, document
+  // types, company addresses and staff keys stay in Sila's own register (Law 20/2014 Art. 32 and 35; erasure under
+  // Art. 36 cannot be done on a chain). Deliveries and titles as tokens run on a local node only, for their tests.
+  if ((c.CHAIN_DOCUMENTS || c.CHAIN_TITLES) && c.ANCHOR_CHAIN_ID !== NETWORKS.local.chainId)
+    throw new Error(`Deliveries and titles go on a local node only (chain ${NETWORKS.local.chainId}): a public network carries the ledger's roots and nothing else`);
   if (!c.DCSA_PLATFORM !== !c.DCSA_SIGNING_KEY) throw new Error("eBL interop needs DCSA_PLATFORM and DCSA_SIGNING_KEY together");
   const kc = [c.KEYCLOAK_URL, c.KEYCLOAK_CLIENT_SECRET, c.KEYCLOAK_ADMIN_CLIENT_SECRET].filter((x) => x !== undefined).length;
   if (kc !== 0 && kc !== 3) throw new Error("Sign-in needs KEYCLOAK_URL, KEYCLOAK_CLIENT_SECRET and KEYCLOAK_ADMIN_CLIENT_SECRET together");

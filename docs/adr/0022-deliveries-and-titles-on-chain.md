@@ -1,6 +1,6 @@
 # 0022: Every delivery of a document, and every eBL's title, on a public chain as CargoX records them
 
-Date: 6 October 2026. Status: accepted. Supersedes in part 0009 (per-document tokens rejected) and research/23 §8.3.
+Date: 6 October 2026. Status: superseded by 0030 (30 December 2026: a public chain carries the ledger's roots only). Supersedes in part 0009 (per-document tokens rejected) and research/23 §8.3.
 
 ## Context
 
