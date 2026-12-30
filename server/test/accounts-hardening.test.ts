@@ -87,12 +87,17 @@ describe("an account nobody confirmed", () => {
       expect([r.statusCode, r.json().error], JSON.stringify(company)).toEqual([422, error]);
     }
     expect((await reg("squatter-pass-2026-xx", "Squatter Co")).statusCode).toBe(201);
-    const squatterSeat = (await pool.query<{ id: string }>("select p.id from people p join users u on u.id = p.user_id where lower(u.email) = 'thuraya@thuraya.example'")).rows[0].id;
+    // (no company until the address is confirmed: KON-02)
+    const seats = async () => (await pool.query("select 1 from people p join users u on u.id = p.user_id where lower(u.email) = 'thuraya@thuraya.example'")).rowCount;
+    expect(await seats()).toBe(0);
+    const squatterLink = (await pool.query<{ url: string }>("select payload->'data'->>'url' as url from outbox where lower(payload->>'to') = 'thuraya@thuraya.example' order by id desc limit 1")).rows[0].url;
     // the owner of the address registers: the same answer, and the account is theirs to confirm from the mailbox
     expect((await reg("owner-pass-2026-yyy", "Thuraya Trading", "Thuraya Salem Al-Sabah", "ar")).statusCode).toBe(201);
     // the account is the new registrant's: its name and language, the ones the account page reads (audit t1-30)
     expect((await pool.query("select name, lang from users where lower(email) = 'thuraya@thuraya.example'")).rows[0]).toEqual({ name: "Thuraya Salem Al-Sabah", lang: "ar" });
-    expect((await pool.query("select user_id from people where id = $1", [squatterSeat])).rows[0].user_id).toBeNull();
+    // the squatter's link is no longer good: its company is never made
+    expect((await new Browser().call("POST", "/api/auth/verify", { token: decodeURIComponent(new URL(squatterLink).searchParams.get("token") ?? "") })).statusCode).toBe(410);
+    expect(await seats()).toBe(0);
     const signIn = async (password: string) => { const b = new Browser(); const r = await b.login("thuraya@thuraya.example", password); return r; };
     // unconfirmed, nobody signs in; the squatter's password no longer works at Keycloak at all
     expect((await signIn("squatter-pass-2026-xx")).error ?? "").not.toBe("");

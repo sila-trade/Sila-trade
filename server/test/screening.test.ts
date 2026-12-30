@@ -170,6 +170,7 @@ describe("screening on Sila", () => {
     const reg = (name: string, email: string) => new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr: `CR-${email.length}77`, city: "Kuwait City", email: `info@${email}`, licence: "IL-2026-01", customsCode: "100001" }, person: { name: "Huda Al-Sabah", role: "Owner", email: `owner@${email}` }, password: "a-long-new-password-1" });
     expect((await reg("Al Rasheed Trust Co.", "rasheed.example")).statusCode).toBe(201);
     expect((await reg("Blue Pearl Foodstuff", "bluepearl.example")).statusCode).toBe(201);
+    for (const d of ["rasheed.example", "bluepearl.example"]) await new Browser().confirm(pool, `owner@${d}`);
     // until the screening has run, the reviewer sees that it hasn't
     const before = await admin.state();
     expect(before.verifications.find((v) => before.orgs[v.org]?.name.en === "Blue Pearl Foodstuff")!.evidence.find((e) => e.label.en === "Sanctions lists")).toMatchObject({ ok: null, note: { en: "Not screened yet" } });
@@ -341,6 +342,7 @@ describe("screening on Sila", () => {
     const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Unfinished Trading Co.", cr: "CR 880001", city: "Kuwait City", email: "info@unfinished.example", licence: "IL-UNF-1", customsCode: "100911" },
       person: { name: "Hessa Al-Bader", role: "Owner", email: "hessa@unfinished.example" }, password: "unfinished-pass-2026-x" });
     expect(r.statusCode).toBe(201);
+    await new Browser().confirm(pool, "hessa@unfinished.example");
     const id = (await pool.query<{ id: string }>("select v.id from verifications v join orgs o on o.id = v.org where o.data->'name'->>'en' = 'Unfinished Trading Co.'")).rows[0].id;
     await pool.query("update verifications set created_at = now() where state = 'pending_review'");
     await pool.query("update verifications set created_at = now() - interval '3 days' where id = $1", [id]);

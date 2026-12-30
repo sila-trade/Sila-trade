@@ -82,21 +82,20 @@ describe("an importer registering", () => {
 });
 
 describe("a brokerage registering", () => {
-  it("gives its registration, customs' licence and signatory before it takes an appointment", async () => {
+  it("gives its registration, customs' licence and signatory, and is verified, before it is appointed", async () => {
     const reg = (await run(system, "registerCompany", [{ kind: "broker", name: "Jahra Clearing", cr: "CR 610044", city: "Jahra", email: "ops@jahra-clearing.example", licence: "CB-2026-0711",
       person: { name: "Fahad Al-Enezi", role: "Licensed broker", email: "fahad@jahra-clearing.example" } }])).result as { org: string; person: string };
     const broker = seat("broker", reg.org, reg.person);
     expect(papersMissing(await dbState(pool), reg.org)).toEqual(["CR", "CBL", "SIG"]);
-    // an importer asks it; it answers once its papers are in
-    await run(seat("trade", "gulf", "p-fatima"), "appointBroker", [reg.org, true]);
-    await expect(run(broker, "acceptAppointment", ["gulf"])).rejects.toMatchObject({ refused: "papers_missing" });
+    // no importer appoints it until Sila has verified it (audit 228 KON-02), and Sila verifies it once its papers are in
+    const importer = seat("trade", "gulf", "p-fatima");
+    await expect(run(importer, "appointBroker", [reg.org, true])).rejects.toMatchObject({ refused: "broker_unverified" });
     for (const [t, n] of [["CR", "CR 610044"], ["CBL", "CB-2026-0711"], ["SIG", "SA-2026-61004"]])
       await run(broker, "addPaper", [t, pdf(`jahra-${t.toLowerCase()}`), { number: n, validUntil: day(300) }]);
-    // then Sila verifies it, and it answers
-    await expect(run(broker, "acceptAppointment", ["gulf"])).rejects.toMatchObject({ refused: "not_verified" });
     const v = (await dbState(pool)).verifications.find((x) => x.org === reg.org && !x.person && x.state === "pending_review")!;
     for (const c of handChecks(await dbState(pool), v)) await run(seat("admin", "sila", "p-mariam"), "checkByHand", [v.id, c.key]);
     await run(seat("admin", "sila", "p-mariam"), "decideVerification", [v.id, true, "Papers match their issuers"]);
+    await run(importer, "appointBroker", [reg.org, true]);
     await run(broker, "acceptAppointment", ["gulf"]);
     expect((await dbState(pool)).mandates.find((m) => m.importer === "gulf" && m.broker === reg.org)?.state).toBe("active");
   });

@@ -6,7 +6,8 @@ import { isHome } from "./home";
 import type { Bi } from "../i18n";
 import { DOC, papersFor } from "./catalog";
 import { paperIssuer } from "./parties";
-import { answerOf, checked as ddChecked, DD_NAME, ddSaid, givenProblems, notOwnPaper, paperNote, riskOf } from "./diligence";
+import { answerOf, checked as ddChecked, DD_NAME, ddSaid, domainOf, FREE_MAIL, givenProblems, notOwnPaper, paperNote, riskOf } from "./diligence";
+import { lookalikeWords } from "./review-words";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 import { catalogued } from "./catalogued";
@@ -188,14 +189,16 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   // the code its declarations are filed under in the customs system (audit DAT-07)
   const dupCode = twin((x) => x.ids.customsCode, o.ids.customsCode);
   const unique = catalogued("review.t8");
-  const named = sameNameOn(st, o);
+  // a duplicate is one by its numbers: the registration, the licence, the customs code; a name like another's or the
+  // same mail domain is a hint for the reviewer, never weighing (audit 228 KON-02, the owner)
   out.push(dupCr || dupLic || dupCode
     ? issue("unique", unique, "high", dupCr
       ? renderBi(msg("review.crTaken", { cr: { docType: "CR" }, number: { code: o.ids.cr ?? "" }, name: { text: dupCr.name, owns: true } }))
       : dupLic ? renderBi(msg("review.registrationLines.14", { brokerLicence: { code: `${o.ids.brokerLicence}` }, dupLic: { text: dupLic.name, owns: true } }))
       : renderBi(msg("review.customsCodeTaken", { number: { code: o.ids.customsCode ?? "" }, name: { text: dupCode!.name, owns: true } })))
-    : named ? sameNameLine(named)
     : pass("unique", unique, catalogued("review.t9")));
+  const like = dupCr || dupLic || dupCode ? undefined : lookalikeCheck(st, o);
+  if (like) out.push(like);
   return out;
 }
 
@@ -219,8 +222,21 @@ export function sameNameOn(st: Pick<State, "orgs"> & Partial<Pick<State, "verifi
   const key = nameKey(o.name.en);
   return key ? Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !x.unconfirmed && !refusedOrg(st, x) && nameKey(x.name.en) === key) : undefined;
 }
-const sameNameLine = (x: Org): ReviewCheck => issue("unique", catalogued("review.t8"), "high",
-  fragment(msg("review.sameNameLine.1", { v: { text: x.name } })));
+/** Another company on Sila like this one, by its name or by the domain it writes from (not a public mailbox's): a hint
+ * for the reviewer, never a duplicate by itself (audit 228 KON-02). */
+export function lookalikeOn(st: Pick<State, "orgs"> & Partial<Pick<State, "verifications">>, o: Org): { org: Org; by: "name" | "domain"; domain?: string } | undefined {
+  const named = sameNameOn(st, o);
+  if (named) return { org: named, by: "name" };
+  const domain = domainOf(o.email ?? "");
+  if (!domain || FREE_MAIL.has(domain)) return undefined;
+  const same = Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !x.unconfirmed && !refusedOrg(st, x) && domainOf(x.email ?? "") === domain);
+  return same ? { org: same, by: "domain", domain } : undefined;
+}
+/** The reviewer's hint line for a company like another (lookalikeOn), if there is one. */
+export function lookalikeCheck(st: Pick<State, "orgs"> & Partial<Pick<State, "verifications">>, o: Org): ReviewCheck | undefined {
+  const x = lookalikeOn(st, o);
+  return x && info("lookalike", catalogued("review.lookalikeLabel"), lookalikeWords(x));
+}
 
 /**
  * The papers Sila's reviewer checks with their issuers before verifying, which Sila can't ask itself: a Kuwaiti company's
@@ -232,11 +248,9 @@ export function handChecks(st: State, v: Verification): { key: string; label: Bi
     return reviewOf(st, v).filter((c) => c.byHand).map((c) => ({ key: c.key, label: c.label, doc: c.doc, done: c.byHand?.at ? { by: c.byHand.by!, at: c.byHand.at } : undefined }));
   return v.evidence.filter((e) => e.ok === null && !!e.doc).map((e) => ({ key: e.label.en, label: e.label, doc: e.doc, done: v.handChecked?.[e.label.en] }));
 }
-/** What weighs high on an application: its checks', and, where they don't list it, another company by the same name. */
+/** What weighs high on an application: its checks' (a company like another by its name is a hint, KON-02). */
 export function highOn(st: State, v: Verification, today?: string) {
-  const o = st.orgs[v.org];
-  const checked = reviewed(st, v) || supplierApplication(st, v);
-  return reviewSummary(reviewOf(st, v, today)).high + (!checked && !v.person && o && sameNameOn(st, o) ? 1 : 0);
+  return reviewSummary(reviewOf(st, v, today)).high;
 }
 
 const SANCTIONS = catalogued("actions.t56");

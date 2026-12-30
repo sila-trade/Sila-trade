@@ -147,6 +147,8 @@ describe("removing a company, on the server", () => {
       kind: "trading", company: { name: "Gulf Horizon Trading", cr: "CR 990001", city: "Block 3, Street 12, Al-Rai", email: YOUSEF, licence: "IL-9", customsCode: "100009" },
       person: { name: "Yousef Al-Hajri", role: "", email: YOUSEF }, password: "a-long-new-password-1" });
     expect(again.statusCode, again.body).toBe(201);
+    // (its company made once the address is confirmed: KON-02)
+    await new Browser().confirm(pool, YOUSEF);
     const made = (await pool.query<{ org: string }>("select p.org from people p join users u on u.id = p.user_id where lower(u.email) = $1", [YOUSEF])).rows;
     expect(made.length).toBe(1);
     expect(made[0].org).not.toBe("gulf");

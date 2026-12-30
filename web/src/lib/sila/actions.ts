@@ -5857,7 +5857,11 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   need(!st.orgs[broker]?.suspended, "broker_suspended", catalogued("refuse.brokerSuspended"));
   // one not on Sila yet: only one this importer invited, its appointment signed now and asked of it once it is verified
   const ahead = !st.orgs[broker].member;
-  need(!ahead || (!st.orgs[broker].removed && st.mandates.some((x) => x.importer === a.org && x.broker === broker && x.state !== "ended")), "not_registered", catalogued("refuse.notRegistered"));
+  const invited = st.mandates.some((x) => x.importer === a.org && x.broker === broker && x.state !== "ended");
+  need(!ahead || (!st.orgs[broker].removed && invited), "not_registered", catalogued("refuse.notRegistered"));
+  // one on Sila: one Sila verified, as the importer's list shows them (engine.ts brokersToName), or one this importer
+  // invited; never one that registered a moment ago under any name it liked (audit 228 KON-02)
+  need(ahead || st.orgs[broker].verified === "verified" || invited, "broker_unverified", catalogued("refuse.brokerUnverified"));
   needPapers(st, a.org);
   const m = st.mandates.find((x) => x.importer === a.org && x.broker === broker);
   const s0 = file ? ship(st, file) : undefined;
@@ -9830,9 +9834,28 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
   need(canRemoveOrg(st, a, id), "not_removable", catalogued("refuse.notRemovable.2"));
   const why = reason.trim();
   need(why, "no_reason", catalogued("refuse.noReason.19"));
+  removed(st, a, id, why, msg("audit.removeOrg.1", { short: { org: id }, why: { code: why } }));
+}
+
+/** The days a company registered from an address no one confirms stays on Sila (audit 228 KON-02, the owner). */
+export const UNCONFIRMED_DAYS = 7;
+
+/**
+ * A company registered from an address nobody confirmed within UNCONFIRMED_DAYS goes, as Sila removes one (audit 228
+ * KON-02, the owner): nobody's company, its name and numbers count against no one, and its address can register again.
+ */
+export function expireUnconfirmed(st: State, a: Actor, id: string) {
+  const o = st.orgs[id];
+  need(!!o?.unconfirmed && !o.removed && Date.parse(now()) - Date.parse(o.unconfirmed) >= UNCONFIRMED_DAYS * DAY, "not_expired", catalogued("refuse.notExpired"));
+  // (nobody is told: no one ever signed in to it)
+  removed(st, a, id, "", msg("audit.expireUnconfirmed", { short: { org: id }, n: { n: UNCONFIRMED_DAYS } }));
+}
+
+/** A company off Sila, whoever removes it and why (removeOrg, expireUnconfirmed): its audit line says which. */
+function removed(st: State, a: Actor, id: string, why: string, line: Msg) {
   const o = st.orgs[id], at = now();
   // its people are told, while they still work there (a company on links only has nothing to open)
-  if (!byLink(st, id)) tell(st, "company.removed", { org: id, why });
+  if (why && !byLink(st, id)) tell(st, "company.removed", { org: id, why });
   o.removed = { at, reason: why };
   o.suspended = { at, reason: why };
   for (const p of Object.values(st.people)) if (p.org === id && !p.left) seatEnds(st, p, at);
@@ -9866,7 +9889,7 @@ export function removeOrg(st: State, a: Actor, id: string, reason: string) {
       tellParties(st, s, id, msg("notice.removeOrg.2", { short: { org: id }, file: { code: s.id } }), msg("notice.removeOrg.3"), "update");
     }
   }
-  audit(st, a, "admin", renderBi(msg("audit.removeOrg.1", { short: { org: o.id }, why: { code: `${why}` } }), { st }));
+  audit(st, a, "admin", renderBi(line, { st }));
 }
 
 export type OrgDetails = {
@@ -10165,7 +10188,7 @@ const RAW = {
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, dropDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, declineInsurance, takePaperNumber, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
-  decideVerification, suspendOrg, removeOrg, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
+  decideVerification, suspendOrg, removeOrg, expireUnconfirmed, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, loadResearch, publishBan, liftBan, withdrawMeasure, setDistribution, giveKyb, kybCarried } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */

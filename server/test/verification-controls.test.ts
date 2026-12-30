@@ -3,13 +3,13 @@ import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { applicationComplete, claimsAccount, givesPapers, leftFile, reviewQueue } from "@core/policy";
 import { papersFor } from "@core/catalog";
-import { handChecks, highOn } from "@core/review";
+import { handChecks, highOn, reviewOf } from "@core/review";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // What the compliance check of 16 Oct found, as rules: Sila's reviewer verifies only a complete application, each paper
-// checked with its issuer first (who and when, on the record); another company by the same name weighs high; and a file
+// checked with its issuer first (who and when, on the record); another company by the same name is a hint; and a file
 // whose documents went to other parties is cancelled, never deleted.
 
 const AT = "2026-10-01T09:00:00.000Z";
@@ -77,15 +77,16 @@ describe("verifying a company", () => {
     expect(reviewQueue(st).map((x) => x.id)).not.toContain(v.id);
   });
 
-  it("another company by the same name weighs high: verified only with the reviewer's reason", () => {
+  it("another company by the same name is a hint for the reviewer, never weighing: only its numbers make it a duplicate (KON-02)", () => {
     const first = forwarderApplying("tester@example.com");
     const second = forwarderApplying("tester2@example.com");
     expect(first.org).not.toBe(second.org);
-    expect(highOn(st, second.v())).toBeGreaterThan(0);
+    expect(highOn(st, second.v())).toBe(0);
+    expect(reviewOf(st, second.v()).find((c) => c.key === "lookalike")).toMatchObject({ state: "info" });
     givePapers(second.org, second.person, 2);
     for (const c of handChecks(st, second.v())) COMMANDS.checkByHand(st, mariam, second.v().id, c.key);
-    expect(() => COMMANDS.decideVerification(st, mariam, second.v().id, true, "")).toThrow(expect.objectContaining({ code: "no_reason" }));
-    COMMANDS.decideVerification(st, mariam, second.v().id, true, "Two offices of the same forwarder, each registered");
+    // (the reason the screening's, which hasn't run here: the name asks none)
+    COMMANDS.decideVerification(st, mariam, second.v().id, true, "Screened by hand: no match");
     expect(st.orgs[second.org].verified).toBe("verified");
   });
 });

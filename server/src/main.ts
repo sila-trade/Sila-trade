@@ -20,6 +20,7 @@ import { sweepRetention } from "./ops/retention";
 import { adoptUnrecorded, checkLedgerDaily } from "./ops/ledger-check";
 import { sweepRateLimits } from "./auth/ratelimit";
 import { sweepSessions } from "./auth/sessions";
+import { sweepUnconfirmed } from "./ops/unconfirmed";
 import { sweepSignatures } from "./auth/signing";
 import { rewrapFiles, sealOldFiles, sweepBlobs, useFilesKey } from "./core/blobs";
 import { resealTokens, sealOldTokens, useRowSecret } from "./core/sealed";
@@ -407,10 +408,12 @@ if (config.ROLE !== "web") {
   bus.onMail(() => { void work(); void transfers(); void reads(); void asked(); });
   const tick = setInterval(() => { if (awake()) { void work(); void transfers(); void reads(); void pages(); void asked(); } }, 5_000);
   void pages();
+  // (registrations nobody confirmed in their days: ops/unconfirmed.ts)
+  const sweepRegistrations = (p: typeof pool) => sweepUnconfirmed(p, config);
   const sweep = setInterval(() => {
     if (!awake()) return;
     // (a sweep that fails says so in the log; the retention sweep's parts are also on the status page: audit SC-02)
-    for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs]) void f(pool).catch((e) => log.error({ err: (e as Error).message, sweep: f.name }, "a sweep failed"));
+    for (const f of [sweepSessions, sweepRateLimits, sweepMail, sweepSignatures, sweepBlobs, sweepRegistrations]) void f(pool).catch((e) => log.error({ err: (e as Error).message, sweep: f.name }, "a sweep failed"));
     // (the ledger checked whole once a day, its result on the monitoring page: ops/ledger-check.ts, FB-112)
     void checkLedgerDaily(pool).then((r) => { if (r && (r.problems || r.error)) log.error({ problems: r.problems, first: r.first.slice(0, 3), err: r.error }, "the ledger check found problems"); }).catch((e) => log.error({ err: (e as Error).message }, "the ledger check failed"));
     void sweepRetention(pool).then((r) => { if (r.errors.length) log.error({ errors: r.errors }, "the retention sweep failed in part"); }).catch((e) => log.error({ err: (e as Error).message }, "the retention sweep failed"));

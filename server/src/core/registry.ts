@@ -557,6 +557,7 @@ export const TYPED = {
   suspendOrg: spec(t(id, text(T.note).nullable()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "parties @> $1::text[] and not cancelled", params: [[a[0] as string]] }] })),
   // the company, its appointments, and every open file it is on (its own are cancelled, the others' parties told)
   removeOrg: spec(t(id, text(T.note)), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "($1 = any(parties) or awaiting_broker = $1) and not cancelled", params: [a[0]] }] })),
+  expireUnconfirmed: spec(t(id), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "($1 = any(parties) or awaiting_broker = $1) and not cancelled", params: [a[0]] }] }), { system: true }),
   // ---- due diligence on every party (docs/adr/0021): what the automatic checks found, and the reviewer's call on it
   diligenced: spec(t(id, z.object({
     checks: z.array(z.object({

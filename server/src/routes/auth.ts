@@ -19,6 +19,7 @@ import { hit, LIMITS, take } from "../auth/ratelimit";
 import { sessionCookie, csrfFor, endAllSessions, endOtherSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
 import { claimSent, createAuthToken, invitedOrgOf, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
+import { UNCONFIRMED_DAYS } from "@core/actions";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
@@ -138,17 +139,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     } else ({ id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" }));
     try {
       const reg = { kind: b.kind, name: b.company.name, ...(b.company.nameAr ? { nameAr: b.company.nameAr } : {}), cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, ...(b.kind === "trading" ? { customsCode: b.company.customsCode } : {}), person: { name: b.person.name, ...(b.person.nameAr ? { nameAr: b.person.nameAr } : {}), role: b.person.role, email: b.person.email } };
-      const parsed = parseArgs("registerCompany", [reg, inviteOrg], system);
-      // each registration is its own: one that takes over an unconfirmed account makes a new company, not the earlier one again
-      const out = heard(await execute(pool, system, parsed.name, parsed.args, `register:${userId}:${randomUUID()}`, { publicUrl: config.PUBLIC_URL }));
-      const made = out.result as { org: string; person: string };
-      await pool.query("update people set user_id = $1 where id = $2", [userId, made.person]);
-      // a new company: its screening and due diligence start now
-      bus?.wakeChecks();
-      // (every copy of the company's invitation retires with the one used: the e-mailed one and the copied link; t1-29)
-      if (b.invite) await useAuthToken(pool, "client-invite", b.invite);
-      if (inviteOrg) await pool.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and data->>'org' = $1 and used_at is null", [inviteOrg]);
-      const token = await createAuthToken(pool, "verify", { userId, email: b.person.email });
+      // (the registration as the core reads it, refused now if it can't be one: the company itself is made only once the
+      // address is confirmed, the link in the mailbox opened; audit 228 KON-02, the owner)
+      parseArgs("registerCompany", [reg, inviteOrg], system);
+      const token = await createAuthToken(pool, "verify", { userId, email: b.person.email, data: { reg, ...(inviteOrg ? { invite: inviteOrg } : {}), ...(b.invite ? { inviteToken: b.invite } : {}) } });
       // (the greeting in each half by the name in that language: the Arabic one where given, audit t1-07)
       await queueMail(pool, b.person.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: { en: b.person.name, ar: b.person.nameAr || b.person.name } }, b.lang ?? "en");
       reply.code(201);
@@ -162,10 +156,31 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     }
   });
 
+  /**
+   * The company a registration waits to make, once its address is confirmed: made now, its first person this account, its
+   * screening and due diligence started, every copy of its invitation retired. Once per registration (the key).
+   */
+  const registerConfirmed = async (userId: string, key: string, data: Record<string, unknown>) => {
+    const inviteOrg = data.invite as string | undefined;
+    const parsed = parseArgs("registerCompany", [data.reg, inviteOrg], system);
+    const out = heard(await execute(pool, system, parsed.name, parsed.args, `register:${userId}:${key}`, { publicUrl: config.PUBLIC_URL }));
+    const made = out.result as { org: string; person: string };
+    await pool.query("update people set user_id = $1 where id = $2", [userId, made.person]);
+    // a new company: its screening and due diligence start now
+    bus?.wakeChecks();
+    // (every copy of the company's invitation retires with the one used: the e-mailed one and the copied link; t1-29)
+    if (data.inviteToken) await useAuthToken(pool, "client-invite", String(data.inviteToken));
+    if (inviteOrg) await pool.query("update auth_tokens set used_at = now() where purpose = 'client-invite' and data->>'org' = $1 and used_at is null", [inviteOrg]);
+  };
+
   route("POST", "/api/auth/verify", async (req, _reply) => {
     const b = body(z.object({ token: z.string().max(100) }), req);
-    const t = await useAuthToken(pool, "verify", b.token);
+    const t = await peekAuthToken(pool, "verify", b.token);
     if (!t?.user_id) throw new HttpError(410, "link_expired");
+    // the company it registered is made now, the address confirmed (audit 228 KON-02); the link used once that is done
+    // (a second click meanwhile makes it once: the same key)
+    if (t.data?.reg) await registerConfirmed(t.user_id, t.id, t.data);
+    await useAuthToken(pool, "verify", b.token);
     await confirmEmail(pool as never, config, t.user_id);
     // the company it registered is someone's now: its numbers and name count (audit t2-02)
     for (const seat of await seatsOf(t.user_id)) {
@@ -181,7 +196,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     await limited(LIMITS.mail(b.email));
     const u = await userByEmail(b.email);
     if (u && !u.email_verified_at) {
-      const token = await createAuthToken(pool, "verify", { userId: u.id, email: u.email });
+      // (the registration it waits to make goes with the new link, while it is within its days: KON-02)
+      const pending = (await pool.query<{ data: Record<string, unknown> | null }>(`select data from auth_tokens where purpose = 'verify' and user_id = $1
+        and data ? 'reg' and created_at > now() - make_interval(days => $2) order by created_at desc limit 1`, [u.id, UNCONFIRMED_DAYS])).rows[0]?.data;
+      const token = await createAuthToken(pool, "verify", { userId: u.id, email: u.email, ...(pending ? { data: pending } : {}) });
       await queueMail(pool, u.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: await personName(pool as never, u.id, u.name) }, u.lang as "en" | "ar");
     }
     return { ok: true };

@@ -339,7 +339,6 @@ export const AD_VERIFICATIONS_UI = {
   itsRegistryExtractShowsIt: b("Its registry extract shows it", "يُظهر مستخرج سجلها أنها"),
   makesTheGoodsAProducer: b("Makes the goods (a producer)", "تصنّع البضائع (منتِج)"),
   medium: b("Medium", "متوسطة"),
-  notOnSilaAlready: b("Not on Sila already", "غير مسجّلة في صلة من قبل"),
   notStated: b("Not stated", "غير مذكور"),
   note: b("Note", "ملاحظة"),
   nothingDecidedYet: b("Nothing decided yet", "لم يُبتّ في شيء بعد"),

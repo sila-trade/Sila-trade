@@ -59,6 +59,11 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
       return res;
     }
     async me() { const r = await this.call("GET", "/api/auth/me"); if (r.statusCode === 200) this.csrf = r.json().csrf; return r; }
+    /** Opens the link in the last e-mail to confirm this address (a registration's company is made then: KON-02). */
+    async confirm(pool: { query: (q: string, p: unknown[]) => Promise<{ rows: { url: string | null }[] }> }, email: string) {
+      const url = (await pool.query("select payload->'data'->>'url' as url from outbox where lower(payload->>'to') = lower($1) and payload->>'template' = 'verify' order by id desc limit 1", [email])).rows[0]?.url ?? "";
+      return this.call("POST", "/api/auth/verify", { token: decodeURIComponent(new URL(url).searchParams.get("token") ?? "") });
+    }
 
     private async kcFetch(url: string, init: RequestInit = {}) {
       const res = await fetch(url, { ...init, redirect: "manual", headers: { ...(init.headers as Record<string, string>), ...(this.kc.size ? { cookie: [...this.kc].map(([k, v]) => `${k}=${v}`).join("; ") } : {}) } });

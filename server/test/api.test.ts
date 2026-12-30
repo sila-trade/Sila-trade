@@ -292,6 +292,8 @@ describe("invitations", () => {
     expect((await b.call("POST", "/api/auth/register", { ...reg, kind: "trading" })).json().error).toBe("invitation_kind");
     const ok = await b.call("POST", "/api/auth/register", { ...reg, kind: "broker" });
     expect(ok.statusCode, ok.body).toBe(201);
+    // (the company made, and its invitation used, once the address is confirmed: KON-02)
+    await new Browser().confirm(pool, "yousef@fahaheel-clearing.example");
     const o = (await pool.query<{ data: { member: boolean; kind: string } }>("select data from orgs where id = $1", [broker])).rows[0].data;
     expect(o).toMatchObject({ member: true, kind: "broker" });
     // registered: there is no invitation left to send
@@ -324,6 +326,7 @@ describe("invitations", () => {
     const reg = { kind: "broker", company: { name: "Salmiya Clearing", cr: "CR-881277", city: "Salmiya", email: "desk@salmiya-clearing.example", licence: "CB-2026-177" }, person: { name: "Bader Al-Salem", role: "Licensed broker", email: "bader@salmiya-clearing.example" }, password: "salmiya-clearing-2026", invite: token };
     const ok = await b.call("POST", "/api/auth/register", reg);
     expect(ok.statusCode, ok.body).toBe(201);
+    await new Browser().confirm(pool, reg.person.email);
     expect((await pool.query<{ data: { name: { en: string } } }>("select data from orgs where id = $1", [broker])).rows[0].data.name.en).toBe("Salmiya Clearing");
     // the client hears it is on Sila; the appointment is asked of it once Sila has verified it, as it can't answer
     // before (M33)
@@ -640,9 +643,9 @@ describe("uploads", () => {
     expect((await b.cmd("addPaper", ["CR", null, { number: "CR-555123" }])).statusCode).toBe(422);
     const r = await b.cmd("addPaper", ["CR", { name: "cr.pdf", size: cr.length, sha256 }, { number: "CR-555123", issuingBody: "Ministry of Commerce and Industry", validUntil: "2027-06-30T06:00:00.000Z" }]);
     expect(r.json().changed, r.body).toBe(true);
-    const kcci = Buffer.concat([pdf, Buffer.from("% kcci\n")]);
-    const k = (await b.call("POST", "/api/blobs", kcci, { "content-type": "application/pdf" })).json();
-    expect((await b.cmd("addPaper", ["KCCI", { name: "kcci.pdf", size: kcci.length, sha256: k.sha256 }, { number: "KCCI-88120" }])).json().changed).toBe(true);
+    const sig = Buffer.concat([pdf, Buffer.from("% sig\n")]);
+    const k = (await b.call("POST", "/api/blobs", sig, { "content-type": "application/pdf" })).json();
+    expect((await b.cmd("addPaper", ["SIG", { name: "sig.pdf", size: sig.length, sha256: k.sha256 }, { number: "SA-2026-88120" }])).json().changed).toBe(true);
     const mine = (await b.call("GET", "/api/state")).json().state;
     const paper = mine.papers.find((p: { type: string }) => p.type === "CR");
     expect([paper.number, paper.validUntil, mine.docs[paper.doc].file.sha256]).toEqual(["CR-555123", "2027-06-30T06:00:00.000Z", sha256]);
@@ -653,7 +656,7 @@ describe("uploads", () => {
     const v = st.verifications.find((x: { org: string }) => x.org === paper.org || st.docs[paper.doc]?.holder === x.org);
     const line = v.evidence.find((e: { label: { en: string } }) => e.label.en === "Commercial registration");
     expect(st.docs[line.doc].file.sha256).toBe(sha256);
-    expect(v.evidence.some((e: { doc?: string }) => e.doc && st.docs[e.doc].type === "KCCI")).toBe(true);
+    expect(v.evidence.some((e: { doc?: string }) => e.doc && st.docs[e.doc].type === "SIG")).toBe(true);
     expect((await admin.call("GET", `/api/blobs/${sha256}`)).statusCode).toBe(200);
     const stranger = new Browser();
     await stranger.login("talal@kap.example.com");

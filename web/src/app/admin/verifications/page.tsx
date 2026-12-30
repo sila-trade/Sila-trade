@@ -1,7 +1,7 @@
 "use client";
 import { severityTone, verifiedTone } from "@/lib/sila/tones";
 import { useState } from "react";
-import { CircleAlert, CircleCheck, CircleDashed, CircleX, Eye } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed, CircleX, Eye, Info } from "lucide-react";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, More, PageHeader, Select, Tabs, Btn } from "@/components/ui";
 import { OrgLine, useSay } from "@/components/sila/bits";
 import { Matches } from "@/components/sila/kyb";
@@ -15,11 +15,11 @@ import { LIVE } from "@/lib/mode";
 import { OpenFile } from "@/components/live/file";
 import { DocModal } from "@/components/sila/paper";
 import { useT } from "@/components/i18n-provider";
-import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, sameNameOn, supplierApplication, unscreened, type ReviewCheck } from "@/lib/sila/review";
+import { handChecks, highOn, ORDER, reviewed, reviewOf, reviewSummary, lookalikeCheck, supplierApplication, unscreened, type ReviewCheck } from "@/lib/sila/review";
 import { applicationComplete, canCheckByHand, canDecideVerification } from "@/lib/sila/policy";
 import { papersFor } from "@/lib/sila/catalog";
 import type { State, Verification } from "@/lib/sila/types";
-import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, unscreenedWords, reviewLineWords, sameNameWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
+import { brokerLicenceWords, checkedWithIssuerWords, checkPapersWords, highFindingsWords, passedWords, unscreenedWords, reviewLineWords, stillCompletingWords, stillToGiveWords } from "@/lib/sila/review-words";
 import { PARTY } from "@/lib/sila/parties";
 import { AD_VERIFICATIONS_UI } from "@/lib/sila/admin-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
@@ -90,8 +90,8 @@ export default function Verifications() {
                   o.kind === "broker" ? say(AD_VERIFICATIONS_UI.customsBrokerage) : o.profile ? L(PROFILE[o.profile]) : o.kind === "carrier" ? (o.carrier?.provider === "SMDG" ? say(PARTY.line.name) : say(AD_VERIFICATIONS_UI.carrierOrAgent)) : o.kind === "bank" ? say(PARTY.bank.name) : "",
                   L(COUNTRY[o.country] ?? { en: o.country, ar: o.country }), o.email].filter(Boolean).join(" · ")} action={v.state !== "pending_review" && <Badge tone={verifiedTone(v.state)}>{v.state === "verified" ? say(AD_VERIFICATIONS_UI.verified) : say(AD_VERIFICATIONS_UI.rejected)}</Badge>} />
                 {checkedApp(v) ? <Review st={st} checks={reviewOf(st, v)} done={v.state !== "pending_review"} running={LIVE && !!v.ready && !v.checked && v.state === "pending_review"} onView={setView} onCheck={canCheckByHand(st, me.actor, v) ? (key) => checkByHand(me.actor, v.id, key) : undefined} /> : <ul className="divide-y divide-line">
-                  {/* another company on Sila by the same name: the same one twice, or one passing as another */}
-                  {!v.person && sameNameOn(st, o) && <li className="flex items-start gap-3 px-5 py-3"><CircleX className="mt-0.5 size-4 shrink-0 text-bad" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">{say(AD_VERIFICATIONS_UI.notOnSilaAlready)}<Badge tone="bad">{say(AD_VERIFICATIONS_UI.high)}</Badge></div><div className="text-[12px] text-muted">{say(sameNameWords(sameNameOn(st, o)!.name))}</div></div></li>}
+                  {/* another company on Sila like it, by its name or mail domain: a hint to check (KON-02) */}
+                  {(() => { const like = v.person ? undefined : lookalikeCheck(st, o); return like && <li className="flex items-start gap-3 px-5 py-3"><Info className="mt-0.5 size-4 shrink-0 text-info" /><div className="min-w-0 flex-1"><div className="text-[13px] font-medium">{say(like.label)}</div><div className="text-[12px] text-muted">{say(like.note)}</div></div></li>; })()}
                   {v.evidence.map((e, i) => {
                     // a paper Sila can't check with its issuer: the reviewer does, and says so here
                     const hand = e.ok === null && !!e.doc, done = hand ? v.handChecked?.[e.label.en] : undefined;

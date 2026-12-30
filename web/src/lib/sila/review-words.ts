@@ -18,8 +18,9 @@ export const stillToGiveWords = (supplier: boolean, papersLeft: number): Bi => s
   : fragment(msg("reviewWords.stillToGiveWords.1", { count: counted("paper", papersLeft) }));
 /** A broker's own licence, confirmed for the person. */
 export const brokerLicenceWords = (st: MsgCtx["st"], person: string): Bi => fragment(msg("reviewWords.brokerLicenceWords.1", { person: { person, owns: true } }), { st });
-/** Another company on Sila by the same name: the same one twice, or one passing as another. */
-export const sameNameWords = (other: Bi): Bi => fragment(msg("review.sameNameLine.1", { v: { text: other } }));
+/** Another company on Sila like this one, by its name or its mail domain: for the reviewer to check (KON-02). */
+export const lookalikeWords = (x: { org: { name: Bi }; by: "name" | "domain"; domain?: string }): Bi =>
+  fragment(msg("review.lookalike", { v: { text: x.org.name }, by: { key: x.by }, domain: { code: x.domain ?? "" } }));
 /** A paper Sila can't check with its issuer, checked by the reviewer: who, and when. */
 export const checkedWithIssuerWords = (st: Pick<State, "people">, done: { by: string; at: string }): Bi => {
   const who = st.people[done.by]?.name;
