@@ -1,26 +1,25 @@
-# 0012 · The reader is measured on every document before it fills a form, and the sender confirms every field
+# 0012 · The reader fills every type's form from the first document, the sender confirms every field, and the reader is measured on every document
 
-**Context.** Typing a document's fields is the slowest part of sending it. AI can read an upload into those fields
-(research/21), but a reader that is wrong in a way nobody notices is worse than typing, documents must stay in Kuwait in
-production, and what a document says is for its sender to state.
+**Context.** Typing a document's fields is the slowest part of sending it. Sila reads an upload into those fields, but a
+reader that is wrong in a way nobody notices is worse than typing, documents must stay in Kuwait in production, and what
+a document says is for its sender to state.
 
-**Decision.**
+**Decision.** (Revised 30 December 2026, audit 228 KRD-15, to say how the reader works.)
+- No model reads documents (the owner, 6 December 2026; research/21_AI_SCOPE.md). Sila's own reader, fixed rules on the
+  PDF's text and its OCR for scans, is the only reader (audit DR-12).
 - The reader's only job is to fill the same fields a sender types, with a confidence and the words it read each one
-  from. The fields for each document type come from one list shared with the entry form (`DOC_GROUPS`), and the model
-  fills them through a tool whose schema is built from that list; its answer is checked against the schema before use.
-- Every document a sender states from an uploaded file is read in the background and compared, field by field, with
-  what the sender stated and signed (agreed, corrected, missed). That comparison is the reader's measure, per document
-  type and per reader version (the model and the version of its fields and instructions); a file is read once.
-- A type is read onto senders' forms only when Sila turns it on, and Sila can turn it on only after that type's
-  readings agree with senders often enough over enough documents (`READER_BAR`, `READER_MIN`). On the form, every field
-  stays editable and the sender signs what they confirm; fields read with low confidence are marked to check. Sila's
-  staff see how the reader performs, never a field to change.
-- ~~The provider is Claude through Anthropic's Messages API at a configurable endpoint.~~ Superseded by the owner, 6
-  December 2026: no model reads documents. Sila's own reader, fixed rules on the PDF's text and its OCR for scans, is the
-  only reader; the model reader and its settings were removed (audit DR-12).
-- The evaluation harness (`npm run reader-eval`) runs a reader over labelled documents and reports accuracy per type
+  from. The fields for each document type come from one list shared with the entry form (`DOC_GROUPS`).
+- Autofill is on for every document type from the first document (the owner, 16 October 2026; `reader.ts` `byDefault`).
+  On the form every field stays editable, the sender signs what they confirm, and a field read below the confidence
+  threshold is left empty and marked for the sender to fill. Sila's staff can turn Autofill off for a type and the
+  reader goes on reading it and measuring itself without filling senders' forms.
+- Every document a sender states from an uploaded file is compared, field by field, with what the sender stated and
+  signed (agreed, corrected, missed). That comparison is the reader's measure, per document type and per reader version;
+  a file is read once. `READER_BAR` (98%) over `READER_MIN` (50) documents is only what Admin › Autofill shows a type
+  against: it turns nothing on or off. Sila's staff see how the reader performs, never a field to change.
+- The evaluation harness (`npm run reader-eval`) runs the reader over labelled documents and reports accuracy per type
   and the fields it gets wrong; `npm run reader-samples` makes synthetic labelled documents for regression runs.
 
-**Costs.** A reading per document is paid for even in the background; it is the price of measuring honestly. In
-prefill mode, senders who accept a wrong value inflate agreement, which is why a type is measured in the background
-first and can be turned back. Model versions change the reader's identity and restart its measure.
+**Costs.** Senders who accept a wrong value inflate agreement, which is why every field read is tinted for the sender
+to check against the document beside it, and why a type can be turned off while it is still measured. A new version of
+the reader's rules restarts its measure.

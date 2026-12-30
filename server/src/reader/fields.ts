@@ -5,8 +5,8 @@ import { listEntries } from "@core/entry-rules";
 import type { DocType, Line } from "@core/types";
 
 // What a reader reads from a document: the same fields a sender types (web/src/components/sila/entry.tsx), each with
-// how sure the reader is and the text it read it from. The model fills a tool whose schema is built here per kind;
-// nothing outside these fields is asked for, and nothing is decided (research/21).
+// how sure the reader is and the text it read it from. Sila's own reader fills them, by fixed rules on the PDF's text
+// and its OCR (no model reads documents: research/21); nothing outside these fields is read, and nothing is decided.
 
 /** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
 export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };

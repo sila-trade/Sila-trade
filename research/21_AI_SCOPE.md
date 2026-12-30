@@ -28,7 +28,7 @@ AI has one job in Sila: reading an uploaded document into fields. Everything els
 | **Output** | Each field with where on the page it was read, and how sure the reader is |
 | **On the form** | Filled only when the sender presses Autofill; every filled field tinted for the sender to check against the document beside it |
 | **Below the confidence threshold** | The field is left empty and flagged on the form, for the sender to fill from the document before signing. Nothing is asked after signing (the owner, 8 December 2026: "we autofill and let the person see") |
-| **Nobody else edits it** | What a document says is for its sender to state. Sila's staff see only how the reader performs (Admin › Uncertain reads), never a field to change |
+| **Nobody else edits it** | What a document says is for its sender to state. Sila's staff see only how the reader performs (Admin › Autofill, and its uncertain reads), never a field to change |
 
 ## 2. What AI does not do
 

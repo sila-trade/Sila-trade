@@ -74,15 +74,29 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // (its unit empty: Sila never puts a unit the document doesn't give, and one read without its unit is left for the
   // sender to pick, never the form's "pcs"; audit DR-11)
   const blank = LINE_START;
+  // a read line takes what the form held only from the line for the same goods, by its description, each line once:
+  // never from whatever line stood at its place (a corrected version with its lines in another order gave one product's
+  // code and batch to another; audit 228 KRD-09)
+  const goodsKey = (x?: string) => (x ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const taken = new Set<number>();
+  const held = (lines ?? []).map((l: Line) => {
+    const k = goodsKey(l.desc?.en);
+    const j = k ? (start.lines ?? []).findIndex((x, n) => !taken.has(n) && goodsKey(x.desc?.en) === k) : -1;
+    if (j >= 0) taken.add(j);
+    return j >= 0 ? start.lines![j] : undefined;
+  });
+  // (where no read line names any goods the form held, as the first invoice read over the order's own wording, the lines
+  // are the same goods in the same order only when there are as many: then each keeps its place's)
+  if (!taken.size && (lines?.length ?? 0) === (start.lines?.length ?? -1)) held.splice(0, held.length, ...start.lines!);
   // a model read apart from its description goes in the model's box where the line has one (goods under a conformity
   // decree, entry.tsx); elsewhere it stays in the description, as printed (run C12: "…, white" for "…, white, model RP-200")
-  const modelBox = (l: Line, i: number) => { const code = [start.lines?.[i]?.hs, l.hs].find((c) => !!c && /^\d{12}$/.test(c)); return !!code && lineOf(code)?.decree !== undefined; };
+  const modelBox = (l: Line, i: number) => { const code = [held[i]?.hs, l.hs].find((c) => !!c && /^\d{12}$/.test(c)); return !!code && lineOf(code)?.decree !== undefined; };
   const described = (l: Line, i: number) => (l.model && !modelBox(l, i) && !l.desc.en.toLowerCase().includes(l.model.toLowerCase()) ? `${l.desc.en}, model ${l.model}` : l.desc.en);
   // (an origin is what a document states, never one carried onto it from the version before: an invoice that prints
   // none is signed as stating none, and a certificate of origin is asked for it, Customs Instruction 43/2024; run S4, a
   // corrected invoice without its origin column signed as stating China, as the first one did)
   const states = !!r.type && (kindOf(r.type) === "invoice" || kindOf(r.type) === "origin");
-  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(start.lines?.[i] ?? {}), ...stated(l), desc: { en: described(l, i), ar: l.desc.ar || described(l, i) }, origin: l.origin || (states ? "" : start.lines?.[i]?.origin || ""),
+  if (lines?.length) entered.lines = lines.map((l: Line, i) => ({ ...blank, ...(held[i] ?? {}), ...stated(l), desc: { en: described(l, i), ar: l.desc.ar || described(l, i) }, origin: l.origin || (states ? "" : held[i]?.origin || ""),
     ...(!l.unit && doubt.includes(`lines.${i}.unit`) ? { unit: "" } : {}) }) as Line);
   // what a certificate covers (its packages, weights and batches), each where its form has a field for it: never left off
   // the form, as it was before run C6 (14 December: a health certificate's 600 cartons and batch read and not shown)

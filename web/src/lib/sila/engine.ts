@@ -20,7 +20,7 @@ import { dayStart, fmtAmount, fmtPrice, halfUnit, kwDay, kwDays, minorUnits, rou
 import { authority, authorityOf, BODY, PAFN_BAN_LIST, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, noExpiry, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
-import { eblReady, kybStatus } from "./kyb";
+import { eblReady, kybStatus, plainAccount } from "./kyb";
 import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
@@ -2700,7 +2700,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     const first = docOf(st, s, "PROFORMA");
     const transferOf = (it?: ChecklistItem) => (it?.doc ? st.docs[it.doc] : undefined);
     const deposit = transferOf(s.checklist.find((i) => i.type === "SETTLE" && !i.question && !i.part && !!i.doc));
-    const acct = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+    const acct = plainAccount;
     const check = (key: string, tf: Doc, label: Bi, pf = first) => {
       if (!pf || (tf.total === undefined && !tf.payAccount)) return;
       const cur = (pf.currency ?? "").toUpperCase(), sent = (tf.currency ?? cur).toUpperCase();

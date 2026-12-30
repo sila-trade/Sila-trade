@@ -38,6 +38,11 @@ export const typedDigits = (x: string) => latinDigits(x.normalize("NFKC")).repla
 /** A list of codes as typed: split on spaces, commas and semicolons, Latin or Arabic; each its digits. */
 export const typedCodes = (x: string) => x.split(/[\s,،;؛]+/).map(typedDigits).filter(Boolean);
 
+/** A string of letters and digits as Sila compares it, without a label taken off: its digits Latin, its letters capitals,
+ * without the spaces, dashes, dots, slashes and invisible direction marks typing or a document puts in it (an account
+ * number in Arabic digits read as another account; audit 228 KDR-07). */
+export const plainChars = (x?: string | null) => latinDigits((x ?? "").normalize("NFKC")).replace(out, "").toUpperCase();
+
 /** A paper's number as Sila compares it. */
 export function paperNumber(x?: string | null): string {
   const s = (x ?? "").normalize("NFKC")

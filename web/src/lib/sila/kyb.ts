@@ -3,6 +3,7 @@ import { msg, fragment, listed, type Msg } from "./msg";
 import type { Bi } from "../i18n";
 import type { KybAlert, KybKey, Org, SanctionMatch, State, Verification } from "./types";
 import { catalogued } from "./catalogued";
+import { plainChars } from "./paper-number";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -172,7 +173,7 @@ export function verifiedAccounts(o?: Org): { iban: string; bank?: string; letter
     ...(k?.accounts ?? []).filter((x) => x.check.state === "ok").map((x) => ({ iban: x.iban, bank: x.bank, letter: x.letter }))];
 }
 /** An account number as Sila compares it: no spaces or dashes, upper case. */
-export const plainAccount = (x?: string) => (x ?? "").replace(/[\s-]/g, "").toUpperCase();
+export const plainAccount = (x?: string) => plainChars(x);
 
 /** Monitoring covers foreign companies on Sila: exporters, whether they signed up or answer by link. */
 export const monitored = (o: Org) => !!o.kyb;

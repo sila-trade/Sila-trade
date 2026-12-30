@@ -104,9 +104,9 @@ const byX = (a: Seen, b: Seen) => a.x0 - b.x0;
 
 /**
  * A scan's words from its two readings (`ar`, `en`), in the image's pixels. The two readings' words that cover the same
- * place are one word on the page; the reading taken is the surer one in its own script (the Arabic model's figures and
- * Latin letters, and the English model's Arabic, are their usual misreadings). Read alike by both, a word is sure;
- * else as sure as the model says, and an Arabic word, which only one model reads, is never sure.
+ * place are one word on the page; the reading taken is the surer one in its own script (the Arabic OCR's figures and
+ * Latin letters, and the English OCR's Arabic, are their usual misreadings). Read alike by both, a word is sure;
+ * else as sure as that OCR language says, and an Arabic word, which only the Arabic OCR reads, is never sure.
  */
 export function merged(ar: Seen[], en: Seen[]): Seen[] {
   const all = [...ar.map((w) => ({ w, from: "ar" as const })), ...en.map((w) => ({ w, from: "en" as const }))];

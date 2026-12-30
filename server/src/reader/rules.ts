@@ -2646,8 +2646,9 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     else if (mass) cov.netKg = rv(kgIn(mass[0]) ?? 0, 0.6);
     if (Object.keys(cov).length) r.covers = cov;
   }
-  // a certificate of origin's legalisation, where it says so
-  if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, "prose", 0.8);
+  // a certificate of origin's legalisation: a word on the page is only a hint, below the confidence the form fills at,
+  // so the sender is asked to check it (a negation reads the same, and a stamp isn't a word; audit 228 KRD-12)
+  if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, "prose", 0.5);
   // the weight a surveyor's certificate states in its text ("cargo loaded, 5,000.000 metric tonnes net"), where no box
   // or table gives it: net or gross as it says, for the sender to confirm
   if (kind === "packing" && !r.netKg && !r.grossKg) {
