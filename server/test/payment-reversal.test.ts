@@ -11,7 +11,7 @@ const FILS = [1, 500, 4_999, 5_000, 10_000];
 
 describe("every payment taken back", () => {
   it("never takes back more than the payment, a refund never more than the balance, each reference once", () => {
-    resetEnv(); setEnv({ now: () => Date.parse(AT) });
+    resetEnv(); setEnv({ now: () => Date.parse(AT), fabricate: false });
     const org = Object.values(seed(AT).orgs).find((o) => o.kind === "trading" && o.member)!.id;
     for (const paid of [5_000, 20_000]) for (const spent of [0, 4_000]) for (const kinds of [["refund", "refund"], ["chargeback", "refund"], ["chargeback", "chargeback"]] as const) {
       const st = seed(AT);
@@ -37,7 +37,7 @@ describe("every payment taken back", () => {
     }
   });
   it("takes back only a payment the company received", () => {
-    resetEnv(); setEnv({ now: () => Date.parse(AT) });
+    resetEnv(); setEnv({ now: () => Date.parse(AT), fabricate: false });
     const st = seed(AT), [a, b] = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.member).map((o) => o.id);
     COMMANDS.toppedUp(st, null, a, { ref: "PAY_000002", amount: 5_000, method: "knet" });
     for (const kind of ["refund", "chargeback"] as const) {
