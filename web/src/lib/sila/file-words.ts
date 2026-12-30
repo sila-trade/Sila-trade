@@ -2,7 +2,8 @@ import { termOf } from "./mode-words";
 import { originalsOwed } from "./originals";
 import { msg, renderBi, counted, fragment, dotted,  } from "./msg";
 import { type Bi, listBi, upperFirst } from "../i18n";
-import { relDays } from "../format";
+import { kwDays, relDays } from "../format";
+import { clock } from "./env";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
@@ -140,7 +141,7 @@ export function overviewWords(st: Pick<State, "orgs" | "docs">, s: Shipment, org
     // the declaration's number in the customs system: filed, then released (the owner, 2 November)
     // (under the row "البيان الجمركي": the goods released, said as such, never a feminine "it" beside the declaration; run I)
     declaration: releaseOf(s) ? renderBi(msg("fileWords.overviewWords.3", { on: { date: releaseOf(s)!.on }, checked: { key: releaseByCustoms(s) ? "yes" : "no" } }))
-      : !d.tempNo ? undefined : renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: registeredAt(s) }, lapse: { date: landFilingLapse(s) } })),
+      : !d.tempNo ? undefined : ((lapse) => renderBi(msg("fileWords.overviewWords.7", { filedAt: { date: registeredAt(s) }, lapse: { date: lapse }, gone: { key: lapse && kwDays(lapse, clock()) < 0 ? "yes" : "no" } })))(landFilingLapse(s)),
     accepted: order && orderAnswer(s) === "accepted" ? order.sent
       ? fragment(msg("fileWords.overviewWords.4", { seller: { org: s.exporter }, at: { date: order.at } }), { st })
       : fragment(msg("fileWords.overviewWords.5", { seller: { org: s.exporter }, at: { date: order.at } }), { st }) : undefined,

@@ -32,7 +32,12 @@ describe("a land declaration filed before arrival says the day customs cancels i
     expect(landFilingLapse(filed({ cancelled: { at: now, by: "x", reason: { en: "", ar: "" } } }), now)).toBeUndefined();
   });
   it("the file's declaration line names the day, in both languages", () => {
+    setEnv({ fabricate: false, now: () => Date.parse(now) });
     const s = filed({ eta: "2099-01-01T08:00:00.000Z" }), w = overviewWords(st, s).declaration!;
+    // (and once the day has passed, it says so in the past: the goods weren't in, the system may have cancelled it)
+    setEnv({ fabricate: false, now: () => Date.parse("2026-11-02T09:00:00.000Z") });
+    expect(overviewWords(st, s).declaration!.en).toMatch(/the goods weren't in by .+, so the customs system may have cancelled it: check its status there/);
+    setEnv({ fabricate: false, now: () => Date.parse(now) });
     const day = landFilingLapse(s)!;
     // (the customs system may cancel it, never said as certain: audit 228 KWF-09)
     expect(w.en).toMatch(/Filed ahead of the goods \(Customs Instruction 24\/2026\): the customs system may cancel it if the goods are not in by .+, so check its status there/);
@@ -49,7 +54,7 @@ describe("a land declaration filed before arrival says the day customs cancels i
     for (let d = 0; d <= 35; d++) {
       const at = start + d * 86_400_000, before = new Set(st.notices.map((n) => n.id)), state = s.declaration.state;
       setEnv({ fabricate: false, now: () => at }); COMMANDS.remindDue(st, null as never);
-      const sent = st.notices.filter((n) => !before.has(n.id) && /-day window/.test(n.title.en) && n.title.en.endsWith(s.id));
+      const sent = st.notices.filter((n) => !before.has(n.id) && /filing's window/.test(n.title.en) && n.title.en.endsWith(s.id));
       const left = kwDays(lapse, at), due = left < 0 ? "past" : left <= PERIODS.landFilingRemindDays ? "soon" : "";
       if (sent.length) seen.push(due);
       if (!due) expect(sent, `day ${d}`).toEqual([]);
