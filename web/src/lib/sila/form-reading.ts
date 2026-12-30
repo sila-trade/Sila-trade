@@ -9,9 +9,14 @@ import { nameKeyWords, namesCompany } from "./legal-forms";
 // What Sila's reader read from an uploaded file, laid over the sender's form (server: reader/reader.ts; the request is
 // live/reader.ts readForForm). A decision on the reading, so in the rules core: the screens only show its result.
 
+/** One document of a file that holds several, by its pages: its type as its title names it; none, pages with no title. */
+export type FilePart = { type?: DocType; from: number; to: number };
+
 export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean;
   /** the document's own title, where Sila read one (server reader/rules.ts titleOf) */
   title?: DocType;
+  /** the documents the file holds, by their pages, where it holds more than one (server reader/rules.ts documentsIn) */
+  parts?: FilePart[];
   /** the type the form is for: what its form asks decides how a value lands on it (a maker as a party or as printed) */
   type?: DocType };
 

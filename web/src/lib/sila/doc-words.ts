@@ -5,6 +5,7 @@ import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { CARRIAGE_TYPES, DOC_GROUPS, termsWords } from "./catalog";
 import { fragment, msg, renderBi, type Msg,  } from "./msg";
 import type { Check, ChecklistItem, Doc, DocType, Mode, Shipment, State } from "./types";
+import type { FilePart } from "./form-reading";
 import { eblOf, isEbl } from "./bills";
 import { amendmentDeclined, docIn, previousVersion, rowDocId, rowReason, sentBack } from "./rows";
 import { amendmentOf, amendmentState, cancelAccepted, cancelAnswer, cancelOutcome, creditCancelled } from "./money";
@@ -160,6 +161,18 @@ export function wrongTitleWords(s: (Pick<Shipment, "mode" | "billKind"> & { paym
   // (goods of no commercial value: the invoice's place is the supplier's proforma invoice, stating their value for customs)
   if (s?.payment === "ncv" && slot === "INV" && read === "PROFORMA") return undefined;
   return renderBi(msg("docWords.wrongTitleWords.1", { r: { docType: read, title: true }, w: { docType: slot } }), { s });
+}
+
+/**
+ * A file that holds more than one document (audit 228 KRD-01): which is on which pages, and that only the pages of the
+ * one this row is for were read, or, where none of them is, that nothing read from it is filled as sure; each document
+ * to go on its own row, or the file to be uploaded one document at a time.
+ */
+export function filePartsWords(s: Pick<Shipment, "mode" | "billKind"> | undefined, parts: FilePart[] | undefined, slot: DocType): Bi | undefined {
+  if (!parts || parts.length < 2) return undefined;
+  const range = (p: FilePart) => ({ from: { n: p.from }, to: { n: p.to }, one: { key: p.from === p.to ? "yes" : "no" } });
+  const list = parts.map((p) => ({ msg: p.type ? msg("docWords.filePart", { doc: { docType: p.type }, ...range(p) }) : msg("docWords.filePartUntitled", range(p)) }));
+  return renderBi(msg("docWords.fileParts", { parts: { list }, w: { docType: slot }, read: { key: parts.some((p) => p.type === slot) ? "yes" : "no" } }), { s });
 }
 
 /**

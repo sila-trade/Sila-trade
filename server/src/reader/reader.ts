@@ -117,7 +117,8 @@ export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, t
   // (the document's own title, for the form to say when the file names another document: rules.ts titleOf)
   const blob = await readBlob(pool, sha256).catch(() => null);
   const title = blob ? await titleIn(blob.bytes).catch(() => undefined) : undefined;
-  return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow), ...(title ? { title } : {}) };
+  // (the documents the file holds, where more than one: the form says which is on which pages; rules.ts documentsIn)
+  return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow), ...(title ? { title } : {}), ...(row.reading.parts ? { parts: row.reading.parts } : {}) };
 }
 
 export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };

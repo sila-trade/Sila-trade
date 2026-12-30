@@ -1,5 +1,5 @@
 "use client";
-import { namedParties } from "@/lib/sila/form-reading";
+import { type FilePart, namedParties } from "@/lib/sila/form-reading";
 import { useEffect, useRef, useState } from "react";
 import { FileText, LoaderCircle, ScanText } from "lucide-react";
 import { placesProved, readForForm, withPlaces, withReading, type ReadForForm } from "@/lib/live/reader";
@@ -8,7 +8,7 @@ import { CARRIAGE } from "@/lib/sila/gov";
 import type { DocType, Shipment, State } from "@/lib/sila/types";
 import { btn, cx, tap, Scroll } from "../ui";
 import { useSay } from "./bits";
-import { wrongTitleWords } from "@/lib/sila/doc-words";
+import { filePartsWords, wrongTitleWords } from "@/lib/sila/doc-words";
 import { EntryFields, type LawField } from "./entry";
 import { autofillMarks, changedFields, withoutFields } from "@/lib/sila/entry-rules";
 import { DOC_GROUPS } from "@/lib/sila/catalog";
@@ -32,18 +32,20 @@ export function useAutofill() {
   const [stated, setStated] = useState(0);
   // the document's own title, as Sila read it: the form says so where it names another document
   const [title, setTitle] = useState<DocType | undefined>(undefined);
+  // the documents the file holds, where more than one: the form says which is on which pages (audit 228 KRD-01)
+  const [parts, setParts] = useState<FilePart[] | undefined>(undefined);
   const [fill, setFill] = useState<Fill>("idle");
   const [view, setView] = useState<{ url: string; image: boolean; name: string; file: Blob } | null>(null);
   const [showDoc, setShowDoc] = useState(true);
   useEffect(() => () => { if (view) URL.revokeObjectURL(view.url); }, [view]);
   return {
-    filled, doubt, stated, fill, view, showDoc, setShowDoc, title,
+    filled, doubt, stated, fill, view, showDoc, setShowDoc, title, parts,
     /** the file put aside: nothing read, nothing shown */
-    reset() { reading.current = null; setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setFill("idle"); setView(null); },
+    reset() { reading.current = null; setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setParts(undefined); setFill("idle"); setView(null); },
     /** a file just uploaded: read it in the background (nothing filled yet), and show it beside the form */
     begin(f: File, sha256: string | undefined, type: DocType) {
       reading.current = sha256 ? readForForm(sha256, type) : null;
-      setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setFill("idle");
+      setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setParts(undefined); setFill("idle");
       setView({ url: URL.createObjectURL(f), image: f.type.startsWith("image/"), name: f.name, file: f });
       // beside the form on a wide screen; on a phone, one tap away so the form comes first
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
@@ -55,7 +57,7 @@ export function useAutofill() {
       // clears what is unsure)
       const r0 = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
       const r = from !== undefined ? await placesProved(r0, from).catch(() => r0) : r0;
-      setTitle(r.title);
+      setTitle(r.title); setParts(r.parts);
       // (laid over the form as it stands once the reading is in, never as it stood when Autofill was pressed: what the
       // sender typed or picked while Sila read is kept; the same class as the place picker's late blur, release run 468)
       const entered = now();
@@ -146,7 +148,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
           : a.view?.name}
       </p>
       {/* the file names another document by its own title: said before signing, the sender deciding (doc-words.ts) */}
-      {a.fill === "done" && wrongTitleWords(s, a.title, type) && <p role="alert" className="mb-3 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark">{say(wrongTitleWords(s, a.title, type)!)}</p>}
+      {a.fill === "done" && (filePartsWords(s, a.parts, type) ?? wrongTitleWords(s, a.title, type)) && <p role="alert" className="mb-3 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark">{say((filePartsWords(s, a.parts, type) ?? wrongTitleWords(s, a.title, type))!)}</p>}
       <div className={cx(a.view && a.showDoc && "lg:grid lg:grid-cols-2 lg:gap-5")}>
         {a.view && a.showDoc && (
           <div className="mb-4 lg:sticky lg:top-0 lg:mb-0 lg:self-start">

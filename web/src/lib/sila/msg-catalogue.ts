@@ -3360,6 +3360,10 @@ export const MESSAGES = {
   "docWords.mandateForWords.2": { en: "Until {validUntil}", ar: "حتى {validUntil}", p: { validUntil: "date" } },
   "docWords.originWords.1": { en: "Origin {origin}", ar: "المنشأ {origin}", p: { origin: "code" } },
   "docWords.versionChanges.1": { en: "lines {length} → {length2}", ar: "البنود من {length} إلى {length2}", p: { length: "n", length2: "n" } },
+  "docWords.fileParts": { en: "This file holds more than one document: {parts}. {read, select, yes {Sila read the pages of the {w} only} other {None of them is the {w}, so nothing read from it is filled in as sure}}: send each document on its own row, or upload them one at a time.",
+    ar: "يضم هذا الملف أكثر من مستند: {parts}. {read, select, yes {قرأت صلة صفحات {w} فقط} other {ليس بينها {w}، فلا يُعدّ أي مما قُرئ منه مؤكداً}}: أرسلوا كل مستند في سطره، أو ارفعوها واحداً تلو الآخر.", p: { parts: "list", w: "docType", read: "key" } },
+  "docWords.filePart": { en: "{doc}, {one, select, yes {page {from}} other {pages {from} to {to}}}", ar: "{doc}، {one, select, yes {الصفحة {from}} other {الصفحات من {from} إلى {to}}}", p: { doc: "docType", from: "n", to: "n", one: "key" } },
+  "docWords.filePartUntitled": { en: "{one, select, yes {page {from}} other {pages {from} to {to}}} with no title", ar: "{one, select, yes {الصفحة {from}} other {الصفحات من {from} إلى {to}}} بلا عنوان", p: { from: "n", to: "n", one: "key" } },
   "docWords.wrongTitleWords.1": { en: "This file is titled \"{r}\", but this is for the {w}. Check you chose the right file.", ar: "عنوان هذا الملف «{r}»، وهذا الموضع لـ{w}. تأكدوا من اختيار الملف الصحيح.", p: { r: "docType", w: "docType" } },
   "docWords.proformaDiffWords.1": { en: "Differs from your proforma: {detail}{fix, select, yes {. If it's a mistake, send a corrected version} other {}}", ar: "تختلف عن فاتورتكم المبدئية: {detail}{fix, select, yes {. إن كان ذلك خطأ، أرسلوا نسخة مصححة} other {}}", p: { detail: "text", fix: "key" } },
 

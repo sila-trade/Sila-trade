@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PDFDocument, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, kgIn, originalsIn, payByIn, readRows, readWithRules, titleOf, Unreadable } from "../src/reader/rules";
+import { amountIn, awbOk, backToFront, containerOk, countryIn, dateIn, kgIn, originalsIn, documentsIn, payByIn, readRows, readWithRules, titleOf, Unreadable } from "../src/reader/rules";
+import { LIBRARY } from "@core/library";
 import { REGISTRY } from "../src/core/registry";
 import { callsIn, prefill } from "../src/reader/fields";
 import { arabicText, failedForNow, garbled, linesOf, OcrFailed, pdfText, readingOrder, type Word } from "../src/reader/text";
@@ -1952,6 +1953,26 @@ describe("a scan, read through Sila's OCR", () => {
     expect(failedForNow(new OcrFailed("x"))).toBe(true);
     for (const e of [{ code: 1, killed: false, signal: null }, { code: 2 }, { code: "ENOENT" }, { code: "EACCES" }, {}]) expect(failedForNow(Object.assign(new Error("x"), e)), JSON.stringify(e)).toBe(false);
     expect([failedForNow(new Unreadable("x")), failedForNow(null), failedForNow("x")]).toEqual([false, false, false]);
+  });
+});
+
+describe("the documents one file holds (audit 228 KRD-01: an invoice and its bill of lading in one PDF)", () => {
+  // every document the catalogue names whose title Sila reads as itself
+  const titled = LIBRARY.map((e) => ({ type: e.type, name: e.name.en })).filter((e) => titleOf([{ text: e.name, page: 1 }]) === e.type);
+  it("cuts a file where another document's title begins, for every two documents, the untitled pages going with the one before", () => {
+    expect(titled.length).toBeGreaterThan(40);
+    for (const a of titled) for (const b of titled) {
+      if (a.type === b.type) continue;
+      const lines = [{ text: a.name, page: 1 }, { text: "continued", page: 2 }, { text: b.name, page: 3 }];
+      expect(documentsIn(lines, 3), `${a.type} then ${b.type}`).toEqual([{ type: a.type, from: 1, to: 2 }, { type: b.type, from: 3, to: 3 }]);
+    }
+  });
+  it("is one document, every page of it, where its titles name one at most (a title missed on its first page splits nothing)", () => {
+    for (const a of titled) {
+      expect(documentsIn([{ text: "Seller's letterhead", page: 1 }, { text: a.name, page: 2 }, { text: a.name, page: 3 }], 3), a.type).toEqual([{ type: a.type, from: 1, to: 3 }]);
+      expect(documentsIn([{ text: a.name, page: 1 }, { text: "continued", page: 2 }], 2), a.type).toEqual([{ type: a.type, from: 1, to: 2 }]);
+    }
+    expect(documentsIn([{ text: "no title here", page: 1 }], 1)).toEqual([{ from: 1, to: 1 }]);
   });
 });
 

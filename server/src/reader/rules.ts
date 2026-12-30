@@ -124,7 +124,7 @@ const overlap = (a: Cell, b: Cell) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0
 
 // ---------------------------------------------------------------- labels
 
-type Scalar = Exclude<keyof Reading, "lines" | "covers">;
+type Scalar = Exclude<keyof Reading, "lines" | "covers" | "parts">;
 /** every word documents print for a kind of package (UN/ECE Rec. 21): "cases", "ctns", "bags", "pallets", "drums" */
 const KIND_WORDS = Object.entries(PACKAGE_KINDS).filter(([k]) => k !== "NE").map(([, v]) => v.words.source.replace(/^\^\(?|\)?\$$/g, "")).join("|");
 /** a label or a heading counting packages by their kind: "Cases", "Total cartons", "No. of bags", "Quantity of drums" */
@@ -1066,6 +1066,12 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   }
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
+  // one file holding several documents (an invoice, its packing list, the bill of lading): only the pages of the one this
+  // row is for are read; where none of them is, every value is for the sender to check, as it may be another document's
+  // (audit 228 KRD-01)
+  const parts = documentsIn(lines, Math.max(pages.length, ...lines.map((l) => l.page))), mine = parts.filter((p) => p.type === type);
+  const foreign = parts.length > 1 && !mine.length;
+  if (parts.length > 1 && mine.length) lines = lines.filter((l) => mine.some((p) => l.page >= p.from && l.page <= p.to));
   // (what the type states beyond its kind's usual fields, read where asked: a transfer's account, a delivery order's free time)
   // (how the document writes its thousands, read once: audit DR-02)
   const all = lines.map((l) => l.text).join("\n"), way = thousandsWay(all);
@@ -1117,7 +1123,10 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   }
   confusables(kept);
   if (kind === "invoice") proven(kept);
-  return { reading: unreadOutOf(kept, lines.map((l) => l.text).join("\n")), ms: Date.now() - started };
+  const out = unreadOutOf(kept, lines.map((l) => l.text).join("\n"));
+  if (foreign) doubtAll(out);
+  if (parts.length > 1) out.parts = parts;
+  return { reading: out, ms: Date.now() - started };
 }
 
 /**
@@ -1176,8 +1185,8 @@ const TITLES: [string, DocType][] = [...new Map<string, DocType>([
   ...LIBRARY.filter((e) => !GENERAL.includes(e.type)).flatMap((e) => [e.name.en, e.short.en, e.name.ar, e.short.ar, bare(e.name.ar), bare(e.short.ar)].map((n) => [titleText(n), e.type] as [string, DocType])),
   ...VARIANTS.map(([n, t]) => [titleText(n), t] as [string, DocType]),
 ].filter(([n]) => n.length > 2)).entries()].sort((a, b) => b[0].length - a[0].length);
-export function titleOf(lines: (Pick<TextLine, "text" | "page"> & { words?: Pick<TextLine["words"][number], "h">[] })[]): DocType | undefined {
-  const first = lines.filter((l) => l.page === 1).slice(0, 15);
+export function titleOf(lines: (Pick<TextLine, "text" | "page"> & { words?: Pick<TextLine["words"][number], "h">[] })[], page = 1): DocType | undefined {
+  const first = lines.filter((l) => l.page === page).slice(0, 15);
   // (a title is set in the page's large type: a document a table names in body type is no title, as the invoice a
   // bank's trust receipt lists among the documents it releases; B6, 8 November)
   const size = (l: (typeof first)[number]) => (l.words?.length ? Math.max(...l.words.map((w) => w.h)) : undefined);
@@ -1193,6 +1202,28 @@ export function titleOf(lines: (Pick<TextLine, "text" | "page"> & { words?: Pick
     if (hit) return ABOUT.test(t) ? undefined : hit[1];
   }
   return undefined;
+}
+/**
+ * The documents one file holds, by their pages (audit 228 KRD-01): each page's own title, as the first page's is read; a
+ * page with none, or the same, goes on with the document before it. A file whose titles name one document at most is that
+ * document, every page of it (a title Sila misses on its first page splits nothing); one naming two or more is cut where
+ * each title begins, the pages before the first title a part of their own.
+ */
+export type Part = { type?: DocType; from: number; to: number };
+export function documentsIn(lines: Parameters<typeof titleOf>[0], pages: number): Part[] {
+  const out: Part[] = [];
+  for (let p = 1; p <= pages; p++) {
+    const t = titleOf(lines, p), last = out[out.length - 1];
+    if (last && (!t || t === last.type)) last.to = p;
+    else out.push({ ...(t ? { type: t } : {}), from: p, to: p });
+  }
+  const named = [...new Set(out.map((x) => x.type).filter((x): x is DocType => !!x))];
+  return named.length < 2 ? [{ ...(named[0] ? { type: named[0] } : {}), from: 1, to: Math.max(1, pages) }] : out;
+}
+/** Every value read below what fills a form as sure: the sender checks each (a file whose pages are other documents'). */
+function doubtAll(r: Reading) {
+  const cap = (v: unknown) => { if (v && typeof v === "object" && "confidence" in v) (v as ReadValue).confidence = Math.min((v as ReadValue).confidence, 0.6); };
+  for (const [k, v] of Object.entries(r)) if (k === "lines") for (const l of r.lines ?? []) Object.values(l).forEach(cap); else if (k === "covers") Object.values(r.covers ?? {}).forEach(cap); else cap(v);
 }
 const ABOUT = /\b(?:terms|conditions|clauses|instructions?|application|request)\b|(?:^|\s)(?:ال)?(?:شروط|أحكام|تعليمات|طلب)(?:\s|$)/;
 /** The title of a file Sila holds, from its own text (a scan without text has none read). */

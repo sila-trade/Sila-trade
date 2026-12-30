@@ -11,7 +11,9 @@ import type { DocType, Line } from "@core/types";
 /** A field as read: its value, how sure the reader is (0 to 1), the page, and the words it read it from. */
 export type ReadValue<T = unknown> = { value: T; confidence: number; page?: number; quote?: string };
 export type ReadLine = Partial<Record<"desc" | "hs" | "qty" | "unit" | "unitPrice" | "value" | "netKg" | "grossKg" | "packages" | "kind" | "origin" | "batch" | "packSize" | "container" | "produced" | "expires" | "model" | "year", ReadValue>>;
-export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "grossKg" | "batches" | "models", ReadValue>> };
+export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[]; covers?: Partial<Record<"packages" | "netKg" | "grossKg" | "batches" | "models", ReadValue>>;
+  /** the documents the file holds, by their pages, where it holds more than one (rules.ts documentsIn; audit 228 KRD-01) */
+  parts?: { type?: DocType; from: number; to: number }[] };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
   | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
@@ -243,7 +245,7 @@ export function flightsIn(s: string): string {
 export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string; producerName?: string }; doubt: string[] } {
   const entered: Record<string, unknown> = {}, doubt: string[] = [];
   for (const [k, v] of Object.entries(r)) {
-    if (k === "lines" || k === "covers" || !v) continue;
+    if (k === "lines" || k === "covers" || k === "parts" || !v) continue;
     const rv = v as ReadValue;
     // the documents a credit calls for, as the form ticks them
     if (k === "calls") { const c = callsIn(String(rv.value)); if (c.length) { entered.calls = c; if (rv.confidence < threshold || callsInDoubt(String(rv.value))) doubt.push(k); } continue; }
