@@ -8,7 +8,7 @@ import { z } from "zod";
 import { lineOf } from "@core/tariff";
 import { langOfCountry } from "@core/countries";
 import { keyHolds } from "../auth/apikeys";
-import { hit, hitBy, LIMITS, lookerOf } from "../auth/ratelimit";
+import { LIMITS, lookerOf, take, takeBy, notSpent } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
@@ -183,7 +183,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const since = only && q.success ? q.data.since : undefined;
     // a customs or agency desk: the posts its desk shows (core projection.ts, deskPosts)
     const posts = q.success && q.data.posts ? q.data.posts.split(",").filter((p) => p === "all" || Object.hasOwn(POSTS, p)) : undefined;
-    if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.state(uploader(w)));
     // the same read asked again while it runs (several tabs, a burst of changes) waits for the one under way
     // (by the seat read too: one account's seats are several companies', and a read under way for the seat it left is no
     // answer for the one it chose; FB-111's sibling)
@@ -225,7 +225,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const q = z.object({ with: z.string().min(1).max(80), file: z.string().regex(/^[A-Za-z0-9-]{1,40}$/).optional(),
       at: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?(Z|[+-]\d\d:\d\d)$/), id: z.string().min(1).max(80) }).safeParse(req.query);
     if (!q.success) throw new HttpError(422, "invalid");
-    if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.state(uploader(w)));
     reply.header("cache-control", "no-store");
     return olderMessages(pool, w.viewer, { with: q.data.with, file: q.data.file, before: { at: q.data.at, id: q.data.id } });
   });
@@ -237,7 +237,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (w.viewer.kind !== "seat" || (w.viewer.ws !== "customs" && w.viewer.ws !== "agency")) throw new HttpError(404, "not_found");
     const q = z.object({ q: z.string().min(1).max(100) }).safeParse(req.query);
     if (!q.success) throw new HttpError(422, "invalid");
-    if (!(await hit(pool, LIMITS.state(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.state(uploader(w)));
     reply.header("cache-control", "no-store");
     return { files: await lookupFiles(pool, w.viewer, q.data.q) };
   });
@@ -250,7 +250,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (w.viewer.kind !== "seat" || (w.viewer.ws !== "trade" && w.viewer.ws !== "broker")) throw new HttpError(404, "not_found");
     const q = z.object({ email: z.string().trim().toLowerCase().email().max(254), role: z.enum(["exporter", "forwarder", "contact", "broker", "carrier", "bank"]) }).safeParse(req.query);
     if (!q.success) throw new HttpError(422, "invalid");
-    if (!(await hit(pool, LIMITS.companyAt(w.viewer.org)))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.companyAt(w.viewer.org));
     reply.header("cache-control", "no-store");
     const e = q.data.email;
     const orgs = (await pool.query<{ data: Org }>(`select data from orgs where lower(email) = $1 or id in (select org from people where lower(email) = $1 and not "left")`, [e])).rows;
@@ -275,16 +275,16 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // each sender, LIMITS.commandBytes)
   route("POST", "/api/commands/:name", async (req) => {
     const w = await who(pool, config, req, { write: true });
-    if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.commands(uploader(w)));
     const b = z.object({ args: z.array(z.unknown()).max(12), key: z.string().min(8).max(100), signature: z.string().uuid().optional() }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "body is { args: [...], key, signature? }");
     // (no command takes arguments nested deeper than a few levels: a deep body is refused before anything walks it;
     // audit SEC-A025)
     if (tooDeep(b.data.args, 32)) throw new HttpError(422, "invalid", "arguments nested too deep");
-    if (!(await hitBy(pool, LIMITS.commandBytes(uploader(w)), Buffer.byteLength(JSON.stringify(b.data.args))))) throw new HttpError(429, "too_many_attempts");
+    await takeBy(pool, LIMITS.commandBytes(uploader(w)), Buffer.byteLength(JSON.stringify(b.data.args)));
     const { name, args } = parseArgs((req.params as { name: string }).name, b.data.args, w.caller);
     // a file's dates change a few times as a shipment moves, not hundreds of times an hour
-    if (name === "updateDates" && !(await hit(pool, LIMITS.fileDates(String(args[0]))))) throw new HttpError(429, "too_many_attempts");
+    if (name === "updateDates") await take(pool, LIMITS.fileDates(String(args[0])));
     // an uploaded file named in a command must be one this caller uploaded
     if (name === "submitDocument" || name === "addDocument" || name === "renewPaper" || name === "addPaper" || name === "giveKyb") {
       // the file's place among the arguments (a supplier's verification carries its bank's letter too)
@@ -335,7 +335,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // the gates every command has: a suspended company or one Sila hasn't verified invites no one
     if (w.org.suspended && w.org.kind !== "operator") throw new HttpError(403, "company_suspended");
     if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(403, "not_verified");
-    if (!(await hit(pool, LIMITS.commands(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.commands(uploader(w)));
     const org = (req.params as { org: string }).org;
     // invited, its appointment unsigned or signed as it was invited (by e-mail alone). A brokerage invited by more than
     // one importer is one record: its link then goes only to its own mailbox, in Sila's e-mail, never to one importer to
@@ -434,9 +434,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     up.addHook("onRequest", async (req, reply) => {
       try {
         const w = await who(pool, config, req, { write: true });
-        if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
         // the bodies held at once stay within what the server's memory takes: past that, a moment's wait
         const n = Math.min(Number(req.headers["content-length"]) || MAX_UPLOAD, MAX_UPLOAD);
+        // (an hour's uploads by their bytes: a document's pages are one document's worth, audit 228 KDR-10)
+        await takeBy(pool, LIMITS.upload(uploader(w)), n);
         if (held + n > HELD_MAX) throw new HttpError(503, "busy", "Sila is busy for a moment. Try again.");
         held += n; holding.set(req, n);
         known.set(req, w);
@@ -490,7 +491,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // the order given, a page each at A4 width, kept as the document's file
   route("POST", "/api/blobs/pages", async (req, reply) => {
     const w = await who(pool, config, req, { write: true });
-    if (!(await hit(pool, LIMITS.upload(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    // (the pages were counted as they came: their joining is the same document, counted again by nothing)
+    await notSpent(pool, LIMITS.upload(uploader(w)));
     const b = z.object({ pages: z.array(z.string().regex(/^[0-9a-f]{64}$/)).min(2).max(30) }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "body is { pages: [sha256, ...] }, 2 to 30 photos");
     // what the pages are and come to, known before any is read: the caller's own uploads, photos, 25 MB together
@@ -535,7 +537,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const sha = (req.params as { sha: string }).sha;
     if (!/^[0-9a-f]{64}$/.test(sha)) throw new HttpError(404, "not_found");
     if (!(await seesBlob(pool, w.viewer as Viewer, sha, uploader(w)))) throw new HttpError(404, "not_found");
-    if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.download(uploader(w)));
     const meta = await pool.query<{ mime: string; size: number }>("select mime, size from blobs where sha256 = $1", [sha]);
     if (!meta.rows[0]) throw new HttpError(404, "not_found");
     // a TIFF to look at, as a PDF of its pages: no browser but Safari draws a TIFF (the file stays as it was uploaded;
@@ -617,7 +619,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const st = await projection(pool, v, { only: [id] });
     const s = st.shipments.find((x) => x.id === id);
     if (!s) throw new HttpError(404, "not_found");
-    if (!(await hit(pool, LIMITS.download(uploader(w))))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.download(uploader(w)));
     // (made by the worker from what this viewer sees, one per download: the browser's tries of one download share its
     // request id, so a try after 202 waits on the same record)
     // (in the reader's language: the page's own, else their company's country's; audit 228 KUX-11)
@@ -642,7 +644,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   // ---------------------------------------------------------------- reference data
 
   // Kuwait's tariff is public data: anyone may look a line up, as often as a person typing would
-  const looked = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.tariff(lookerOf(await sessionOf(pool, req), req.ip))))) throw new HttpError(429, "too_many_attempts"); };
+  const looked = async (req: FastifyRequest) => { await take(pool, LIMITS.tariff(lookerOf(await sessionOf(pool, req), req.ip))); };
 
   route("GET", "/api/ref/tariff/:code", async (req) => {
     await looked(req);

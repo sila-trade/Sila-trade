@@ -19,6 +19,7 @@ import { clock } from "@/lib/sila/env";
 import { useSay } from "@/components/sila/bits";
 import { typedDigits } from "@/lib/sila/paper-number";
 import { TEXT_MAX } from "@/lib/sila/types";
+import { retryWords } from "@/lib/sila/live-ui";
 
 export type SignField = { label: string; value: string; mono?: boolean };
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
@@ -110,7 +111,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
       if (e.code === "cancelled" || e.code === "access_denied") return say(SIGN_UI.theSigningWindowClosedBefore);
       if (e.code === "not_this_person") return say(SIGN_UI.signInAsYourselfTo);
       if (e.code === "signed_out") return say(SIGN_UI.youWereSignedOutSign);
-      if (e.code === "too_many_attempts") return say(SIGN_UI.tooManyAttemptsWaitA);
+      if (e.code === "too_many_attempts") return say(retryWords(e, clock()) ?? SIGN_UI.tooManyAttemptsWaitA);
       if (e.code === "no_signature" || e.code === "already_used" || e.code === "not_signed_yet") return say(SIGN_UI.thisSigningExpiredCloseIt);
       if (e.code === "type_your_full_name") return begun?.signatories?.length ? say(SIGN_UI.chooseWhoSigns) : say(SIGN_UI.typeYourFullName);
       if (e.code === "not_a_signatory") return say(SIGN_UI.chooseOneOfYourCompany);

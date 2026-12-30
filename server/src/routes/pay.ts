@@ -8,7 +8,7 @@ import { isAdmin } from "@core/roles";
 import { billingSet } from "@core/env";
 import type { Bus } from "../http/bus";
 import { sendError, who } from "../http/caller";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { LIMITS, take } from "../auth/ratelimit";
 import { paymentId } from "../pay/gateway";
 import { recordStart, settle } from "../pay/record";
 import { gateway, simulated } from "../pay/setup";
@@ -40,7 +40,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(409, "unverified");
     const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.string().regex(BACK), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
     if (!q.success) throw new HttpError(422, "invalid");
-    if (!(await hit(pool, LIMITS.pay(w.person.id)))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.pay(w.person.id));
     const started = await g.start({
       amount: q.data.amount, org: w.org.id, person: w.person.id, back: q.data.back, method: q.data.method,
       payer: { name: w.person.name.en || w.person.name.ar, email: w.person.email ?? w.org.email }, lang: q.data.lang ?? "en",

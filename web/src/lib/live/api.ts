@@ -9,7 +9,8 @@ import { LIVE_UI } from "../sila/live-ui";
 
 export class ApiError extends Error {
   /** `reason`: why the rules refused a command, in both languages (the server's 409) */
-  constructor(public status: number, public code: string, message?: string, public reason?: Bi) { super(message ?? code); }
+  /** `retryAt`: when a limit takes one more again (the server's 429; audit 228 KDR-10) */
+  constructor(public status: number, public code: string, message?: string, public reason?: Bi, public retryAt?: string) { super(message ?? code); }
 }
 
 let csrf = "";
@@ -68,7 +69,7 @@ export async function api<T = unknown>(method: "GET" | "POST", path: string, bod
   }
   const data = text ? (() => { try { return JSON.parse(text); } catch { return { error: "bad_response", message: text.slice(0, 200) }; } })() : null;
   if (res.status === 202) throw new ApiError(0, "no_answer");
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? "error", data?.message ?? data?.error ?? res.statusText, data?.reason?.en && data?.reason?.ar ? data.reason : undefined);
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? "error", data?.message ?? data?.error ?? res.statusText, data?.reason?.en && data?.reason?.ar ? data.reason : undefined, typeof data?.retryAt === "string" ? data.retryAt : undefined);
   return data as T;
 }
 

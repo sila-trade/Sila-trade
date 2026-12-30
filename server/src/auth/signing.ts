@@ -12,7 +12,7 @@ import type { Q } from "../db/q";
 import type { Who } from "../http/caller";
 import { queueMail } from "../mail/outbox";
 import { safeEqual } from "./crypto";
-import { hit, LIMITS } from "./ratelimit";
+import { LIMITS, take } from "./ratelimit";
 
 // Signatures on consequential acts (docs/adr/0011, 0015). The signer signs the statement the screen showed (its title
 // and fields), hashed with who signs and when. A person in a seat signs by signing in again at Keycloak, for that
@@ -108,7 +108,7 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
   // company's address on record (a bank's)
   const bank = signer.userId || sat ? null : await contactOn(pool, signer.request!, signer.org) ?? await bankOn(pool, signer.org) ?? await mailboxOf(pool, signer.org);
   // a code to the company's mailbox, at most a few an hour for each link
-  if (bank && !(await hit(pool, LIMITS.signCode(signer.request!)))) throw new HttpError(429, "too_many_attempts");
+  if (bank) await take(pool, LIMITS.signCode(signer.request!));
   const code = bank ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;
   await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, evidence, ip, user_agent, created_at, act, act_digest) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14, $15, $16)",
     [id, signer.userId, signer.sessionId, signer.request, signer.person, signer.org, s.title, JSON.stringify(s.fields), digest, nonce,
@@ -171,7 +171,7 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
     return { signature: id, method: "idp" as const };
   }
   if (row.state !== "pending") throw new HttpError(404, "no_signature", "start signing again");
-  if (!(await hit(pool, LIMITS.sign(`link:${signer.request}`)))) throw new HttpError(429, "too_many_attempts");
+  await take(pool, LIMITS.sign(`link:${signer.request}`));
   if (signer.userId) throw new HttpError(422, "use_your_account");
   const typed = proof.name.trim();
   if (typed.length < 3 || typed.length > 120) throw new HttpError(422, "type_your_full_name");

@@ -41,6 +41,8 @@ export const systemCaller = (person = ""): Caller => ({ kind: "system", actor: {
 export class HttpError extends Error {
   /** `reason`: why the rules refused a command, in both languages (with `refused`, its code in the rules) */
   constructor(public status: number, public code: string, message?: string, public reason?: Bi, public refused?: string) { super(message ?? code); }
+  /** a limit's refusal (429): when one more is taken again (auth/ratelimit.ts tooMany) */
+  retryAt?: string;
 }
 
 /** The rules refused the command: 409, with its code and the reason in both languages (core refuse.ts). */

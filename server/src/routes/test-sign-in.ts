@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Org, Person } from "@core/types";
 import { invitationsFor } from "../auth/invitations";
 import { keycloakCredential, keycloakPasswordMatches } from "../auth/keycloak-db";
-import { hit, spent, LIMITS } from "../auth/ratelimit";
+import { hit, spent, LIMITS, take, tooMany } from "../auth/ratelimit";
 import { sessionCookie, createSession, endSession, readSession } from "../auth/sessions";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
@@ -33,7 +33,8 @@ export function testSignInRoutes(app: FastifyInstance, pool: Pool, config: Confi
       if (!b.success) throw new HttpError(422, "invalid_request");
       // (tries per address, and wrong passwords per account: Keycloak's own brute-force protection isn't in the way here)
       const account = LIMITS.testSignInAccount(b.data.email.toLowerCase());
-      if (!(await hit(pool, LIMITS.testSignIn(req.ip))) || (await spent(pool, account))) throw new HttpError(429, "too_many_attempts");
+      await take(pool, LIMITS.testSignIn(req.ip));
+      if (await spent(pool, account)) throw await tooMany(pool, account);
       const user = (await pool.query<{ id: string; email: string; kc_id: string | null; disabled_at: string | null; email_verified_at: string | null }>(
         "select id, email, kc_id, disabled_at, email_verified_at from users where lower(email) = lower($1) or username = lower($1)", [b.data.email])).rows[0];
       const cred = user?.kc_id ? await keycloakCredential(pool, config.TEST_SIGN_IN_SCHEMA, user.kc_id) : null;

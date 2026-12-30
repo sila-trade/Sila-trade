@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { clock } from "./env";
 import { CONTACT } from "./home";
 import { msg, renderBi } from "./msg";
 
@@ -142,4 +143,9 @@ export const LIVE_UI = {
 } as const;
 
 /** A refusal's words for a screen that reads the server itself: never its code or its English sentence (audit SCR-008). */
-export const refusalWords = (e: unknown): Bi => REFUSAL_UI[(e as { code?: string })?.code ?? ""] ?? LIVE_UI.notSaved;
+/** A limit's refusal with the time it takes one more again: "Too many tries. Try again at 14:30." (audit 228 KDR-10) */
+export const retryWords = (e: unknown, now: number): Bi | undefined => {
+  const at = (e as { retryAt?: unknown })?.retryAt;
+  return typeof at === "string" ? renderBi(msg("live.tryAgainAt", { at: { when: at, now, time: true } })) : undefined;
+};
+export const refusalWords = (e: unknown, now = clock()): Bi => retryWords(e, now) ?? REFUSAL_UI[(e as { code?: string })?.code ?? ""] ?? LIVE_UI.notSaved;

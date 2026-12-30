@@ -14,7 +14,8 @@ import { btn, cx, field, label, tap } from "@/components/ui";
 import { domainOnlyWords, passwordRuleWords, weakPasswordWords } from "@/lib/sila/org-words";
 import { A_AUTH_UI, A_REGISTER_UI, FIELD_UI, PASSWORD_RULE_AR } from "@/lib/sila/account-ui";
 import { UI } from "@/lib/sila/ui-words";
-import { REFUSAL_UI } from "@/lib/sila/live-ui";
+import { REFUSAL_UI, retryWords } from "@/lib/sila/live-ui";
+import { clock } from "@/lib/sila/env";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 // Live mode's account screens: confirming an e-mail, a forgotten password, an invitation, and where Keycloak's
@@ -49,7 +50,7 @@ export function problemWords(e: unknown): Bi {
   const detail = e instanceof ApiError ? e.message : "";
   switch (code) {
     case "email_not_verified": return A_AUTH_UI.confirmYourEMailAddress;
-    case "too_many_attempts": return A_AUTH_UI.tooManyAttemptsWaitA;
+    case "too_many_attempts": return retryWords(e, clock()) ?? A_AUTH_UI.tooManyAttemptsWaitA;
     case "disabled": return A_AUTH_UI.thisAccountIsSwitchedOff;
     case "weak_password": return weakPasswordWords(detail, PASSWORD_RULE_AR[detail]);
     case "email_taken": return A_AUTH_UI.anAccountWithThisE;
@@ -198,7 +199,7 @@ function SandboxSignIn({ error }: { error?: string }) {
       } catch (x) {
         setBusy(false);
         const c = x instanceof ApiError ? x.code : "";
-        setProblem(c === "wrong_password" ? A_AUTH_UI.thatEmailOrPasswordIsn : c === "too_many_attempts" ? A_AUTH_UI.tooManyAttemptsWaitA
+        setProblem(c === "wrong_password" ? A_AUTH_UI.thatEmailOrPasswordIsn : c === "too_many_attempts" ? retryWords(x, clock()) ?? A_AUTH_UI.tooManyAttemptsWaitA
           : c === "invalid_request" ? A_AUTH_UI.someDetailsAreMissingOr : x instanceof ApiError ? signInProblem(c) : A_AUTH_UI.silaCanTBeReached);
       }
     }}>

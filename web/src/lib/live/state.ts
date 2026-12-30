@@ -5,9 +5,9 @@ import { NOT_DONE, replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { Message, State } from "../sila/types";
-import { setEnv } from "../sila/env";
+import { clock, setEnv } from "../sila/env";
 import { mergeFiles, type Caps } from "../sila/merge";
-import { LIVE_UI, REFUSAL_UI, UPLOAD_REFUSAL_UI } from "../sila/live-ui";
+import { LIVE_UI, REFUSAL_UI, retryWords, UPLOAD_REFUSAL_UI } from "../sila/live-ui";
 import type { Bi } from "../i18n";
 import { api, ApiError, linkToken, readHeaders } from "./api";
 import { preview } from "./preview";
@@ -253,7 +253,7 @@ export async function fetchAgain(fetch: () => Promise<void> = refetch, waits = A
 
 /** Why the server didn't take a change, said plainly (its codes are for the logs). */
 const SAID = REFUSAL_UI;
-const said = (e: ApiError): Bi => SAID[e.code] ?? LIVE_UI.notSaved;
+const said = (e: ApiError): Bi => retryWords(e, clock()) ?? SAID[e.code] ?? LIVE_UI.notSaved;
 
 /** the commands on their way to the server, in order */
 let queue: Promise<unknown> = Promise.resolve();
@@ -375,7 +375,7 @@ const UPLOAD_REFUSED = UPLOAD_REFUSAL_UI;
  * both languages, kept by the form and said as it draws (audit FF-121: a reason kept as text stays in one language). */
 export function uploadTrouble(files: File[], e?: unknown): Bi {
   if (e instanceof ApiError) {
-    const why = UPLOAD_REFUSED[e.code] ?? SAID[e.code];
+    const why = retryWords(e, clock()) ?? UPLOAD_REFUSED[e.code] ?? SAID[e.code];
     if (why) return why;
   } else if (e instanceof TypeError) return LIVE_UI.uploadNotReached;
   if (files.length > 1 && !files.every((f) => f.type.startsWith("image/"))) return LIVE_UI.onePdfOrPhotos;

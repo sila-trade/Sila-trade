@@ -3,7 +3,7 @@ import { staffWith } from "../http/staff";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { DOC_TYPES, type DocType } from "@core/types";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { LIMITS, take } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import type { Bus } from "../http/bus";
@@ -34,7 +34,7 @@ export function readerRoutes(app: FastifyInstance, pool: Pool, config: Config, r
     const mode = await formMode(pool, reader, b.data.type as DocType);
     if (mode !== "prefill") return { mode };
     const key = `read:${uploader}:${requestOf(req)}`;
-    if (!(await pool.query("select 1 from outbox where kind = 'job' and ref = $1", [key])).rowCount && !(await hit(pool, LIMITS.read(uploader)))) throw new HttpError(429, "too_many_attempts");
+    if (!(await pool.query("select 1 from outbox where kind = 'job' and ref = $1", [key])).rowCount) await take(pool, LIMITS.read(uploader));
     const r = await inWorker(pool, key, { job: "read", sha256: b.data.sha256, type: b.data.type as DocType }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
     return r.done ? r.result : notYet(reply, { reading: true });
   });
@@ -48,7 +48,7 @@ export function readerRoutes(app: FastifyInstance, pool: Pool, config: Config, r
     const uploader = `user:${w.session.userId}`;
     if (!(await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [b.data.sha256, uploader])).rowCount) throw new HttpError(404, "not_found");
     const key = `declaration:${uploader}:${requestOf(req)}`;
-    if (!(await pool.query("select 1 from outbox where kind = 'job' and ref = $1", [key])).rowCount && !(await hit(pool, LIMITS.read(uploader)))) throw new HttpError(429, "too_many_attempts");
+    if (!(await pool.query("select 1 from outbox where kind = 'job' and ref = $1", [key])).rowCount) await take(pool, LIMITS.read(uploader));
     const r = await inWorker(pool, key, { job: "declaration", sha256: b.data.sha256 }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
     return r.done ? r.result : notYet(reply, { reading: true });
   });

@@ -1152,6 +1152,8 @@ export const MESSAGES = {
   // (an invitation's one-time link while Sila makes it, and when it couldn't: audit t2-07)
   "live.makingLink": { en: "Making the link…", ar: "جارٍ إنشاء الرابط…" },
   "live.linkNotMade": { en: "Sila couldn't make the link just now.", ar: "تعذّر على صلة إنشاء الرابط الآن." },
+  // (a limit reached, with the time it takes one more again: audit 228 KDR-10)
+  "live.tryAgainAt": { en: "Too many tries. Try again at {at}.", ar: "محاولات كثيرة. حاولوا مجدداً في {at}.", p: { at: "when" } },
   "live.notSaved": { en: "Sila couldn't save this. Try again, or write to {contact}.", ar: "تعذّر على صلة حفظ هذا. حاولوا مجدداً أو راسلونا على {contact}.", p: { contact: "code" } },
   "ebl.needsLineContainer": { en: "which container goods line {n} is in", ar: "الحاوية التي فيها بند البضاعة {n}", p: { n: "n" } },
   "ebl.dcsaRefuses": { en: "DCSA's schema refuses {path}: {why}", ar: "يرفض مخطط DCSA الحقل {path}: {why}", p: { path: "code", why: "code" } },

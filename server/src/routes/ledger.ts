@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { staffWith } from "../http/staff";
 import type { Pool } from "pg";
 import { isHex32, verifyChain, type EventBody } from "@ledger/index";
-import { hit, LIMITS, lookerOf } from "../auth/ratelimit";
+import { LIMITS, lookerOf, take } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, sessionOf, who } from "../http/caller";
@@ -20,7 +20,7 @@ import type { Org } from "@core/types";
 export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
-  const limited = async (req: FastifyRequest) => { if (!(await hit(pool, LIMITS.proof(lookerOf(await sessionOf(pool, req), req.ip))))) throw new HttpError(429, "too_many_attempts"); };
+  const limited = async (req: FastifyRequest) => { await take(pool, LIMITS.proof(lookerOf(await sessionOf(pool, req), req.ip))); };
   const admin = async (req: FastifyRequest) => {
     return staffWith(await who(pool, config, req, { write: req.method === "POST" }), ["ops"]);
   };
@@ -120,7 +120,7 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     if (!/^(file|org):([\w.-]{1,80})$/.test(chain)) throw new HttpError(404, "not_found");
     const w = await who(pool, config, req);
     if (!(await seesChain(w.viewer, chain))) throw new HttpError(404, "not_found");
-    if (!(await hit(pool, LIMITS.history(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`)))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.history(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`));
     // in pages of 500, from after event `after`; `next` says where the next page starts
     const after = Math.max(0, Number((req.query as { after?: string }).after) | 0);
     const rows = (await pool.query<{ hash: string; body: EventBody; batch: number | null }>("select hash, body, batch from ledger_events where chain = $1 and n > $2 order by n limit 501", [chain, after])).rows;

@@ -6,7 +6,7 @@ import type { Config } from "../config";
 import type { Bus } from "../http/bus";
 import { HttpError } from "../core/execute";
 import { isSigned } from "../core/registry";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { LIMITS, take } from "../auth/ratelimit";
 import { sendError, who } from "../http/caller";
 
 // Signing over HTTP: begin (the statement the screen shows, fixed and hashed) and finish (a typed name on a link, with
@@ -39,7 +39,7 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   route("POST", "/api/sign/begin", async (req) => {
     const w = await who(pool, config, req, { write: true });
     notByKey(w);
-    if (!(await hit(pool, LIMITS.signBegin(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`)))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.signBegin(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`));
     const { act, ...st } = parse(statement, req);
     const begun = await beginSigning(pool, config, w, st, act, { ip: req.ip, userAgent: req.headers["user-agent"], sitting: w.kind === "link" ? req.cookies[SITTING] : undefined });
     // a bank's code goes out now, not with the mailer's next round

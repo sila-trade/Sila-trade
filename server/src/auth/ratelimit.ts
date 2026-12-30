@@ -1,7 +1,8 @@
 import type { Pool } from "pg";
 import { HOME } from "@core/home";
+import { HttpError } from "../core/execute";
 
-// Fixed-window counters in Postgres, so a limit holds across every instance of the server.
+// Counters in Postgres, so a limit holds across every instance of the server: a window under a day slides (counted).
 
 /** How far Kuwait's clock is ahead of UTC at `at`, in milliseconds (Kuwait keeps no summer time: +3 hours). */
 const homeOffset = (at: number) => {
@@ -21,20 +22,76 @@ export function windowStart(windowSeconds: number, at = Date.now()): string {
 
 export type Limit = { key: string; max: number; windowSeconds: number };
 
-/** Count one more attempt; true while still within the limit. */
-export async function hit(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {
-  const window = windowStart(windowSeconds);
-  const { rows } = await pool.query<{ count: number }>(
-    "insert into rate_limits (key, \"window\", count) values ($1, $2, 1) on conflict (key, \"window\") do update set count = rate_limits.count + 1 returning count",
-    [key, window],
-  );
-  return rows[0].count <= max;
+/**
+ * A window shorter than a day slides: what the window before held counts for the part of it still within the window's
+ * length back from now (the sliding-window counter), so a limit reached at a window's end isn't reset a moment later,
+ * nor one reached at its start held for the whole of it (audit 228 KDR-10). A day's limits stay the calendar day in
+ * Kuwait, the day the person is told to try again on.
+ */
+const slides = (windowSeconds: number) => windowSeconds < 86_400;
+const countIn = async (pool: Pool, key: string, window: string) =>
+  (await pool.query<{ count: number }>("select count from rate_limits where key = $1 and \"window\" = $2", [key, window])).rows[0]?.count ?? 0;
+/** A sliding limit's count at `at`: the window's own, and the window before's for the part of it still in reach. */
+export const slidCount = (own: number, before: number, at: number, start: number, w: number) =>
+  Math.round((own + before * (1 - (at - start) / w)) * 1e6) / 1e6; // (to a millionth: a share falls in no finer steps)
+/** The limit's count now, `add` counted first: the window's own, with the window before's share where it slides. */
+async function counted(pool: Pool, { key, windowSeconds }: Limit, add: number, at = Date.now()): Promise<number> {
+  const window = windowStart(windowSeconds, at);
+  const own = add
+    ? (await pool.query<{ count: number }>("insert into rate_limits (key, \"window\", count) values ($1, $2, $3) on conflict (key, \"window\") do update set count = rate_limits.count + $3 returning count", [key, window, add])).rows[0].count
+    : await countIn(pool, key, window);
+  if (!slides(windowSeconds)) return own;
+  const w = windowSeconds * 1000, start = Date.parse(window);
+  return slidCount(own, await countIn(pool, key, new Date(start - w).toISOString()), at, start, w);
 }
 
-/** Whether `limit` is used up in its window, counting nothing (for a limit that counts only failures: `hit` on each). */
-export async function spent(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {
-  const { rows } = await pool.query<{ count: number }>("select count from rate_limits where key = $1 and \"window\" = $2", [key, windowStart(windowSeconds)]);
-  return (rows[0]?.count ?? 0) >= max;
+/** Count one more attempt; true while still within the limit. */
+export async function hit(pool: Pool, limit: Limit): Promise<boolean> {
+  return (await counted(pool, limit, 1)) <= limit.max;
+}
+
+/** Whether `limit` is used up, counting nothing (for a limit that counts only failures: `hit` on each). */
+export async function spent(pool: Pool, limit: Limit): Promise<boolean> {
+  return (await counted(pool, limit, 0)) >= limit.max;
+}
+
+/**
+ * When one more is taken again, nothing more being counted meanwhile: the minute the window before's share has fallen
+ * far enough, or, where the window's own count is over, the minute its share in the next has; the next day for a day's
+ * limit. Said to the person as the time to try again (audit 228 KDR-10).
+ */
+export async function retryAt(pool: Pool, { key, max, windowSeconds }: Limit, at = Date.now()): Promise<string> {
+  const w = windowSeconds * 1000, window = windowStart(windowSeconds, at), start = Date.parse(window);
+  const own = await countIn(pool, key, window);
+  const before = slides(windowSeconds) ? await countIn(pool, key, new Date(start - w).toISOString()) : 0;
+  return new Date(freeAt(max, own, before, at, start, w, slides(windowSeconds))).toISOString();
+}
+/**
+ * The first whole minute after `at` at which one more is within `max` (the count, `slidCount`, then at most max - 1),
+ * nothing more being counted meanwhile: within this window as the window before's share falls, else in the next, where
+ * this window's count is the one before. A window that doesn't slide frees at its end.
+ */
+export function freeAt(max: number, own: number, before: number, at: number, start: number, w: number, slide: boolean): number {
+  const room = Math.max(0, max - 1);
+  const t = !slide ? start + w
+    : own <= room ? (before ? start + w * (1 - (room - own) / before) : at)
+    : start + w + w * (1 - room / own);
+  return Math.ceil(Math.max(t - 1e-3, at + 1) / 60_000) * 60_000; // (a thousandth of a millisecond: the division's last digit)
+}
+/** The refusal of one more past `limit`, with the time to try again (the answer's Retry-After and `retryAt`). */
+export const tooMany = async (pool: Pool, limit: Limit, code = "too_many_attempts") =>
+  Object.assign(new HttpError(429, code), { retryAt: await retryAt(pool, limit) });
+/** Count one more, refused past the limit with the time to try again. */
+export async function take(pool: Pool, limit: Limit): Promise<void> {
+  if (!(await hit(pool, limit))) throw await tooMany(pool, limit);
+}
+/** Count `n` more (bytes, say), refused past the limit with the time to try again. */
+export async function takeBy(pool: Pool, limit: Limit, n: number): Promise<void> {
+  if (!(await hitBy(pool, limit, n))) throw await tooMany(pool, limit);
+}
+/** Refused while the limit is used up, counting nothing, with the time to try again. */
+export async function notSpent(pool: Pool, limit: Limit): Promise<void> {
+  if (!(await within(pool, limit))) throw await tooMany(pool, limit);
 }
 export const LIMITS = {
   // signing in and the second factor are held off by Keycloak's brute-force protection (docs/adr/0015)
@@ -69,7 +126,9 @@ export const LIMITS = {
   pay: (person: string): Limit => ({ key: `pay:${person}`, max: 20, windowSeconds: 3600 }),
   /** API keys made, per person */
   apiKeyMade: (user: string): Limit => ({ key: `apikeymade:${user}`, max: 10, windowSeconds: 86400 }),
-  upload: (who: string): Limit => ({ key: `upload:${who}`, max: 120, windowSeconds: 3600 }),
+  /** what one person or link uploads, in bytes, an hour: a document's pages and the PDF they are joined into are one
+   * document's worth, never so many uploads (audit 228 KDR-10) */
+  upload: (who: string): Limit => ({ key: `uploadb:${who}`, max: (who.startsWith("link:") ? 500 : 2048) * 1024 * 1024, windowSeconds: 3600 }),
   /** suggestions sent from the corner of the screen, per person (`user:`) or request link (`link:`) */
   suggestion: (who: string): Limit => ({ key: `suggest:${who}`, max: 30, windowSeconds: 3600 }),
   /** commands, per person (`user:`) or request link (`link:`): a link does one party's few acts on one file */
@@ -78,8 +137,9 @@ export const LIMITS = {
   commandBytes: (who: string): Limit => ({ key: `cmdb:${who}`, max: 50 * 1024 * 1024, windowSeconds: 3600 }),
   /** state reads, per person or link (a screen reads it as it opens and when something it shows changes) */
   state: (who: string): Limit => ({ key: `state:${who}`, max: 600, windowSeconds: 300 }),
-  /** signings started, per person or link */
-  signBegin: (who: string): Limit => ({ key: `signbegin:${who}`, max: 60, windowSeconds: 900 }),
+  /** signings started: a company's own people sign a day's documents (300 an hour); a request link, a few (audit 228
+   * KDR-10) */
+  signBegin: (who: string): Limit => (who.startsWith("link:") ? { key: `signbegin:${who}`, max: 60, windowSeconds: 900 } : { key: `signbegin:${who}`, max: 300, windowSeconds: 3600 }),
   /** changes to one file's dates */
   fileDates: (file: string): Limit => ({ key: `dates:${file}`, max: 60, windowSeconds: 3600 }),
   /** files downloaded, per person or link */
@@ -104,20 +164,13 @@ export const LIMITS = {
 export const lookerOf = (session: { userId: string } | null, ip: string) => (session ? `user:${session.userId}` : `ip:${ip}`);
 
 /** Count `n` more (bytes, say) at once; true while still within the limit. */
-export async function hitBy(pool: Pool, { key, max, windowSeconds }: Limit, n: number): Promise<boolean> {
-  const window = windowStart(windowSeconds);
-  const { rows } = await pool.query<{ count: number }>(
-    "insert into rate_limits (key, \"window\", count) values ($1, $2, $3) on conflict (key, \"window\") do update set count = rate_limits.count + $3 returning count",
-    [key, window, n],
-  );
-  return rows[0].count <= max;
+export async function hitBy(pool: Pool, limit: Limit, n: number): Promise<boolean> {
+  return (await counted(pool, limit, n)) <= limit.max;
 }
 
 /** Where a limit stands, without counting an attempt: true while more are allowed. */
-export async function within(pool: Pool, { key, max, windowSeconds }: Limit): Promise<boolean> {
-  const window = windowStart(windowSeconds);
-  const { rows } = await pool.query<{ count: number }>("select count from rate_limits where key = $1 and \"window\" = $2", [key, window]);
-  return (rows[0]?.count ?? 0) < max;
+export async function within(pool: Pool, limit: Limit): Promise<boolean> {
+  return (await counted(pool, limit, 0)) < limit.max;
 }
 
 export async function sweepRateLimits(pool: Pool) {

@@ -6,7 +6,7 @@ import { keycloakOn, passwordChanged } from "../auth/accounts";
 import { open, seal, sha256hex } from "../auth/crypto";
 import { kcCredentialList, kcCredentials, removeKcCredential, setKcEmail } from "../auth/kc-admin";
 import { checkIdToken, checkLogoutToken, endAtIdp, exchange, IdpUnavailable, idpOf, randomValue, signInUrl, signingKeyOf, wakeUrlOf } from "../auth/oidc";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { LIMITS, take } from "../auth/ratelimit";
 import { sessionCookie, createSession, endSession, idleFor, readSession } from "../auth/sessions";
 import { apiKeyAfterReauth, KEY_RETURN } from "../auth/apikeys";
 import { deletionAfterReauth } from "../auth/account-deletion";
@@ -84,7 +84,7 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
   route("GET", "/api/auth/oidc/start", async (req, reply) => {
     on();
     // each start keeps a flow for ten minutes: a whole office signing in at once from one address stays well inside this
-    if (!(await hit(pool, LIMITS.oidc(req.ip)))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.oidc(req.ip));
     const q = req.query as { return?: string; hint?: string; lang?: string };
     return start(reply, { purpose: "login", returnTo: safeReturn(q.return), loginHint: q.hint?.slice(0, 254), lang: langOf(q), again: req.url, arabic: (langOf(q) ?? langFrom(req)) === "ar" });
   });

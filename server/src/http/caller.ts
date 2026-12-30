@@ -11,7 +11,7 @@ import { cancelledLinkSub } from "@core/link-words";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { readApiKey } from "../auth/apikeys";
 import { sha256hex, safeEqual } from "../auth/crypto";
-import { hit, LIMITS, within } from "../auth/ratelimit";
+import { hit, LIMITS, notSpent } from "../auth/ratelimit";
 import { ownSeat, sandboxOn, silaAdminSeat, silaSeatWith } from "../auth/sandbox";
 import { sessionCookie, csrfFor, readSession, type Session } from "../auth/sessions";
 import type { Config } from "../config";
@@ -84,7 +84,7 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
     if (opts.link === false) throw new HttpError(403, "not_from_a_link");
     // guessing at links is what's limited: an address with too many links that don't exist is held off for a while,
     // while one office working on many real links is not
-    if (!(await within(pool, LIMITS.link(req.ip)))) throw new HttpError(429, "too_many_attempts");
+    await notSpent(pool, LIMITS.link(req.ip));
     const r = await liveLink(pool, linkToken);
     if (!r) {
       await hit(pool, LIMITS.link(req.ip));
@@ -143,7 +143,7 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
 /** The workspaces an API key may act in: the rules core's one list (audit SEC-A002, PST-012; round 2 FD-114). */
 export { KEY_WORKSPACES };
 async function byKey(pool: Pool, req: FastifyRequest, token: string, write: boolean): Promise<Who> {
-  if (!(await within(pool, LIMITS.apiKey(req.ip)))) throw new HttpError(429, "too_many_attempts");
+  await notSpent(pool, LIMITS.apiKey(req.ip));
   const k = await readApiKey(pool, token);
   if (!k) { await hit(pool, LIMITS.apiKey(req.ip)); throw new HttpError(401, "key_not_valid"); }
   if (write && k.access !== "act") throw new HttpError(403, "read_only_key");
@@ -198,6 +198,10 @@ async function previewOf(pool: Pool, session: Session, target: string, write: bo
 }
 
 export function sendError(reply: FastifyReply, e: unknown) {
-  if (e instanceof HttpError) return reply.code(e.status).send({ error: e.code, message: e.message, ...(e.reason ? { reason: e.reason, refused: e.refused } : {}) });
+  if (e instanceof HttpError) {
+    // (a limit's refusal says when to try again, in the answer and as Retry-After: audit 228 KDR-10)
+    if (e.retryAt) reply.header("retry-after", String(Math.max(1, Math.ceil((Date.parse(e.retryAt) - Date.now()) / 1000))));
+    return reply.code(e.status).send({ error: e.code, message: e.message, ...(e.reason ? { reason: e.reason, refused: e.refused } : {}), ...(e.retryAt ? { retryAt: e.retryAt } : {}) });
+  }
   throw e;
 }

@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import { eblReady } from "@core/policy";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { hit, LIMITS, take } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { issuanceRequest, surrenderResponse } from "../dcsa/carrier";
@@ -122,7 +122,7 @@ export function dcsaRoutes(app: FastifyInstance, pool: Pool, config: Config, ctx
     // Sila asks the other platform in its own name: only for a company that holds an eBL it may send on
     if (w.kind !== "seat" || !eblReady({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(403, "forbidden");
     if (!(await pool.query("select 1 from docs where data->'ebl'->>'holder' = $1 and data->'ebl'->>'state' = 'active' limit 1", [w.org.id])).rowCount) throw new HttpError(403, "forbidden");
-    if (!(await hit(pool, LIMITS.receiver(w.org.id)))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.receiver(w.org.id));
     const b = z.object({ platform: z.string().regex(/^[A-Z0-9]{1,4}$/), code: z.string().trim().min(1).max(150), codeList: z.string().trim().min(1).max(100), codeListName: z.string().trim().min(1).max(100).optional() }).safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "platform, code and codeList");
     const found = await askReceiver(pool, c, b.data.platform, { codeListProvider: b.data.codeList, partyCode: b.data.code, ...(b.data.codeListName ? { codeListName: b.data.codeListName } : {}) });

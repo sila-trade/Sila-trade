@@ -15,7 +15,7 @@ import { endAtIdp, idpOf } from "../auth/oidc";
 import { passwordProblem } from "../auth/passwords";
 import { invitationsFor, takeInvitation } from "../auth/invitations";
 import { linkOfToken, openJoinLinkOf } from "../auth/join";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { hit, LIMITS, take } from "../auth/ratelimit";
 import { sessionCookie, csrfFor, endAllSessions, endOtherSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
 import { claimSent, createAuthToken, invitedOrgOf, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
@@ -72,7 +72,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (!p.success) throw new HttpError(422, "invalid", p.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
     return p.data;
   };
-  const limited = async (l: Parameters<typeof hit>[1]) => { if (!(await hit(pool, l))) throw new HttpError(429, "too_many_attempts"); };
+  const limited = async (l: Parameters<typeof hit>[1]) => { await take(pool, l); };
   /** After an account step: where the person signs in (Keycloak, the address filled in). */
   const signInNext = (u: Pick<User, "email" | "username">, returnTo = "/workspaces/") => ({ signIn: `/api/auth/oidc/start?hint=${encodeURIComponent(u.username ?? u.email)}&return=${encodeURIComponent(returnTo)}` });
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>

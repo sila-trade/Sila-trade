@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { staffWith } from "../http/staff";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { hit, LIMITS } from "../auth/ratelimit";
+import { LIMITS, take } from "../auth/ratelimit";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import { sendError, who } from "../http/caller";
@@ -30,7 +30,7 @@ export function suggestionRoutes(app: FastifyInstance, pool: Pool, config: Confi
     const w = await who(pool, config, req, { write: true, link: true });
     const b = sent.safeParse(req.body);
     if (!b.success) throw new HttpError(422, "invalid", "body is { text, page, lang }");
-    if (!(await hit(pool, LIMITS.suggestion(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`)))) throw new HttpError(429, "too_many_attempts");
+    await take(pool, LIMITS.suggestion(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`));
     const page = pageOf(b.data.page);
     // the file it was sent from: a link's own, or the one the page shows
     const file = w.kind === "link" ? w.caller.shipment : (/[?&](?:id|file)=(SF-[\w-]{1,40})/.exec(page)?.[1] ?? null);
