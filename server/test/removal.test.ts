@@ -14,6 +14,7 @@ import { loadScenario } from "../src/core/fixtures";
 import { allKcUsers, deleteKcUser, kcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
+import { GTC_VERSION } from "@core/gtc";
 
 // Sila removes a company registered by mistake, twice, or for a test: it goes from every list, its people's access and
 // links end, its own files are cancelled with everyone on them told, and its address can start afresh. Only a trader,
@@ -144,7 +145,7 @@ describe("removing a company, on the server", () => {
 
     // the same address registers a new company
     const again = await new Browser().call("POST", "/api/auth/register", {
-      kind: "trading", company: { name: "Gulf Horizon Trading", cr: "CR 990001", city: "Block 3, Street 12, Al-Rai", email: YOUSEF, licence: "IL-9", customsCode: "100009" },
+      terms: GTC_VERSION, kind: "trading", company: { name: "Gulf Horizon Trading", cr: "CR 990001", city: "Block 3, Street 12, Al-Rai", email: YOUSEF, licence: "IL-9", customsCode: "100009" },
       person: { name: "Yousef Al-Hajri", role: "", email: YOUSEF }, password: "a-long-new-password-1" });
     expect(again.statusCode, again.body).toBe(201);
     // (its company made once the address is confirmed: KON-02)

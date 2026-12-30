@@ -26,6 +26,7 @@ import { checkLedger } from "../src/ledger/check";
 import { installSha256 } from "../../web/src/lib/ledger/hash";
 import { useRowSecret } from "../src/core/sealed";
 import { browsers } from "../test/browser";
+import { GTC_VERSION } from "@core/gtc";
 
 const BASE = process.env.BASE ?? "http://localhost:8080";
 process.env.PUBLIC_URL ??= BASE;
@@ -159,7 +160,7 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
   // ---------------------------------------------------------------- 1. every company registers in the same moment
   await phase("register", companies, async (c) => {
     const r = await c.b.call("POST", "/api/auth/register", {
-      kind: c.kind, company: { name: c.name, cr: c.cr, city: "Kuwait City", email: c.email, licence: c.kind === "broker" ? `CB-${RUN}-${c.i}` : `IL-${RUN}-${c.i}`, ...(c.kind === "trading" ? { customsCode: `${RUNN}${c.i}` } : {}) },
+      terms: GTC_VERSION, kind: c.kind, company: { name: c.name, cr: c.cr, city: "Kuwait City", email: c.email, licence: c.kind === "broker" ? `CB-${RUN}-${c.i}` : `IL-${RUN}-${c.i}`, ...(c.kind === "trading" ? { customsCode: `${RUNN}${c.i}` } : {}) },
       person: { name: c.person, role: "Owner", email: c.personEmail }, password: PW, lang: c.i % 3 ? "en" : "ar",
     });
     if (r.statusCode !== 201) fail(`${c.name} registers → ${r.statusCode} ${r.body.slice(0, 200)}`);
@@ -169,7 +170,7 @@ async function phase<T>(name: string, items: T[], f: (x: T) => Promise<unknown>)
   const dbl = `owner@dbl${RUN}.example`;
   const twice = await Promise.all([dbl, dbl.toUpperCase()].map((email, n) => {
     const b = new Browser(); b.ip = `10.250.0.${n + 1}`;
-    return b.call("POST", "/api/auth/register", { kind: "trading", company: { name: `Stress Double ${RUN}`, cr: `${RUNN}999`, city: "Kuwait City", email: `info@dbl${RUN}.example`, licence: `IL-${RUN}-D`, customsCode: `${RUNN}998` },
+    return b.call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name: `Stress Double ${RUN}`, cr: `${RUNN}999`, city: "Kuwait City", email: `info@dbl${RUN}.example`, licence: `IL-${RUN}-D`, customsCode: `${RUNN}998` },
       person: { name: "Owner Double", role: "Owner", email }, password: PW, lang: "en" });
   }));
   if (!twice.some((r) => r.statusCode === 201) || twice.some((r) => r.statusCode >= 500)) fail(`a registration sent twice at once → ${twice.map((r) => `${r.statusCode} ${r.body.slice(0, 120)}`).join(" | ")}`);

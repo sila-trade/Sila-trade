@@ -59,7 +59,7 @@ const out = [];
     if (await p.locator("#r-customsCode").count()) await p.fill("#r-customsCode", f.customsCode ?? `1${f.cr.replace(/\D/g, "").slice(-5)}`);
     await p.fill("#r-person", f.person); await p.fill("#r-role", f.role); await p.fill("#r-personEmail", f.personEmail);
     await p.fill("#r-pw", f.pw); await p.fill("#r-pw2", f.pw);
-    await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
+    await p.check("#gtc-accept"); await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
     const ask = /Check your e-mail/.test(await main(p));
     await p.goto(local(await mailTo(f.personEmail)));
     await keycloak(p, null, f.pw);

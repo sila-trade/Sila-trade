@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { useT } from "@/components/i18n-provider";
-import type { LegalBlock, LegalDoc } from "@/lib/legal";
+import { type LegalBlock, type LegalDoc, versionDay } from "@/lib/legal";
+import { GTC_EARLIER } from "@/lib/sila/gtc";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { tap } from "../ui";
 import { PageHero, Section, SitePage, useTx } from "./shell";
@@ -43,7 +44,11 @@ function Blocks({ n, blocks, clauses }: { n: number; blocks: LegalBlock[]; claus
 }
 
 /** A legal page (privacy policy, terms): its effective date, a list of contents, then the numbered sections. */
-export function LegalPage({ doc }: { doc: LegalDoc }) {
+/**
+ * A legal text. The GT&C and privacy policy (`home`): the version in force, or an `earlier` one kept as it was published, with the way to the other
+ * (sila/gtc.ts; audit 228 KBS-12).
+ */
+export function LegalPage({ doc, home, earlier }: { doc: LegalDoc; home?: string; earlier?: string }) {
   const { L, site } = useT();
   const tx = useTx();
   // (the legal texts are published in English and Arabic: in Russian the page says so, and gives the English text)
@@ -61,12 +66,26 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             </ol>
           </nav>
           <div className="max-w-[52rem] space-y-10">
+            {earlier && home && (
+              <p className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-small text-muted">
+                {tx("An earlier version, kept as it was published. ", "نسخة سابقة محفوظة كما نُشرت. ")}
+                <Link href={home} className="font-medium text-accent-text">{tx("The version in force", "النسخة السارية")}</Link>
+              </p>
+            )}
             {doc.sections.map((s, i) => (
               <section key={i} id={`s${i + 1}`} className="scroll-mt-24">
                 <h2 className="text-title font-semibold text-fg"><span className="tabular-nums">{i + 1}.</span> {L(s.title)}</h2>
                 <Blocks n={i + 1} blocks={s.blocks} clauses={doc.clauses} />
               </section>
             ))}
+            {home && !earlier && GTC_EARLIER.length > 0 && (
+              <section className="border-t border-line pt-6 text-small text-muted">
+                <h2 className="font-semibold text-fg">{tx("Earlier versions", "النسخ السابقة")}</h2>
+                <ul className="mt-2 space-y-1">
+                  {GTC_EARLIER.map((v) => <li key={v}><Link href={`${home}${v}/`} className="text-accent-text">{L(versionDay(v))}</Link></li>)}
+                </ul>
+              </section>
+            )}
           </div>
         </div>
       </Section></div>

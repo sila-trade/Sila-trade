@@ -160,7 +160,7 @@ const photo = (shade) => {
   // (both e-mail boxes are e-mail boxes: a phone shows the @ keyboard)
   ok(await reg.getAttribute("#r-email", "type") === "email" && await reg.getAttribute("#r-personEmail", "type") === "email", "the registration's e-mail boxes are e-mail boxes");
   await reg.fill("#r-pw", "harbour-lights-2026-x"); await reg.fill("#r-pw2", "harbour-lights-2026-x");
-  await reg.getByRole("button", { name: /Register and start/ }).click(); await reg.waitForTimeout(1500);
+  await reg.check("#gtc-accept"); await reg.getByRole("button", { name: /Register and start/ }).click(); await reg.waitForTimeout(1500);
   ok(/Check your e-mail/.test(await main(reg)), "registration asks to confirm the e-mail");
   // (the e-mail goes out once the registration's own work, its screening among it, is done: waited for)
   let url;

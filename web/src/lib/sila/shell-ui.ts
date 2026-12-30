@@ -8,6 +8,7 @@ import { CONTACT } from "./home";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const SHELL_UI = {
+  acceptTerms: b("Accept the terms", "قبول الشروط"),
   account: b("Account", "الحساب"),
   accountAndSecurity: b("Account and security", "الحساب والأمان"),
   companyAndTeam: b("Company and team", "الشركة والفريق"),
@@ -52,10 +53,14 @@ export const BITS_UI = {
   afterTheDeclaration: b("After the declaration", "بعد البيان"),
   amendmentAsked: b("Amendment asked", "طُلب تعديل"),
   andYouConfirmYouHave: b(", and you confirm you have read its ", " لصلة، وتؤكدون اطلاعكم على "),
+  andIConfirmIHave: b(", and confirm I have read its ", " لصلة، وأؤكد اطلاعي على "),
+  andConfirmYouHave: b(", and confirm you have read its ", " لصلة، وأكّدوا اطلاعكم على "),
+  iAcceptForMyCompany: b("I accept, for myself and my company, Sila's ", "أقبل، عن نفسي وعن شركتي، "),
+  bySendingYourCompanyAccepts: b("By sending from this page, your company accepts Sila's ", "بالإرسال من هذه الصفحة تقبل شركتكم "),
+  toGoOnAccept: b("A new version is in force: accept, for yourself and your company, Sila's ", "نسخة جديدة سارية: اقبلوا، عن أنفسكم وعن شركتكم، "),
+  theTermsAccepted: b("your acceptance of the general terms and conditions", "قبولكم الشروط والأحكام العامة"),
   answerByIfYouSet: b("Answer by, if you set a day", "الرد قبل، إن حدّدتم يوماً"),
   broker: b("Broker", "المخلّص"),
-  byCreatingTheAccountYour: b("By creating the account, your company accepts Sila's ", "بإنشاء الحساب تقبل شركتكم "),
-  byRegisteringYourCompanyAccepts: b("By registering, your company accepts Sila's ", "بالتسجيل تقبل شركتكم "),
   cancelled: b("Cancelled", "ملغى"),
   collectingBank: b("Collecting bank", "البنك المحصِّل"),
   documentsAtTheBank: b("Documents at the bank", "المستندات لدى البنك"),

@@ -33,6 +33,8 @@ const iso = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\
   .refine((v) => { const [y, m, d] = v.slice(0, 10).split("-").map(Number); return !Number.isNaN(Date.parse(v)) && y >= L.dayYearMin && y <= L.dayYearMax && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d; }, "a date");
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(T.email);
+/** a version of the GT&C accepted, and when (core gtc.ts) */
+const accepted = z.object({ version: z.string().max(20), at: iso }).strict();
 /** a broker's own licence as KGAC issues it, with the holder's Civil ID (actions.ts LicenceGiven; audit 228 KON-03) */
 const LICENCE = z.object({ no: text(T.label), name: text(T.name), expires: iso, civilId: text(T.label) }).strict();
 const money = z.number().finite().min(0).max(L.amountMax);
@@ -175,10 +177,11 @@ export const TYPED = {
   // ---- links and sign-up from a link
   openedLink: spec(t(z.string().max(100)), (a) => ({ requestTokenPlain: a[0] as string }), { link: true }),
   // only from the e-mailed link that proves the company's mailbox (routes/auth.ts, invite/accept)
-  claimAccount: spec(t(id, text(T.name)), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], requestsTo: [a[0] as string] }), { system: true }),
+  claimAccount: spec(t(id, text(T.name), accepted.optional()), (a) => ({ orgs: [a[0] as string], verificationsOf: [a[0] as string], requestsTo: [a[0] as string] }), { system: true }),
   registerCompany: spec(t(z.object({
     kind: z.enum(["trading", "broker"]), name: text(T.name), nameAr: text(T.name).optional(), cr: text(T.label), city: text(T.ref), email, licence: text(T.label), customsCode: text(T.paperNo).optional(),
     person: z.object({ name: text(T.name), nameAr: text(T.name).optional(), role: text(T.title), email }).strict(),
+    accepted: accepted.optional(),
   }).strict(), id.optional()), (a) => ({ ...(a[1] ? { orgs: [a[1] as string], mandatesOf: [a[1] as string], filesWhere: [{ where: "awaiting_broker = $1", params: [a[1] as string] }] } : {}),
     // (a client a broker recorded by the same registration: the record it takes up, with its appointment and files)
     orgsByCr: (a[0] as { cr: string }).cr }), { system: true }),
@@ -518,6 +521,8 @@ export const TYPED = {
   removePersonAt: spec(t(id, id), (a) => ({ orgs: [a[0] as string] })),
   renamePersonAt: spec(t(id, id, bi), (a) => ({ orgs: [a[0] as string] })),
   joined: spec(t(), () => ({})),
+  // the version of the GT&C in force, as the person's screen showed it (core gtc.ts; audit 228 KBS-12)
+  acceptTerms: spec(t(z.string().max(20)), () => ({})),
   // people asking to join customs from a colleague's link (customs and its people are always loaded): anyone there makes
   // and switches off their own link, a head decides each ask; the ask itself only the server sends, once the address is
   // confirmed

@@ -2,6 +2,7 @@ import type { Bi } from "./i18n";
 import { HOSTING } from "./hosting";
 import { PRICE } from "./sila/price";
 import { entityWords } from "./sila/entity";
+import { GTC_VERSION } from "./sila/gtc";
 
 // Sila's privacy policy and general terms and conditions, in the structure trade-document platforms use (numbered
 // sections and clauses, defined terms, retention per kind of data), written from what Sila does. Read by /privacy/ and
@@ -19,7 +20,13 @@ export type LegalSection = { title: Bi; blocks: LegalBlock[] };
 /** `clauses`: each paragraph is numbered (1.1, 1.2); otherwise only the sub-headings are. */
 export type LegalDoc = { title: Bi; effective: Bi; clauses: boolean; sections: LegalSection[] };
 
-export const EFFECTIVE = b("Effective date: 23 December 2026", "تاريخ السريان: 23 ديسمبر 2026");
+/** A version's day as the texts write it: "30 December 2026" (sila/gtc.ts). */
+export const versionDay = (v: string): Bi => {
+  const day = (locale: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${v}T00:00:00Z`));
+  return b(day("en-GB"), day("ar-KW-u-nu-latn"));
+};
+const IN_FORCE = versionDay(GTC_VERSION);
+export const EFFECTIVE = b(`Effective date: ${IN_FORCE.en}`, `تاريخ السريان: ${IN_FORCE.ar}`);
 
 export const PRIVACY: LegalDoc = {
   title: b("Privacy policy", "سياسة الخصوصية"),
@@ -461,6 +468,7 @@ export const TERMS: LegalDoc = {
       title: b("Governing law and jurisdiction", "القانون الواجب التطبيق والاختصاص القضائي"),
       blocks: [
         { p: b("These GT&C are governed by and interpreted under the laws of the State of Kuwait.", "تخضع هذه الشروط لقوانين دولة الكويت وتُفسَّر وفقاً لها.") },
+        { p: b("These GT&C are made in Arabic and in English. Where the two texts differ, the Arabic text prevails.", "حُرّرت هذه الشروط باللغتين العربية والإنجليزية، وعند الاختلاف بين النصين يُعتدّ بالنص العربي.") },
         { p: b("The courts of the State of Kuwait have exclusive jurisdiction over any dispute arising out of or in connection with these GT&C, including their breach, termination or validity.", "تختص محاكم دولة الكويت حصراً بالنظر في أي نزاع ينشأ عن هذه الشروط أو يتصل بها، بما في ذلك الإخلال بها أو إنهاؤها أو صحتها.") },
       ],
     },

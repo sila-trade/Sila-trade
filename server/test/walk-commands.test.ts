@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, isSigned, noteWork, type SignedAct } from "@core/actions";
+import { actedOnLink, COMMANDS, type CommandName, isSigned, noteWork, type SignedAct } from "@core/actions";
 import { statementOf } from "@core/statement";
 import { inReleaseOrder } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
@@ -138,6 +138,8 @@ describe("every command the walks use, run by the server from its database as by
       memory.rules = inReleaseOrder(memory.rules);
       n = 0;
       const ref = nextRef;
+      // (as the server does before an act on a link: the party accepts the GT&C in force by acting, execute.ts)
+      if (caller.kind === "link" && !caller.sandbox && parsed.name !== "openedLink") actedOnLink(memory, caller.actor);
       const expected = (COMMANDS[parsed.name] as (st: State, a: Actor | null, ...x: unknown[]) => unknown)(memory, caller.actor, ...parsed.args);
       // (and, as the server does after a person's command, who works the file it named: execute.ts)
       if (caller.kind === "seat") noteWork(memory, caller.actor, [parsed.args[0], expected]);

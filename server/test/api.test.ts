@@ -15,6 +15,7 @@ import { browsers } from "./browser";
 import { freshDb, lastSignCode, linkCode } from "./db";
 import { codeAt, stepNow } from "./totp";
 import { onePagePdf } from "./sample-pdf";
+import { GTC_VERSION } from "@core/gtc";
 
 // The API as a browser uses it: accounts (signing in at Keycloak, docs/adr/0015), sessions, the second factor,
 // invitations, links, commands and uploads.
@@ -56,7 +57,7 @@ describe("registration", () => {
   const email = "owner@newco.example";
   it("registers a company, confirms the e-mail and signs in at Keycloak", async () => {
     const b = new Browser();
-    const r = await b.call("POST", "/api/auth/register", { kind: "trading", company: { name: "New Co Trading", cr: "CR-555123", city: "Kuwait City", email: "info@newco.example", licence: "IL-2026-77", customsCode: "100077" }, person: { name: "Huda Al-Sabah", role: "Managing partner", email }, password: "a-long-new-password-1" });
+    const r = await b.call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name: "New Co Trading", cr: "CR-555123", city: "Kuwait City", email: "info@newco.example", licence: "IL-2026-77", customsCode: "100077" }, person: { name: "Huda Al-Sabah", role: "Managing partner", email }, password: "a-long-new-password-1" });
     expect(r.statusCode, r.body).toBe(201);
     // Keycloak knows the password, but Sila hasn't seen the address confirmed
     expect((await b.login(email, "a-long-new-password-1")).error).toBe("email_not_verified");
@@ -77,7 +78,7 @@ describe("registration", () => {
   });
   it("refuses a weak password, and says nothing about whether an address has an account", async () => {
     const b = new Browser();
-    const base = { kind: "trading", company: { name: "X Co", cr: "CR 100001", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-10001", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
+    const base = { terms: GTC_VERSION, kind: "trading", company: { name: "X Co", cr: "CR 100001", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-10001", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
     // an address with a confirmed account gets the same answer as a new one; its owner is told, nothing is made
     const users = (await pool.query("select count(*)::int as n from users")).rows[0].n;
@@ -288,7 +289,7 @@ describe("invitations", () => {
     const inv = (await b.call("GET", `/api/auth/invite?token=${encodeURIComponent(token)}`)).json();
     expect(inv.kind).toBe("broker");
     expect(inv.by.en).toMatch(/Gulf Horizon/);
-    const reg = { company: { name: "Fahaheel Clearing", cr: "CR-881201", city: "Fahaheel", email: "ops@fahaheel-clearing.example", licence: "CB-2026-118", customsCode: "100118" }, person: { name: "Yousef Al-Ali", role: "Licensed broker", email: "yousef@fahaheel-clearing.example" }, password: "fahaheel-clearing-2026", invite: token };
+    const reg = { terms: GTC_VERSION, company: { name: "Fahaheel Clearing", cr: "CR-881201", city: "Fahaheel", email: "ops@fahaheel-clearing.example", licence: "CB-2026-118", customsCode: "100118" }, person: { name: "Yousef Al-Ali", role: "Licensed broker", email: "yousef@fahaheel-clearing.example" }, password: "fahaheel-clearing-2026", invite: token };
     expect((await b.call("POST", "/api/auth/register", { ...reg, kind: "trading" })).json().error).toBe("invitation_kind");
     const ok = await b.call("POST", "/api/auth/register", { ...reg, kind: "broker" });
     expect(ok.statusCode, ok.body).toBe(201);
@@ -323,7 +324,7 @@ describe("invitations", () => {
     expect(inv.by.en).toMatch(/Gulf Horizon/);
     // (the file's other sign-ups come from the same test address: this one isn't counted against their hour)
     onTestFinished(() => pool.query("delete from rate_limits where key like 'register:%'").then(() => undefined));
-    const reg = { kind: "broker", company: { name: "Salmiya Clearing", cr: "CR-881277", city: "Salmiya", email: "desk@salmiya-clearing.example", licence: "CB-2026-177" }, person: { name: "Bader Al-Salem", role: "Licensed broker", email: "bader@salmiya-clearing.example" }, password: "salmiya-clearing-2026", invite: token };
+    const reg = { terms: GTC_VERSION, kind: "broker", company: { name: "Salmiya Clearing", cr: "CR-881277", city: "Salmiya", email: "desk@salmiya-clearing.example", licence: "CB-2026-177" }, person: { name: "Bader Al-Salem", role: "Licensed broker", email: "bader@salmiya-clearing.example" }, password: "salmiya-clearing-2026", invite: token };
     const ok = await b.call("POST", "/api/auth/register", reg);
     expect(ok.statusCode, ok.body).toBe(201);
     await new Browser().confirm(pool, reg.person.email);
@@ -356,7 +357,7 @@ describe("invitations", () => {
   it("an account someone made with an address but never confirmed doesn't catch that address's invitation", async () => {
     // someone registers with an address Sila will later invite, and never confirms it
     const squat = new Browser();
-    const reg = await squat.call("POST", "/api/auth/register", { kind: "trading", company: { name: "Squat Trading", cr: "CR-990011", city: "Kuwait City", email: "info@squat.example", licence: "IL-2026-99", customsCode: "100099" }, person: { name: "Not Hessa", role: "Owner", email: "hessa@gulfhorizon.example.com" }, password: "squatters-password-2026" });
+    const reg = await squat.call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name: "Squat Trading", cr: "CR-990011", city: "Kuwait City", email: "info@squat.example", licence: "IL-2026-99", customsCode: "100099" }, person: { name: "Not Hessa", role: "Owner", email: "hessa@gulfhorizon.example.com" }, password: "squatters-password-2026" });
     expect(reg.statusCode, reg.body).toBe(201);
     // the company then invites its real colleague at that address
     const admin = new Browser();
@@ -485,7 +486,7 @@ describe("request links", () => {
     expect((await imp.cmd("correctDetails", [file, { exporter: next }])).json().changed).toBe(true);
     const gone = await s.call("GET", "/api/state");
     expect([gone.statusCode, gone.json().error]).toEqual([410, "link_closed"]);
-    expect((await new Browser().call("POST", "/api/auth/claim", { link: s.link, name: "Someone" })).statusCode).toBe(410);
+    expect((await new Browser().call("POST", "/api/auth/claim", { link: s.link, name: "Someone", terms: GTC_VERSION })).statusCode).toBe(410);
     // the new supplier's works until the file is cancelled
     s.link = await linkOf(next);
     expect((await s.call("GET", "/api/state")).statusCode).toBe(200);
@@ -521,7 +522,7 @@ describe("request links", () => {
     const made = await imp.cmd("createShipment", [{ mode: "sea", country: "TH", locode: "THLCH", post: "shuwaikh", etd: "2026-10-12T06:00:00.000Z", eta: "2026-11-05T06:00:00.000Z", exporter: org, broker: "bahar", currency: "USD", incoterm: "FOB Laem Chabang", codes: ["401110100000"], share: false, payment: "open" }]);
     expect(made.statusCode, made.body).toBe(200);
     const link = (await linkCode(pool, made.json().result as string, org))!;
-    const r = await new Browser().call("POST", "/api/auth/claim", { link, name: "Somchai Teak" });
+    const r = await new Browser().call("POST", "/api/auth/claim", { link, name: "Somchai Teak", terms: GTC_VERSION });
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json()).toEqual({ sent: true });
     expect(await lastLink("sales@cmteak.example")).toMatch(/\/accept\/\?token=/);
@@ -531,7 +532,7 @@ describe("request links", () => {
     const page = new Browser(); page.link = link;
     expect((await page.call("GET", "/api/state")).json().claimSent).toMatch(/^\d{4}-\d\d-\d\dT/);
     const sent = await mails(), first = await lastLink("sales@cmteak.example");
-    const twice = await new Browser().call("POST", "/api/auth/claim", { link, name: "Somchai Teak" });
+    const twice = await new Browser().call("POST", "/api/auth/claim", { link, name: "Somchai Teak", terms: GTC_VERSION });
     expect([twice.statusCode, twice.json().sent, await mails()]).toEqual([200, true, sent]);
     const again = await new Browser().call("POST", "/api/auth/claim", { link, again: true });
     expect([again.statusCode, await mails()]).toEqual([200, sent + 1]);
@@ -564,7 +565,7 @@ describe("request links", () => {
     expect((await s.cmd("sendMessage", [(await imp.call("GET", "/api/state")).json().me.org, { en: "Registering now", ar: "نسجّل الآن" }, file])).statusCode).toBe(200);
     // from its own address: account requests are limited per address, and the tests below make theirs from the default one
     const office = new Browser(); office.ip = "203.0.113.31";
-    expect((await office.call("POST", "/api/auth/claim", { link: s.link, name: "Somchai Rattana" })).statusCode).toBe(200);
+    expect((await office.call("POST", "/api/auth/claim", { link: s.link, name: "Somchai Rattana", terms: GTC_VERSION })).statusCode).toBe(200);
     const accepted = await new Browser().call("POST", "/api/auth/invite/accept", { token: tokenIn(await lastLink("export@hatyai-rubber.example")), password: "hat-yai-rubber-2026-x" });
     expect(accepted.statusCode, accepted.body).toBe(200);
     // registered, the act goes to the rules (no eBL is issued yet: refused there, not for registration)
@@ -596,7 +597,7 @@ describe("request links", () => {
     expect(link.length).toBeGreaterThanOrEqual(20);
     // holding the link is not holding the mailbox: asking for the account only sends the company's contact a link
     const s = new Browser();
-    const r = await s.call("POST", "/api/auth/claim", { link, name: "Somsak Chai", password: "rubber-trade-pass-2026" });
+    const r = await s.call("POST", "/api/auth/claim", { link, name: "Somsak Chai", terms: GTC_VERSION, password: "rubber-trade-pass-2026" });
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json()).toEqual({ sent: true });
     expect((await pool.query("select 1 from users where lower(email) = 'sales@bkkrubber.example'")).rowCount).toBe(0);
@@ -612,7 +613,7 @@ describe("request links", () => {
     expect(st.state.shipments.map((x: { id: string }) => x.id)).toContain(file);
     // its seat says it is a forwarder, though it works in the same workspace as the importer
     expect((await s.call("GET", "/api/auth/me")).json().seats).toEqual([expect.objectContaining({ org, ws: "trade", role: "forwarder" })]);
-    expect((await new Browser().call("POST", "/api/auth/claim", { link, name: "Someone Else" })).json().error).toBe("already_claimed");
+    expect((await new Browser().call("POST", "/api/auth/claim", { link, name: "Someone Else", terms: GTC_VERSION })).json().error).toBe("already_claimed");
     expect((await new Browser().login("sales@bkkrubber.example", "rubber-trade-pass-2026")).ok).toBe(true);
   });
   it("a bank doesn't ask for its account from its link: Sila's team opens it once the bank gets in touch", async () => {
@@ -626,7 +627,7 @@ describe("request links", () => {
     const bank = (state.shipments as { id: string; bank?: string }[]).find((x) => x.id === file)!.bank!;
     const link = (await linkCode(pool, file, bank))!;
     const b = new Browser(); b.ip = "203.0.113.32";
-    const r = await b.call("POST", "/api/auth/claim", { link, name: "Dalal Al-Ajmi" });
+    const r = await b.call("POST", "/api/auth/claim", { link, name: "Dalal Al-Ajmi", terms: GTC_VERSION });
     expect([r.statusCode, r.json().error]).toEqual([409, "bank_by_contact"]);
     expect(await lastLink("tradefinance@nbk.example")).not.toMatch(/\/accept\/\?token=/);
   });

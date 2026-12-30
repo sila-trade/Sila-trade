@@ -1,4 +1,5 @@
 import { counted, fragment, msg, renderBi } from "./msg";
+import { GTC_VERSION } from "./gtc";
 import { checked as ddChecked, domainOf } from "./diligence";
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
@@ -309,7 +310,10 @@ function seedWorld(nowIso: string): State {
   };
   // (a verified importer's customs code, checked with customs when it was verified: audit 228 KON-04)
   for (const o of ORGS) st.orgs[o.id] = { ...o, ...(o.verified === "verified" && o.ids.customsCode ? { customsCodeChecked: o.ids.customsCode } : {}) };
-  for (const p of PEOPLE) st.people[p.id] = { ...p };
+  // (the example world's people at companies on Sila accepted the GT&C in force when it was seeded, each company by its
+  // first person; a party working from a link accepts by acting: gtc.ts)
+  for (const p of PEOPLE) st.people[p.id] = { ...p, ...(st.orgs[p.org]?.member ? { accepted: { version: GTC_VERSION, at: nowIso } } : {}) };
+  for (const o of Object.values(st.orgs)) { const first = PEOPLE.find((p) => p.org === o.id); if (o.member && first) o.accepted = { version: GTC_VERSION, at: nowIso, person: first.id }; }
   for (const [org, k] of Object.entries(KYB)) {
     const checks = Object.fromEntries(Object.entries(k.checks).map(([key, [state, day, source, ref]]) => [key, { state, source, ...(day !== undefined ? { at: at(day, 10) } : {}), ...(ref ? { ref } : {}) }])) as Record<KybKey, KybCheck>;
     const alerts: KybAlert[] = (k.alerts ?? []).map((a) => ({ id: a.id, at: at(a.day, a.hour ?? 9), kind: a.kind, text: a.text, state: a.cleared ? "cleared" : "open",

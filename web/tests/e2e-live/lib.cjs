@@ -396,7 +396,7 @@ async function start() {
     if (await p.locator("#r-customsCode").count()) await p.fill("#r-customsCode", f.customsCode ?? `1${f.cr.replace(/\D/g, "").slice(-5)}`);
     await p.fill("#r-person", f.person); await p.fill("#r-role", f.role); await p.fill("#r-personEmail", f.personEmail);
     await p.fill("#r-pw", f.pw); await p.fill("#r-pw2", f.pw);
-    await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
+    await p.check("#gtc-accept"); await p.getByRole("button", { name: /Register and start/ }).click(); await p.waitForTimeout(1500);
     await p.goto(local(await mailTo(f.personEmail)));
     await keycloak(p, f.personEmail, f.pw);
     await p.waitForURL((u) => !/\/realms\/|verify-email/.test(u.toString()), { timeout: 20000 }); await p.waitForTimeout(2000);
@@ -436,7 +436,7 @@ async function start() {
     ok(lead < 0 || lead < reg, `${who}'s eBL registration stands below what its link leads with`);
     await p.getByLabel("Your name").fill(name);
     const was = await lastMailUrl(email);
-    await p.getByRole("button", { name: /^Register$/ }).click(); await p.waitForTimeout(2000);
+    await p.check("#gtc-accept"); await p.getByRole("button", { name: /^Register$/ }).click(); await p.waitForTimeout(2000);
     ok(/Check your e-mail/.test(await p.locator("main").innerText()), `${who} registers from its link; Sila e-mails its contact`);
     await p.goto(local(await mailTo(email, was))); await p.waitForTimeout(1200);
     if (await p.locator("#password").count()) { await p.fill("#password", pw); await p.fill("#again", pw); }

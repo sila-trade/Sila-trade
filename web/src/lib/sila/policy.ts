@@ -508,6 +508,12 @@ export function canAnswerShipment(st: Pick<State, "orgs" | "people" | "mandates"
     && st.mandates.some((m) => m.importer === s.importer && m.broker === a.org && m.state === "active");
 }
 
+/** A person accepts the GT&C for themselves and their company: anyone of the company still in it (gtc.ts). */
+export function canAcceptTerms(st: Pick<State, "people">, a: Actor) {
+  const p = st.people[a.person];
+  return !!p && p.org === a.org && !p.left;
+}
+
 /** A person's own e-mail: theirs alone, set from their account once the new address is confirmed. */
 export function canSetOwnEmail(st: Pick<State, "people">, a: Actor) {
   const p = st.people[a.person];

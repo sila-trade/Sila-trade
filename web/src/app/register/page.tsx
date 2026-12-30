@@ -13,7 +13,9 @@ import { LIVE } from "@/lib/mode";
 import { api } from "@/lib/live/api";
 import { Done, PasswordField, PasswordRule, Problem, problemWords } from "@/components/live/auth";
 import type { Bi } from "@/lib/i18n";
-import { TermsLine, WithRefs } from "@/components/sila/bits";
+import { TermsBox, WithRefs } from "@/components/sila/bits";
+import { BITS_UI } from "@/lib/sila/shell-ui";
+import { GTC_VERSION } from "@/lib/sila/gtc";
 import { appointedYouWords, confirmLinkSentWords, invitedBrokerageWords, invitedToAppointWords, invitedYouAsBrokerWords, passwordForWords, passwordShortWords } from "@/lib/sila/org-words";
 import { stillNeededWords } from "@/lib/sila/ui-words";
 import { DOC } from "@/lib/sila/catalog";
@@ -73,6 +75,8 @@ function Inner() {
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState<Bi | null>(null);
   const [pending, setPending] = useState(false);
+  // (the GT&C ticked: the server records the version, gtc.ts; audit 228 KBS-12)
+  const [accepted, setAccepted] = useState(false);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   useEffect(() => { if (!LIVE && s === null) router.replace("/login/"); }, [s, router]);
   if (!LIVE && !s) return <main className="min-h-screen bg-ice" />;
@@ -97,11 +101,12 @@ function Inner() {
     !isEmail(f.personEmail) && (f.personEmail.trim() ? A_REGISTER_UI.aWholeEMailForThem : A_REGISTER_UI.theirEMail),
     LIVE && pw.a.length < 12 && passwordShortWords(pw.a.length),
     LIVE && pw.a.length >= 12 && pw.a !== pw.b && A_REGISTER_UI.theSamePasswordAgain,
+    !accepted && BITS_UI.theTermsAccepted,
   ].filter((x): x is Bi => !!x);
   const submitLive = async () => {
     setPending(true); setProblem(null);
     try {
-      await api("POST", "/api/auth/register", { kind, company: { name: f.name, ...(f.nameAr.trim() ? { nameAr: f.nameAr } : {}), cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}) }, person: { name: f.person, ...(f.personAr.trim() ? { nameAr: f.personAr } : {}), role: f.role, email: f.personEmail }, password: pw.a, invite: invite || undefined, lang });
+      await api("POST", "/api/auth/register", { kind, company: { name: f.name, ...(f.nameAr.trim() ? { nameAr: f.nameAr } : {}), cr: f.cr, city: f.city, email: f.email, licence: f.licence, ...(kind === "trading" ? { customsCode: f.customsCode } : {}) }, person: { name: f.person, ...(f.personAr.trim() ? { nameAr: f.personAr } : {}), role: f.role, email: f.personEmail }, password: pw.a, terms: GTC_VERSION, invite: invite || undefined, lang });
       setSent(true);
     } catch (e) { setProblem(problemWords(e)); }
     setPending(false);
@@ -206,7 +211,7 @@ function Inner() {
             {LIVE && <Problem text={problem} />}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
               <Btn wait={missing.length > 0 && stillNeededWords(missing)} busy={pending} onClick={LIVE ? submitLive : submit} className={btn.primary}>{say(A_REGISTER_UI.registerAndStart)}</Btn>
-              <TermsLine act="register" className="w-full" />
+              <TermsBox checked={accepted} onChange={setAccepted} className="w-full" />
             </div>
           </>}
         </Card>}

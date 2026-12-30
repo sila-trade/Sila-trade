@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, noteWork } from "@core/actions";
+import { actedOnLink, COMMANDS, type CommandName, noteWork } from "@core/actions";
 import { setEnv } from "@core/env";
 import { canReturn, leftFile, type Actor } from "@core/policy";
 import { deskWork } from "@core/conformity";
@@ -64,6 +64,8 @@ async function both(caller: Caller, name: string, args: unknown[]) {
   const memory = structuredClone(world);
   n = 0;
   const ref = nextRef;
+  // (as the server does before an act on a link: the party accepts the GT&C in force by acting, execute.ts)
+  if (caller.kind === "link" && parsed.name !== "openedLink") actedOnLink(memory, caller.actor);
   const expected = (COMMANDS[parsed.name] as (st: State, a: Actor | null, ...r: unknown[]) => unknown)(memory, caller.actor, ...parsed.args);
   // (and, as the server does after a person's command, who works the file it named: execute.ts)
   if (caller.kind === "seat") noteWork(memory, caller.actor, [parsed.args[0], expected]);

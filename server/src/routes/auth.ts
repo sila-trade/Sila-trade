@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { GTC_VERSION } from "@core/gtc";
+import type { Accepted } from "@core/types";
 import { openYearly } from "../auth/yearly";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
@@ -97,7 +99,10 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       company: z.object({ name: z.string().trim().min(2).max(200), nameAr: z.string().trim().max(200).optional(), cr: z.string().trim().min(1).max(60), city: z.string().trim().min(2).max(200), email, licence: z.string().trim().max(60), customsCode: z.string().trim().max(40).optional() }),
       person: z.object({ name: z.string().trim().min(2).max(200), nameAr: z.string().trim().max(200).optional(), role: z.string().trim().max(120), email }),
       password, invite: z.string().max(100).optional(), lang,
+      // the version of the GT&C the person ticked (core gtc.ts; audit 228 KBS-12)
+      terms: z.string().max(20).optional(),
     }), req);
+    if (b.terms !== GTC_VERSION) throw new HttpError(422, "gtc_not_accepted");
     // the licence the company works under: a brokerage's customs broker licence, an importer's import licence
     if (!b.company.licence) throw new HttpError(422, "licence_needed");
     // an importer's code in Kuwait Customs' system: the one its declarations are filed under
@@ -138,7 +143,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       userId = existing.id;
     } else ({ id: userId, kcId } = await createAccount(pool as never, config, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" }));
     try {
-      const reg = { kind: b.kind, name: b.company.name, ...(b.company.nameAr ? { nameAr: b.company.nameAr } : {}), cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, ...(b.kind === "trading" ? { customsCode: b.company.customsCode } : {}), person: { name: b.person.name, ...(b.person.nameAr ? { nameAr: b.person.nameAr } : {}), role: b.person.role, email: b.person.email } };
+      const reg = { accepted: { version: b.terms, at: new Date().toISOString() }, kind: b.kind, name: b.company.name, ...(b.company.nameAr ? { nameAr: b.company.nameAr } : {}), cr: b.company.cr, city: b.company.city, email: b.company.email, licence: b.company.licence, ...(b.kind === "trading" ? { customsCode: b.company.customsCode } : {}), person: { name: b.person.name, ...(b.person.nameAr ? { nameAr: b.person.nameAr } : {}), role: b.person.role, email: b.person.email } };
       // (the registration as the core reads it, refused now if it can't be one: the company itself is made only once the
       // address is confirmed, the link in the mailbox opened; audit 228 KON-02, the owner)
       parseArgs("registerCompany", [reg, inviteOrg], system);
@@ -611,7 +616,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const claim = t.data?.claim as string | undefined;
     if (claim) {
       // a party's account asked for from its request link: its company joins Sila, its verification starts
-      heard(await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "claimAccount", [person.org, String(t.data?.name ?? "")], `claim:${claim}`, { publicUrl: config.PUBLIC_URL }));
+      heard(await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "claimAccount", [person.org, String(t.data?.name ?? ""), ...(t.data?.accepted ? [t.data.accepted] : [])], `claim:${claim}`, { publicUrl: config.PUBLIC_URL }));
       return { ok: true, ...signInNext(u, "/trade/") };
     }
     // in from the invitation: the team no longer shows them as invited
@@ -691,7 +696,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
    */
   route("POST", "/api/auth/claim", async (req) => {
     // (`again`: the e-mail sent once more, under the name given the first time when none is given now)
-    const b = body(z.object({ link: z.string().max(100), name: z.string().trim().min(2).max(200).optional(), again: z.boolean().optional() }), req);
+    // (`terms`: the version of the GT&C ticked for the company, recorded once the account is made; gtc.ts)
+    const b = body(z.object({ link: z.string().max(100), name: z.string().trim().min(2).max(200).optional(), again: z.boolean().optional(), terms: z.string().max(20).optional() }), req);
+    if (!b.again && b.terms !== GTC_VERSION) throw new HttpError(422, "gtc_not_accepted");
     await limited(LIMITS.register(ipOf(req)));
     // a link that no longer opens its file claims nothing either
     const request = await liveLink(pool, b.link);
@@ -711,11 +718,14 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     // (a page reloaded, a button pressed twice, never a second e-mail)
     const sent = await claimSent(pool, request.id);
     if (sent && !b.again) return { sent: true, at: sent };
-    const name = b.name ?? (sent ? (await pool.query<{ name: string }>("select data->>'name' as name from auth_tokens where purpose = 'invite' and used_at is null and expires_at > now() and data->>'claim' = $1 order by created_at desc limit 1", [request.id])).rows[0]?.name : undefined);
+    // (sent again: under the name and the GT&C accepted the first time, where none is given now)
+    const before = sent ? (await pool.query<{ name: string; accepted: Accepted | null }>("select data->>'name' as name, data->'accepted' as accepted from auth_tokens where purpose = 'invite' and used_at is null and expires_at > now() and data->>'claim' = $1 order by created_at desc limit 1", [request.id])).rows[0] : undefined;
+    const name = b.name ?? before?.name;
+    const accepted = b.terms === GTC_VERSION ? { version: b.terms, at: new Date().toISOString() } : before?.accepted ?? undefined;
     if (!name) throw new HttpError(400, "name_required");
     // (the e-mail sent again replaces the one before: only its link makes the account)
     if (sent) await pool.query("update auth_tokens set used_at = now() where purpose = 'invite' and used_at is null and data->>'claim' = $1", [request.id]);
-    const token = await createAuthToken(pool, "invite", { email: contact.data.email, person: contact.data.id, data: { claim: request.id, name } });
+    const token = await createAuthToken(pool, "invite", { email: contact.data.email, person: contact.data.id, data: { claim: request.id, name, ...(accepted ? { accepted } : {}) } });
     await queueMail(pool, contact.data.email, "claim", { url: `${config.PUBLIC_URL}/accept/?token=${encodeURIComponent(token)}`, org: org.short }, langOfCountry(org.country));
     bus?.wakeMailer();
     return { sent: true };

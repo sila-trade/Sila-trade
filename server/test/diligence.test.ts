@@ -26,6 +26,7 @@ import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
 import { onePagePdf } from "./sample-pdf";
+import { GTC_VERSION } from "@core/gtc";
 
 // Due diligence on every party, by one method (docs/adr/0021): a company that comes into play is checked automatically
 // against the public sources (Wikidata's public office holders, the Global LEI register and its parents,
@@ -166,7 +167,7 @@ describe("every party that comes into play", () => {
   beforeAll(async () => { await admin.login("mariam@sila.example.com"); await imp.login("fatima@gulfhorizon.example.com"); });
 
   it("is checked automatically: people, registry, ownership and domain, each with where the check was made", async () => {
-    const reg = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Agility Public Warehousing Company", cr: "CR-28925", city: "Kuwait City", email: "trade@agility-new.com.kw", licence: "IL-2026-77", customsCode: "100077" }, person: { name: "Khalid Al-Rashidi", role: "Director", email: "khalid@agility-new.com.kw" }, password: "a-long-new-password-1" });
+    const reg = await new Browser().call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name: "Agility Public Warehousing Company", cr: "CR-28925", city: "Kuwait City", email: "trade@agility-new.com.kw", licence: "IL-2026-77", customsCode: "100077" }, person: { name: "Khalid Al-Rashidi", role: "Director", email: "khalid@agility-new.com.kw" }, password: "a-long-new-password-1" });
     expect(reg.statusCode).toBe(201);
     await new Browser().confirm(pool, "khalid@agility-new.com.kw");
     const run = await diligenceDue(pool, ctx, quiet, heard, 50);
@@ -251,7 +252,7 @@ describe("a company that can't be what it says", () => {
   const admin = new Browser();
   beforeAll(async () => { await admin.login("mariam@sila.example.com"); });
   const register = async (name: string, domain: string, cr: string) => {
-    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr, city: "Shuwaikh", email: `info@${domain}`, licence: `IL-${cr}`, customsCode: cr.replace(/\D/g, "") }, person: { name: "Nawaf Al-Sabti", role: "Manager", email: `nawaf@${domain}` }, password: "a-long-new-password-1" });
+    const r = await new Browser().call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name, cr, city: "Shuwaikh", email: `info@${domain}`, licence: `IL-${cr}`, customsCode: cr.replace(/\D/g, "") }, person: { name: "Nawaf Al-Sabti", role: "Manager", email: `nawaf@${domain}` }, password: "a-long-new-password-1" });
     expect(r.statusCode).toBe(201);
     await new Browser().confirm(pool, `nawaf@${domain}`);
     return Object.values((await admin.state()).orgs).find((x) => x.name.en === name)!.id;

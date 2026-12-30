@@ -7,6 +7,8 @@
 const fs = require("fs"); const path = require("path"); const http = require("http"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
 const kc = require("./lib.cjs");
+// the GT&C version in force, as the registration page sends it (web/src/lib/sila/gtc.ts)
+const GTC_VERSION = fs.readFileSync(path.join(__dirname, "../../src/lib/sila/gtc.ts"), "utf8").match(/GTC_VERSION = "([^"]+)"/)[1];
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026", OUT = path.resolve(__dirname, "out");
 const PORT = Number(process.env.MIRROR_PORT || 8097);
 const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
@@ -52,7 +54,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   await adm.screenshot({ path: `${OUT}/screening-1-lists.png`, fullPage: true });
 
   // ---- a company registers; an importer adds a supplier
-  const reg = await fetch(`${B}/api/auth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "trading", company: { name: "Al Rasheed Trust Co.", cr: "CR-901177", city: "Kuwait City", email: "info@rasheed.example", licence: "IL-2026-09", customsCode: "190117" }, person: { name: "Huda Al-Sabah", role: "Owner", email: "owner@rasheed.example" }, password: "a-long-new-password-1" }) });
+  const reg = await fetch(`${B}/api/auth/register`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ terms: GTC_VERSION, kind: "trading", company: { name: "Al Rasheed Trust Co.", cr: "CR-901177", city: "Kuwait City", email: "info@rasheed.example", licence: "IL-2026-09", customsCode: "190117" }, person: { name: "Huda Al-Sabah", role: "Owner", email: "owner@rasheed.example" }, password: "a-long-new-password-1" }) });
   ok(reg.status === 201, "a company registers");
   // it confirms its address and finishes registering with its papers: then its application, checked, is the reviewer's
   const RPW = "a-long-new-password-1";

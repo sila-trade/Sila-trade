@@ -63,21 +63,41 @@ export const MODE_ICON: Record<Mode, LucideIcon> = { sea: Ship, air: Plane, land
 /** "in 3 days", "2 days ago", "today" */
 export const rel = (iso: string | undefined, lang: Lang, now = minute()) => relDays(iso, lang, now);
 
-/**
- * What a company accepts in registering or opening its account, and where its people's data is said to go, before any
- * of it is collected, as Sila's privacy notice gives it (CITRA's Data Privacy Protection Regulation No. 26 of 2024 binds
- * only CITRA's licensees, not Sila; it is the practice followed). `act`: the button's own verb.
- */
-export function TermsLine({ act, className }: { act: "register" | "account"; className?: string }) {
+/** Sila's GT&C and privacy policy, each a link, after `lead` and joined by `and` (gtc.ts; audit 228 KBS-12). */
+function TermsLinks({ lead, and }: { lead: Bi; and: Bi }) {
   const say = useSay();
   return (
-    <p className={cx("text-[12.5px] text-muted", className)}>
-      {act === "register" ? say(BITS_UI.byRegisteringYourCompanyAccepts) : say(BITS_UI.byCreatingTheAccountYour)}
+    <>
+      {say(lead)}
       <Link href="/terms/" target="_blank" className="font-medium text-accent-text">{say(BITS_UI.generalTermsAndConditions)}</Link>
-      {say(BITS_UI.andYouConfirmYouHave)}
+      {say(and)}
       <Link href="/privacy/" target="_blank" className="font-medium text-accent-text">{say(BITS_UI.privacyPolicy)}</Link>.
-    </p>
+    </>
   );
+}
+
+/**
+ * What a person accepts in registering or opening their company's account, ticked before any of it is sent, as Sila's
+ * privacy notice gives it (CITRA's Data Privacy Protection Regulation No. 26 of 2024 binds only CITRA's licensees, not
+ * Sila; it is the practice followed). The server records the version ticked (gtc.ts).
+ */
+export function TermsBox({ checked, onChange, className }: { checked: boolean; onChange: (v: boolean) => void; className?: string }) {
+  return (
+    <label htmlFor="gtc-accept" className={cx("flex items-start gap-2 text-[12.5px] text-muted", className)}>
+      <input id="gtc-accept" type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-sea-500" />
+      <span><TermsLinks lead={BITS_UI.iAcceptForMyCompany} and={BITS_UI.andIConfirmIHave} /></span>
+    </label>
+  );
+}
+
+/** In the app: a version of the GT&C in force the person hasn't accepted, for themselves and their company (gtc.ts). */
+export function TermsAsk() {
+  return <TermsLinks lead={BITS_UI.toGoOnAccept} and={BITS_UI.andConfirmYouHave} />;
+}
+
+/** A link's page: sending from it accepts the GT&C for the company, recorded at its first act (gtc.ts). */
+export function TermsLine({ className }: { className?: string }) {
+  return <p className={cx("text-[12.5px] text-muted", className)}><TermsLinks lead={BITS_UI.bySendingYourCompanyAccepts} and={BITS_UI.andYouConfirmYouHave} /></p>;
 }
 
 export function useTx() {

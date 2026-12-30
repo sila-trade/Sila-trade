@@ -29,6 +29,8 @@ export type Verify = "verified" | "pending" | "unverified";
 /** Who issues a carrier's code: SMDG a line's, NMFTA an NVOCC's SCAC, IATA an airline's two-character designator. */
 export type CarrierProvider = "SMDG" | "NMFTA" | "IATA";
 export type Org = {
+  /** the version of the GT&C the company accepted, when, and the person who accepted it for the company (gtc.ts) */
+  accepted?: Accepted & { person: string };
   /** registered by a company a broker had recorded as its client off Sila, on this day: it took up that record (one company
    * a commercial registration), and the record's files open to it once Sila has verified it (owner's decision 7;
    * the simulation, SIM-S1-008, SIM-S3-011) */
@@ -228,7 +230,10 @@ export type Diligence = { at: string; checks: DdCheck[] };
  */
 /** One numbered part of a PDF Sila made: its fingerprint, size and pages. */
 export type PdfPart = { sha256: string; size: number; pages: number };
-export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; licenceName?: string; licenceExpires?: string; civilId?: string; post?: string;
+/** The version of the GT&C and privacy policy accepted (gtc.ts), and when: by ticking it on registering, by acting on a
+ * link whose page says acting accepts it, or by accepting a new version in the app (audit 228 KBS-12). */
+export type Accepted = { version: string; at: string };
+export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; accepted?: Accepted; licence?: string; licenceName?: string; licenceExpires?: string; civilId?: string; post?: string;
   /** at customs: reads the post's whole journal, given by its head (audit 228 KGV-06; policy.ts readsPostJournal) */
   journal?: boolean; invited?: string; checking?: string; left?: string;
   /** invited, and the invitation e-mail never went (past its time, held or failed): as the server's outbox has it, in

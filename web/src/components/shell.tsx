@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, useSyncExternal
 import { createPortal } from "react-dom";
 import {
   Activity,
-  Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, BookOpen, Building2, Check, ChevronDown, FilePlus2, Files, FolderOpen, House,
+  Archive, ArrowLeft, ArrowLeftRight, BarChart3, Bell, BookOpen, Building2, Check, ChevronDown, FilePlus2, FileText, Files, FolderOpen, House,
   Eye, Inbox, Landmark, LayoutDashboard, LifeBuoy, Lightbulb, ListChecks, LogOut, type LucideIcon, Menu, MessageSquareText, MessagesSquare, Package, Radar, RotateCcw, ScanSearch, ShieldBan, ShieldCheck,
   SlidersHorizontal, UserCog, Users, UsersRound, X,
 } from "lucide-react";
@@ -23,7 +23,8 @@ import { customsQuestions, customsReview, DAY } from "@/lib/sila/engine";
 import { agenciesOn, helpOn, inSandbox } from "@/lib/sila/env";
 import { type Me } from "@/lib/sila/me";
 import { partnersName, teamOf, titleOf } from "@/lib/sila/roles";
-import { joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
+import { acceptTerms, joined, markRead, noticesFor, unreadFor } from "@/lib/sila/store";
+import { acceptedGtc, GTC_VERSION } from "@/lib/sila/gtc";
 import type { Ws } from "@/lib/sila/types";
 import { useT } from "./i18n-provider";
 import { LangToggle } from "./lang-toggle";
@@ -40,11 +41,11 @@ import { FinishRegistering } from "./sila/finish-registering";
 import { atCustoms, papersMissing, registersPapers, reviewQueue, staffCan } from "@/lib/sila/policy";
 import { verifyingBanner } from "@/lib/sila/papers-page";
 import { seatWords } from "@/lib/sila/org-words";
-import { Backdrop, cx, iconTap, onePress, reach, tap, useFocusTrap } from "./ui";
+import { Backdrop, Btn, btn, cx, iconTap, onePress, reach, tap, useFocusTrap } from "./ui";
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
 import { SHELL_UI, unreadWords, viewingAsWords } from "@/lib/sila/shell-ui";
-import { useSay } from "@/components/sila/bits";
+import { TermsAsk, useSay } from "@/components/sila/bits";
 import { SHELL_NAV_UI } from "@/lib/sila/shell-ui";
 import { questionOpen } from "@/lib/sila/rows";
 import { UI } from "@/lib/sila/ui-words";
@@ -439,6 +440,14 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
               <Eye className="size-4 shrink-0 text-sea-600" />
               <span className="min-w-0 flex-1">{viewingAsWords(viewing.name, viewing.orgName)[lang]}</span>
               <button onClick={endPreview} className={cx(tap, "font-medium text-accent-text")}>{SHELL_UI.backToSilaAdmin[lang]}</button>
+            </div>
+          )}
+          {/* (a version of the GT&C in force not yet accepted: accepted here, for the person and their company; gtc.ts) */}
+          {LIVE && !viewing && !acceptedGtc(me.person) && (
+            <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-sea-300/60 bg-sea-300/10 px-4 py-3 text-[13px]">
+              <FileText className="size-4 shrink-0 text-sea-600" />
+              <span className="min-w-0 flex-1"><TermsAsk /></span>
+              <Btn onClick={() => acceptTerms(me.actor, GTC_VERSION)} className={btn.primary}>{SHELL_UI.acceptTerms[lang]}</Btn>
             </div>
           )}
           {verifying && ownPages && (

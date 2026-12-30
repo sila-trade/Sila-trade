@@ -419,6 +419,11 @@
   "branches": 91.9,
   "functions": 99.5
  },
+ "gtc.ts": {
+  "statements": 0,
+  "branches": 0,
+  "functions": 0
+ },
  "guide-words.ts": {
   "statements": 67.8,
   "branches": 54.2,

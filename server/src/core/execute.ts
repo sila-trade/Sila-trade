@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { isYearly, openYearly, sealYearly } from "../auth/yearly";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, Missing, nameContact, noteWork, Refused, VIA_ARG } from "@core/actions";
+import { actedOnLink, COMMANDS, type CommandName, Missing, nameContact, noteWork, Refused, VIA_ARG } from "@core/actions";
 import { agencySees, customsSees, isParty, mustRegister, type Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
@@ -217,6 +217,8 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
           // the contact keeps their own name
           const contact = signer && !signer.unnamed && ![signer.name.en, signer.name.ar].some((n) => n.trim().toLowerCase() === typed!.toLowerCase()) ? signer.name : undefined;
           if (contact) signer!.name = { en: typed!, ar: typed! };
+          // a party acting on its link accepts the GT&C in force by acting, as its page says (audit 228 KBS-12)
+          if (caller.kind === "link" && !caller.sandbox && spec.link && name !== "openedLink") actedOnLink(work, caller.actor);
           beginRun();
           try { result = withFileRef(ref, () => fn(work, caller.actor, ...args)); }
           catch (e) {

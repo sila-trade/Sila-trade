@@ -102,6 +102,7 @@ export const REFUSAL_UI: Record<string, Bi> = {
   key_not_for_workspace: b("This API key is for another company's seat.", "هذا المفتاح لمقعد في شركة أخرى."),
   sila_admins_only: b("This page is for Sila's own team.", "هذه الصفحة لفريق صلة فقط."),
   forbidden: b("Your seat can't do this.", "لا يمكن لمقعدكم القيام بهذا."),
+  gtc_not_accepted: b("Accept the general terms and conditions to go on.", "اقبلوا الشروط والأحكام العامة للمتابعة."),
   not_yours: b("Only your company's admins can do this.", "يقوم بهذا مسؤولو شركتكم فقط."),
   not_your_seat: b("You are signed in to another seat. Reload the page.", "أنتم في مقعد آخر. أعيدوا تحميل الصفحة."),
   brokers_only: b("This is for customs brokers.", "هذا للمخلّصين الجمركيين."),

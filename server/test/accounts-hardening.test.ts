@@ -12,6 +12,7 @@ import { idpCheck } from "../src/auth/kc-session";
 import { createSession, endSessionsWith, readSession } from "../src/auth/sessions";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
+import { GTC_VERSION } from "@core/gtc";
 
 // Accounts and sessions, past the happy path: the address changes only after its person signs in again; an account
 // nobody confirmed is nobody's; a session that runs out ends at Keycloak too; sign-in tokens never reach the log.
@@ -70,15 +71,15 @@ describe("changing the sign-in address", () => {
 describe("an account nobody confirmed", () => {
   it("is taken over by a registration with the same address: the squatter's password and seats go", async () => {
     const reg = (password: string, company: string, name = "Thuraya Al-Sabah", lang?: "ar") => new Browser().call("POST", "/api/auth/register", {
-      kind: "trading", company: { name: company, cr: `CR-${company.length}0077`, city: "Kuwait", email: `info@${company.split(" ")[0].toLowerCase()}.example`, licence: "IL-77", customsCode: "100077" },
+      terms: GTC_VERSION, kind: "trading", company: { name: company, cr: `CR-${company.length}0077`, city: "Kuwait", email: `info@${company.split(" ")[0].toLowerCase()}.example`, licence: "IL-77", customsCode: "100077" },
       person: { name, role: "Owner", email: "thuraya@thuraya.example" }, password, ...(lang ? { lang } : {}),
     });
     // a trading company registers with its code in Kuwait Customs' system: the one its declarations are filed under
-    const noCode = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "No Code Co", cr: "CR-1", city: "Kuwait", email: "info@nocode.example", licence: "IL-1" },
+    const noCode = await new Browser().call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name: "No Code Co", cr: "CR-1", city: "Kuwait", email: "info@nocode.example", licence: "IL-1" },
       person: { name: "Nawaf", role: "", email: "nawaf@nocode.example" }, password: "a-long-enough-password-1" });
     expect([noCode.statusCode, noCode.json().error]).toEqual([422, "customs_code_needed"]);
     // numbers that can't be a registration's, licence's or customs code's are refused, each with its reason (audit DAT-07)
-    const bad = (company: Record<string, string>) => new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Bad Numbers Co", cr: "CR 771099", city: "Kuwait", email: "info@badnumbers.example", licence: "IL-77099", customsCode: "100099", ...company },
+    const bad = (company: Record<string, string>) => new Browser().call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name: "Bad Numbers Co", cr: "CR 771099", city: "Kuwait", email: "info@badnumbers.example", licence: "IL-77099", customsCode: "100099", ...company },
       person: { name: "Thuraya Al-Sabah", role: "Owner", email: "owner@badnumbers.example" }, password: "a-long-enough-password-77" });
     for (const [company, error] of [[{ cr: "N/A" }, "cr_invalid"], [{ cr: "CR-1" }, "cr_invalid"], [{ licence: "none" }, "licence_invalid"], [{ customsCode: "-" }, "customs_code_invalid"],
       // one rule for each, digits as their papers print them; an address without a domain said by its field (audit C3, t1-05)
@@ -111,7 +112,7 @@ describe("registering from one address", () => {
     const codes: number[] = [];
     for (let i = 0; i < 12; i++) {
       const b = new Browser(); b.ip = room;
-      codes.push((await b.call("POST", "/api/auth/register", { kind: "broker", company: { name: `Launch Day Brokerage ${i}`, cr: `CR ${551000 + i}`, city: "Kuwait", email: `info@launch${i}.example`, licence: `CB-LD-${i}` },
+      codes.push((await b.call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "broker", company: { name: `Launch Day Brokerage ${i}`, cr: `CR ${551000 + i}`, city: "Kuwait", email: `info@launch${i}.example`, licence: `CB-LD-${i}` },
         person: { name: `Owner ${i}`, role: "Owner", email: `owner@launch${i}.example` }, password: `launch-day-pass-2026-${i}` })).statusCode);
     }
     expect(codes).toEqual(Array(12).fill(201));

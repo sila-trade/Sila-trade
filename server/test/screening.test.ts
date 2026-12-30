@@ -20,6 +20,7 @@ import type { Getter } from "../src/lib/get";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
+import { GTC_VERSION } from "@core/gtc";
 
 // Sanctions screening (research/18 §6): the UN, EU and US lists as their bodies publish them (entries cut from the real
 // files), every company that trades on Sila and the people who sign for them screened against them, and a possible
@@ -167,7 +168,7 @@ describe("screening on Sila", () => {
   });
 
   it("a company registering is screened onto the evidence Sila's reviewer decides on", async () => {
-    const reg = (name: string, email: string) => new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name, cr: `CR-${email.length}77`, city: "Kuwait City", email: `info@${email}`, licence: "IL-2026-01", customsCode: "100001" }, person: { name: "Huda Al-Sabah", role: "Owner", email: `owner@${email}` }, password: "a-long-new-password-1" });
+    const reg = (name: string, email: string) => new Browser().call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name, cr: `CR-${email.length}77`, city: "Kuwait City", email: `info@${email}`, licence: "IL-2026-01", customsCode: "100001" }, person: { name: "Huda Al-Sabah", role: "Owner", email: `owner@${email}` }, password: "a-long-new-password-1" });
     expect((await reg("Al Rasheed Trust Co.", "rasheed.example")).statusCode).toBe(201);
     expect((await reg("Blue Pearl Foodstuff", "bluepearl.example")).statusCode).toBe(201);
     for (const d of ["rasheed.example", "bluepearl.example"]) await new Browser().confirm(pool, `owner@${d}`);
@@ -339,7 +340,7 @@ describe("screening on Sila", () => {
   it("the reviewer is behind only on complete applications: one a company is still completing waits on the company", async () => {
     const check = async () => ((await admin.call("GET", "/api/ops")).json().checks as { name: string; ok: boolean; detail: string }[]).find((c) => c.name === "verification")!;
     // a company that registered three days ago and hasn't given its papers
-    const r = await new Browser().call("POST", "/api/auth/register", { kind: "trading", company: { name: "Unfinished Trading Co.", cr: "CR 880001", city: "Kuwait City", email: "info@unfinished.example", licence: "IL-UNF-1", customsCode: "100911" },
+    const r = await new Browser().call("POST", "/api/auth/register", { terms: GTC_VERSION, kind: "trading", company: { name: "Unfinished Trading Co.", cr: "CR 880001", city: "Kuwait City", email: "info@unfinished.example", licence: "IL-UNF-1", customsCode: "100911" },
       person: { name: "Hessa Al-Bader", role: "Owner", email: "hessa@unfinished.example" }, password: "unfinished-pass-2026-x" });
     expect(r.statusCode).toBe(201);
     await new Browser().confirm(pool, "hessa@unfinished.example");

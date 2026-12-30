@@ -463,6 +463,7 @@ export const recordAfterFiling = (a: Actor, ...args: Args<"recordAfterFiling">) 
 export const answerQuestion = (a: Actor, ...args: Args<"answerQuestion">) => done("answerQuestion", a, ...args);
 export const viewPack = (a: Actor, ...args: Args<"viewPack">) => done("viewPack", a, ...args);
 export const setDigest = (a: Actor, ...args: Args<"setDigest">) => done("setDigest", a, ...args);
+export const acceptTerms = (a: Actor, ...args: Args<"acceptTerms">) => done("acceptTerms", a, ...args);
 export const setPostConfig = (a: Actor, ...args: Args<"setPostConfig">) => done("setPostConfig", a, ...args);
 export const recordStep = (a: Actor, ...args: Args<"recordStep">) => done("recordStep", a, ...args);
 export const markReviewed = (a: Actor, ...args: Args<"markReviewed">) => done("markReviewed", a, ...args);

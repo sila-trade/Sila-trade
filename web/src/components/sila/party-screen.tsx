@@ -1,4 +1,6 @@
 "use client";
+import { BITS_UI } from "@/lib/sila/shell-ui";
+import { GTC_VERSION } from "@/lib/sila/gtc";
 import { GoodsName } from "@/components/sila/goods-name";
 import { OwnChecks } from "@/components/sila/kyb";
 import { SellerBankLine } from "@/components/sila/bank-space";
@@ -16,7 +18,7 @@ import { chooseSeat, currentMe, signInUrl } from "@/lib/live/session";
 import { ArrowLeft, BadgeCheck, Check, ChevronDown, CircleCheck, FilePen, FileUp, Inbox, Lock, Mail, Plus, Wrench } from "lucide-react";
 import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
-import { FromTo, ItemBadge, rel, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
+import { FromTo, ItemBadge, rel, TermsBox, TermsLine, useNow, useSay, useTx, WithRefs } from "@/components/sila/bits";
 import { releasedCard } from "@/lib/sila/link-card";
 import { cameInWords, claimedWords, datesNowWords, draftCheckWords, forwarderSendsLine, packagesWeight, requestedLine, declineAskedWords, declinedWords, issuerWords, linkClosedWords, linkHeadWords } from "@/lib/sila/link-words";
 import { sentForSeller, canOpenAsked, canWithdrawAsk, canAcceptOrder, canAddInvoice, canDeclineOrder, canReleaseByTelex, canReplace, declinableAs, mustRegister } from "@/lib/sila/policy";
@@ -136,7 +138,10 @@ export function PartyScreen({ token, seat, onDeclined }: { token: string; seat?:
           <LangToggle wrap="ms-auto" className="rounded-lg text-muted hover:bg-surface-2" />
         </div>
       </header>
-      <div className="mx-auto max-w-[980px] px-4 pb-24 pt-8 sm:px-8">{body}</div>
+      <div className="mx-auto max-w-[980px] px-4 pb-24 pt-8 sm:px-8">{body}
+        {/* (acting from the link accepts the GT&C, recorded at its first act: the server's execute, gtc.ts) */}
+        <TermsLine className="mt-10 border-t border-line pt-4" />
+      </div>
       {!preview && <Suggestions />}
     </main>
   );
@@ -532,7 +537,7 @@ function useClaim(org: Org, token: string) {
     if (!LIVE) { claimAccount(org.id, name); setClaimed(true); return; }
     setProblem(null);
     // (the page's lead then reads the password e-mail as the step: the state as the server has it, claim sent)
-    try { await api("POST", "/api/auth/claim", { link: token, name }); setClaimed(true); void refetch(); }
+    try { await api("POST", "/api/auth/claim", { link: token, name, terms: GTC_VERSION }); setClaimed(true); void refetch(); }
     catch (e) { setProblem(problemWords(e)); }
   };
   /** the e-mail sent once more, on request only */
@@ -565,6 +570,7 @@ function AccountLine({ org, token, card }: { org: Org; token: string; card?: unk
   const w = (card as AccountLineCard | undefined) ?? accountLineCard(org)!;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const c = useClaim(org, token), { claimed, problem, claim } = c;
   // a bank's account is opened by Sila's team
   if (w.data.bank) return (
@@ -581,8 +587,8 @@ function AccountLine({ org, token, card }: { org: Org; token: string; card?: unk
       </div>
       {open && <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1"><label htmlFor="acc-name" className={label}>{say(UI.yourName)}</label><input maxLength={TEXT_MAX.name} id="acc-name" value={name} onChange={(e) => setName(e.target.value)} className={field} /></div>
-        <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</Btn>
-        <TermsLine act="account" className="w-full" />
+        <Btn wait={needOf([[!name.trim(), UI.yourName], [!accepted, BITS_UI.theTermsAccepted]])} onClick={() => claim(name)} className={btn.primary}>{say(PARTY_UI.account.create)}</Btn>
+        <TermsBox checked={accepted} onChange={setAccepted} className="w-full" />
       </div>}
       {LIVE && <div className="mt-2"><Problem text={problem} /></div>}
     </div>
@@ -599,6 +605,7 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
   // (the card as the page model has it: party-cards.ts eblAccountCard)
   const w = (card as EblAccountCard | undefined) ?? eblAccountCard(s, org)!;
   const [name, setName] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const c = useClaim(org, token), { claimed, problem, claim } = c;
   // a bank's account is opened by Sila's team, once the bank gets in touch
   if (w.data.bank) return (
@@ -619,8 +626,8 @@ function AccountCard({ s, org, token, card }: { s: Shipment; org: Org; token: st
             <div><label className={label}>{say(UI.yourName)}</label><input maxLength={TEXT_MAX.name} value={name} onChange={(e) => setName(e.target.value)} aria-label={say(UI.yourName)} className={field} /></div>
           </div>
           {LIVE && <div className="mt-3"><Problem text={problem} /></div>}
-          <Btn wait={needOf([[!name.trim(), UI.yourName]])} onClick={() => claim(name)} className={cx(btn.primary, "mt-4")}>{say(PARTY_UI.account.register)}</Btn>
-          <TermsLine act="register" className="mt-2" />
+          <TermsBox checked={accepted} onChange={setAccepted} className="mt-4" />
+          <Btn wait={needOf([[!name.trim(), UI.yourName], [!accepted, BITS_UI.theTermsAccepted]])} onClick={() => claim(name)} className={cx(btn.primary, "mt-3")}>{say(PARTY_UI.account.register)}</Btn>
         </>
       )}
     </Card>
