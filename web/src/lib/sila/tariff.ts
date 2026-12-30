@@ -805,7 +805,14 @@ function ownName(l: KwLine, underHeading = false, uncut = false): Bi {
       return at && !new RegExp(`\\b${lead[1]}\\b`, "i").test(ctx) ? `${at[1]} ${lower(lead[1])} ${ctx.slice(at[1].length + 1)}` : ctx;
     })();
     const listHead = !!ctx && !underHeading && ctx === first(l.heading.en) && /;/.test(l.heading.en) && ![l.sub, l.group].some((x) => x && first(x) === ctx);
-    en = !ctx ? d || first(l.heading.en) : listHead && othersNamed(d) ? d : !d || letters(ctx).includes(letters(d)) ? kind! : `${kind}: ${lower(d)}`;
+    // a line naming goods of its own after its "Other" under a heading that names other goods first ("Other games,
+    // operated by coins…" under "Video game consoles and machines, table or parlour games…"): its own goods, never the
+    // heading's first item, unless that item is the same goods (audit 228 KRG-14)
+    const own = /^others?\s+/i.test(d) ? d.replace(/^others?\s+/i, "").replace(/,\s+(?=[a-z]+ed by\b)/, " ") : "";
+    const ownGoods = !!ctx && !underHeading && ctx === first(l.heading.en) && ![l.sub, l.group].some((x) => x && first(x) === ctx)
+      && /^\p{Ll}{3,}s\b/u.test(own) && !vague(own) && !/^(cuts?|parts?|pieces?|kinds?|types?|articles?|goods|products?|preparations?|forms?|sorts?|residues?|wastes?|scrap)\b/i.test(own)
+      && !ctx.split(/[,;]/)[0].toLowerCase().split(/\s+/).includes(own.split(/[\s,]/)[0].toLowerCase());
+    en = !ctx ? d || first(l.heading.en) : listHead && othersNamed(d) ? d : ownGoods ? `${own[0].toUpperCase()}${own.slice(1)}` : !d || letters(ctx).includes(letters(d)) ? kind! : `${kind}: ${lower(d)}`;
   } else {
     // a cut or a part that doesn't say of what ("Frozen breasts", "Fillets"): the level above that does ("Of fowls of
     // the species Gallus domesticus") follows it
@@ -1172,6 +1179,24 @@ export function agencyName(id: number): Bi {
 export const barredBy = (l: Pick<KwLine, "prohibited" | "law" | "barred">): Bi[] =>
   !l.prohibited.length ? [] : (l.barred?.length ? l.barred : l.law ?? []).map((id) => INSTRUMENT[id]?.short ?? { en: id, ar: id });
 
+/** What Kuwait bans each prohibited line as, in the trade's own words: one group per line, by its heading (mace and the
+ * meat of asses and mules by their subheading, the rest of their headings being free). A ban is never read as a permit
+ * to get (audit 228 KRG-13). */
+export const BAN_GROUPS = ["pork", "alcohol", "narcotics", "asbestos", "tyres", "ivory", "mace", "asses"] as const;
+export type BanGroup = (typeof BAN_GROUPS)[number];
+const BAN_GROUP_OF: [string, BanGroup][] = [
+  ...["0103", "0203", "0206", "0209", "0210", "0502", "1501", "1503", "1518", "1601", "1602", "4103", "4106", "4113"].map((h) => [h, "pork"] as [string, BanGroup]),
+  ...["1704", "1806", "2008", "2203", "2204", "2205", "2206", "2207", "2208", "2307"].map((h) => [h, "alcohol"] as [string, BanGroup]),
+  ...["1207", "1211", "1302", "2939"].map((h) => [h, "narcotics"] as [string, BanGroup]),
+  ...["2524", "6811", "6812", "6813"].map((h) => [h, "asbestos"] as [string, BanGroup]),
+  ["4012", "tyres"], ["0507", "ivory"], ["09082", "mace"], ["0205", "asses"],
+];
+/** The group a prohibited line is banned as, undefined for a line Kuwait doesn't prohibit. */
+export const banGroup = (l: Pick<KwLine, "code" | "prohibited">): BanGroup | undefined =>
+  l.prohibited.length ? BAN_GROUP_OF.find(([p]) => l.code.startsWith(p))?.[1] : undefined;
+/** The groups these lines are banned as, each once. */
+export const bannedAs = (ls: Pick<KwLine, "code" | "prohibited">[]): BanGroup[] => [...new Set(ls.map(banGroup).filter((g): g is BanGroup => !!g))];
+
 /**
  * Dinars per unit of each invoice currency, for estimates: the Central Bank of Kuwait's latest table once the server has
  * it (`setRates`). The demo, which has no feed, converts at these round figures; the product never does: without the
@@ -1269,7 +1294,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   return {
     tariff: t, gcc, arab, free, claimFails, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
     agreement: !exempt ? preference : undefined,
-    agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad, cifKwd: cif,
+    agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], banned: t ? banGroup(t) : undefined, antiDumping: ad, cifKwd: cif,
     uninstructed, uninstructedKwd: uninstructed ? roundTo(HOME.currency.code, cif * uninstructed.rate / 100) : 0,
     // (the anti-dumping duty apart, box 37B, on the same box 28 as the customs duty: audit R3-3-004)
     adKwd: roundTo(HOME.currency.code, cif * (ad?.rate ?? 0) / 100),

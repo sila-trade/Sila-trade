@@ -9,7 +9,7 @@ import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { GCC, BUYER_INSURANCE, seaRule, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { releaseByCustoms, linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
-import { barredBy, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
+import { bannedAs, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
 import { decisionsOf, type ResearchRecord } from "./regulation/research";
@@ -1137,8 +1137,7 @@ export type NewShipment = {
 /** Goods Kuwait prohibits can't be imported: no file opens for them, and the goods can't be corrected to them. */
 function notProhibited(kw?: KwLine[]) {
   const banned = kw?.filter((l) => l.prohibited.length) ?? [];
-  const by = [...new Map(banned.flatMap(barredBy).map((x) => [x.en, x])).values()];
-  needSaid(!banned.length, "prohibited", msg("refuse.prohibitedCodes", { codes: { list: banned.map((l) => ({ code: l.code })), join: "bare" }, by: { list: by.map((x) => ({ text: x })), join: "bare" } }));
+  needSaid(!banned.length, "prohibited", msg("refuse.prohibitedCodes", { codes: { list: banned.map((l) => ({ code: l.code })), join: "bare" }, as: { list: bannedAs(banned).map((g) => ({ msg: msg("ban.group", { g: { key: g } }) })), join: "bare" } }));
 }
 
 /**

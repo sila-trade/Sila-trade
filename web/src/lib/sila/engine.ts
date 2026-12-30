@@ -12,7 +12,7 @@ import { antiDumping } from "./regulation/antidumping";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
-import { type Who, agencyName, agencyRef, barredBy, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
+import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -504,6 +504,9 @@ const SWB_NOTE: Bi = catalogued("engine.t67");
  * proforma's, by how the file is paid for. */
 // (closed with its stop, as a sentence: the notes are kept without one, and shown alone the upload form's line read "…,
 // or to order and endorsed" with none; manual run 7, M106. A sentence that goes on after it drops it: plan.ts sentence)
+/** A requirement's note beside its document, and where its body may for a time not ask for the original, that it may
+ * not (PAFN Decision 5/2026; audit 228 KRG-11). */
+const askNote = (q: Requirement, note: Bi = q.ask!.note): Bi => (q.originalWaivable ? renderBi(msg("rule.originalWaivable", { note: { text: note } })) : note);
 export function ruleNote(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: Pick<Shipment, "lines" | "mode" | "origin"> & Partial<Pick<Shipment, "payment" | "billKind">>, st?: Pick<State, "docs" | "orgs">): Bi {
   const n = noteOf(r, s, st), stop = (x: string) => (/[.!?؟]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`);
   return { en: stop(n.en), ar: stop(n.ar) };
@@ -520,8 +523,10 @@ function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: P
   // an invoice that gives every line's origin but was added for its supplier: why the certificate is still asked
   const unsigned = r.id === "O-COO-INV" && s && st && "id" in s ? uncertifiedInvoices(st, s as Shipment).map((i) => st.docs[i.doc!]).find((d) => statesOrigin(d)) : undefined;
   if (unsigned) return renderBi(msg("coo.invoiceUnsigned", { inv: { docType: "INV" }, supplier: { org: unsigned.addedFor! }, coo: { docType: "COO" } }), { st });
-  if (!s || !r.law || r.law.length < 2) return r.note;
-  const notes = [...new Map(askedHere(r, s).flatMap((q) => (q.ask ? [[q.ask.note.en, q.ask.note] as const] : []))).values()];
+  // (a rule whose every requirement asks an original its body may for a time not ask for: said with its note)
+  const waived = !!r.law?.length && r.law.every((id) => REQUIREMENT.get(id)?.originalWaivable);
+  if (!s || !r.law || r.law.length < 2) return waived ? askNote(REQUIREMENT.get(r.law![0])!, r.note) : r.note;
+  const notes = [...new Map(askedHere(r, s).flatMap((q) => (q.ask ? [[q.ask.note.en, askNote(q)] as const] : []))).values()];
   return notes.length === 1 ? notes[0] : r.note;
 }
 
@@ -2198,8 +2203,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         : unknown.length
           ? renderBi(msg("engine.hs.unknown", { codes: { list: unknown.map((l) => ({ code: l.hs })), join: "bare" }, one: { key: unknown.length === 1 ? "yes" : "no" } }))
           : banned.length
-            ? (() => { const by = [...new Map(banned.flatMap((l) => barredBy(lineOf(l.hs)!)).map((x) => [x.en, x])).values()];
-              return renderBi(msg("engine.hs.banned", { codes: { list: banned.map((l) => ({ code: l.hs })), join: "bare" }, by: { list: by.map((x) => ({ text: x })), join: "bare" } })); })()
+            ? renderBi(msg("engine.hs.banned", { codes: { list: banned.map((l) => ({ code: l.hs })), join: "bare" }, as: { list: bannedAs(banned.map((l) => lineOf(l.hs)!)).map((g) => ({ msg: msg("ban.group", { g: { key: g } }) })), join: "bare" } }))
             : tariffReady()
               ? renderBi(msg("check.tariffLines", { n: { n } }))
               : renderBi(msg("check.tariffDigits", { n: { n } }));

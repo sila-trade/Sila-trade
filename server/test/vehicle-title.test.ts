@@ -5,6 +5,8 @@ import { runChecks, TITLE_BAN_FROM } from "@core/engine";
 import { canAnswerVehicleException } from "@core/policy";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
+import { planFor } from "@core/plan";
+import { viewFor } from "@core/view";
 import { TITLE_BRANDS, VEHICLE_EXCEPTION_ANSWERS, type State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -15,11 +17,17 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 const importer = { org: "gulf", person: "p-fatima" }, supplier = { org: "ningbo", person: "p-chen" }, broker = { org: "mirqab", person: "p-khalid" };
 let st: State;
 const fileOf = (eta: string, brand: (typeof TITLE_BRANDS)[number], drive: "left" | "right", answer?: (typeof VEHICLE_EXCEPTION_ANSWERS)[number]) => {
-  const id = COMMANDS.createShipment(st, importer, { mode: "sea", country: "JP", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, broker: "mirqab", codes: ["870322120000"] } as never) as string;
+  const id = COMMANDS.createShipment(st, importer, { mode: "sea", country: "JP", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CFR Shuwaikh", payment: "open", billKind: "swb", share: true, broker: "mirqab", codes: ["870322120000"], asked: ["G-VTITLE"] } as never) as string;
   const s = st.shipments.find((x) => x.id === id)!;
-  // (the broker on the file, as once it accepted the file)
-  s.eta = eta; s.broker = "mirqab";
-  FORM.addDocument(st, supplier, id, "VTITLE", { name: "title.pdf", size: 1000 }, { number: `T-${id}`, vin: "JTDBR32E720123456", firstReg: "2018-03-01", titleBrand: brand, drive } as Partial<Entered>);
+  // (the broker's appointment signed and the file accepted)
+  s.eta = eta;
+  COMMANDS.appointBroker(st, importer, "mirqab", true, id);
+  COMMANDS.acceptShipment(st, broker, id);
+  // (the exporter sends the title the checklist asks of it)
+  const row = s.checklist.find((i) => i.type === "VTITLE")!;
+  FORM.submitDocument(st, supplier, id, row.key, { name: "title.pdf", size: 1000 }, "member", undefined, { number: `T-${id}`, vin: "JTDBR32E720123456", firstReg: "2018-03-01", titleBrand: brand, drive } as Partial<Entered>);
+  // (and the importer sends it to its broker)
+  COMMANDS.releaseDocuments(st, importer, id, ["mirqab"], [s.checklist.find((i) => i.type === "VTITLE")!.doc!]);
   if (answer) COMMANDS.answerVehicleException(st, broker, id, answer);
   return s;
 };
@@ -48,5 +56,23 @@ describe("a used vehicle's title and steering, over every case", () => {
       const s = fileOf("2026-06-01T10:00:00.000Z", "clean", drive);
       for (const a of [importer, supplier, broker]) expect(canAnswerVehicleException(st, s, a), `${drive} ${a.org}`).toBe(drive === "right" && a.org === "mirqab");
     }
+  });
+
+  // (the broker's screen offers the question exactly while it is the broker's to answer, every party's plan over every
+  // steering side and answer)
+  it("offers the broker the question while it is unanswered, and no one else", () => {
+    const words = { L: (b: { en: string }) => b.en, lang: "en" as const, tx: (en: string) => en };
+    const asks = (id: string, a: { org: string; person: string }) => {
+      const v = viewFor(st, a.org), o = v.orgs[a.org], p = v.people[a.person];
+      const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: a, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
+      const plan = planFor(v.shipments.find((x) => x.id === id)!, me, Date.now(), words as never);
+      return [plan.primary, plan.secondary].some((x) => x?.kind === "vehicleException");
+    };
+    for (const drive of ["left", "right"] as const)
+      for (const answer of [undefined, ...VEHICLE_EXCEPTION_ANSWERS]) {
+        if (answer && drive === "left") continue;
+        const s = fileOf("2026-06-01T10:00:00.000Z", "clean", drive, answer);
+        for (const a of [importer, supplier, broker]) expect(asks(s.id, a), `${drive} ${answer ?? "-"} ${a.org}`).toBe(drive === "right" && !answer && a.org === "mirqab");
+      }
   });
 });

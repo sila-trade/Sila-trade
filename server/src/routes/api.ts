@@ -289,6 +289,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (name === "submitDocument" || name === "addDocument" || name === "renewPaper" || name === "addPaper" || name === "giveKyb") {
       // the file's place among the arguments (a supplier's verification carries its bank's letter too)
       const at = name === "submitDocument" || name === "addDocument" ? [2] : name === "giveKyb" ? [1, 2] : [1];
+      // (a document sent to a file comes with its file, however it is sent: the broker files the PDF itself in
+      // MicroClear. What Sila issues itself, an eBL, a broker's mandate, the declaration sheet, goes by commands of its
+      // own; audit 228 KDT-06)
+      if ((name === "submitDocument" || name === "addDocument") && !(args[2] as { sha256?: string } | undefined)?.sha256) throw new HttpError(422, "no_file", "a document is sent with its file");
       for (const f of at.map((i) => args[i] as { sha256?: string } | undefined)) if (f?.sha256) {
         const r = await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [f.sha256, uploader(w)]);
         if (!r.rowCount) throw new HttpError(422, "unknown_file");

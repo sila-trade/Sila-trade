@@ -17,6 +17,7 @@ import { afterImportWords, ratesWords,     inPriceWords } from "@/lib/sila/goods
 import { useTariff } from "./tariff-codes";
 import { dutyCard } from "@/lib/sila/goods-card";
 import { GOODS_UI } from "@/lib/sila/broker-ui";
+import { bannedWords } from "@/lib/sila/watch-words";
 
 /**
  * The goods as the supplier's invoice lists them, against the GCC tariff: what each code is, its duty rate here, the
@@ -107,7 +108,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
               {r.specific && <div className="mt-0.5 text-warn">{say(r.specific)}</div>}
               {r.postponed && <div className="mt-0.5 text-warn">{L(r.postponed)}</div>}
               {r.antiDumping && <div className="mt-0.5 text-muted">{L(r.antiDumping)}</div>}
-              {x.prohibited.length > 0 && <div className="mt-0.5 font-medium text-bad">{say(GOODS_UI.importProhibited)} ({x.prohibited.map(L).join(say(GOODS_UI.text))})</div>}
+              {x.banned && <div className="mt-0.5 font-medium text-bad">{say(bannedWords(x.banned))}</div>}
               {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${say(GOODS_UI.releasedBy)} ${x.agencies.map(L).join(say(GOODS_UI.text))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}
             </li>
           );

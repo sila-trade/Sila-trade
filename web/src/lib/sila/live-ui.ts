@@ -61,6 +61,7 @@ export const REFUSAL_UI: Record<string, Bi> = {
   conflict: b("Someone changed this at the same time. Look again and repeat the change.", "غيّر شخص آخر هذا في الوقت نفسه. راجعوا الصفحة وأعيدوا التغيير."),
   not_found: b("What this change is about is no longer there. Reload the page.", "لم يعد ما يتعلق به هذا التغيير موجوداً. أعيدوا تحميل الصفحة."),
   unknown_file: b("Upload the file again, then send.", "ارفعوا الملف مجدداً ثم أرسلوا."),
+  no_file: b("Attach the document's file, then send.", "أرفقوا ملف المستند ثم أرسلوا."),
   invalid_arguments: b("Something entered isn't in the form Sila expects. Check the fields and try again.", "بعض المدخلات ليست بالصيغة المطلوبة. راجعوا الحقول وحاولوا مجدداً."),
   unknown_platform: b("Sila isn't connected to that platform.", "صلة غير متصلة بتلك المنصة."),
   unknown_carrier: b("Sila can't reach this eBL's carrier.", "لا تصل صلة إلى ناقل سند الشحن الإلكتروني هذا."),

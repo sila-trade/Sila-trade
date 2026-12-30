@@ -69,6 +69,9 @@ export type Requirement = {
   body: BodyId;
   when: Trigger;
   kind: "licence" | "registration" | "approval" | "document" | "inspection" | "sampling" | "prohibition" | "hold" | "origin";
+  /** an original its body may for a time not ask for (PAFN Decision 5/2026): said with the rule's note (checklist.ts
+   * askNote), never a block */
+  originalWaivable?: true;
   /** what it asks for, as the law puts it */
   what: Bi;
   /** the document on Sila's checklist that answers it, where one does */
@@ -106,7 +109,14 @@ const fromEffect = (when: Trigger, citeTo: Cite[]): Trigger => {
   return own.length && days.every(Boolean) ? { all: [when, { from: (days as string[]).sort()[0] }] } : when;
 };
 const R = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
-  ({ id, body, when: fromEffect(when, citeTo), kind, what, stage, cite: citeTo, basis, ...x });
+  originalWaivable({ id, body, when: fromEffect(when, citeTo), kind, what, stage, cite: citeTo, basis, ...x });
+/** PAFN may for a time not ask for an original it requires (its Decision 5 of 2026, relayed by Customs Instruction
+ * 17/2026, names neither the countries nor the documents): every PAFN row asking an original says so, a note beside
+ * the rule, never a block (audit 228 KRG-11). */
+function originalWaivable(r: Requirement): Requirement {
+  if (r.body !== "pafn" || !r.ask || !/^an original\b/i.test(r.what.en)) return r;
+  return { ...r, originalWaivable: true, cite: [...r.cite, ...(r.cite.some((c) => c.law === "pafn-5-2026") ? [] : cite("pafn-5-2026"))] };
+}
 /** A release the tariff's agency mark brings in: it rests on the mark, whatever day the laws it also cites took effect. */
 const marked = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
   ({ id, body, when, kind, what, stage, cite: citeTo, basis, ...x });

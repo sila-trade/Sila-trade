@@ -149,6 +149,13 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
 
     /** A command; a consequential one is signed first, as the screen's signing step does. */
     async cmd(name: string, args: unknown[], key = `k-${Math.random().toString(36).slice(2)}`) {
+      // (a document goes with its file, as the screen uploads it first: one of its own, so no two documents share a file;
+      // audit 228 KDT-06)
+      if ((name === "submitDocument" || name === "addDocument") && args.length > 2 && args[2] === null) {
+        const pdf = Buffer.from(`%PDF-1.7\n% ${key}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
+        const up = (await this.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).json() as { sha256?: string };
+        if (up.sha256) args = [args[0], args[1], { name: "document.pdf", size: pdf.length, sha256: up.sha256 }, ...args.slice(3)];
+      }
       let signature: string | undefined;
       if (isSigned(name)) {
         const begun = await this.call("POST", "/api/sign/begin", { title: name, fields: [{ label: "Details", value: JSON.stringify(args).slice(0, 2000) }], act: { name, ...(typeof args[0] === "string" ? { subject: args[0] } : {}) } });

@@ -59,8 +59,9 @@ describe("a file's goods against the law's bars", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
   beforeEach(() => { resetEnv(); installServerEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
 
-  it("no file opens for asbestos articles, and the refusal names the decree", () => {
-    expect(() => open(["681291000002"])).toThrow(/Ministerial Decree 26\/1995/);
+  // (a ban says what it bans and that no permit is issued, never a body to ask: audit 228 KRG-13)
+  it("no file opens for asbestos articles, and the refusal says it is banned", () => {
+    expect(() => open(["681291000002"])).toThrow(/Kuwait bans importing 681291000002 \(asbestos\); no permit is issued/);
   });
 
   it("a vehicle's invoice states its year of manufacture: the law asks it, and the sender can't sign without it", () => {

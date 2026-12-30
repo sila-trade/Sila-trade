@@ -3,13 +3,13 @@ import { agenciesOn } from "@/lib/sila/env";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Plus, Search, X } from "lucide-react";
 import { permitsFor } from "@/lib/sila/engine";
-import { agencyNames, barredBy, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffFailed, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
+import { agencyNames, banGroup, conformityOf, dotted, headingsIn, lineName, lineOf, linesUnder, loadTariff, namesOf, searchTariff, subscribeTariff, tariffFailed, tariffReady, tariffVersion, type KwLine } from "@/lib/sila/tariff";
 import { HS_CHAPTERS, HS_SECTIONS } from "@/lib/sila/hs-chapters";
 import type { Bi } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { cx, field, label, tap } from "../ui";
 import { useSay } from "./bits";
-import { lineDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
+import { bannedWords, lineDutyWords, removeCodeWords } from "@/lib/sila/watch-words";
 import { TARIFF_CODES_UI } from "@/lib/sila/broker-ui";
 import { TEXT_MAX } from "@/lib/sila/types";
 
@@ -82,7 +82,7 @@ export function GoodsPicker({ id = "goods-search", codes, onChange, label: lab, 
                 <span className="min-w-0 flex-1">
                   <span className="ltr font-mono text-[12.5px] text-fg">{dotted(c)}</span> <span className="font-medium">{l ? L(lineName(l)) : ready ? say(TARIFF_CODES_UI.notInKuwaitSTariff) : ""}</span>
                   {l && !banned(l) && <span className="block text-[12px] text-muted">{facts(l)}</span>}
-                  {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)} ({barredBy(l).map(L).join(say(TARIFF_CODES_UI.text2))})</span>}
+                  {l && banned(l) && <span className="block text-[12px] font-medium text-bad">{say(bannedWords(banGroup(l)!))}</span>}
                 </span>
                 <button type="button" onClick={() => onChange(codes.filter((x) => x !== c))} className="rounded-lg p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label={say(removeCodeWords(dotted(c)))}><X className="size-4" /></button>
               </li>
@@ -196,7 +196,7 @@ export function TariffNote({ hs }: { hs: string }) {
   return (
     <span className="block text-[12px] text-faint">
       {L(lineName(l))}{l.prohibited.length ? "" : <> · {facts(l)}</>}
-      {l.prohibited.length > 0 && <span className="block font-medium text-bad">{say(TARIFF_CODES_UI.importProhibited)} ({barredBy(l).map(L).join(say(TARIFF_CODES_UI.text2))})</span>}
+      {l.prohibited.length > 0 && <span className="block font-medium text-bad">{say(bannedWords(banGroup(l)!))}</span>}
     </span>
   );
 }

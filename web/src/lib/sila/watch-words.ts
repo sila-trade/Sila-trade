@@ -63,6 +63,8 @@ export const lineDutyWords = (rate: number, origin?: string): Bi => {
   const g = origin ? originGroup(origin) : "other";
   return g === "other" ? rateDutyWords(rate) : fragment(msg("watch.rateDutyOrigin", { rate: { code: `${rate}` }, cert: { text: docAs(undefined, { type: "COO", form: g }), noun: true } }));
 };
+/** A prohibited line, as the tariff's look-up shows it: banned, as what, and no permit to get (audit 228 KRG-13). */
+export const bannedWords = (g: string): Bi => fragment(msg("tariff.banned", { as: { msg: msg("ban.group", { g: { key: g } }) } }));
 export const removeCodeWords = (code: string): Bi => renderBi(msg("watch.removeCountryWords.1", { country: { text: { en: code, ar: code } } }));
 export const tariffCodesWords = (n: number): Bi => fragment(msg("watch.tariffCodes", { n: { n } }));
 /** A duty exemption: the industrial certificate's lines, or the body that decides it, sending it to the customs system. */
