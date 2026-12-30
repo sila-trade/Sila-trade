@@ -165,7 +165,7 @@ describe("commands on a slice match the whole state", () => {
     const b = (await both(imp, "createShipment", [{ ...opening, credit: a }])).result as string;
     expect(world.shipments.find((x) => x.id === b)?.drawnUnder).toEqual({ file: a, ref: "ILC-26-77" });
     await both(sup, "submitDocument", [b, item(b, "INV").key, { name: "inv-b.pdf", size: 1000 }, null, null, { date: "2026-09-28", number: "NB-INV-26-78", currency: "USD", total: 12000, lines: [{ desc: { en: "Wooden office desks", ar: "مكاتب خشبية" }, hs: "940330100000", qty: 1200, unit: "pcs", unitPrice: 10, value: 12000, netKg: 600, grossKg: 840, packages: 24, origin: "CN" }], marks: "NB-78 / KUWAIT" }]);
-    expect(world.shipments.find((x) => x.id === b)!.checks.find((c) => c.key === "credit")?.detail.en).toMatch(new RegExp(`USD 20,000 of the credit's USD 30,000 is drawn on ${a}, leaving USD 10,000`));
+    expect(world.shipments.find((x) => x.id === b)!.checks.find((c) => c.key === "credit")?.detail.en).toMatch(new RegExp(`USD 20,000 drawn on it through Sila on ${a}; its bank keeps the exact balance`));
   });
   it("importer releases what the supplier sent to its broker and customs", async () => {
     const s = world.shipments.find((x) => x.id === "SF-26-0412")!;

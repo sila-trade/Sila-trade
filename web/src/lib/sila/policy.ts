@@ -1307,7 +1307,10 @@ export const billsOnTheWay = (s: Shipment) => billsOut(s);
  * saying an amendment is needed: the bank decides it (audit 228 KTF-01).
  */
 /** `state`: drawn in full or past its latest shipment date (an amendment is needed), what is left, or no amount stated */
-export type CreditDraw = { file: string; ref: string; currency: string; most: number; left: number; latestShipment?: string; state: "amount" | "shipment" | "left" | "none" };
+/** A credit a further shipment may be drawn under: its amount with its tolerance (`most`), what its files drew on it
+ * through Sila (`drawn`; its bank keeps the balance, as it may be drawn outside Sila too: audit 228 KTF-09), its latest
+ * shipment date (field 44C), and whether drawing again needs an amendment (drawn in full, or the date passed). */
+export type CreditDraw = { file: string; ref: string; currency: string; most: number; drawn: number; latestShipment?: string; state: "amount" | "shipment" | "left" | "none" };
 export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: string, exporter: string): CreditDraw[] {
   const out: CreditDraw[] = [], today = kwDay(new Date(clock()).toISOString());
   for (const o of [...st.shipments].sort((x, y) => x.createdAt.localeCompare(y.createdAt))) {
@@ -1322,7 +1325,7 @@ export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: s
     const most = k.amount !== undefined ? Math.round(k.amount * (100 + (k.tolerance ?? 0))) / 100 : undefined;
     const left = most !== undefined ? Math.max(0, Math.round((most - drawn) * 100) / 100) : undefined;
     const late = !!k.latestShipment && kwDay(k.latestShipment) < today;
-    out.push({ file: o.id, ref: k.ref, currency: k.currency, most: most ?? 0, left: left ?? 0, latestShipment: k.latestShipment,
+    out.push({ file: o.id, ref: k.ref, currency: k.currency, most: most ?? 0, drawn: Math.round(drawn * 100) / 100, latestShipment: k.latestShipment,
       state: left === 0 ? "amount" : late ? "shipment" : left !== undefined ? "left" : "none" });
   }
   return out;

@@ -210,7 +210,7 @@ export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { plac
 }
 /** A credit the importer already drew under on another file, offered for this one. */
 export const creditDrawWords = (k: CreditDraw): Bi => renderBi(msg("fileWords.amendWords.5", { ref: { code: `${k.ref}` }, file: { code: `${k.file}` },
-  state: { key: k.state }, left: { money: k.left, currency: k.currency }, day: { date: k.latestShipment } }));
+  state: { key: k.state }, drawn: { money: k.drawn, currency: k.currency }, day: { date: k.latestShipment } }));
 
 /**
  * Closing a file (file-view.tsx CloseModal): deleted when nobody else worked on it, else cancelled with a reason. It stays

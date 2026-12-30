@@ -99,12 +99,13 @@ export function addBankingDays(iso: string, n: number): string {
   return new Date(t).toISOString();
 }
 /**
- * The last day the bank a set was presented to has to examine it: five banking days after the presentation to it (UCP
- * 600 Art. 14 b). Sent through the seller's own bank, the documents reach it on a day Sila doesn't see: no date is
- * given, rather than one counted from the seller's step.
+ * The last day a credit's bank has to examine a set: five banking days following the day it recorded the originals
+ * received (UCP 600 Art. 14(b)); none while they are on their way, and none under a collection, whose bank examines
+ * nothing (URC 522 Art. 12). Said for the parties to know, never holding anything: the bank decides when it decides
+ * (the owner, audit 228 KTF-07).
  */
-/** The last day a credit's bank may examine the documents: five banking days after the day it received the originals
- * (UCP 600 Art. 14(b)); none while they are on their way. */
+export const examinedBy = (s: Pick<Shipment, "payment">, set: Pick<BankSet, "to" | "received">): string | undefined =>
+  s.payment === "lc" && set.to && set.received?.at ? addBankingDays(set.received.at, PERIODS.examinationBankingDays) : undefined;
 /** One kind of record on a set's originals at the importer's bank: sent to it, the documents it advised missing sent, received, the missing ones received. */
 export type OriginalsStep = "sent" | "shortSent" | "in" | "shortIn";
 /**
@@ -481,17 +482,17 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   const ic = inv?.currency?.trim().toUpperCase() || s.currency;
   const others = lc ? drawnElsewhere(st, s) : [], drawn = others.filter((x) => x.amount > 0);
   const drawnSum = drawn.reduce((n, x) => n + x.amount, 0), drawnOn = listIn(drawn.map((x) => x.file), "en", { and: false });
-  const left = k?.amount !== undefined ? Math.max(0, creditCeiling(k)! - drawnSum) : 0;
   if (k?.amount !== undefined) rows.push(!inv
     ? { label: catalogued("bankWords.t79"), ok: null, detail: catalogued("bank.t1"), docs: [] }
     : ic !== k.currency
       ? { label: catalogued("bankWords.t79"), ok: false, detail: renderBi(msg("bankRules.amount.currency", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` } })), docs: [inv.id, k.doc] }
       : !drawn.length
       ? { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= creditCeiling(k)! + halfUnit(k.currency), detail: renderBi(msg("bankRules.amount.within", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" } })), docs: [inv.id, k.doc] }
-      // (drawn on the importer's other files too: what they draw comes off it, partial shipments, UCP 600 Art. 31 a)
-      : { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= left + halfUnit(k.currency),
+      // (drawn on the importer's other files too, partial shipments, UCP 600 Art. 31 a: said, never taken off, as a credit
+      // may be drawn outside Sila and its bank keeps the balance; the owner, audit 228 KTF-09)
+      : { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= creditCeiling(k)! + halfUnit(k.currency),
         detail: renderBi(msg("bankRules.amount.drawn", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" },
-          drawn: { code: fmt(drawnSum) }, on: { code: drawnOn }, left: { code: fmt(left) } })), docs: [inv.id, k.doc] });
+          drawn: { code: fmt(drawnSum) }, on: { code: drawnOn } })), docs: [inv.id, k.doc] });
   // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
   if (lc && k && others.length) rows.push({ label: catalogued("bankWords.t84"), ok: k.partials,
     detail: k.partials ? renderBi(msg("bankRules.partials.allowed", { ref: { code: `${k.ref}` }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } }))

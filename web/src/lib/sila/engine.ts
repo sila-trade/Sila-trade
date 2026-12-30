@@ -3459,19 +3459,17 @@ function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment
   if (inv) {
     const ic = inv.currency?.trim().toUpperCase() || s.currency;
     if (ic !== cur) bad.push({ m: fragment(msg("engine.creditCheck.1", { ic: { code: `${ic}` }, cur: { code: `${cur}` } })), doc: inv.id });
-    // within the credit's amount and its tolerance either way ("about": 10 %, UCP 600 art. 30 (a)), less what the
-    // importer's other files under it draw (partial shipments, art. 31 (a))
+    // within the credit's amount and its tolerance either way ("about": 10 %, UCP 600 art. 30 (a)). What the importer's
+    // other files drew on it through Sila is said, never taken off: a credit may be drawn outside Sila too, and a
+    // presentation refused draws nothing, so its bank keeps the balance (the owner, audit 228 KTF-09)
     else if (lc.total !== undefined) {
       const others = drawnElsewhere(st, s).filter((x) => x.amount > 0), drawn = others.reduce((n, x) => n + x.amount, 0);
-      const left = Math.max(0, lc.total * (1 + (lc.tolerance ?? 0) / 100) - drawn), on = listIn(others.map((x) => x.file), "en", { and: false });
-      if ((inv.total ?? 0) > left + halfUnit(cur)) bad.push({ m: others.length
-        ? fragment(msg("engine.credit.drawn", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${cur}` }, drawn: { code: fmt(drawn) }, credit: { code: fmt(lc.total) },
-          tol: { code: lc.tolerance ? `${lc.tolerance}` : "" }, on: { code: on }, left: { code: fmt(left) } }))
-        : fragment(msg("engine.credit.over", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${cur}` }, credit: { code: fmt(lc.total) }, tol: { code: lc.tolerance ? `${lc.tolerance}` : "" } })), doc: inv.id });
+      const left = lc.total * (1 + (lc.tolerance ?? 0) / 100), on = listIn(others.map((x) => x.file), "en", { and: false });
+      if ((inv.total ?? 0) > left + halfUnit(cur)) bad.push({ m: fragment(msg("engine.credit.over", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${cur}` }, credit: { code: fmt(lc.total) }, tol: { code: lc.tolerance ? `${lc.tolerance}` : "" } })), doc: inv.id });
       // (an invoice over the credit's amount within its tolerance is within the amount and the tolerance: said so; run C14)
-      else if (others.length) good.push(fragment(msg("engine.creditCheck.2", { cur: { code: `${cur}` }, left: { code: `${fmt(left)}` } })));
       else { const more = (inv.total ?? 0) > lc.total + halfUnit(cur);
         good.push(fragment(msg("engine.creditCheck.3", { cur: { code: `${cur}` }, total: { code: fmt(more ? left : lc.total) }, credit: { code: fmt(lc.total) }, tol: { code: `${lc.tolerance ?? 0}` }, more: { key: more ? "yes" : "no" } }))); }
+      if (others.length) good.push(fragment(msg("engine.creditCheck.2", { cur: { code: `${cur}` }, drawn: { code: fmt(drawn) }, on: { code: on } })));
     }
     const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
     // a document need not state the credit's number unless the credit asks it to; one that states another credit's

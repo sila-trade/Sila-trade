@@ -257,7 +257,7 @@ export const wizardWords = {
   howPay: (supplier?: Bi, client = false): Bi => renderBi(msg("goods.dealMeansWords.19", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, buyer: { key: client ? "client" : "you" } })),
   underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
   creditDrawn: (k: CreditDraw): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${k.file}` }, state: { key: k.state },
-    most: { money: k.most, currency: k.currency }, left: { money: k.left, currency: k.currency }, day: { date: k.latestShipment } })),
+    most: { money: k.most, currency: k.currency }, drawn: { money: k.drawn, currency: k.currency }, day: { date: k.latestShipment } })),
   /** In containers, the line's own bill: the one agreed (a sea waybill or an eBL), else its bill of lading. */
   lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { carrier: termOf("sea", "carrier"), doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
   asAgreed: (supplier?: Bi): Bi => renderBi(msg("goods.dealMeansWords.22", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } } })) };

@@ -21,7 +21,8 @@
 //  41 plastic bags by sea, documents against payment, an eBL issued in Sila: the general certificate of origin, not the
 //     GCC one;
 //  42 steel doors in two sailings under one credit that allows partial shipments: the second invoice over what the
-//     credit has left.
+//     credit has left, which its bank tells and refuses; Sila says what the first sailing drew through it, never a
+//     balance (audit 228 KTF-09).
 // Everything is made up. The pack's layout is kit.cjs's (README.md in this folder).
 //   node scripts/packs/nour-33-42.cjs <out dir>   (writes <out dir> and <out dir>.zip)
 const path = require("path");
@@ -464,8 +465,8 @@ const SELECT42 = {
       brokerRow("في كل ملف، بعد أن يفرج البنك عن مستنداته"),
     ] },
     { heading: "ما يجب أن تكتشفه صلة", rows: [
-      ["08 الفاتورة الأصلية (الملف الثاني)", `المبلغ (في قائمة فحص البنك): الفاتورة ${num(800 * 520 + 300 * P2.badPrice)}، والاعتماد ${num(S42.total)}، سُحب منه ${num(P1.total)} على الملف الأول: يبقى ${num(S42.total - P1.total)}`],
-      ["08 الفاتورة المصححة", `يمر: الفاتورة ${num(P2.total)}، تساوي ما بقي`],
+      ["08 الفاتورة الأصلية (الملف الثاني)", `المبلغ (في قائمة فحص البنك): الفاتورة ${num(800 * 520 + 300 * P2.badPrice)} ضمن الاعتماد ${num(S42.total)}، وسُحب منه ${num(P1.total)} عبر صلة على الملف الأول: ويحتفظ البنك بالرصيد الدقيق. لا تحسب صلة الرصيد، والبنك هو من يرفض`],
+      ["08 الفاتورة المصححة", `يمر: الفاتورة ${num(P2.total)} ضمن مبلغ الاعتماد`],
       ["الشحن الجزئي", `الاعتماد ${S42.credit.number} يجيز الشحن الجزئي: سُحب أيضاً على الملف الأول`],
     ] },
   ],

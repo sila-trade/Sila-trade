@@ -4031,7 +4031,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   }
   if (pace === "kw-returned" && turned && !s.cancelled && s.origin.country === "KW" && (!s.kwReturn || s.checklist.some((i) => i.rule === "O-COO-GCC") || !s.checklist.some((i) => i.type === "EXPORTDECL")))
     problems.push("goods of Kuwait's own origin, said to be coming back, still owe a GCC certificate or no export declaration");
-  // drawn under the earlier file's credit: what it drew comes off what the credit has left
+  // drawn under the earlier file's credit: what it drew through Sila said, its bank keeping the balance (KTF-09)
   // the financing granted by the bank under its reference; under Murabaha, the goods sold before they were released
   if ((pace === "trust-receipt" || pace === "murabaha") && isDeclared(s) && !s.cancelled) {
     if (!s.financing?.answer?.granted) problems.push("the financing asked was never decided");

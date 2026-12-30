@@ -301,7 +301,7 @@ describe("packs 33 to 42 through Sila's rules", () => {
     expect(failing(id)).toEqual([]);
   });
 
-  it("42: doors in two sailings under one credit: the second invoice over what the credit has left", () => {
+  it("42: doors in two sailings under one credit: what the first drew through Sila said, its bank keeping the balance", () => {
     const f = P.S42;
     const bank = bankId();
     const [a, b2] = f.parts;
@@ -327,8 +327,11 @@ describe("packs 33 to 42 through Sila's rules", () => {
     COMMANDS.answerOrder(st, sup, second, true);
     log(`42b asked: ${asked(second)}`);
     docs(second, b2, { 1: b2.badPrice });
+    // (over what the credit has left, which its bank tells and refuses: Sila never takes the other drawing off, the
+    // credit may be drawn outside it; audit 228 KTF-09)
     const v1 = row(second, "Amount"); log(`42b v1 ${v1?.ok} ${v1?.detail.en}`);
-    expect(v1?.ok).toBe(false);
+    expect(v1?.ok).toBe(true);
+    expect(v1?.detail.en).toMatch(/drawn on it through Sila on .*: its bank keeps the exact balance$/);
     setEnv({ fabricate: false, now: () => Date.parse(NOW) + 2 * 3600_000 });
     invoice(second, { ...f, invoiceNo: b2.invoiceNo, marks: b2.marks, dates: b2.dates }, { ls: b2.lines, more: { creditRef: f.credit.number }, tag: "inv-42b-v2" });
     const v2 = row(second, "Amount"); log(`42b v2 ${v2?.ok} ${v2?.detail.en}`);

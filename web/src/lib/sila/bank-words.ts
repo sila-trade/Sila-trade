@@ -3,7 +3,7 @@ import { fileTitled } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
-import { actName, actSaid, adviceLine, askVsInvoice, adviceSum, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, examinedBy, actSaid, adviceLine, askVsInvoice, adviceSum, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnRegister, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
@@ -107,7 +107,7 @@ export function setStandingWords(st: Pick<State, "orgs" | "docs">, s: Shipment, 
   // before the bank holds the originals: where they are
   // (an eBL on the register with no certificate on paper: the eBL reaching the bank is the set received)
   const orig = originalsWords(st, s, set, set.to === org, waitSaid);
-  if (!last) { const w = set.to === org ? toBankYou(s) : toBank(st, s, { org: set.to }); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig } })); }
+  if (!last) { const w = set.to === org ? toBankYou(s) : toBank(st, s, { org: set.to }); return renderBi(msg("bank.setStandingWords.2", { w: { text: w }, presentedAt: { date: presentedOn(set) }, orig: { text: orig }, exam: { date: examinedBy(s, set) } })); }
   const reader = importerSeat(s, org) ? "importer" as const : org === s.exporter ? "seller" as const : undefined;
   return renderBi(msg("bank.setStanding", { own: { key: set.to === org ? "yes" : "no" }, bank: { org: set.to }, act: { msg: actSaid(s, last.kind, actsOf(set), undefined, reader) }, ref: { code: last.ref ?? "" } }), { st });
 }

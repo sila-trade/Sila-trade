@@ -2,7 +2,7 @@
 // panels from China by sea, CIF, under a credit Burgan Bank issues from its link that allows partial shipments (UCP
 // 600 Art. 31 a). The supplier ships a first part under it; the importer opens the next shipment under the same credit:
 // no proforma and no new credit, the supplier asked at once for its documents, and the checks show what the first file
-// drew and what the credit has left. BASE=http://localhost:8080 node tests/e2e-live/credit-draws.cjs
+// drew through Sila, its bank keeping the balance (audit 228 KTF-09). BASE=http://localhost:8080 node tests/e2e-live/credit-draws.cjs
 const { start } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
@@ -78,14 +78,14 @@ let t;
     const req = st.requests.find((r) => r.shipment === b && r.to === sup?.id);
     ok(!!req && req.keys.includes(s.checklist.find((i) => i.type === "INV")?.key), "the supplier is asked at once for its documents for the next shipment"); }
 
-  // ---- its invoice for USD 12,000: more than the USD 10,000 the credit has left
+  // ---- its invoice for USD 12,000: what the first file drew through Sila said beside it, never taken off
   sp.link = tokOf(st, b);
   await invoiceOnLink(sp, tokOf(st, b), "BW-INV-26-0812", 600);
   await until(col, (x) => x.docs[x.shipments.find((s) => s.id === b)?.checklist.find((i) => i.type === "INV")?.doc]?.total === 12000);
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${b}#documents`); await col.waitForTimeout(2000);
   { const text = await main(col);
-    ok(new RegExp(`USD 20,000 of the credit's USD 30,000 is drawn on ${a}, leaving USD 10,000`).test(text) || new RegExp(`USD 20,000 drawn on ${a}: USD 10,000 left`).test(text),
-      `the importer's file says what ${a} drew on the credit and what it has left (${text.split("\n").filter((l) => /drawn|credit/i.test(l)).slice(0, 4).join(" / ")})`); }
+    ok(new RegExp(`USD 20,000 drawn on it through Sila on ${a}[;:] its bank keeps the exact balance`).test(text),
+      `the importer's file says what ${a} drew on the credit through Sila, its bank keeping the balance (${text.split("\n").filter((l) => /drawn|credit/i.test(l)).slice(0, 4).join(" / ")})`); }
   await col.screenshot({ path: `${t.OUT}/credit-draws-1-file.png`, fullPage: true });
 
   await t.finish();

@@ -76,29 +76,33 @@ describe("one letter of credit over several shipments", () => {
     expect(file(b).financing?.answer).toMatchObject({ granted: true, ref: "QB-MRB-B" });
   });
 
-  it("each invoice draws on the credit: the checks show what the other file drew and what is left", () => {
+  it("each invoice draws on the credit: the checks say what the other file drew through Sila, the bank keeping the balance", () => {
     const a = first();
     invoice(a, 20000, "INV-A");
     const b = open({ credit: a });
     expect(drawnElsewhere(st, file(b))).toEqual([{ file: a, amount: 20000 }]);
     invoice(b, 9000, "INV-B");
     expect(amountRow(b)).toMatchObject({ ok: true });
-    expect(amountRow(b).detail.en).toBe(`Invoice USD 9,000; credit USD 30,000, USD 20,000 drawn on ${a}: USD 10,000 left`);
+    expect(amountRow(b).detail.en).toBe(`Invoice USD 9,000; credit USD 30,000, USD 20,000 drawn on it through Sila on ${a}: its bank keeps the exact balance`);
     expect(againstTerms(st, file(b)).find((r) => r.label.en === "Partial shipments")).toMatchObject({ ok: true });
     // and the first file sees the second's drawing the same way
-    expect(amountRow(a).detail.en).toBe(`Invoice USD 20,000; credit USD 30,000, USD 9,000 drawn on ${b}: USD 21,000 left`);
-    expect(runChecks(st, file(b)).find((c) => c.key === "credit")?.detail.en).toMatch(/^Invoice within the USD 10,000 the credit has left/);
+    expect(amountRow(a).detail.en).toBe(`Invoice USD 20,000; credit USD 30,000, USD 9,000 drawn on it through Sila on ${b}: its bank keeps the exact balance`);
+    expect(runChecks(st, file(b)).find((c) => c.key === "credit")?.detail.en).toMatch(/USD 20,000 drawn on it through Sila on .*; its bank keeps the exact balance/);
   });
 
-  it("an invoice over what the credit has left is flagged, within its tolerance", () => {
+  // (a credit may be drawn outside Sila, and a presentation refused draws nothing: Sila never takes the other drawings
+  // off, its bank keeps the balance; only the credit's own amount and tolerance bound an invoice, UCP 600 Arts. 18, 30;
+  // audit 228 KTF-09)
+  it("what the other files drew is never taken off: only the credit's amount and tolerance bound an invoice", () => {
     const a = first({ tolerance: 10 });
     invoice(a, 20000, "INV-A");
     const b = open({ credit: a });
-    // ("about" USD 30,000: up to USD 33,000 in all)
+    // ("about" USD 30,000: up to USD 33,000)
     invoice(b, 13500, "INV-B");
+    expect(amountRow(b)).toMatchObject({ ok: true });
+    invoice(b, 34000, "INV-B2");
     expect(amountRow(b)).toMatchObject({ ok: false });
-    expect(amountRow(b).detail.en).toMatch(/USD 20,000 drawn on .*: USD 13,000 left$/);
-    expect(runChecks(st, file(b)).find((c) => c.key === "credit")?.detail.en).toMatch(/USD 20,000 of the credit's USD 30,000 \(±10%\) is drawn on .*, leaving USD 13,000/);
+    expect(runChecks(st, file(b)).find((c) => c.key === "credit")?.detail.en).toMatch(/the invoice is USD 34,000, but the credit is for USD 30,000 \(±10%\)/i);
   });
 
   it("an invoice over the credit's amount, within its tolerance, is said within the amount and the tolerance (run C14)", () => {
