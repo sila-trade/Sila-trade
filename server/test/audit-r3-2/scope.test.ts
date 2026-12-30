@@ -148,6 +148,10 @@ describe("I-39: the heat-treatment certificate is asked of processed poultry mea
 type Found = { where: string; words: string; result: "pass" | "fail" | "not found" };
 /** The requirement ids the dump of 24 December found with no held text (scratchpad audit-r3/2/data/reqs-target.json). */
 const SOURCES: Record<string, Found> = {
+  // (the Ministry of Health's resolutions of December 2025, their PDFs read 30 December 2026: audit 228 KRG-05)
+  "moh-medicine-registration": { where: "MOH Resolution 341/2025, Art. 2 (moh.gov.kw/UserGuides/341.pdf)", words: "تخضع للتسجيل جميع الأدوية البشرية المراد تسويقها في دولة الكويت وفقاً لهذا القرار.", result: "pass" },
+  "moh-cosmetic-registration": { where: "MOH Resolution 344/2025, Art. 9 (moh.gov.kw/UserGuides/344.pdf)", words: "صلاحية شهادة تسجيل المستحضر التجميلي هي خمس سنوات.", result: "pass" },
+  "moh-cosmetic-analysis": { where: "MOH Resolution 344/2025, Art. 7 (moh.gov.kw/UserGuides/344.pdf); Resolution 340/2025 Art. 3 asks the certificate of analysis only of medicines (held)", words: "يحق لإدارة تسجيل ومراقبة الأدوية الطبية والنباتية طلب أي مستندات أو دراسات إضافية", result: "pass" },
   // (CITRA's own pages, read 30 December 2026: audit 228 KRL-03)
   "citra-2g3g": { where: "CITRA Decision 297/2023, Art. 1 (citra.gov.kw, DecisionsDetails id=21)", words: "وقف منح أذونات استيراد وإدخال أجهزة الاتصالات الطرفية التي تعمل فقط على تقنية الجيل الثاني للاتصالات او الجيل الثالث للاتصالات او كلاهما لأسواق الدولة وذلك اعتباراً من تاريخ 1سبتمبر 2023", result: "pass" },
   "citra-release-docs": { where: "CITRA's service New Telecommunication devices release request (citra.gov.kw, ServiceDetails SrvcID=40)", words: "Technical specifications of the devices. Copy of shipment policy. Copy of shipment invoice. Copy of Customs Declaration. Copy of CITRA Authorization for the imported devices. Service Fee: 20 KD.", result: "pass" },

@@ -34,24 +34,29 @@ const put = (id: string, type: DocType, fields: Partial<Doc>) => {
 };
 const check = (id: string, key: string) => runChecks(st, file(id)).find((c) => c.key === key);
 const line = (hs: string, batch?: string): Line => ({ desc: { en: "Lipstick", ar: "أحمر شفاه" }, hs, qty: 100, unit: "PCE", unitPrice: 5, value: 500, netKg: 10, grossKg: 12, packages: 2, origin: "FR", ...(batch ? { batch } : {}) });
-const LIPSTICK = "330410000000", TOMATOES = "070200000000", SHEEP = "010410100001";
+const LIPSTICK = "330410000000", MEDICINE = "300410000001", TOMATOES = "070200000000", SHEEP = "010410100001";
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
 
-describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Art. 3", () => {
-  it("asks the batches' certificate of analysis of the supplier and the release letter of the importer", () => {
-    const s = file(open({ codes: [LIPSTICK], country: "FR" }));
+describe("MOH Resolution 340/2025: a medical product is released on the documents of Art. 3", () => {
+  it("asks a medicine's certificate of analysis of the supplier and the release letter of the importer; a cosmetic's analysis only where the Administration asks", () => {
+    const s = file(open({ codes: [MEDICINE], country: "FR" }));
     const coa = s.checklist.find((i) => i.rule === "G-COA"), letter = s.checklist.find((i) => i.rule === "G-RELREQ");
     expect(coa?.owner).toBe("ningbo");
     expect(letter).toMatchObject({ type: "RELREQ", owner: "gulf", due: "before_declaration" });
+    // (Art. 3 names the certificate of analysis for medicines and a batch's conformity certificate for devices; MOH
+    // Resolution 344/2025 Art. 7 lets the Administration ask more of a cosmetic: audit 228 KRG-05)
+    const c = file(open({ codes: [LIPSTICK], country: "FR" }));
+    expect(c.checklist.find((i) => i.rule === "G-COA")).toBeUndefined();
+    expect(c.checklist.find((i) => i.rule === "G-RELREQ")).toMatchObject({ type: "RELREQ", owner: "gulf" });
   });
 
   it("each batch on the packing list has a certificate of analysis naming it", () => {
-    const id = open({ codes: [LIPSTICK], country: "FR" });
+    const id = open({ codes: [MEDICINE], country: "FR" });
     // (the invoice first, giving no packages or weights: the packing list is then asked, Customs Instruction 43/2024)
     FORM.submitDocument(st, { org: "ningbo", person: "p-chen" }, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
-    put(id, "PL", { lines: [line(LIPSTICK, "L-24"), line(LIPSTICK, "L-25")] });
+    put(id, "PL", { lines: [line(MEDICINE, "L-24"), line(MEDICINE, "L-25")] });
     const coa = put(id, "COA", { covers: { batches: ["L-24"] } });
     expect(check(id, "analysis-batches")).toMatchObject({ state: "fail" });
     expect(check(id, "analysis-batches")!.detail.en).toMatch(/^Batch L-25 on the packing list has no certificate of analysis$/);
@@ -73,10 +78,10 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
   });
 
   it("a second batch's certificate sent on the row joins the first: both count, and both go to the bank (OD-57, M149)", () => {
-    const id = open({ codes: [LIPSTICK], country: "FR" });
+    const id = open({ codes: [MEDICINE], country: "FR" });
     const sup = { org: "ningbo", person: "p-chen" };
     FORM.submitDocument(st, sup, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: "INV-1" });
-    put(id, "PL", { lines: [line(LIPSTICK, "L-24"), line(LIPSTICK, "L-25")] });
+    put(id, "PL", { lines: [line(MEDICINE, "L-24"), line(MEDICINE, "L-25")] });
     const row = () => file(id).checklist.find((i) => i.type === "COA")!;
     FORM.submitDocument(st, sup, id, row().key, { name: "coa-24.pdf", size: 1000 }, "link", undefined, { number: "COA-24", covers: { batches: ["L-24"] } });
     const first = row().doc!;
@@ -94,9 +99,9 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
   });
 
   it("with no packing list, the batches the invoice gives are the ones the certificate of analysis is matched to (D176)", () => {
-    const id = open({ codes: [LIPSTICK], country: "FR" });
+    const id = open({ codes: [MEDICINE], country: "FR" });
     // (a detailed invoice, giving each line's packages, weights and batch, stands for the packing list: none is asked)
-    put(id, "INV", { currency: "USD", total: 1000, lines: [line(LIPSTICK, "L-24"), line(LIPSTICK, "L-25")] });
+    put(id, "INV", { currency: "USD", total: 1000, lines: [line(MEDICINE, "L-24"), line(MEDICINE, "L-25")] });
     expect(file(id).checklist.some((i) => i.type === "PL" && i.doc)).toBe(false);
     const coa = put(id, "COA", { covers: { batches: ["L-24", "L-99"] } });
     expect(check(id, "analysis-batches")).toMatchObject({ state: "fail" });
@@ -107,6 +112,9 @@ describe("MOH Resolution 340/2025: a cosmetic is released on the documents of Ar
     expect(check(id, "analysis-batches")).toMatchObject({ state: "pass" });
   });
 
+});
+
+describe("MOH Resolution 340/2025: a cosmetic is released on the invoice of Art. 3", () => {
   it("the invoice names the maker: a flag until it does", () => {
     const id = open({ codes: [LIPSTICK], country: "FR" });
     const inv = put(id, "INV", { currency: "USD", total: 500, lines: [line(LIPSTICK)] });

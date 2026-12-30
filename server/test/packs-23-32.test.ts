@@ -160,7 +160,8 @@ describe("packs 23 to 32 through Sila's rules", () => {
 
   it("27: shampoo and cream by air, paid in advance: one batch without its analysis", () => {
     const f = P.S27;
-    const id = open(f, { mode: "air", post: "airport", payment: "advance" });
+    // (the Administration asked the cosmetics' analysis: MOH Resolution 344/2025 Art. 7; audit 228 KRG-05)
+    const id = open(f, { mode: "air", post: "airport", payment: "advance", asked: ["G-COA-COSMETIC"] });
     COMMANDS.answerOrder(st, sup, id, true);
     proforma(id, f);
     send(id, imp, "SETTLE", { number: f.transfer.ref, date: f.transfer.date, currency: f.currency, total: f.total, payAccount: SUP.bank.account });

@@ -92,7 +92,8 @@ describe("what a party asked for and still waits on", () => {
     const of = () => { const w = viewFor(st, "gulf"), o = w.orgs.gulf, p = Object.values(w.people).find((x) => x.org === "gulf" && !x.left)!;
       return planFor(w.shipments.find((x) => x.id === id)!, { ws: "trade", org: o, person: p, actor: { org: "gulf", person: p.id }, admin: true, licensed: isLicensed(p), st: w } as never, clock(), words as never); };
     const before = of();
-    expect(before.also).toBeUndefined();
+    // (nothing asked yet: what it may hold is the importer's own steps before shipment, audit 228 KRG-10)
+    expect(before.also?.join(" ") ?? "").not.toMatch(/test report/i);
     const s = st.shipments.find((x) => x.id === id)!, owner = s.exporter;
     COMMANDS.askDocument(st, { org: "gulf", person: "p-fatima" }, id, "OTHER", owner, "Test report");
     const after = of();

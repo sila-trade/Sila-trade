@@ -93,7 +93,8 @@ describe("packs 17 to 19 through Sila's rules", () => {
 
   it("19: perfume by air: the invoice without batches and dates", () => {
     const f = P.S19;
-    const id = open(f, { mode: "air", post: "airport", payment: "open" });
+    // (the Administration asked the perfume's analysis: MOH Resolution 344/2025 Art. 7; audit 228 KRG-05)
+    const id = open(f, { mode: "air", post: "airport", payment: "open", asked: ["G-COA-COSMETIC"] });
     COMMANDS.answerOrder(st, sup, id, true);
     proforma(id, f, "NTS-PI-26-0219", false);
     let refused = "";

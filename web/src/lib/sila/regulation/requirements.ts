@@ -174,6 +174,13 @@ const PAAF_PESTICIDES: Trigger = { all: [{ kgac: [1, 26] }, { hs: PESTICIDES }] 
 export const citesOf = (r: Pick<Requirement, "cite" | "unmet">): Cite[] =>
   [...r.cite, ...(r.unmet?.cite ?? [])].filter((c, i, all) => all.findIndex((x) => x.law === c.law && x.art === c.art && x.item === c.item) === i);
 
+/** The goods MOH's release asks a certificate of analysis for: medicines (chapter 30, and the vitamins, hormones,
+ * glycosides, alkaloids and antibiotics of 2936 to 2941) and medical devices and instruments (9018 to 9022). */
+const MOH_ANALYSED = ["30", "2936", "2937", "2938", "2939", "2940", "2941", "9018", "9019", "9020", "9021", "9022"];
+/** The cosmetics MOH's Resolution 344/2025 registers: the tariff's cosmetics (lists.ts), oral and dental preparations
+ * (3306) with them, as the resolution's definition takes in the teeth. */
+const COSMETIC_PRODUCTS = [...COSMETICS, "3306"];
+
 export const REQUIREMENTS: Requirement[] = [
   // ---------------------------------------------------------------- customs and the right to import
   // (not on the goods Art. 4 leaves outside the law: fresh produce and live animals for meat)
@@ -381,7 +388,22 @@ export const REQUIREMENTS: Requirement[] = [
   R("moh-smoking-supplies", "moh", { hs: ["4813", "9614"] }, "approval", b("Cigarette paper, pipes and other smoking supplies enter only if they meet the conditions the Ministry of Health sets", "لا يجوز إدخال ورق السجائر والغلايين وغيرها من لوازم التدخين إلا إذا توافرت فيها الشروط التي تقررها وزارة الصحة"),
     "before-release", cite("kw-law-15-1995", "2"), "text", { by: "importer", unmet: { what: b("Confiscated", "تُصادر"), cite: cite("kw-law-15-1995", "7") } }),
   release("moh-drugs", [29], b("Release by MOH's Drug and Medical Products Registration and Control Administration, on the invoice naming each product, its maker and origin, its batch and its manufacturing and expiry dates, and the documents its resolution lists, to the warehouse of the local agent, distributor or company branch MOH licenses", "الإفراج من إدارة تسجيل ورقابة الأدوية والمنتجات الطبية على الفاتورة التي تذكر كل منتج والشركة المنتجة وبلد المنشأ ورقم التشغيلة وتاريخ التصنيع وتاريخ انتهاء الصلاحية، والمستندات المذكورة في القرار، إلى مستودع الوكيل أو الموزع المحلي أو فرع الشركة المرخص من وزارة الصحة"), [...cite("moh-340-2025", "1", "2", "3", "4"), ...cite("kw-law-28-1996")], "text"),
-  R("moh-analysis", "moh-drugs", { kgac: [29] }, "document", b("The certificate of analysis of the product in its finished form for pharmaceuticals, or the batch's quality conformity certificate for medical devices, showing it meets the specifications the Administration approved", "شهادة تحليل المنتج في شكله النهائي للمستحضرات الصيدلانية أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية، تفيد بمطابقته للمواصفات المعتمدة من الإدارة"),
+  // (the certificate of analysis for medicines and medical devices: a cosmetic is analysed only where the Administration
+  // asks, MOH Resolution 344/2025 §9; audit 228 KRG-05)
+  // (each product registered before it is imported, its certificate valid on the day: the Ministry's December 2025
+  // resolutions; audit 228 KRG-05)
+  R("moh-medicine-registration", "moh-drugs", { all: [{ kgac: [29] }, { hs: ["30"] }] }, "registration", b("Each medicine registered with the Ministry of Health's Medicine and Medical Products Registration and Regulatory Administration, its registration certificate valid on the day the goods are imported (a registration runs five years)", "أن يكون كل دواء مسجلاً لدى إدارة تسجيل ورقابة الأدوية والمنتجات الطبية بوزارة الصحة، وشهادة تسجيله سارية يوم استيراد البضاعة (يسري التسجيل خمس سنوات)"),
+    "before-import", cite("moh-341-2025", "2"), "list", { by: "importer" }),
+  R("moh-cosmetic-registration", "moh-drugs", { all: [{ kgac: [29] }, { hs: COSMETIC_PRODUCTS }] }, "registration", b("Each cosmetic product registered with the Ministry of Health's Medicine and Medical Products Registration and Regulatory Administration through its local agent, its registration certificate valid on the day the goods are imported (a registration runs five years)", "أن يكون كل مستحضر تجميل مسجلاً لدى إدارة تسجيل ورقابة الأدوية والمنتجات الطبية بوزارة الصحة عن طريق وكيله المحلي، وشهادة تسجيله سارية يوم استيراد البضاعة (يسري التسجيل خمس سنوات)"),
+    "before-import", cite("moh-344-2025", "9"), "list", { by: "importer" }),
+  // (a cosmetic's analysis only where the Administration asks for it: MOH Resolution 340/2025 Art. 3 asks a certificate
+  // of analysis for medicines and a batch's conformity certificate for devices, and Resolution 344/2025 lets the
+  // Administration ask further documents or studies of a cosmetic, Art. 7; audit 228 KRG-05)
+  R("moh-cosmetic-analysis", "moh-drugs", { all: [{ kgac: [29] }, { hs: COSMETIC_PRODUCTS }] }, "document", b("The laboratory's analysis of the cosmetic, where the Medicine and Medical Products Registration and Regulatory Administration asks for it", "تحليل المختبر لمستحضر التجميل، إذا طلبته إدارة تسجيل ورقابة الأدوية والمنتجات الطبية"),
+    "with-documents", cite("moh-344-2025", "7"), "list", { doc: "COA", by: "exporter",
+      ask: { rule: "G-COA-COSMETIC", owner: "exporter", due: "before_shipping", goods: ["medical"], note: b("The laboratory's analysis of the batch, where the Administration asks for it", "تحليل المختبر للتشغيلة، إذا طلبته الإدارة"),
+        optional: b("If the Administration asks for it: the laboratory's analysis of the batch, naming it", "إن طلبته الإدارة: تحليل المختبر للتشغيلة، باسمها") } }),
+  R("moh-analysis", "moh-drugs", { all: [{ kgac: [29] }, { hs: MOH_ANALYSED }] }, "document", b("The certificate of analysis of the product in its finished form for pharmaceuticals, or the batch's quality conformity certificate for medical devices, showing it meets the specifications the Administration approved", "شهادة تحليل المنتج في شكله النهائي للمستحضرات الصيدلانية أو شهادة مطابقة جودة التشغيلة للأجهزة الطبية، تفيد بمطابقته للمواصفات المعتمدة من الإدارة"),
     "with-documents", cite("moh-340-2025", "3"), "text", { doc: "COA", by: "exporter",
       ask: { rule: "G-COA", owner: "exporter", due: "before_shipping", goods: ["medical"], note: b("The finished product's certificate of analysis for each batch shipped (for a medical device, the batch's quality conformity certificate), naming the batches", "شهادة تحليل المنتج في شكله النهائي لكل تشغيلة مشحونة (وللجهاز الطبي شهادة مطابقة جودة التشغيلة)، تذكر التشغيلات") } }),
   R("moh-release-letter", "moh-drugs", { kgac: [29] }, "document", b("An undertaking from the local agent, distributor or licensed company branch not to circulate the products until the Administration permits their circulation", "تعهد من الوكيل أو الموزع المحلي أو فرع الشركة المرخص بعدم تداول المنتجات لحين الحصول على التصريح بالتداول من الإدارة"),

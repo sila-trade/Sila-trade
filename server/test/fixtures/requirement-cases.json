@@ -816,7 +816,7 @@
   }
  },
  "moh-analysis": {
-  "hs": "330410000000",
+  "hs": "300410000001",
   "facts": {
    "mode": "sea",
    "origin": "CN",
@@ -1992,6 +1992,45 @@
     "CN"
    ],
    "originGroup": "other"
+  }
+ },
+ "moh-medicine-registration": {
+  "hs": "300410000001",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other",
+   "on": "2026-01-04"
+  }
+ },
+ "moh-cosmetic-registration": {
+  "hs": "330410000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other",
+   "on": "2026-01-04"
+  }
+ },
+ "moh-cosmetic-analysis": {
+  "hs": "330410000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other",
+   "on": "2026-01-04"
   }
  }
 }

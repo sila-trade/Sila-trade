@@ -477,6 +477,20 @@ export function askedHere(r: Pick<Rule, "law">, s: Pick<Shipment, "lines" | "mod
 }
 
 /**
+ * What the importer does with an agency before the goods ship or are imported that no document on the file answers:
+ * the products registered, the approvals obtained for them (PAFN's prior approval and registration, MOH's registration,
+ * PAI's energy-efficiency registration), as the requirements its goods meet ask them. A company's standing licences are
+ * its own, never a file's step. Said to the importer while the goods haven't shipped, a reminder that holds nothing
+ * (audit 228 KRG-10). None until every goods line is a line of Kuwait's tariff.
+ */
+export function importerSteps(s: Shipment): Requirement[] {
+  if (shipped(s)) return [];
+  const kw = tariffLines(s.lines);
+  return kw ? REQUIREMENTS.filter((q) => q.by === "importer" && !q.doc && (q.kind === "registration" || q.kind === "approval")
+    && (q.stage === "before-import" || q.stage === "before-shipment") && readsLines(q.when) && fileMeets(q.when, kw, factsOf(s)) === true) : [];
+}
+
+/**
  * The licences and approvals the importer obtains before one tariff line's goods ship (the Minister of Interior's licence
  * for weapons, the Central Bank's approval for its goods): named where the goods are picked, while the agencies have no
  * desk on Sila to show them. Each authority once.

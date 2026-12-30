@@ -4,7 +4,7 @@ import { collectionDue, dealRow, instructionSaid, maturityOf, unpaidInstruction,
 import { kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
-import { importerSeat, manifestToFix, releaseToConfirm, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
+import { importerSeat, importerSteps, manifestToFix, releaseToConfirm, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
@@ -22,6 +22,7 @@ import { actsOf, lastAct as lastActOf, advanceReceivedOf, advanceSentOf, financi
 import { flagsFor } from "./open";
 import { flagLine } from "./flag-words";
 import { agencyFindings } from "./agency-words";
+import { bodyName } from "./law";
 import { actPlan } from "./workflow/act-plan";
 import { leadAct } from "./workflow/acts";
 
@@ -456,6 +457,9 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
     const line = f.kind === "price" ? undefined : flagLine(f);
     if (line) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, line, { st: me.st, s }))] };
   }
+  // what the importer does with an agency before the goods ship that no document answers (audit 228 KRG-10)
+  if (importerSeat(s, me.org.id)) for (const q of importerSteps(s))
+    p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, msg("lead.importerStep", { body: { text: bodyName(q.body) }, what: { text: q.what } }), { st: me.st, s }))] };
   // what an agency's rules find on a document this party sent, said to it at once (audit 228 KRL-08)
   for (const m of agencyFindings(me.st, s, me.org.id)) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, m, { st: me.st, s }))] };
   // the dates the goods ship and arrive, the party's to give where it books the carriage (file-page.ts datesCard) and none
