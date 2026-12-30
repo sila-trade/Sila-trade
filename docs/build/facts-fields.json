@@ -353,6 +353,8 @@
         "parts": "recorded",
         "consignee": "recorded",
         "consigneeName": "recorded",
+        "notify": "recorded",
+        "notifyName": "recorded",
         "holder": "recorded",
         "validUntil": "recorded",
         "latestShipment": "recorded",

@@ -2,6 +2,7 @@ import { termOf } from "./mode-words";
 import { counted, msg, renderBi, fragment, type Msg, type RefOf } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS, DOC } from "./catalog";
+import { bareName } from "./places";
 import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtAmount, fmtMoney, halfUnit, kwDay, kwDays } from "../format";
@@ -45,7 +46,9 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   availableBy?: Doc["availableBy"];
   /** the tenor of a deferred payment or of the drafts to be accepted (fields 42C, 42P): days after sight or after the
    * transport document's date */
-  usance?: { days: number; from: "sight" | "bl" } };
+  usance?: { days: number; from: "sight" | "bl" };
+  /** the ports it names (fields 44E, 44F), as it words them, where it does */
+  pol?: string; pod?: string };
 export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   const d = creditDoc(st, s);
@@ -57,7 +60,8 @@ export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>,
   return { doc: d.id, ref: d.number, amount: d.total, currency: d.currency?.trim().toUpperCase() || s.currency, latestShipment: d.latestShipment, expiry: d.validUntil,
     calls: d.calls?.length ? d.calls : undefined, bank: own ?? d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
     presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", tranship: d.tranship !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}),
-    ...(d.availableBy ? { availableBy: d.availableBy } : {}), ...(d.usanceDays ? { usance: { days: d.usanceDays, from: d.usanceFrom ?? "sight" } } : {}) };
+    ...(d.availableBy ? { availableBy: d.availableBy } : {}), ...(d.usanceDays ? { usance: { days: d.usanceDays, from: d.usanceFrom ?? "sight" } } : {}),
+    ...(d.pol?.en.trim() ? { pol: d.pol.en.trim() } : {}), ...(d.pod?.en.trim() ? { pod: d.pod.en.trim() } : {}) };
 }
 /**
  * What a credit asks the commercial invoice itself to state: each line's origin where it calls for no certificate of
@@ -559,6 +563,15 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
     rows.push({ label: catalogued("bank.t9"), ok: parts.length ? !bad.length : null,
       detail: parts.length ? b(cap(said.map((x) => x.m.en).join("; ")), said.map((x) => x.m.ar).join("؛ "))
         : !inv?.total ? catalogued("bank.t1") : catalogued("bank.t10"), docs: [ins.id] });
+  }
+  // the transport document's ports against the credit's (fields 44E, 44F): a bank refuses ports that differ (UCP 600 Art.
+  // 20(a)(iii)); "any port in China" is the bank's to read. Sila's warning before presenting (audit 228 KDT-03)
+  if (lc && k && tr) for (const [field, want, has] of [["pol", k.pol, tr.pol?.en], ["pod", k.pod, tr.pod?.en]] as const) {
+    if (!want || !has?.trim()) continue;
+    const a = bareName(want), h = bareName(has);
+    const ok = !!a && !!h && (a.includes(h) || h.includes(a)) ? true : /\bany\b/i.test(want) ? null : false;
+    rows.push({ label: renderBi(msg("bankRules.port.label", { field: { key: field } })), ok, docs: [tr.id, k.doc],
+      detail: renderBi(msg("bankRules.port.detail", { said: { key: ok ? "same" : ok === false ? "differs" : "bank" }, doc: { docType: tr.type }, has: { text: { en: has, ar: has } }, want: { text: { en: want, ar: want } }, ref: { code: k.ref } }), { s }) });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === CHECK.consignee);

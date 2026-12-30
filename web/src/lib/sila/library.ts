@@ -56,7 +56,7 @@ export const LIBRARY: LibraryEntry[] = [
     b("Bulk cargo: grain, cement, steel.", "البضائع السائبة: الحبوب والإسمنت والحديد.")),
   E("SWB", "transport", "checked", b("Sea waybill", "مستند الشحن البحري غير القابل للتداول"), b("Sea waybill", "مستند الشحن البحري"),
     b("A non-negotiable receipt for sea freight; the named consignee collects without an original.", "إيصال غير قابل للتداول للشحن البحري؛ يستلم المرسل إليه المسمّى دون أصل."),
-    b("Accepted as an electronic record under Kuwait's e-transactions law.", "مقبولة كسجل إلكتروني وفق قانون المعاملات الإلكترونية الكويتي.")),
+    b("Non-negotiable: the goods are delivered to the named consignee, and no original is needed.", "غير قابل للتداول: تُسلَّم البضاعة إلى المرسل إليه المسمّى، ولا حاجة إلى أصل.")),
   E("TELEX", "transport", "signed", b("Telex release", "الإفراج البرقي"), b("Telex release", "الإفراج البرقي"),
     b("The carrier's notice that originals were surrendered at origin, so the cargo can be released at destination.", "إشعار الناقل بتسليم الأصول في بلد الشحن ليُفرج عن البضاعة في الوصول.")),
   E("AWB", "transport", "checked", b("Air waybill", "وثيقة الشحن الجوي"), b("Air waybill", "وثيقة الشحن الجوي"),

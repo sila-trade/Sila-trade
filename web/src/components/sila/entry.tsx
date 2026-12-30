@@ -218,13 +218,18 @@ function Fields({ type, value, onChange, s, st, doubt, filled, by, part }: { typ
           code={pol ? value.polCode : value.podCode} name={pol ? value.pol : value.pod}
           onChange={(p) => set(pol ? { pol: p?.name ?? "", polCode: p?.code } : { pod: p?.name ?? "", podCode: p?.code })} onType={(q) => set(pol ? { pol: q, polCode: undefined } : { pod: q, podCode: undefined })} />);
       }
-      case "consignee": return wrap(r, <>{head(r, id)}
-        <Select id={id} value={value.consignee === undefined ? "" : value.consignee || "__other"} onChange={(e) => set(e.target.value === "__other" ? { consignee: "" } : { consignee: e.target.value || undefined, consigneeName: undefined })} className={cx(field, d(r.key))}>
+      case "consignee": {
+        // (the consignee, or a bill's notify party, the two rows of this widget: a company on the file, or someone else by
+        // its name as printed)
+        const k = r.key as "consignee" | "notify", v = value[k];
+        return wrap(r, <>{head(r, id)}
+        <Select id={id} value={v === undefined ? "" : v || "__other"} onChange={(e) => set(e.target.value === "__other" ? { [k]: "" } : { [k]: e.target.value || undefined, [`${k}Name`]: undefined })} className={cx(field, d(r.key))}>
           <option value="">—</option>
           {/* a bill made out "to order" is to the shipper's order, endorsed on (URC 522, UCP 600 Art. 20) */}
-          {parties.map((p) => <option key={p} value={p}>{say(consigneeOptionWords(st, s ?? undefined, type, p))}</option>)}
+          {parties.map((p) => <option key={p} value={p}>{say(k === "notify" ? st.orgs[p]?.name ?? { en: p, ar: p } : consigneeOptionWords(st, s ?? undefined, type, p))}</option>)}
           <option value="__other">{say(ENTRY_UI.someoneElse)}</option>
         </Select></>);
+      }
       case "calls": {
         // (the usual ones, then the file's own certificates a credit may call for; the transport document once, as the file holds it)
         const tr = s?.checklist.find((i) => TRANSPORT_ITEMS.includes(i.type));

@@ -12,7 +12,7 @@ import { nameKeyWords, namesCompany } from "./legal-forms";
 /** One document of a file that holds several, by its pages: its type as its title names it; none, pages with no title. */
 export type FilePart = { type?: DocType; from: number; to: number };
 
-export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean;
+export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; notifyName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean;
   /** the document's own title, where Sila read one (server reader/rules.ts titleOf) */
   title?: DocType;
   /** the documents the file holds, by their pages, where it holds more than one (server reader/rules.ts documentsIn) */
@@ -43,7 +43,7 @@ export function provedByPlaces(r: ReadForForm, lists: { pol?: Place[]; pod?: Pla
  */
 export function withReading(start: Entered, r: ReadForForm, parties: { id: string; name: string }[], shipper?: string): { entered: Entered; unsure: string[] } | null {
   if (r.mode !== "prefill" || !r.entered) return null;
-  const { consigneeName, producerName, lines, covers, ...read } = r.entered;
+  const { consigneeName, notifyName, producerName, lines, covers, ...read } = r.entered;
   // what Sila isn't sure it read: only these are flagged, each box left empty (DOC-011; the owner, 8 December: "we
   // autofill and let the person see"). A name read surely that is no company on the file is a fact, not a doubt: it
   // lands as printed, and the checks say whether it is right (run C2, 14 December: a producer filled and flagged unsure)
@@ -109,6 +109,8 @@ export function withReading(start: Entered, r: ReadForForm, parties: { id: strin
   // (a name that is no company on the file is someone else's: the consignee check says whether that is right)
   // (and kept by its name as printed, the consignee check reading what the document says: audit t3-03)
   else if (consigneeName && !doubt.includes("consigneeName")) { const hit = party(consigneeName); entered.consignee = hit?.id ?? ""; if (!hit) entered.consigneeName = consigneeName.trim(); }
+  // (a bill's notify party, the same way: a company on the file, or someone else by its name as printed; KDT-01)
+  if (notifyName && !doubt.includes("notifyName")) { const hit = party(notifyName); entered.notify = hit?.id ?? ""; if (!hit) entered.notifyName = notifyName.trim(); }
   // the maker, as the type's form asks it (doc-fields.ts): a certificate of origin's producer is a company on
   // the file where it names one (the supplier, when it made the goods); an invoice gives its maker's name as printed, the
   // supplier's own included (manual run 5, M67: the invoice's maker, the supplier, was taken for a party and dropped)

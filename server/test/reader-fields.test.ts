@@ -74,7 +74,7 @@ describe("each document type's one table", () => {
       // (one shown only so: shown for some file, payment and fields of its own)
       // (in bulk and not: a bulk file's forms ask no containers, packages or marks, manual run of 1 December)
       const files = (["sea", "air", "land"] as const).flatMap((mode) => PAYMENTS.flatMap((payment) => [true, false].map((bulk) => ({ mode, payment, ...(bulk ? { bulk } : {}), incoterm: "DAP Kuwait", forwarder: "fwd", checklist: [{ type: "INV", rule: "G-RELREQ" }] } as unknown as Shipment))));
-      const values: Entered[] = [{}, complete(t), { ...complete(t), basis: "lab" } as Entered, { ...complete(t), amendment: "1" }, { ...complete(t), consignee: "" }];
+      const values: Entered[] = [{}, complete(t), { ...complete(t), basis: "lab" } as Entered, { ...complete(t), amendment: "1" }, { ...complete(t), consignee: "" }, { ...complete(t), notify: "" }];
       const st = { orgs: {}, docs: {} };
       // (and a file of two goods lines: which of them a health certificate covers, KRL-01)
       files.push({ ...files[0], lines: [{ hs: "100630000000", desc: { en: "Rice", ar: "أرز" } }, { hs: "020130000000", desc: { en: "Beef", ar: "لحم بقري" } }] } as (typeof files)[number]);

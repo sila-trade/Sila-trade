@@ -45,7 +45,7 @@ const open = (f: F, more: Partial<NewShipment>) => COMMANDS.createShipment(st, i
 const pay = { payBank: P.SUPPLIER.bank.name, payBic: P.SUPPLIER.bank.bic, payAccount: P.SUPPLIER.bank.account };
 const proforma = (id: string, f: F, withBank = true) => send(id, sup, "PROFORMA", { number: f.proformaNo, date: f.dates.pi, currency: f.currency, incoterm: f.incoterm.split(" ")[0], total: f.total, lines: lines(f), ...(withBank ? pay : {}) });
 const invoice = (id: string, f: F, { batch = false, amounts = {} as Record<number, number>, tag = "INV" } = {}) =>
-  send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm.split(" ")[0], total: f.total, marks: f.marks, lines: lines(f, { batch, amounts }), ...pay }, tag);
+  send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm.split(" ")[0], total: f.total, marks: f.marks, lines: lines(f, { batch, amounts }), ...pay }, tag);
 const coo = (id: string, f: F, number: string, body: string) => send(id, sup, "COO", { number, date: f.dates.coo, form: "gcc", issuedIn: "SA", issuingBody: body, producerName: f.producer.ar, lines: lines(f) });
 // the carrier on the file (his Nour shipping on the site): the seed's line, its people acting from its link
 const LINE = "pearl";

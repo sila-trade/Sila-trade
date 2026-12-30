@@ -1,6 +1,6 @@
 # 13 — Issuing bills of lading in Sila
 
-Written 2026-10-02. Decision: Sila issues electronic bills of lading itself, the way CargoX does, instead of tracking eBLs that live on other platforms. This note says how CargoX does it, how Sila does it in the MVP, and what production needs on top.
+Written 2026-10-02. **Unverified (audit 228 KDT-12, the owner, December 2026):** what this note says about Kuwaiti law (Law 20/2014, the 2025 decree-law 148/2025, the Maritime Law) has not been read against the texts; eBL is switched off until it is worked through, decree-law 148/2025 read and the legal basis decided. Decision: Sila issues electronic bills of lading itself, the way CargoX does, instead of tracking eBLs that live on other platforms. This note says how CargoX does it, how Sila does it in the MVP, and what production needs on top.
 
 ---
 
@@ -68,7 +68,7 @@ At any point, the holder can ask for an amendment (the issuer amends and reissue
 
 - **Legal.**
   - Sila's eBL terms (a rulebook every user accepts). Title-carrying eBLs are governed by English law (Electronic Trade Documents Act 2023), because Kuwait's Maritime Law (Arts 176–178) still assumes paper for possession and endorsement (notes/13).
-  - Sea waybills and delivery orders under Kuwaiti law. The 2025 e-transactions decree (DL 148/2025) already covers them.
+  - Sea waybills and delivery orders under Kuwaiti law. Whether the 2025 e-transactions decree (DL 148/2025) covers them is unverified (KDT-12).
   - A switch-to-paper fallback.
   - Push for an MLETR-type decree-law, with Sila as the designated register.
 - **Signatures.** PACI Mobile ID for Kuwaiti signatories; for foreign parties, the platform's signature tied to the verified company. Sila must not issue its own certificates without a Law 20/2014 Art. 24 licence.

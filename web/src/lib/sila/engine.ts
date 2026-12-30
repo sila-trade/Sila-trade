@@ -28,7 +28,7 @@ import { sameCompany } from "./parties";
 import { filedInCustoms, registeredAt, releaseMarkedEarly } from "./declared";
 import { LIBRARY } from "./library";
 import { currentDocs, docIn, dueReason, fromQuestion, offChecklist, optionalAsked, rowDoc, rowDocId, stillToCome } from "./rows";
-import { bareName, isLocode, placeInArabic } from "./places";
+import { arabicOf, bareName, isLocode, placeInArabic } from "./places";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -2377,6 +2377,31 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (other) checks.push({ key: CHECK.loading, label: checkLabel("loading"), state: "warn",
       detail: renderBi(msg("check.loading.other", { doc: { docType: tr.type }, there: { text: tr.pol?.en ? tr.pol : b(tr.polCode ?? "", tr.polCode ?? "") }, here: { text: leavesFrom(s) } }), { s }), docs: [tr.id] });
   }
+  // 3c'. and against the terms: under FOB or FAS the named place is the port of shipment, and a bill loading elsewhere is
+  //     against the contract, a warning (no law of Kuwait turns on it; audit 228 KDT-03)
+  const named = incotermOf(s.incoterm);
+  if (tr && /^(FOB|FAS)$/.test(named.rule) && named.place && (tr.pol?.en || tr.polCode)) {
+    // (by the two codes where both were picked; else by the names, the document's in either language and its code's
+    // Arabic, said only where one is in the place's own script: "ميناء جدة الإسلامي" is no other port than "Jeddah")
+    const p = bareName(named.place), arabicScript = (x: string) => /[\u0600-\u06FF]/.test(x);
+    const names = [tr.pol?.en, tr.pol?.ar, arabicOf(tr.polCode)].filter((x): x is string => !!x?.trim()).map(bareName).filter(Boolean);
+    const coded = !!s.termsCode && !!tr.polCode;
+    const same = coded ? s.termsCode === tr.polCode : names.some((n) => n.includes(p) || p.includes(n));
+    const sure = coded || names.some((n) => arabicScript(n) === arabicScript(p));
+    if (sure && !same) checks.push({ key: "named-port", label: checkLabel("named-port"), state: "warn", docs: [tr.id],
+      detail: renderBi(msg("check.namedPort", { doc: { docType: tr.type }, has: { text: tr.pol?.en ? tr.pol : b(tr.polCode ?? "", tr.polCode ?? "") }, terms: { code: named.rule }, want: { text: b(named.place, named.place) } }), { s }) });
+  }
+  // 3c'. an invoice standing for the certificate of origin (each line's origin stated, the supplier's own, goods a
+  //     certificate is asked of otherwise) whose sender didn't confirm the exporter's signature, stamp and statement of
+  //     origin on it: said, never barred; customs takes the origin from it only so (Customs Instruction 43/2024; audit
+  //     228 KDT-05)
+  const cooRule = RULES.find((r) => r.id === "O-COO-INV");
+  if (cooRule && ruleApplies(cooRule, { ...s, invoiceUncertified: true }))
+    for (const i of s.checklist.filter((x) => x.type === "INV" && !x.question && !isAsk(x) && !!x.doc)) {
+      const d = st.docs[i.doc!], coo = s.checklist.some((x) => x.type === "COO" && x.part === i.part && !x.question && !isAsk(x));
+      if (d && certifiesOrigin(d, s) && !coo && !d.originCertified) checks.push({ key: "invoice-signed", label: checkLabel("invoice-signed"), state: "warn", docs: [d.id],
+        detail: renderBi(msg("check.invoiceSigned", { number: { code: d.number || i.key }, coo: { docType: "COO" } }), { s }) });
+    }
   // 3c''. a GCC port the transport document says the goods were loaded at, other than where the file says they leave
   //     from: what they did there is the importer's side's to say (cleared there, its declaration is asked; audit
   //     KRC-07, KDT-04), shown once said
@@ -2462,6 +2487,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
           : renderBi(msg("engine.consignee.named", { importer: { org: s.importer }, type: { docType: tr.type, short: true }, number: { code: il.number }, valid: { key: runsOut ? "no" : "yes" } }), { st, s }),
         // the licence is the importer's account's, not the file's
         docs: [tr.id] });
+      // a bill to order that reaches the importer by endorsement names it, the licence's holder, as its notify party (under
+      // a credit, the applicant: the importer); naming someone else, it names no holder of the licence: a warning, how
+      // strict KGAC is with it the broker's to say (audit 228 KDT-01)
+      // (someone else is kept by its name alone, as a consignee is)
+      const notified = tr.notify ?? (tr.notifyName?.trim() ? "" : undefined);
+      if (negotiable && tr.consignee !== s.importer && notified !== undefined && notified !== s.importer)
+        checks.push({ key: "notify", label: checkLabel("notify"), state: "warn", docs: [tr.id],
+          detail: renderBi(msg("engine.notify.notHolder", { type: { docType: tr.type, short: true }, importer: { org: s.importer }, il: { docType: "IL" }, number: { code: il.number } }), { st, s }) });
     }
   }
   // 5. no paper issued for one consignment is on another file
@@ -4200,8 +4233,9 @@ export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: s
     // agreement, URC 522, Art. 10(a)); the parties may agree otherwise, and the issuer writes what they instructed
     // (or as the credit asks it, field 46A: to the shipper's order, or the applicant; B6, 8 November)
     shipper: s.exporter, consignee: s.payment === "lc" ? (asked === "order_shipper" && kind !== "swb" ? s.exporter : asked === "applicant" ? s.importer : creditBank(st, s) ?? s.importer) : s.payment === "cad" && kind !== "swb" ? s.exporter : s.importer, toOrder: kind !== "swb",
-    // a credit's bill notifies the applicant, as credits ask ("notify applicant"); otherwise whoever clears the goods
-    notify: s.payment === "lc" ? s.importer : s.broker ?? s.importer,
+    // the importer, the holder of the import licence: a credit's applicant, as credits ask ("notify applicant"), and the
+    // name a bill to order must carry where it names no one else of the importer's (audit 228 KDT-01)
+    notify: s.importer,
     vessel: s.refs.vessel ?? "", voyage: s.refs.voyage ?? "", pol: s.origin.place?.en || atPort || "", ...(s.origin.locode ? { polCode: s.origin.locode } : atPort && s.termsCode ? { polCode: s.termsCode } : {}), pod: s.post, onBoard: s.etd ?? "", eta: s.eta ?? "",
     containers: boxes.map((no, i) => ({ no, seal: fabricating() ? `SL${(hash(s.id + no + i).replace(/\D/g, "") + "0000000").slice(0, 7)}` : "" })),
     // containers the file knows are the goods' own; with none known, the issuer says (the demo's story has its own)

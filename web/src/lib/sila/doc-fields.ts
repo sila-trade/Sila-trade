@@ -8,7 +8,7 @@ import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } 
 import { afterImportField } from "./goods-words";
 import { BILL_UI } from "./bill-ui";
 import { msg, renderBi } from "./msg";
-import { ACTUAL_FLIGHT_DATE, BORDER_OF_ENTRY, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
+import { ACTUAL_FLIGHT_DATE, BORDER_OF_ENTRY, CREDIT_PORT_FIELDS, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
 import type { DocType, Line, Mode, Payment, Shipment, State, TitleBrand } from "./types";
 import { TITLE_BRANDS } from "./types";
 import { roundTo } from "../format";
@@ -208,6 +208,9 @@ export function docFields(type: DocType): Row[] {
     text("buyerName", ui(ENTRY_UI.madeOutToAsThe), { show: (c) => c.s?.payment === "lc" }),
     // (shipped in parts, each on a file of its own: this file's part is what its packing list lists)
     { key: "partial", widget: "check", label: ui(ENTRY_UI.partialShipment), hint: ENTRY_UI.tickIfThisInvoiceCovers, wide: true },
+    // (its exporter's signature, stamp and statement of origin, on which it stands for a certificate of origin: Customs
+    // Instruction 43/2024; audit 228 KDT-05)
+    { key: "originCertified", widget: "check", label: ui(ENTRY_UI.signedStampedOrigin), hint: ENTRY_UI.signedStampedOriginHint, wide: true },
     // (a price carrying costs after import, D rules, CPT and CIP: what it includes after import, where the invoice shows it
     // apart; value.ts afterImport)
     { key: "afterImport", widget: "number", label: () => afterImportField, wide: true, show: (c) => chargesAfterImport(incotermOf(c.value.incoterm || c.s?.incoterm).rule) },
@@ -280,6 +283,9 @@ export function docFields(type: DocType): Row[] {
         // (named as someone else, by its name as printed: stated; the server holds the name alone)
         need: (c) => (c.value.consigneeName?.trim() ? undefined : catalogued("docFields.t20")) },
       consigneeNamed(),
+      // (a bill of lading's notify party, where it states one: a bill to order names the importer there; audit 228 KDT-01)
+      ...(SEA.includes(type) ? [{ key: "notify", widget: "consignee", label: ui(ENTRY_UI.notifyParty), read: "notifyName", wide: true, empty: (v: unknown) => v === undefined } as Row,
+        { key: "notifyName", widget: "text", label: ui(ENTRY_UI.notifyAsNamed), wide: true, start: () => "", show: (c: FieldCtx) => c.value.notify === "" } as Row] : []),
       // (the expected arrival, from the carrier's schedule, is confirmed in the sending step: sailing.tsx)
       { key: "eta", widget: "date", label: ui(BILL_UI.expectedArrival), read: "eta", confirmed: "sending" });
     // (a paper bill states how many originals were issued, UCP 600 Art. 20(a)(iv): confirmed in the sending step)
@@ -399,6 +405,10 @@ export function docFields(type: DocType): Row[] {
     { key: "rules", widget: "choice", label: ui(ENTRY_UI.applicableRulesField40e), read: "rules", ltr: true, put: (v) => ({ rules: v || undefined }),
       options: () => [{ value: "UCP LATEST VERSION", label: catalogued("docFields.t38") }, { value: "EUCP LATEST VERSION", label: catalogued("docFields.t39") }, { value: "OTHR", label: ENTRY_UI.other }] },
     day("latestShipment", ui(ENTRY_UI.latestShipmentDate), { start: () => "" }),
+    // (the ports it names, fields 44E and 44F: the transport document's are examined against them, UCP 600 Art. 20(a)(iii);
+    // audit 228 KDT-03)
+    text("pol", ui(CREDIT_PORT_FIELDS.pol), { start: () => "" }),
+    text("pod", ui(CREDIT_PORT_FIELDS.pod), { start: () => "" }),
     day("validUntil", ui(ENTRY_UI.expiry), { start: () => "", why: "A credit must state an expiry date for presentation (UCP 600 Art. 6(d)(i)).", need: () => catalogued("docFields.t35") }),
     // (field 39A states the two apart, "10/05": more, then less; audit INT-010)
     num("tolerance", ui(ENTRY_UI.toleranceOnTheAmountEither)),

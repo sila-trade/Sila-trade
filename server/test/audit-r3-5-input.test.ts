@@ -33,7 +33,7 @@ beforeEach(start);
 const ownerOf = (type: string) => { const it = file().checklist.find((i) => i.type === type)!; return { it, by: { org: it.owner!, person: Object.values(st.people).find((p) => p.org === it.owner && !p.left)!.id } }; };
 /** the seller's invoice and packing list for the file as it opened: 100 of each line at 10 a piece, 100 kg net, 110 gross */
 const goods = () => file().lines.map((l) => ({ desc: l.desc ?? { en: "Goods", ar: "بضاعة" }, hs: l.hs, qty: 100, unit: "PCE", unitPrice: 10, value: 1000, netKg: 100, grossKg: 110, packages: 10, origin: l.origin ?? file().origin.country }));
-const invoice = (): Entered => { const ls = goods(); return { number: "INV-2026-881", date: "2026-12-20", currency: "USD", incoterm: file().incoterm, lines: ls, total: ls.reduce((a, l) => a + l.value, 0), grossKg: 110 * ls.length, netKg: 100 * ls.length, packages: 10 * ls.length } as Entered; };
+const invoice = (): Entered => { const ls = goods(); return { originCertified: true, number: "INV-2026-881", date: "2026-12-20", currency: "USD", incoterm: file().incoterm, lines: ls, total: ls.reduce((a, l) => a + l.value, 0), grossKg: 110 * ls.length, netKg: 100 * ls.length, packages: 10 * ls.length } as Entered; };
 const packing = (): Entered => { const ls = goods(); return { number: "PL-2026-881", date: "2026-12-20", lines: ls, grossKg: 110 * ls.length, netKg: 100 * ls.length, packages: 10 * ls.length } as Entered; };
 
 type Outcome = { at: "wall" | "command" | "flagged" | "same" | "taken"; why: string };

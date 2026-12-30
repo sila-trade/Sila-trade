@@ -173,6 +173,8 @@ export const forwarderArrangesWords = (c?: Carried): Bi => { const m = modeOf(c)
 
 /** The road consignment note's arrival field: the border post the truck enters Kuwait at. A CMR's "place of delivery"
  * (box 3) is the consignee's premises (manual run 27 read Al-Rai there and found it nowhere in the list). */
+/** A documentary credit's fields for the ports it names (MT 700 fields 44E, 44F), by their names in the message */
+export const CREDIT_PORT_FIELDS = { pol: b("Port of loading (field 44E)", "ميناء الشحن (الحقل 44E)"), pod: b("Port of discharge (field 44F)", "ميناء التفريغ (الحقل 44F)") };
 export const BORDER_OF_ENTRY = b("Border post of entry", "منفذ الوصول");
 
 export const VESSEL_VOYAGE = b("Vessel and voyage", "السفينة والرحلة");

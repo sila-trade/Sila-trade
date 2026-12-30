@@ -280,7 +280,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
  */
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 80, container: 500, issuingBody: 200, entitlement: 80,
-  producerName: 200, consigneeName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
+  producerName: 200, consigneeName: 200, notifyName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
   rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
@@ -488,6 +488,10 @@ export type Doc = {
   /** the consignee as the document prints it, where it is no company on the file ("someone else"): kept as stated, so
    *  the consignee check runs on what the document says (audit t3-03; UCP 600 Arts. 19 to 22) */
   consigneeName?: string;
+  /** the notify party a bill of lading names: a company on the file, or "" for someone else, its name as printed in
+   * notifyName; kept as stated, so the notify check runs on what the bill says (audit 228 KDT-01) */
+  notify?: string;
+  notifyName?: string;
   holder?: string; // licence holder org id (IL)
   validUntil?: string; // a letter of credit: its expiry
   /** a used vehicle's certificate of title or registration: its VIN, its first registration, the brand its status
@@ -600,9 +604,10 @@ export type Doc = {
   podCode?: string;
   legalised?: boolean;
   /**
-   * What an invoice's sender ticked, from 30 October to 1 November 2026, about its exporter certifying the origin. No
-   * longer asked or read: an invoice states the origin when each line gives one, and its sender's signature certifies
-   * it (engine.ts statesOrigin).
+   * What an invoice's sender ticks: the invoice carries the exporter's signature and stamp and a statement of the goods'
+   * origin, on which customs takes the origin from it in place of a certificate (Customs Instruction 43/2024). Unticked,
+   * an invoice standing for the certificate is said, never barred (engine.ts runChecks; audit 228 KDT-05). Ticked the
+   * same way from 30 October to 1 November 2026.
    */
   originCertified?: boolean;
   /** sent for a party's ask (Request a document): the company that asked, which alone sees it with its sender */

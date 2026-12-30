@@ -1540,7 +1540,7 @@ export type Confirmed = {
  */
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container"
-  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "consigneeName" | "covers" | "legalised" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
+  | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "consigneeName" | "notify" | "notifyName" | "covers" | "legalised" | "originCertified" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "premiumCurrency" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "issuedAs" | "freight" | "releases" | "against" | "masterNo" | "clauses" | "vin" | "firstReg" | "titleBrand" | "drive">> & {
@@ -2893,7 +2893,7 @@ export function issueBl(st: State, a: Actor, shipId: string, kind: BlKind, accep
   }
   const type: DocType = "EBL";
   const doc = readDocument(s, type, a.org, a.person, t, { source: "link", issuer: a.org, number: bl.number });
-  doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; doc.consignee = bl.consignee;
+  doc.vessel = bl.vessel; doc.voyage = bl.voyage; doc.container = containers; doc.consignee = bl.consignee; doc.notify = bl.notify;
   // its on-board notation: the date of shipment the credit's checks and its presentation period count from (UCP 600 Art. 20(a)(ii))
   if (bl.onBoard) doc.onBoard = bl.onBoard;
   // the ports the bill states (Maritime Commercial Law, Art. 176(3)): its copies and checks read them from the record

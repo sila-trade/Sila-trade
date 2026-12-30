@@ -157,6 +157,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   producerName: /^(producer|(?:exporter|shipper)\s*(?:\/|&|and)\s*(?:producer|manufacturer)|(?:producer|manufacturer)\s*(?:\/|&|and)\s*(?:exporter|shipper)|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
   // (the local agent or distributor a medical or cosmetic invoice names, MOH 340/2025 Art. 3(1); audit DOC-009)
   agentName: /^(local agent|agent in kuwait|local agent in kuwait|local agent \/ distributor|local distributor|distributor|authori[sz]ed (?:agent|distributor)|sole agent|الوكيل|الوكيل المحلي|الموزع|الموزع المحلي|الوكيل المعتمد)$/,
+  // (a bill of lading's notify party: audit 228 KDT-01)
+  notifyName: /^(notify|notify party|notify address|notify party \(name and address\)|notify party name|المخطر|جهة الإخطار|الطرف المخطر)$/,
   consigneeName: /^(consignee|buyer \/ consignee|consigned to|consigned to (the )?order of|(to )?(the )?order of|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
   issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name)$/,
   // (a TIR carnet's cover and voucher boxes: TIR Convention 1975, Annex 1)
@@ -1563,6 +1565,8 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     day("date", "30", "31C");
     day("validUntil", "31E", "31D");
     day("latestShipment", "44C");
+    // the ports it names (:44E:, :44F:), as it words them (KDT-03)
+    for (const [k, tag] of [["pol", "44E"], ["pod", "44F"]] as const) { const v = at(tag)?.split("\n")[0].trim(); if (v) put(k, v, "box", 1); }
     // its amount, in the credit's own message (an amendment states only an increase or a decrease: 32B, 33B)
     const amt = at("26E") ? undefined : /^([A-Z]{3})\s*(\d[\d.,\s]*)/.exec(at("32B") ?? "");
     const amount = amt ? swiftAmount(amt[2], amt[1]) : undefined;
@@ -2040,6 +2044,11 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (/^(to )?(the )?order\b/i.test(f.s.trim()) || /\border of$/i.test(f.label?.trim() ?? "")) put("madeOut", "to_order", f.way, Math.min(0.95, f.conf));
       else if (/\p{L}{3}/u.test(f.s)) put("madeOut", "straight", "prose", /\bnon[- ]?negotiable\b|\bstraight bill\b/i.test(text) ? Math.min(0.9, f.conf) : 0.85);
     }
+  }
+  if (asked("notifyName")) {
+    // ("Same as consignee" says so, and names no one: left for the sender)
+    const f = labeled(rows, LABEL.notifyName!);
+    if (f && /\p{L}{3}/u.test(f.s) && !/^same as (the )?consignee\b/i.test(f.s.trim())) put("notifyName", f.s.replace(/[,;:\s]+$/, ""), f.way, Math.min(0.9, f.conf));
   }
   if (asked("producerName")) {
     const f = labeled(rows, LABEL.producerName!);

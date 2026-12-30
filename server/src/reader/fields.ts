@@ -16,7 +16,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
   parts?: { type?: DocType; from: number; to: number }[] };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
-  | "pol" | "pod" | "consigneeName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
+  | "pol" | "pod" | "consigneeName" | "notifyName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
@@ -53,6 +53,7 @@ const F: Record<Scalar, Spec> = {
   transhipAt: { type: "string", about: "on a bill of lading or sea waybill: the port of transhipment it states, where it states one" },
   pod: { type: "string", about: "the port or place of discharge (on an insurance document: the place the voyage it covers is to)" },
   consigneeName: { type: "string", about: "the consignee's name as printed, or 'TO ORDER' when the document is to order" },
+  notifyName: { type: "string", about: "on a bill of lading: the notify party's name as printed" },
   producerName: { type: "string", about: "the producer's or manufacturer's name as a certificate of origin prints it; on an invoice for medical, health or cosmetic products, the maker it names" },
   agentName: { type: "string", about: "on an invoice for medical, health or cosmetic products, the local agent or distributor it names" },
   issuingBody: { type: "string", about: "who issued the document (the seller, the chamber, the carrier, the authority, the body or the bank), as printed" },
@@ -101,11 +102,11 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "producerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
   packing: ["number", "date", "issuingBody", "packages", "grossKg", "netKg", "marks", "container"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
-  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "issuingBody", "eta", "onBoard", "boarding"],
+  transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "notifyName", "issuingBody", "eta", "onBoard", "boarding"],
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates", "pol", "pod"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium", "premiumCurrency", "clauses"],
 };
 /**
@@ -167,7 +168,7 @@ export function compare(type: DocType, r: Reading, stated: Entered & { consignee
   };
   // (only what its table reads: a packing list's totals are its lines' added up, never a field of its own)
   for (const k of scalarsOf(type)) {
-    if (k === "consigneeName" || k === "producerName" || k === "agentName" || k === "calls") continue;
+    if (k === "consigneeName" || k === "notifyName" || k === "producerName" || k === "agentName" || k === "calls") continue;
     put(k, r[k], (stated as Record<string, unknown>)[k]);
   }
   const lines = lineAsked.size ? stated.lines ?? [] : [];
@@ -242,7 +243,7 @@ export function flightsIn(s: string): string {
 }
 
 /** What a reading prefills on the form: the values only (the sender confirms each), and which ones to check. */
-export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string; producerName?: string }; doubt: string[] } {
+export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string; notifyName?: string; producerName?: string }; doubt: string[] } {
   const entered: Record<string, unknown> = {}, doubt: string[] = [];
   for (const [k, v] of Object.entries(r)) {
     if (k === "lines" || k === "covers" || k === "parts" || !v) continue;

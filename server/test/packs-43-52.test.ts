@@ -53,7 +53,7 @@ const rule = (f: F) => f.incoterm.split(" ")[0];
 const proforma = (id: string, f: F, withBank = true) => send(id, sup, "PROFORMA", { number: f.proformaNo, date: f.dates.pi, currency: f.currency, incoterm: rule(f), total: f.total, lines: lines(f.lines), ...(withBank ? PAY : {}) });
 const invoice = (id: string, f: F, o: { tag?: string; hs?: Record<number, string>; origin?: string; more?: Record<string, unknown> } = {}) => {
   const ln = lines(f.lines, o);
-  return send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: Math.round(ln.reduce((a, l) => a + l.value, 0) * 100) / 100, marks: f.marks, lines: ln, ...PAY, ...o.more }, o.tag ?? "INV");
+  return send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: Math.round(ln.reduce((a, l) => a + l.value, 0) * 100) / 100, marks: f.marks, lines: ln, ...PAY, ...o.more }, o.tag ?? "INV");
 };
 const coo = (id: string, f: F, tag = "COO") =>
   send(id, sup, "COO", { number: f.coo.number, date: f.coo.date ?? f.dates.coo ?? f.dates.inv, form: "gcc", issuedIn: "SA", issuingBody: f.coo.chamber ?? "Ministry of Industry and Mineral Resources", producerName: f.producer.ar ?? f.producer.name, lines: lines(f.lines) }, tag);

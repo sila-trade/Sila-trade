@@ -143,7 +143,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   // corrected lines, never carried over from the version it replaces
   const summed = kindOf(prev.type) === "invoice" || kindOf(prev.type) === "packing" ? ["total", "packages", "grossKg", "netKg"] : [];
   for (const k of ["number", "currency", "incoterm", "total", "packages", "grossKg", "netKg", "vessel", "voyage", "flight", "plate", "haulier", "seals", "container", "issuedIn", "entitlement", "form", "lines",
-    "consignee", "consigneeName", "covers", "legalised", "holder", "producer", "producerName", "agentName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "masterNo", "clauses", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "creditRef", "premium", "premiumCurrency", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "tranship", "transhipAt", "consigneeAsked", "invoiceStates", "charterParty", "marks", "payBank", "payBic", "payAccount", "boarding", "madeOut", "freight", "releases"]) {
+    "consignee", "consigneeName", "notify", "notifyName", "covers", "legalised", "originCertified", "holder", "producer", "producerName", "agentName", "verifyRef", "body", "gcc", "calls", "polCode", "podCode", "masterNo", "clauses", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "creditRef", "premium", "premiumCurrency", "cover", "availableWith", "rules", "presentationDays", "tolerance", "partials", "tranship", "transhipAt", "consigneeAsked", "invoiceStates", "charterParty", "marks", "payBank", "payBic", "payAccount", "boarding", "madeOut", "freight", "releases"]) {
     if (summed.includes(k)) continue;
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
@@ -152,6 +152,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
   if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
   // (a consignee kept by its name, someone else: the form's choice of "someone else", its name beside it)
   if (prev.consigneeName && !prev.consignee) out.consignee = "";
+  if (prev.notifyName && !prev.notify) out.notify = "";
   for (const k of ["issuingBody", "pol", "pod"] as const) if (prev[k]?.en) out[k] = prev[k]!.en;
   // a new version of a credit says whether it amends it (the bank's amendment number) or corrects the upload; an
   // amendment that waits for the beneficiary is corrected by sending it again, under its own number (D438)

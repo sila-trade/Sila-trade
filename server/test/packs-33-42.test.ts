@@ -50,7 +50,7 @@ const rule = (f: F) => f.incoterm.split(" ")[0];
 const proforma = (id: string, f: F, withBank = true) => send(id, sup, "PROFORMA", { number: f.proformaNo, date: f.dates.pi, currency: f.currency, incoterm: rule(f), total: f.total, lines: lines(f.lines), ...(withBank ? pay : {}) });
 const invoice = (id: string, f: F, o: { tag?: string; model?: boolean; prices?: Record<number, number>; total?: number; number?: string; more?: Record<string, unknown>; ls?: F[] } = {}) => {
   const ls = o.ls ?? f.lines, ln = lines(ls, o);
-  return send(id, sup, "INV", { number: o.number ?? f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: o.total ?? Math.round(ln.reduce((a, l) => a + l.value, 0) * 100) / 100, marks: f.marks, lines: ln, ...pay, ...o.more }, o.tag ?? "INV");
+  return send(id, sup, "INV", { originCertified: true, number: o.number ?? f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: o.total ?? Math.round(ln.reduce((a, l) => a + l.value, 0) * 100) / 100, marks: f.marks, lines: ln, ...pay, ...o.more }, o.tag ?? "INV");
 };
 const coo = (id: string, f: F, o: { number?: string; form?: string; date?: string; tag?: string; ls?: F[] } = {}) =>
   send(id, sup, "COO", { number: o.number ?? f.coo.number, date: o.date ?? f.dates.coo ?? f.dates.inv, form: o.form ?? "gcc", issuedIn: "SA", issuingBody: f.coo?.chamber ?? "وزارة الصناعة والثروة المعدنية", producerName: f.producer.ar, lines: lines(o.ls ?? f.lines) }, o.tag ?? "COO");
