@@ -270,7 +270,8 @@ describe("payment and title, every combination", () => {
     // preparing isn't declaring: by road the broker prepares while the bank still holds the goods
     if (d.mode === "land" && held && prepareBlockers(st, file(), actor("mirqab")).some((b) => b.code === "bank_release")) fail("all in", "by road, preparing waits on the bank");
     COMMANDS.prepareDeclaration(st, actor("mirqab"), id);
-    const before = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code);
+    // (what holds it or flags a step of its own: the value's unknowns are said before signing on every file, procedure.ts valueUnknowns)
+    const before = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code).filter((c) => !["no_rate", "rates_old", "premium_unknown", "insurance_unanswered"].includes(c));
     if (d.mode !== "land" && (!before.includes("no_delivery_order") || !before.includes("not_arrived"))) fail("prepared", `approval before arrival: ${before}`);
     // by road the goods are declared in the importer's name once the bank that holds them releases them
     if (d.mode === "land" && JSON.stringify(before.filter((c) => c !== "bank_documents")) !== JSON.stringify(held ? ["bank_release"] : [])) fail("prepared", `approval by road: ${before}`);
@@ -382,7 +383,8 @@ describe("payment and title, every combination", () => {
       if (agent) plan("gma", "arrived", /^Issue the delivery order( for Gulf Horizon Trading)?$/, "do");
       send("DO");
       check("delivery order in");
-      const left = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code);
+      // (what holds it, not what the broker approves past: refuse.ts refusals)
+      const left = refusals(approveBlockers(st, file(), actor("mirqab"))).map((b) => b.code);
       if (left.length) fail("delivery order in", `approval still waits: ${left}`);
     }
     plan("mirqab", "to approve", /^Approve the (customs )?declaration$/, "do");
