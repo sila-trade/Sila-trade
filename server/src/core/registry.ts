@@ -205,7 +205,7 @@ export const TYPED = {
     return { ...(d.credit ? { files: [d.credit] } : {}), orgs: [importer, actor.org, d.exporter, d.forwarder, d.broker, d.awaitingBroker, typeof by === "string" ? by : undefined, ...(d.others ?? []).map((o) => o.exporter)].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])],
       ...(by && typeof by === "object" ? d.clearance?.as === "line" ? { partyEmails: partyEmail(by, "carrier") } : { orgEmail: (by as { email: string }).email } : {}) };
   }),
-  correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
+  correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), fromCodes: z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
     agent: z.union([id, newParty]).optional(),
     terms: z.object({ rule: z.string().min(3).max(3), place: text(T.ref).optional(), code: locode.optional() }).strict().optional(),
     telex: z.boolean().optional(), credit: id.optional(), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()),

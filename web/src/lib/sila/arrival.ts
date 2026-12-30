@@ -31,6 +31,10 @@ export const arrivedInFact = (s: Pick<Shipment, "checklist">) =>
   s.checklist.some((i) => (i.type === "DO" || i.type === "ARRIVAL") && (i.state === "checked" || i.state === "in_review"));
 /** Two dates of a file run in order: the later one is not before the earlier (arrival after departure, after loading). */
 export const datesInOrder = (first?: string, then?: string) => !first || !then || kwDay(first) <= kwDay(then);
+/** A day of sailing or arrival within two years from today: a later one is a year mistyped (9999, or a Hijri year left
+ * Gregorian), and every deadline counted from it would never come (audit 228 KDR-09). */
+export const DATES_AHEAD_DAYS = 731;
+export const datesInReach = (days: (string | undefined)[], now: number | string = clock()) => days.every((d) => !d || kwDays(d, now) <= DATES_AHEAD_DAYS);
 /** Days from today to the expected arrival in Kuwait (negative once it is past); none while no date is known. */
 export const daysToArrival = (eta: string | undefined, now: number | string = clock()) => (eta ? kwDays(eta, now) : undefined);
 /** The expected arrival falls within so many days from today (a day already past counts); no date known: not. */

@@ -1,7 +1,8 @@
 import sharp from "sharp";
 import { PNG_EMBED_PIXELS, PNG_MAX_PIXELS, pngInterlaced, pngSize } from "./sniff";
 
-// Images in the PDFs Sila makes. A JPEG goes in as it is (a PDF carries its bytes; nothing is decoded); so does a PNG of
+// Images in the PDFs Sila makes. A JPEG goes in as it is (a PDF carries its bytes; nothing is decoded) unless its tag
+// says the camera was turned, when it is drawn upright first (a PDF ignores the tag: audit 228 KDR-05); so does a PNG of
 // up to 25 megapixels. A larger PNG (a scan at a high resolution) is first shrunk to 12 megapixels by libvips, which
 // reads it line by line so the whole image never sits in memory, and goes in as a JPEG. What was uploaded stays as it
 // was; this is only the copy inside Sila's PDF.
@@ -26,10 +27,12 @@ export async function imagePages(bytes: Buffer, mime: string): Promise<Pic[]> {
     const out: Pic[] = [];
     for (let page = 0; page < n; page++) {
       const img = sharp(bytes, { page, limitInputPixels: PNG_MAX_PIXELS, sequentialRead: true });
-      const { width: w = 0, height: h = 0 } = await img.metadata();
-      if (!w || !h) continue;
+      const { width: w0 = 0, height: h0 = 0, orientation } = await img.metadata();
+      if (!w0 || !h0) continue;
+      // (upright as its tag says, its sides swapped for a quarter turn: upright())
+      const [w, h] = turned(orientation) ? [h0, w0] : [w0, h0];
       const k = Math.min(1, Math.sqrt(SHRUNK / (w * h)));
-      out.push({ bytes: await img.resize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), { fit: "fill" }).flatten({ background: "#ffffff" }).jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer(), mime: "image/jpeg" });
+      out.push({ bytes: await img.rotate().resize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), { fit: "fill" }).flatten({ background: "#ffffff" }).jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer(), mime: "image/jpeg" });
     }
     return out;
   } catch { return []; }
@@ -43,10 +46,20 @@ export async function imagePageCount(bytes: Buffer, mime: string): Promise<numbe
   try { return Math.min((await sharp(bytes, { limitInputPixels: PNG_MAX_PIXELS }).metadata()).pages ?? 1, MAX_IMAGE_PAGES); } catch { return 0; }
 }
 
+/** An EXIF orientation that turns the picture a quarter (5 to 8): its width is its height upright. */
+const turned = (o?: number) => !!o && o >= 5 && o <= 8;
+/** A JPEG upright: as it is when its tag says it was taken so (or has none), else drawn turned by libvips, the one way
+ * every PDF Sila makes takes a photo (the reader turns it the same way, reader/engine.ts). */
+export async function upright(bytes: Buffer): Promise<Buffer> {
+  const { orientation } = await sharp(bytes, { limitInputPixels: PNG_MAX_PIXELS }).metadata();
+  if (!orientation || orientation === 1) return bytes;
+  return sharp(bytes, { limitInputPixels: PNG_MAX_PIXELS }).rotate().jpeg({ quality: 90, chromaSubsampling: "4:4:4" }).toBuffer();
+}
+
 /** The image as a PDF page can carry it (a TIFF's first page), or null when it can't be (past the limits, unreadable). */
 export async function forPdf(bytes: Buffer, mime: string): Promise<Pic | null> {
   if (mime === "image/tiff" || mime === "image/webp") return (await imagePages(bytes, mime))[0] ?? null;
-  if (mime === "image/jpeg") return { bytes, mime };
+  if (mime === "image/jpeg") return { bytes: await upright(bytes).catch(() => bytes), mime };
   if (mime !== "image/png") return null;
   const s = pngSize(bytes);
   if (!s || s.w * s.h > PNG_MAX_PIXELS) return null;

@@ -652,6 +652,8 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const { L } = useT();
   const tx = useTx(), say = useSay();
   const st = me.st;
+  // (the codes the form opened on, sent with new ones: a change someone made meanwhile is refused, never overwritten)
+  const [fromCodes] = useState(() => s.lines.map((l) => l.hs));
   const [f, setF] = useState({ codes: s.lines.map((l) => l.hs), payment: (s.payment ?? "") as Payment | "", exporter: s.exporter, forwarder: s.forwarder ?? "", broker: s.broker ?? "" });
   // once the supplier's invoice lists the goods, they are its lines: each keeps its place, under the line of Kuwait's
   // tariff it is classified in
@@ -706,7 +708,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && importerSeat(s, me.org.id) ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
   const [credit, setCredit] = useState("");
   const save = async () => {
-    if (codesOnly) { if (!recoded || await correctDetails(me.actor, s.id, { codes: f.codes })) onClose(); return; }
+    if (codesOnly) { if (!recoded || await correctDetails(me.actor, s.id, { codes: f.codes, fromCodes })) onClose(); return; }
     if (only === "forwarder") {
       const fwd = f.forwarder === "__new" ? await inviteOrg(me.actor, fresh.fwd.name.trim(), fresh.fwd.country, fresh.fwd.email.trim(), "forwarder") : f.forwarder;
       if (fwd && fwd !== (s.forwarder ?? "") && !(await correctDetails(me.actor, s.id, { forwarder: fwd }))) return;
@@ -719,7 +721,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
     // (a new party's invitation refused, or lost on the way: the save stops and the form keeps its values, never sending
     // "no forwarder" or no supplier in its place; audit CR7-002)
     if ((f.exporter === "__new" && !exporter) || (f.forwarder === "__new" && !forwarder)) return;
-    const ok = await correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
+    const ok = await correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, fromCodes: recoded ? fromCodes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
       ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed && way.mode === "sea" ? { billKind: bill } : {}),
       ...(origin !== s.origin.country ? { origin } : {}), ...(telexOpen && telex !== (telexRelease(s)) ? { telex } : {}),

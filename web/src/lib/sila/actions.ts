@@ -8,7 +8,7 @@ import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { GCC, BUYER_INSURANCE, seaRule, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { landFilingLapse, releaseByCustoms, linksFile, namesFile, importerSeat, importerHand, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { landFilingLapse, releaseByCustoms, linksFile, namesFile, importerSeat, importerHand, datesInReach, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { bannedAs, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -1274,6 +1274,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(importer !== a.org ? !d.exporter || nameable(st, d.exporter, "exporter") : !!d.exporter && nameable(st, d.exporter, "exporter"), "not_a_supplier", catalogued("refuse.notASupplier"));
   need(!d.forwarder || nameable(st, d.forwarder, "forwarder"), "not_a_forwarder", catalogued("refuse.notAForwarder"));
   need(datesInOrder(d.etd, d.eta), "dates_order", catalogued("refuse.datesOrder"));
+  need(datesInReach([d.etd, d.eta]), "dates_far_ahead", catalogued("refuse.datesFarAhead"));
   // what the goods are is what Kuwait's tariff says about their lines: their name, their kind, the approvals they need
   const others = d.others ?? [];
   need(!others.length || OUTSIDE_BANKS.includes(d.payment as Payment), "not_now", catalogued("refuse.notNow.6"));
@@ -1588,6 +1589,10 @@ function applyEntered(doc: Doc, e?: Entered) {
     if (at) doc[k] = { en: at.name, ar: at.name };
     doc[k === "pol" ? "polCode" : "podCode"] = code;
   }
+  // (an amount kept as it is written: to its currency's smallest unit, a fils for the dinar, so what is kept is what every
+  // screen and check shows, never a tenth of a fils more; a unit price keeps its decimals; audit 228 KDR-11)
+  for (const k of ["total", "premium", "afterImport"] as const) if (typeof doc[k] === "number") doc[k] = roundTo(doc.currency, doc[k]);
+  if (doc.lines?.length) doc.lines = doc.lines.map((l) => (typeof l.value === "number" ? { ...l, value: roundTo(doc.currency, l.value) } : l));
   if (doc.lines?.length) {
     // what a document's lines add up to, where the sender didn't give the totals
     const sum = (k: "value" | "packages" | "grossKg" | "netKg") => Math.round(doc.lines!.reduce((n, l) => n + (Number(l[k]) || 0), 0) * 1000) / 1000;
@@ -3390,6 +3395,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   // (a day more than a year before the file was opened is a year typed short, "4/12/202": audit UI-02)
   const far = (d?: string) => !!d && d !== s.etd && d !== s.eta && Date.parse(d) < Date.parse(s.createdAt) - 365 * DAY;
   needSaid(!far(setEtd) && !far(setEta), "dates_far_back", msg("refuse.datesFarBack", { opened: { date: s.createdAt } }), { st, s });
+  need(datesInReach([setEtd !== s.etd ? setEtd : undefined, setEta !== s.eta ? setEta : undefined]), "dates_far_ahead", catalogued("refuse.datesFarAhead"));
   need(datesInOrder(etd, eta), "dates_order", catalogued("refuse.datesOrder"));
   // (the goods in by the carrier's own document: their arrival moves earlier, never to a later day; audit 228 KWF-06)
   needSaid(!(arrivedInFact(s) && setEta && s.eta && kwDay(setEta) > kwDay(s.eta)), "arrived", msg("refuse.arrivedAlready", { do: { docType: "DO" }, an: { docType: "ARRIVAL" }, on: { date: s.eta } }), { st, s });
@@ -3819,7 +3825,10 @@ export function clearFiles(st: State, a: Actor, reason: string) {
 const TELEX = catalogued("actions.t17");
 
 /** `awaiting`: a brokerage the importer invited, not on Sila yet, that the file is to wait for */
-export type Correction = { codes?: string[]; payment?: Payment; collection?: Collection;
+export type Correction = { codes?: string[];
+  /** the goods' codes the form was opened on, sent with `codes`: a list someone changed meanwhile is refused, never
+   * overwritten unseen (audit 228 KDR-13) */
+  fromCodes?: string[]; payment?: Payment; collection?: Collection;
   /** by sea, the transport document the buyer and seller agreed on, until it is issued */
   billKind?: BlKind; exporter?: string; forwarder?: string | null; broker?: string; awaiting?: string;
   /** the agent at arrival who issues the delivery order (the line's at the port, the airline's cargo agent at the airport): one on Sila, or a company named by e-mail */
@@ -3929,7 +3938,8 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(eblOn() || c.billKind !== "ebl", "ebl_off", EBL_OFF);
   const s = ship(st, shipId);
   // (a correction of the goods' codes alone: the file's broker gives them too, classifying the goods it declares)
-  const codesOnly = !!c.codes?.length && (Object.keys(c) as (keyof Correction)[]).every((k) => k === "codes" || c[k] === undefined);
+  const codesOnly = !!c.codes?.length && (Object.keys(c) as (keyof Correction)[]).every((k) => k === "codes" || k === "fromCodes" || c[k] === undefined);
+  need(!c.codes || !c.fromCodes || c.fromCodes.join() === s.lines.map((l) => l.hs).join(), "codes_changed", catalogued("refuse.codesChanged"));
   if (codesOnly && !amends(st, s, a)) {
     stillOpen(s);
     need(canReclassify(st, s, a), "not_importer", catalogued("refuse.notImporter.4"));

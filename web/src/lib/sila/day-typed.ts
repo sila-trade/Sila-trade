@@ -30,6 +30,33 @@ const iso = (y: number, mo: number, d: number) => {
 };
 const year = (y: string) => (y.length === 2 ? 2000 + Number(y) : Number(y));
 
+/**
+ * A day in the Hijri calendar as Saudi Arabia and the Gulf date their papers (Umm al-Qura), as the Gregorian day it is:
+ * 15/06/1448 is 25 Nov 2026 (audit 228 KDR-09). Found by the calendar's own reckoning (Intl, islamic-umalqura) around
+ * the mean length of its year; null for no such day.
+ */
+export function fromHijri(y: number, mo: number, d: number): string | null {
+  if (y < ENTERED_LIMITS.hijriYearMin || y > ENTERED_LIMITS.hijriYearMax || mo < 1 || mo > 12 || d < 1 || d > 30) return null;
+  const f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
+  const of = (t: number) => Object.fromEntries(f.formatToParts(new Date(t)).filter((p) => p.type !== "literal").map((p) => [p.type, Number.parseInt(p.value, 10)]));
+  // (1 Muharram 1 AH is 19 July 622 in the Gregorian calendar; a Hijri year is 354.367 days on average, a month 29.531)
+  const guess = Date.UTC(622, 6, 19) + Math.round((y - 1) * 354.36667 + (mo - 1) * 29.53059 + (d - 1)) * 86_400_000;
+  for (let k = 0; k <= 6; k++) for (const t of k ? [guess + k * 86_400_000, guess - k * 86_400_000] : [guess]) {
+    const p = of(t);
+    // (a day before the years Sila takes, 1990, is none here either)
+    if (p.year === y && p.month === mo && p.day === d) return new Date(t).getUTCFullYear() >= ENTERED_LIMITS.dayYearMin ? new Date(t).toISOString().slice(0, 10) : null;
+  }
+  return null;
+}
+/** A typed day whose year is a Hijri one (day, month, year in figures): read as Hijri, its Gregorian day kept. */
+const numeric = (y: number, mo: number, d: number) => (y >= ENTERED_LIMITS.hijriYearMin && y <= ENTERED_LIMITS.hijriYearMax ? fromHijri(y, mo, d) : iso(y, mo, d));
+/** Whether a typed day is a Hijri one, read as its Gregorian day: the field says so beside it. */
+export function typedHijri(typed: string): boolean {
+  const x = latinDigits(typed.normalize("NFKC")).trim();
+  const m = /^(\d{4})-\d{1,2}-\d{1,2}$/.exec(x) ?? /^\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*(\d{4})$/.exec(x);
+  return !!m && Number(m[1]) >= ENTERED_LIMITS.hijriYearMin && Number(m[1]) <= ENTERED_LIMITS.hijriYearMax && !!dayFromTyped(typed);
+}
+
 /** A typed day with its whole year (four digits): what a field takes while it is typed; "4/12/20" on the way to
  * "4/12/2026" is no day yet (audit UI-02). */
 export const wholeYear = (typed: string) => /(^|\D)\d{4}(\D|$)/.test(latinDigits(typed.normalize("NFKC")));
@@ -38,10 +65,10 @@ export function dayFromTyped(typed: string): string | null {
   const x = latinDigits(typed.normalize("NFKC")).trim().toLowerCase().replace(/[،,]/g, " ").replace(/\s+/g, " ");
   if (!x) return null;
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(x);
-  if (m) return iso(Number(m[1]), Number(m[2]), Number(m[3]));
-  // day first, as Kuwait writes it
+  if (m) return numeric(Number(m[1]), Number(m[2]), Number(m[3]));
+  // day first, as Kuwait writes it (a Hijri year, as a Saudi paper dates it, read as its Gregorian day)
   m = /^(\d{1,2})\s*[/.\-]\s*(\d{1,2})\s*[/.\-]\s*(\d{4}|\d{2})$/.exec(x);
-  if (m) return iso(year(m[3]), Number(m[2]), Number(m[1]));
+  if (m) return numeric(year(m[3]), Number(m[2]), Number(m[1]));
   // the month by name: "4 Dec 2026", or "Dec 4 2026"
   m = /^(\d{1,2}) ([^\d\s]+?)\.? (\d{4})$/.exec(x);
   if (m) { const mo = months().get(m[2]); return mo ? iso(Number(m[3]), mo, Number(m[1])) : null; }

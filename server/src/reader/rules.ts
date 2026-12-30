@@ -4,6 +4,7 @@ import type { DocType } from "@core/types";
 import { coversOn } from "@core/entry-rules";
 import { awbOk, containerOk } from "@core/engine";
 import { endsInForm } from "@core/legal-forms";
+import { fromHijri } from "@core/day-typed";
 import { GENERAL, LIBRARY } from "@core/library";
 import { flightsIn, LINE_FIELDS, ONLY, SCALARS, scalarsOf, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { engineText } from "./engine";
@@ -467,7 +468,7 @@ export function batchDateIn(text: string, end: boolean): Parsed | undefined {
 export function dateIn(text: string): Parsed | undefined {
   const s = text.replace(/\s+,/g, ",");
   // (a Hijri date is no Gregorian day: a year before 1900, or one marked هـ, H or AH, is passed over for the next date
-  // in the text, the Gregorian one Gulf papers print beside it; audit DR-09)
+  // in the text, the Gregorian one Gulf papers print beside it; audit DR-09; with none beside it, read last below)
   const hijri = (y: number, m: RegExpExecArray) => y < 1900 || /^\s*(هـ|ه(?!\p{L})|H\b|AH\b|A\.H\.)/u.test(s.slice(m.index + m[0].length));
   const each = (re: RegExp, read: (m: RegExpExecArray) => Parsed | undefined) => {
     for (const m of s.matchAll(new RegExp(re.source, `${re.flags}g`))) { const v = read(m as RegExpExecArray); if (v) return v; }
@@ -491,7 +492,11 @@ export function dateIn(text: string): Parsed | undefined {
       const a = +m[1], b = +m[3], y = +m[4] + (+m[4] < 70 ? 2000 : 1900);
       const v = b > 12 ? iso(y, a, b) : iso(y, b, a);
       return v ? { s: v, conf: 0.6 } : undefined;
-    });
+    })
+    // a paper dated in the Hijri calendar only (Saudi and Gulf certificates and registrations): its Gregorian day by Umm
+    // al-Qura, for the sender to check, never left unread nor read 578 years back (audit 228 KDR-09)
+    ?? each(/\b(\d{4})[-./](\d{1,2})[-./](\d{1,2})\b/, (m) => { const v = fromHijri(+m[1], +m[2], +m[3]); return v ? { s: v, conf: 0.6 } : undefined; })
+    ?? each(/\b(\d{1,2})([./-])(\d{1,2})\2(\d{4})\b/, (m) => { const v = fromHijri(+m[4], +m[3], +m[1]); return v ? { s: v, conf: 0.6 } : undefined; });
 }
 /** An amount as printed: "24,400.00", "15.960,50", "80 040". */
 const POUNDS_ANY = /\d\s*(?:lbs?|pounds?)\.?(?![\p{L}\d])(?!\s*sterling)/iu;

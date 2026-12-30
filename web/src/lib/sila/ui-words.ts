@@ -27,6 +27,8 @@ export const UI = {
   notADay: b("Write the day as 4 Dec 2026", "اكتبوا اليوم هكذا: 4 ديسمبر 2026"),
   notBefore: b("Not before", "ليس قبل"),
   notAfter: b("Not after", "ليس بعد"),
+  /** beside a day typed with a Hijri year, as the Gregorian day it was read as (audit 228 KDR-09) */
+  readAsHijri: b("A Hijri date (Umm al-Qura), read as", "تاريخ هجري (أم القرى)، قُرئ"),
   view: b("View", "عرض"),
   open: b("Open", "فتح"),
   openIt: b("Open it", "افتحوه"),

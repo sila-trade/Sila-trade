@@ -121,8 +121,9 @@ describe("the check's own cost and blind spots", () => {
   it("refuses a PDF of more objects than any document holds, written out or packed in object streams", async () => {
     // once: 950,000 tiny objects in 25 MB took some 260 MB to open when a filing package was built
     const objects = (n: number) => {
-      const parts = ["%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n"];
-      for (let i = 2; i <= n; i++) parts.push(`${i} 0 obj ${i} endobj\n`);
+      // (a document of one page, as every file Sila takes opens to: scan.ts fileOpens)
+      const parts = ["%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 10 10] >> endobj\n"];
+      for (let i = 4; i <= n; i++) parts.push(`${i} 0 obj ${i} endobj\n`);
       return Buffer.from(`${parts.join("")}trailer << /Root 1 0 R >>\n%%EOF\n`, "latin1");
     };
     expect(pdfObjects(objects(1000))).toBe(1000);

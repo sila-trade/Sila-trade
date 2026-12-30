@@ -1,6 +1,8 @@
 import net from "node:net";
 import zlib from "node:zlib";
-import { pngTooBig, sniff } from "./sniff";
+import { PDFDocument } from "pdf-lib";
+import sharp from "sharp";
+import { PNG_MAX_PIXELS, pngTooBig, sniff } from "./sniff";
 
 // What an upload may carry. A trade document is a page to read: a PDF that runs code (JavaScript), starts a program
 // (Launch), carries other files (embedded files), submits or imports data, or holds rich media or an XFA form is refused,
@@ -419,7 +421,7 @@ function inflatedSize(data: Buffer, stop: number): Promise<number> {
 }
 
 /** Why a file isn't kept: a type Sila doesn't take, a PDF that does something, or what the antivirus says. */
-export type Refusal = { code: "unsupported_file" | "active_content" | "too_complex" | "image_too_large" | "infected" | "scan_unavailable"; status: number; message: string; signature?: string };
+export type Refusal = { code: "unsupported_file" | "active_content" | "too_complex" | "image_too_large" | "damaged_file" | "infected" | "scan_unavailable"; status: number; message: string; signature?: string };
 
 /** A PDF protected with a security handler: its trailer names an /Encrypt dictionary. */
 export const encrypted = (bytes: Buffer) => /\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(bytes.toString("latin1"));
@@ -441,6 +443,20 @@ export function polyglot(bytes: Buffer, mime: string): boolean {
  * its bytes are, never what it claims; a PDF with active content refused; the antivirus, when configured, has the
  * last word and refuses when it can't be reached.
  */
+/** Whether a file opens as what it says it is: a PDF with at least one page, an image whose picture reads to its end. */
+export async function fileOpens(bytes: Buffer, mime: string): Promise<boolean> {
+  try {
+    // (its pages copied as the bank set and the filing package copy them, pdf/kit.ts documentPages)
+    if (mime === "application/pdf") {
+      const src = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+      return src.getPageCount() > 0 && (await (await PDFDocument.create()).copyPages(src, src.getPageIndices())).length > 0;
+    }
+    // (every pixel read, as a page of the PDF draws it: a photo cut off on its way reads its header, not its picture)
+    const { info } = await sharp(bytes, { limitInputPixels: PNG_MAX_PIXELS, sequentialRead: true, failOn: "error" }).resize(64, 64, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
+    return info.width > 0 && info.height > 0;
+  } catch { return false; }
+}
+
 export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: true; mime: string } | ({ ok: false } & Refusal)> {
   const mime = sniff(bytes);
   if (!mime) return { ok: false, code: "unsupported_file", status: 415, message: "PDF, PNG, JPEG, TIFF or WebP (a phone's HEIC photo: save it as JPEG first)" };
@@ -458,6 +474,9 @@ export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: 
     if (await pdfTooComplex(bytes)) return { ok: false, code: "too_complex", status: 422, message: "The PDF can't be read safely. Save it as a plain PDF (print to PDF) and upload that." };
   }
   if (mime === "image/png" && pngTooBig(bytes)) return { ok: false, code: "image_too_large", status: 422, message: "This image is too large to take. Save it as a JPEG, or smaller." };
+  // (opened once here, as the bank set and the filing package will open it: a damaged file is said at once, never taken
+  // and later left out of the set as "too large"; audit 228 KDR-03)
+  if (!(await fileOpens(bytes, mime))) return { ok: false, code: "damaged_file", status: 422, message: "The file is damaged. Save or scan it again and upload that." };
   if (clamav) {
     const [host, port] = clamav.split(":");
     const v = await clamScan({ host, port: Number(port), timeoutMs: 15_000 }, bytes).catch(() => null);

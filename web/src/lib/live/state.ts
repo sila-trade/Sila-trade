@@ -351,7 +351,9 @@ async function asPage(f: File): Promise<File> {
 export async function uploadChosen(files: File[]): Promise<{ file: File; up: { name: string; size: number; sha256: string; mime: string } }> {
   // over what Sila takes: said at once, before a slow line spends minutes sending it
   if (files.some((f) => f.size > MAX_UPLOAD)) throw new ApiError(413, "file_too_large");
-  if (files.length === 1) return { file: files[0], up: await uploadFile(files[0]) };
+  // (one photo turned the way the phone held it too, as each page of several is: a phone's JPEG keeps its turn in a tag
+  // a PDF ignores, and it reached the bank set on its side; audit 228 KDR-05. The server turns it again where this can't)
+  if (files.length === 1) { const one = /^image\/(jpeg|webp)$/.test(files[0].type) ? await asPage(files[0]) : files[0]; return { file: one, up: await uploadFile(one) }; }
   if (!files.every((f) => f.type.startsWith("image/"))) throw new Error("pages_are_photos");
   // two pages on their way at a time: Sila holds only so many files at once
   const pages: string[] = [];

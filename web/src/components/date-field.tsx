@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n-provider";
 import { cx, field as fieldClass, iconTap, onePress } from "@/components/ui";
-import { dayFromTyped, dayHeld, dayProblem, dayWritten, type DayProblem } from "@/lib/sila/day-typed";
+import { dayFromTyped, dayHeld, dayProblem, dayWritten, typedHijri, type DayProblem } from "@/lib/sila/day-typed";
 import { HOME } from "@/lib/sila/home";
 import { UI } from "@/lib/sila/ui-words";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -34,6 +34,8 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
   const day = /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : "";
   const [text, setText] = useState(() => dayWritten(day, L));
   const [problem, setProblem] = useState<string | null>(null);
+  // (a day typed with a Hijri year, as typed: said beside the Gregorian day the field writes for it)
+  const [hijri, setHijri] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => (day || min || today()).slice(0, 7));
   const [focus, setFocus] = useState("");
@@ -42,7 +44,7 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
   const uid = useId(), errId = `${uid}-err`;
   // the value or the language changed from outside: written again (adjusted while rendering, as React advises)
   const [seen, setSeen] = useState(`${day}|${L}`);
-  if (seen !== `${day}|${L}`) { setSeen(`${day}|${L}`); setText(dayWritten(day, L)); setProblem(null); }
+  if (seen !== `${day}|${L}`) { setSeen(`${day}|${L}`); setText(dayWritten(day, L)); setProblem(null); setHijri(null); }
   const said = (p: DayProblem) => (p === "before" ? `${UI.notBefore[L]} ${dayWritten(min!.slice(0, 10), L)}` : p === "after" ? `${UI.notAfter[L]} ${dayWritten(max!.slice(0, 10), L)}` : UI.notADay[L]);
   // (a day of the month outside `min` and `max`, by the same rule)
   const outside = (d: string) => dayProblem(d, { min, max }) !== null;
@@ -52,14 +54,14 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
     if (!text.trim()) { setProblem(null); if (day) onChange(""); return; }
     const d = dayFromTyped(text), p = dayProblem(text, { min, max });
     if (p) { setProblem(said(p)); drop(); return; }
-    setProblem(null); setText(dayWritten(d!, L));
-    if (d !== day) onChange(d!);
+    setProblem(null); setHijri(typedHijri(text) ? text.trim() : null); setText(dayWritten(d!, L));
+    if (d !== day) { setSeen(`${d}|${L}`); onChange(d!); }
   };
   // a day the text already reads as, within the dates allowed, is the value at once: a form saved straight after typing
   // has it, and the text is written Sila's way on leaving the field
   // (only with its whole year: a two-digit year is taken on leaving the field, never on the way to four; audit UI-02)
   const typed = (t: string) => {
-    setText(t);
+    setText(t); setHijri(typedHijri(t) ? t.trim() : null);
     const d = dayHeld(t, { min, max, whole: true });
     if (d) { setProblem(null); if (d !== day) { setSeen(`${d}|${L}`); onChange(d); } }
     else drop();
@@ -124,6 +126,7 @@ export function DateField({ id, value, onChange, min, max, className, disabled, 
           className="absolute inset-y-0 end-0 grid w-9 place-items-center text-muted hover:text-fg disabled:opacity-50"><CalendarDays className="size-4" /></button>
       </div>
       {problem && <p id={errId} className="mt-1 text-[12px] text-bad">{problem}</p>}
+      {!problem && day && hijri && <p className="mt-1 text-[12px] text-muted"><bdi>{hijri}</bdi>: {UI.readAsHijri[L]} {dayWritten(day, L)}</p>}
       {open && createPortal(
         <div ref={pop} role="dialog" aria-label={UI.pickADay[L]} dir={L === "ar" ? "rtl" : "ltr"} onKeyDown={keys} style={{ position: "fixed", ...at }} className="z-[60] w-[17.5rem] rounded-xl border border-line bg-surface-solid p-3 text-fg shadow-lg">
           <div className="mb-2 flex items-center justify-between">

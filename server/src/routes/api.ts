@@ -449,7 +449,10 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     up.route({ method: "POST", url: "/api/blobs", bodyLimit: MAX_UPLOAD, handler: async (req, reply) => { try {
     const w = known.get(req)!;
     const buf = req.body as Buffer;
-    if (!Buffer.isBuffer(buf) || !buf.length) throw new HttpError(422, "empty_file");
+    // (a body of a kind Sila doesn't take, text above all, is said so with the kinds it takes, never "the file is empty":
+    // audit 228 KDR-11)
+    if (!Buffer.isBuffer(buf)) throw new HttpError(415, "unsupported_file", "PDF, PNG, JPEG, TIFF or WebP (a phone's HEIC photo: save it as JPEG first)");
+    if (!buf.length) throw new HttpError(422, "empty_file");
     // a document is a page to read: one that runs code, starts a program or carries other files is refused
     const ok = await admissible(buf, config.CLAMAV);
     if (!ok.ok) {
