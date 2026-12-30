@@ -111,8 +111,9 @@ export function screenedOn(st: Pick<State, "screening">, o: Org, now: number): {
   const at = st.screening.orgs[o.id];
   const ls = st.screening.lists.filter((l) => l.published);
   if (!at || !ls.length) return undefined;
-  // (every list after the first named with "the", as the sentence it sits in names the first: one list rule, one list join)
-  return { at, lists: listed(ls.map((l, i) => fragment(msg("kyb.screenList", { the: { key: i ? "yes" : "no" }, name: { text: SANCTION_LIST[l.id] } })))) };
+  // (every list after the first named with "the", as the sentence it sits in names the first: one list rule, one list join;
+  // each with the day its body published the version screened against: audit 228 KRC-04)
+  return { at, lists: listed(ls.map((l, i) => fragment(msg("kyb.screenList", { the: { key: i ? "yes" : "no" }, name: { text: SANCTION_LIST[l.id] }, published: { date: l.published.slice(0, 10) } })))) };
 }
 
 /**

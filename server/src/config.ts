@@ -126,7 +126,9 @@ const Schema = z.object({
   READER_OCR_URL: z.string().url().optional(),
   READER_OCR_TOKEN: z.string().min(1).optional(),
   // sanctions screening: the UN, EU, US and UK lists fetched every SCREENING_EVERY_HOURS, from each body or a mirror
-  SCREENING: z.enum(["off", "on"]).default("off"),
+  // (unset: on where the server runs built, Production's and Test's; off on a developer's machine, which fetches nothing
+  // unasked. Production refuses it off: the lists load on every deploy, their dates shown; audit 228 KRC-04)
+  SCREENING: z.enum(["off", "on"]).optional(),
   SCREENING_EVERY_HOURS: z.coerce.number().min(1).max(168).default(24),
   /** a mirror serving un.xml, eu.xml, ofac.xml, uk.xml and us.csv (an in-country copy, or a stand-in in tests) */
   SANCTIONS_MIRROR: z.string().url().optional(),
@@ -297,6 +299,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.AGENCY_PREVIEW === "on" && onProduction(c)) throw new Error("AGENCY_PREVIEW=on is refused on Production: the agencies' preview desks are for test data only");
   // (and a desk set to preview by name, the same preview: audit R3-6-002, AGENCY_DESKS=pafn=preview started)
   if (/=\s*preview\b/.test(c.AGENCY_DESKS ?? "") && onProduction(c)) throw new Error("AGENCY_DESKS: a desk in preview is refused on Production: the agencies' preview desks are for test data only");
+  if (c.SCREENING === "off" && onProduction(c)) throw new Error("SCREENING=off is refused on Production: parties are screened against the sanctions lists");
   if (c.NODE_ENV === "production" && c.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY \"true\" is refused in production: name the hops (2 behind Cloudflare and Render) or the proxies' addresses");
   if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
   if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");
@@ -314,6 +317,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.PAYMENTS === "tap" && onProduction(c) && !SILA_ENTITY) throw new Error("PAYMENTS=tap on Production needs the company behind Sila (web/src/lib/sila/entity.ts)");
   // where the test routes read each e-mail as it is sent, nothing waits unless asked to
   c.MAIL_BATCH_MINUTES ??= c.TEST_ROUTES ? 0 : 5;
+  // (a deployed server screens unless switched off on purpose: Test may, Production refuses above)
+  c.SCREENING ??= c.SILA_ENV ? "on" : "off";
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
   if (c.MAIL_TRANSPORT === "brevo" && !c.BREVO_API_KEY) throw new Error("MAIL_TRANSPORT=brevo needs BREVO_API_KEY");
   if (c.MAIL_TRANSPORT === "gmail" && !(c.GMAIL_CLIENT_ID && c.GMAIL_CLIENT_SECRET)) throw new Error("MAIL_TRANSPORT=gmail needs GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET");

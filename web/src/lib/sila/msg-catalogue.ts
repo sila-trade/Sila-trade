@@ -3558,7 +3558,7 @@ export const MESSAGES = {
   "signals.signalsOf.4b": { en: "{named}: {said}{priced, select, yes {. It would come to {due}} other {}}", ar: "{named}: {said}{priced, select, yes {. ويبلغ {due}} other {}}", p: { named: "text", said: "text", priced: "key", due: "money" } },
   "kyb.usConsolidated": { en: "the US Consolidated Screening List", ar: "القائمة الأمريكية الموحدة للفحص" },
   "kyb.usLists": { en: "the US {lists}", ar: "{lists}", p: { lists: "list" } },
-  "kyb.screenList": { en: "{the, select, yes {the {name}} other {{name}}}", ar: "{name}", p: { the: "key", name: "text" } },
+  "kyb.screenList": { en: "{the, select, yes {the {name}} other {{name}}} of {published}", ar: "{name} الصادرة في {published}", p: { the: "key", name: "text", published: "date" } },
   "kyb.usList": { en: "{the, select, yes {the {name}} other {{name}}}", ar: "{name} الأمريكية", p: { the: "key", name: "text" } },
   "act.handOver.line": { en: "{some, select, yes {{docs} of them} other {All of them}}, as {from} gives them over", ar: "{some, select, yes {{docs} منها} other {كلها}}، كما يسلّمها {from}", p: { some: "key", docs: "text", from: "org" } },
   "act.subjectToFinancing": { en: ", subject to {named, select, yes {{bank}} other {{imp} bank's}} financing", ar: "، رهناً بتمويل {named, select, yes {{bank}} other {بنك المستورد ({imp})}}", p: { named: "key", bank: "org", imp: "org" } },

@@ -48,6 +48,16 @@ describe("I17-05: under Production's settings no test or demo path starts", () =
       expect(refused({ SILA_ENV: env, PUBLIC_URL: "https://sila-iyj8.onrender.com", PRODUCTION_HOSTS: "sila-iyj8.onrender.com", DB_NAME: "sila" })).toEqual(expect.stringMatching(/refused on Production's address/));
     }
   });
+  // (audit 228 KRC-04: the sanctions lists load on every deploy without a setting of their own; Production can't switch
+  // screening off, a developer's machine fetches nothing unasked)
+  it("a deployed server screens unless switched off, Production refuses it off, and an undeployed one doesn't", () => {
+    expect(load({ SCREENING: undefined }).SCREENING).toBe("on");
+    expect(refused({ SCREENING: "off" })).toEqual(expect.stringMatching(/SCREENING=off is refused on Production/));
+    const test = { SILA_ENV: "test", PUBLIC_URL: "https://sila-iyj8.onrender.com", DB_NAME: "sila" };
+    expect(load({ ...test, SCREENING: undefined }).SCREENING).toBe("on");
+    expect(load({ ...test, SCREENING: "off" }).SCREENING).toBe("off");
+    expect(load({ SCREENING: undefined, SILA_ENV: undefined, NODE_ENV: "development", PUBLIC_URL: "http://localhost:3000", DB_NAME: "sila_dev" }).SCREENING).toBe("off");
+  });
   it("the test routes, the sandbox, the payment simulation, the sandbox's sign-in and the agencies' preview are each refused", () => {
     expect(refused({ TEST_ROUTES: "true" })).toEqual(expect.stringMatching(/TEST_ROUTES/));
     expect(refused({ SANDBOX: "on" })).toEqual(expect.stringMatching(/SANDBOX=on is refused on Production/));
