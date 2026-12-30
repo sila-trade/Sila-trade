@@ -1877,7 +1877,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // (a document's own number is the file's from the document on, over a number given at opening, often the booking's: the
   // document governs; what several documents carry, the vessel or the container, stays the first one's unless corrected)
   const ref = (k: "bl" | "awb" | "cmr" | "do" | "plate" | "flight" | "vessel" | "voyage" | "container", v?: string) => {
-    const own = (k === "bl" || k === "awb" || k === "cmr" || k === "do") && !it.question && !isAsk(it);
+    // (a further lorry's consignment note is that lorry's: the file keeps the first one's number, audit 228 KRL-06)
+    const own = (k === "bl" || k === "awb" || k === "cmr" || k === "do") && !it.question && !isAsk(it) && !it.also;
     if (v?.trim() && (own || !s.refs[k] || s.refs[k] === (prev ? (k === "bl" || k === "awb" || k === "cmr" || k === "do" ? prev.number : prev[k]) : undefined))) s.refs[k] = v.trim();
   };
   if (type === "DO") ref("do", doc.number);

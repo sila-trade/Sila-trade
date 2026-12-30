@@ -85,7 +85,7 @@ describe("what one caller can make the server hold", () => {
     expect(open.ok).toBe(true);
     expect(open.detail).toMatch(/^\d+ MB; uploads \d+ MB in \d+ files; the plan's limit isn't set/);
     const s = new Browser(); s.link = "t-0412";
-    expect((await s.call("POST", "/api/blobs", Buffer.from("%PDF-1.7\n% plain\n%%EOF\n"), { "content-type": "application/pdf" })).statusCode).toBe(201);
+    expect((await s.call("POST", "/api/blobs", onePagePdf("plain again"), { "content-type": "application/pdf" })).statusCode).toBe(201);
   });
 
   it("holds two of the largest uploads at once while they come in, and has the next wait a moment", async () => {
