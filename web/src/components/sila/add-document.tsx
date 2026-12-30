@@ -4,18 +4,19 @@ import type { Bi } from "@/lib/i18n";
 import { formType } from "@/lib/sila/doc-fields";
 import { useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, FileUp, Sparkles } from "lucide-react";
-import { fmtDate, fmtMoney } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { docOn } from "@/lib/sila/catalog";
-import { importerSeat, cmpDate, dueOf, isOpen, partiesOf, owedBy } from "@/lib/sila/engine";
+import { cmpDate, dueOf, isOpen, partiesOf, owedBy } from "@/lib/sila/engine";
 import { extrasFor, fileRoleOf, GENERAL, LIBRARY } from "@/lib/sila/library";
 import type { Me } from "@/lib/sila/me";
-import { sendSigned, type SignedAct } from "@/lib/sila/store";
+import { sendSigned } from "@/lib/sila/store";
+import type { SignedAct } from "@/lib/sila/actions";
 import type { Doc, DocType, Shipment } from "@/lib/sila/types";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, Modal, Btn } from "../ui";
 import { ItemBadge, rel, submitOpen, submitWhy, useNow, useTx, useSay } from "./bits";
-import { docForFileWords, exampleFileWords, newVersionWords, pagesWords, replacesWords } from "@/lib/sila/upload-words";
+import { exampleFileWords, newVersionWords, pagesWords, replacesWords } from "@/lib/sila/upload-words";
 import { LIVE } from "@/lib/mode";
 import { uploadChosen, uploadTrouble } from "@/lib/live/state";
 import type { Entered } from "@/lib/sila/actions";
@@ -23,7 +24,6 @@ import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryOut, entryProblem, fileCodes, lawMissing, startEntry } from "./entry";
 import { formRequires } from "@/lib/sila/agency";
-import { sharedWithWords } from "@/lib/sila/file-words";
 import { ADD_DOC_UI } from "@/lib/sila/doc-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
@@ -37,7 +37,7 @@ import { sentBack } from "@/lib/sila/rows";
  */
 /** `replace`: a document the company added before, to send a new version of (it opens straight on its type). `send`: a
  * document of one type that goes by its own command (a bank's advice), opened straight on that type. */
-export type SendAs = { type: DocType; title: string; /** the document as this file names it, and what it is, where the type's own words don't fit */ name?: string; about?: string; fields: { label: string; value: string; mono?: boolean }[];
+export type SendAs = { type: DocType; title: string; /** the document as this file names it, and what it is, where the type's own words don't fit */ name?: string; about?: string;
   /** the signed act that sends it, with its file and what was entered of it */
   act: (file?: DocFile, entered?: Entered) => SignedAct };
 export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: { s: Shipment; me: Me; open: boolean; onClose: () => void; onSubmit?: (key: string) => void; replace?: Doc; send?: SendAs }) {
@@ -170,13 +170,7 @@ export function AddDocument({ s, me, open, onClose, onSubmit, replace, send }: {
         )}
       </Modal>
       {entry && (
-        <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={send ? send.act(file ?? undefined, out) : { name: "addDocument", args: [s.id, entry.type, file ?? undefined, out, replace?.id] }} certify
-          title={send?.title ?? say(docForFileWords(docOn(s, entry.type), s.id))}
-          fields={send ? [...send.fields, ...(LIVE && entered?.number ? [{ label: say(ADD_DOC_UI.itsNumber), value: entered.number, mono: true }] : []),
-            // a bank's request: what it asks, and by when, as signed
-            ...(LIVE && entry.type === "BANKADV" && entered?.total && entered.currency ? [{ label: say(ADD_DOC_UI.amount), value: fmtMoney(Number(entered.total), entered.currency, "en"), mono: true }] : []),
-            ...(LIVE && entry.type === "BANKADV" && entered?.validUntil ? [{ label: say(ADD_DOC_UI.by), value: fmtDate(entered.validUntil, lang) }] : [])]
-            : [{ label: say(ADD_DOC_UI.document), value: L(docOn(s, entry.type)) }, { label: say(ADD_DOC_UI.shipment), value: s.id, mono: true }, ...(!importerSeat(s, me.org.id) ? [{ label: say(ADD_DOC_UI.intoTheFileOf), value: L(me.st.orgs[s.importer].short) }] : []), ...sharedWithWords(me.st, me.actor, s, entry.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
+        <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="company" act={send ? send.act(file ?? undefined, out) : { name: "addDocument", args: [s.id, entry.type, file ?? undefined, out, replace?.id] }}
           confirmLabel={send ? say(ADD_DOC_UI.signAndSend) : say(ADD_DOC_UI.signAndAdd)} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
           onSigned={async (_, act) => { if (await sendSigned(me.actor, act)) close(); }} />
       )}

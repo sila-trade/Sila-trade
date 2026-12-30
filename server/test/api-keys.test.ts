@@ -111,7 +111,7 @@ describe("API keys", () => {
 
   it("never signs: a binding act is signed by its person in Sila", async () => {
     const k = await makeKey("NoSign", "act");
-    const sign = await withKey(k.key, "POST", "/api/sign/begin", { title: "x", fields: [], act: { name: "approveDeclaration", args: ["SF-1"] } });
+    const sign = await withKey(k.key, "POST", "/api/sign/begin", { lang: "en", act: { name: "approveDeclaration", args: ["SF-1"] } });
     expect(sign.statusCode).toBe(403);
     expect(sign.json().error).toBe("sign_in_sila");
     const cmd = await withKey(k.key, "POST", "/api/commands/approveDeclaration", { args: ["SF-26-00001"], key: "key-sign-1" });

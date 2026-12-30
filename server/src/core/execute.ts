@@ -7,7 +7,7 @@ import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { dateFormat } from "../../../web/src/lib/format";
 import { Conflict, tx, type Q } from "../db/q";
-import { beginRun } from "@core/env";
+import { beginRun, clock } from "@core/env";
 import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
 import { openedBy } from "../auth/sandbox";
@@ -20,6 +20,8 @@ import type { Config } from "../config";
 import { QUIET, REGISTRY } from "./registry";
 import { keptStrings } from "@core/plain-text";
 import { Slice } from "./slice";
+import { statementOf, type SignStatement } from "@core/statement";
+import type { SignedAct } from "@core/actions";
 import { HOME } from "@core/home";
 import { OPERATOR } from "@core/gov";
 import { brokerAwaited } from "@core/stage";
@@ -146,6 +148,26 @@ async function answered(pool: Pool, cmdId: string, args: unknown[], strictKey: b
   if (strictKey && !same) throw new HttpError(422, "key_reused", "That key was used for another change: send this one with a key of its own");
   if (row.status === "refused") { const r = row.result as { code: string; reason: Bi }; throw refusedError(r.code, r.reason); }
   return { result: row.result, changed: row.status === "changed", orgs: [], shipments: [], mails: [], quiet: true, replay: true };
+}
+
+/**
+ * The statement of a signed act, built on the server from the act's data and the records it reads (as the command loads
+ * them), by the same function the screen shows it with: what is signed is what the act does (audit 228 KSEC-02).
+ */
+export async function statementFor(pool: Pool, caller: Caller, name: CommandName, args: unknown[]): Promise<SignStatement> {
+  const spec = REGISTRY[name]!;
+  return tx(pool, async (q) => {
+    const slice = new Slice(q);
+    await slice.load(spec.need(args as never[], caller.actor, caller.kind === "link" ? caller.shipment : undefined), caller.actor);
+    checkActor(slice.st, caller);
+    checkLinkScope(slice, caller);
+    try {
+      return statementOf(slice.st, caller.actor, { name, args } as SignedAct, new Date(clock()).toISOString());
+    } catch {
+      // (what it acts on isn't there: the act would be refused the same)
+      throw new HttpError(404, "not_found");
+    }
+  });
 }
 
 export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string; config?: Config; strictKey?: boolean } = {}): Promise<Outcome> {

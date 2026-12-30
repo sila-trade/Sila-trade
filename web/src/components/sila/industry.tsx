@@ -81,7 +81,7 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
       </div>
     </Modal>
     {uploading && <AddDocument s={s} me={me} open onClose={() => setUploading(false)} send={{
-      type: "EXEMPTION", title: L(docOn(s, "EXEMPTION")), fields: [{ label: say(A_INDUSTRY_UI.exemptAs), value: x ? L(x.row) : "" }],
+      type: "EXEMPTION", title: L(docOn(s, "EXEMPTION")),
       act: (file, entered) => ({ name: "addDocument", args: [s.id, "EXEMPTION", file, entered] }) }} />}
   </>);
 }

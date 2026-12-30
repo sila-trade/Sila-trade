@@ -17,7 +17,6 @@ import { OrgLine, RouteLine, useSay, useTx } from "@/components/sila/bits";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { antiDumpingEstWords, bulletinWords, cifEstWords, dutyEstWords, printoutWords, usedBeforeWords } from "@/lib/sila/broker-words";
 import { boxesSaid, boxNumbers, ITEM_BOXES, type FormBox } from "@/lib/sila/declaration-form";
-import { approveTitle } from "@/lib/sila/broker-words";
 import { declarationCard } from "@/lib/sila/declaration-card";
 import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
@@ -37,7 +36,7 @@ import { canRecordRelease } from "@/lib/sila/policy";
 import { approveDeclaration, prepareDeclaration, recordFiled } from "@/lib/sila/store";
 import { MarkReleasedButton } from "@/components/sila/released-mark";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { kgIn, plainText, unitIn, listIn, type Bi } from "@/lib/i18n";
+import { kgIn, plainText, unitIn, type Bi } from "@/lib/i18n";
 import { useT } from "@/components/i18n-provider";
 import { uploadChosen, uploadTrouble, useFileById } from "@/lib/live/state";
 import { api } from "@/lib/live/api";
@@ -369,8 +368,7 @@ function Inner() {
           </Scroll>
         )}
       </Card>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", args: [s.id] }} title={say(approveTitle(s))}
-        fields={[{ label: say(DECLARATION_UI.file), value: s.id, mono: true }, { label: say(DECLARATION_UI.importer), value: L(imp.name) }, { label: say(DECLARATION_UI.lines), value: String(lines.length) }, { label: say(DECLARATION_UI.hsCodes), value: listIn([...new Set(lines.map((l) => l.hs))], "en", { and: false }), mono: true }, { label: say(DECLARATION_UI.invoiceTotal), value: totalSaid }]}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", args: [s.id] }}
         confirmLabel={say(DECLARATION_UI.approveDeclaration)} onSigned={() => void (async () => { if (declStage(s) === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
     </>
   );

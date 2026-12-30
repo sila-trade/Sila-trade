@@ -13,10 +13,9 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, Card, cx } from "../ui";
 import { useSay, useTx } from "./bits";
-import { closeAccountWords, closeTitleWords } from "@/lib/sila/org-words";
+import { closeAccountWords } from "@/lib/sila/org-words";
 import { andMoreWords } from "@/lib/sila/count-words";
 import { T_CLOSE_ACCOUNT_UI } from "@/lib/sila/trade-ui";
-import { UI } from "@/lib/sila/ui-words";
 import { brokerAwaited, isCancelled } from "@/lib/sila/stage";
 
 // Closing what is one's own on Sila: a company's admin closes the company's account (actions.ts closeCompany), and a
@@ -25,7 +24,6 @@ import { brokerAwaited, isCancelled } from "@/lib/sila/stage";
 
 /** A company's admin closing its account, signed, once no file it is on is still in progress. */
 export function CloseCompanyCard({ me }: { me: Me }) {
-  const { L } = useT();
   const say = useSay();
   const router = useRouter();
   const [sign, setSign] = useState(false);
@@ -38,12 +36,8 @@ export function CloseCompanyCard({ me }: { me: Me }) {
       {open.length
         ? <p className="mt-3 text-[13px]">{say(T_CLOSE_ACCOUNT_UI.finishOrCancelTheseFiles)} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && say(T_CLOSE_ACCOUNT_UI.text)}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && say(andMoreWords(open.length - 5))}</p>
         : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}</button>}
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany", args: [] }}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany", args: [] }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
-        title={say(closeTitleWords(me.st, me.org.id))}
-        fields={[{ label: say(UI.company), value: L(me.org.name) },
-          { label: say(T_CLOSE_ACCOUNT_UI.access), value: say(T_CLOSE_ACCOUNT_UI.endsForEveryoneAtThe) },
-          { label: say(T_CLOSE_ACCOUNT_UI.files), value: say(T_CLOSE_ACCOUNT_UI.declaredAndCancelledFilesStay) }]}
         confirmLabel={say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}
         onSigned={async () => { if (await closeCompany(me.actor)) router.replace("/workspaces/"); }} />
     </Card>

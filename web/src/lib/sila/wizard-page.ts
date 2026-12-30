@@ -7,7 +7,7 @@ import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, 
 import { BUYER_INSURANCE, buyerCarries, insuresAtChoice } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
 import { goodsName, tariffLines } from "./tariff";
-import { openingWords, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from "./goods-words";
+import { openingWords, shipsFromChoices, SUPPLIERS_SHOWN, supplierPickWords, wizardWords } from "./goods-words";
 import type { BlKind, ChecklistItem, Financing, Goods, Layer, Mode, Payment, Shipment, State } from "./types";
 import { ENTERED_LIMITS, OUTSIDE_BANKS, throughBanks } from "./types";
 import { clientOffSila } from "./view";
@@ -190,6 +190,9 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const asksFrom = !!supplierCountry && !!country && supplierCountry !== country;
   const leaves = asksFrom ? (f.leaves ?? "") : supplierCountry || country;
   const zone = f.exporter && f.exporter !== "__new" && st.orgs[f.exporter]?.country === leaves ? st.orgs[f.exporter]?.freeZone : undefined;
+  // each further supplier whose country isn't the one the goods leave from: asked where its goods ship from, never
+  // required (audit 228 KCF-14)
+  const shipsFrom = others.map((o) => { const own = otherHome(o), from = leaves || country; return own && from && own !== from ? shipsFromChoices(from, own) : undefined; });
   const asksMarket = asksFrom && !!leaves && leaves !== country && GCC.includes(leaves) && !GCC.includes(country) && !zone;
   // goods made in a GCC state and leaving from it: a national product, or made in or shipped from a free zone there, which
   // are foreign goods (GCC Common Customs Law Arts. 85, 88), charged in Kuwait, no GCC certificate asked (audit KCF-03)
@@ -337,6 +340,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),
     payment: null,
   };
-  return { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found, asksInsured };
+  return { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, shipsFrom, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found, asksInsured };
 }
 export type WizardModel = ReturnType<typeof wizardModel>;

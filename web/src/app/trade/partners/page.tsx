@@ -9,7 +9,6 @@ import { SupplierLine } from "@/components/sila/kyb";
 import { InvitationLink, InvitationShare } from "@/components/sila/share-link";
 import { SignDrawer } from "@/components/sign-drawer";
 import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, tap, Btn } from "@/components/ui";
-import { DOC } from "@/lib/sila/catalog";
 import { useMe, type Me } from "@/lib/sila/me";
 import { usePages } from "@/components/sila/pages";
 import { found, SearchBox } from "@/components/sila/search";
@@ -126,10 +125,8 @@ export default function Partners() {
       </div>
       {(() => {
         // by e-mail: the brokerage on Sila at that address, if there is one (else it is named by its address until it registers)
-        const to = byEmail ? found && { name: found.name, licence: found.licence } : st.orgs[pick] && { name: st.orgs[pick].name, licence: st.orgs[pick].ids.brokerLicence };
         return (
-          <SignDrawer open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", args: [byEmail, share] } : { name: "appointBroker", args: [pick, share] }} title={say(DOC.MANDATE.name)}
-            fields={[{ label: say(T_PARTNERS_UI.broker), value: to ? L(to.name) : byEmail }, { label: say(T_PARTNERS_UI.licence), value: to?.licence ?? (byEmail ? say(T_PARTNERS_UI.checkedBySilaAsIt) : "") }, { label: say(T_PARTNERS_UI.sendFilesToCustoms), value: share ? say(T_PARTNERS_UI.yes) : say(T_PARTNERS_UI.no) }]}
+          <SignDrawer on={me} open={sign} onClose={() => { setSign(false); setByEmail(""); }} act={byEmail ? { name: "appointBrokerByEmail", args: [byEmail, share] } : { name: "appointBroker", args: [pick, share] }}
             choice={<label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{say(T_APPOINT_UI.sendMyFilesToCustoms)}</label>}
             confirmLabel={say(T_PARTNERS_UI.signAppointment)} onSigned={async (a) => {
               // (cleared only once Sila took it: a refusal keeps the address or the pick; audit DEF-007)

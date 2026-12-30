@@ -10,7 +10,7 @@ import type { Doc, Shipment } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, field, Select, Btn } from "../ui";
 import { useSay } from "./bits";
-import { namesCodeWords, sendEblTitleWords, sendToWords, unknownCodeWords } from "@/lib/sila/ebl-words";
+import { namesCodeWords, sendToWords, unknownCodeWords } from "@/lib/sila/ebl-words";
 import { T_SEND_ELSEWHERE_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { refusalWords } from "@/lib/sila/live-ui";
@@ -130,9 +130,7 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
           </div>
         </div>
       )}
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", args: [ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }] }}
-        title={say(sendEblTitleWords(ship.id, found ?? "", platformName))}
-        fields={[{ label: say(T_SEND_ELSEWHERE_UI.ebl), value: doc.number, mono: true }, { label: say(T_SEND_ELSEWHERE_UI.to), value: found ?? "" }, { label: say(T_SEND_ELSEWHERE_UI.platform), value: `${platformName} (${platform})` }, { label: say(T_SEND_ELSEWHERE_UI.code), value: code.trim(), mono: true }]}
+      <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", args: [ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }] }}
         confirmLabel={say(T_SEND_ELSEWHERE_UI.sendTheEbl)}
         onSigned={async (a) => { if (await sendEblAway(me.actor, ...a)) { setOpen(false); } }} />
     </>

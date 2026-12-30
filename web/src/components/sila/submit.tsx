@@ -6,7 +6,7 @@ import { formType } from "@/lib/sila/doc-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileUp, LoaderCircle, ScanText, Sparkles } from "lucide-react";
 import { fmtNum, kwDayOf } from "@/lib/format";
-import { importerSeat, readDocument, owedBy, senderOf } from "@/lib/sila/engine";
+import { readDocument, owedBy, senderOf } from "@/lib/sila/engine";
 import { modeTerms } from "@/lib/sila/mode-words";
 import { agentAsk, departureDateAsk } from "@/lib/sila/entry-words";
 import { DOC_GROUPS, givesSailing, issuesOriginals } from "@/lib/sila/catalog";
@@ -19,7 +19,7 @@ import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
 import { btn, cx, label, Modal, Btn } from "../ui";
 import { submitOpen, useTx, useSay } from "./bits";
-import { addedForWords, docForFileWords, pagesWords } from "@/lib/sila/upload-words";
+import { addedForWords, pagesWords } from "@/lib/sila/upload-words";
 import { onDay, partyOk, readContainers, SailingFields, type SailingValue } from "./sailing";
 import { OriginalsCount, originalsRoute } from "./bill";
 import { LIVE } from "@/lib/mode";
@@ -30,7 +30,6 @@ import type { DocFile } from "@/lib/sila/types";
 import { AutofillForm, autofillWidth, useAutofill } from "./autofill";
 import { entryProblem, entryOut, fromPrevious, lawMissing, startEntry } from "./entry";
 import { formRequires } from "@/lib/sila/agency";
-import { sharedWithWords } from "@/lib/sila/file-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
 import { UI } from "@/lib/sila/ui-words";
 import { kgIn, listIn } from "@/lib/i18n";
@@ -225,9 +224,7 @@ export function SubmitModal({ s, itemKey, me, onClose, via = "member" }: { s: Sh
           )}
         </div>
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "submitDocument", args: [s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered, it.type, s.payment) : undefined] }} certify
-        title={say(docForFileWords(it.label, s.id))}
-        fields={[{ label: say(SUBMIT_UI.document), value: L(it.label) }, { label: say(SUBMIT_UI.number), value: (LIVE ? entered?.number : undefined) || preview.number, mono: true }, { label: say(SUBMIT_UI.shipment), value: s.id, mono: true }, ...(!importerSeat(s, me.org.id) ? [{ label: say(SUBMIT_UI.intoTheFileOf), value: L((me.st.orgs[s.importer] ?? me.st.orgs[it.asker ?? ""])?.short ?? { en: "", ar: "" }) }] : []), ...sharedWithWords(me.st, me.actor, s, it.type).map((x) => ({ label: L(x.label), value: L(x.value) }))]}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "submitDocument", args: [s.id, it.key, file ?? undefined, via, confirmed, LIVE && entered ? entryOut(entered, it.type, s.payment) : undefined] }}
         confirmLabel={say(SUBMIT_UI.signAndSend)} signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
         onSigned={async (a) => { if (shareTo.length) shareAsk(me.actor, s.id, it.key, shareTo); if (await submitDocument(me.actor, ...a)) onClose(); }} />
     </>

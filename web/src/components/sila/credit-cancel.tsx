@@ -10,7 +10,6 @@ import { SignDrawer } from "../sign-drawer";
 import { btn, Card, cx, field, label, Btn } from "../ui";
 import { useSay } from "./bits";
 import { creditCancelWords } from "@/lib/sila/acts-words";
-import { DOC } from "@/lib/sila/catalog";
 import { T_CREDIT_CANCEL_UI } from "@/lib/sila/trade-ui";
 import { cancelAccepted, cancelOutcome, creditCancelOf } from "@/lib/sila/money";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -48,14 +47,8 @@ export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unkn
         {cancel && <Btn wait={needOf([[!ref.trim(), T_CREDIT_CANCEL_UI.yourReference]])} ask onClick={() => setAct({ kind: "record", cancelled: true })} className={cancelAccepted(s) ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItCancelled)}</Btn>}
         {stand && <Btn wait={needOf([[!ref.trim(), T_CREDIT_CANCEL_UI.yourReference]])} ask onClick={() => setAct({ kind: "record", cancelled: false })} className={cancelAccepted(s) === false ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItStanding)}</Btn>}
       </div>
-      <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company" signer={signer(me)}
+      <SignDrawer on={me} open={!!act} onClose={() => setAct(null)} tone="company" signer={signer(me)}
         act={act?.kind === "send" ? { name: "sendCreditCancel", args: [s.id, ref.trim()] } : act?.kind === "answer" ? { name: "answerCreditCancel", args: [s.id, act.accept, act.accept ? "" : why.trim()] } : { name: "recordCreditCancel", args: [s.id, !!act?.cancelled, ref.trim()] }}
-        title={act ? say(cw.act(act)) : ""}
-        fields={[
-          { label: say(DOC.LC.name), value: k.ref, mono: true },
-          ...(act?.kind !== "answer" && ref.trim() ? [{ label: say(T_CREDIT_CANCEL_UI.yourReference), value: ref.trim(), mono: true }] : []),
-          ...(act?.kind === "answer" && !act.accept && why.trim() ? [{ label: say(T_CREDIT_CANCEL_UI.why), value: why.trim() }] : []),
-        ]}
         confirmLabel={say(T_CREDIT_CANCEL_UI.signAndSend)}
         onSigned={() => {
           if (act?.kind === "send") sendCreditCancel(me.actor, s.id, ref.trim());

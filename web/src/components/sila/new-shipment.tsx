@@ -103,7 +103,7 @@ function Wizard({ client }: { client: string }) {
   // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)
   const WIZARD_UI = wizardUiFor(st, importer, forClient ? me.org.id : undefined);
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
+  const { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, shipsFrom, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
   // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
   // its view carries no client's account: readiness audit ws4-02, ws4-07)
@@ -369,12 +369,12 @@ function Wizard({ client }: { client: string }) {
                       </Select>
                     </div>
                     {/* where its goods leave from, where its country isn't the file's: asked, never required (audit 228 KCF-14) */}
-                    {!!otherHome(o) && !!(leaves || country) && otherHome(o) !== (leaves || country) && <div className="mt-3">
+                    {shipsFrom[k] && <div className="mt-3">
                       <h4 className="text-[13px] font-semibold text-fg">{say(ow.shipsFrom)}</h4>
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                        {([[leaves || country, ow.withFirst], [otherHome(o), ow.fromOwn]] as const).map(([c, words]) => (
+                        {shipsFrom[k].map(({ country: c, words }) => (
                           <button key={c} onClick={() => setOther(k, { from: o.from === c ? undefined : c })} aria-pressed={o.from === c} className={choiceCard(o.from === c)}>
-                            <span className="block font-medium text-fg">{say(words(c))}</span>
+                            <span className="block font-medium text-fg">{say(words)}</span>
                           </button>
                         ))}
                       </div>
@@ -784,10 +784,7 @@ function Wizard({ client }: { client: string }) {
           </Card>
         </div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", args: [mail, f.shareNew] } : { name: "appointBroker", args: [signs, signing ? f.shareNew : willShare] }} title={say(WIZARD_UI.customsBrokerAppointment)}
-        fields={[{ label: say(WIZARD_UI.customsBroker), value: signing || signs ? L(st.orgs[signing || signs]?.name ?? atMail?.name ?? { en: "", ar: "" }) : mail },
-          { label: say(WIZARD_UI.licence), value: st.orgs[signing || signs]?.ids.brokerLicence ?? (atMail && atMail.id === (signing || signs) ? atMail.licence : undefined) ?? (byEmail ? say(WIZARD_UI.checkedBySilaAsIt) : "") },
-          { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(WIZARD_UI.thisShipment), value: `${L(draft.goods)}${supplierName ? ` · ${supplierName}` : ""}` }, { label: say(WIZARD_UI.sendToCustomsBeforeArrival), value: (signing || byEmail ? f.shareNew : willShare) ? say(WIZARD_UI.yes) : say(WIZARD_UI.no) }]}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", args: [mail, f.shareNew] } : { name: "appointBroker", args: [signs, signing ? f.shareNew : willShare] }}
         confirmLabel={say(WIZARD_UI.signAppointment)} onSigned={(a) => open(byEmail ? { email: a[0], share: a[1] } : { broker: a[0], share: a[1] })} />
     </>
   );

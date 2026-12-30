@@ -26,7 +26,6 @@ import { usesPaperNumber } from "@/lib/sila/policy";
 import { T_PAPER_UPLOAD_UI } from "@/lib/sila/trade-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
-import { listIn } from "@/lib/i18n";
 import { TEXT_MAX } from "@/lib/sila/types";
 
 /** The paper as the demo's example states it: the number the company registered with, its issuer and a year's validity. */
@@ -151,8 +150,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
           </div>
         )}
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={title} act={{ name: "addPaper", args: sending ?? [type, undefined, out] }}
-        fields={[{ label: say(T_PAPER_UPLOAD_UI.document), value: name }, { label: say(T_PAPER_UPLOAD_UI.file), value: file?.name ?? "" }, ...(entered?.number ? [{ label: say(T_PAPER_UPLOAD_UI.number), value: entered.number }] : []), ...(changed.name ? [{ label: say(T_PAPER_UPLOAD_UI.legalName), value: changed.name }] : []), ...(changed.address ? [{ label: say(T_PAPER_UPLOAD_UI.registeredAddress), value: changed.address }] : []), ...(changed.bic ? [{ label: "BIC", value: changed.bic, mono: true }] : []), ...(changed.lei ? [{ label: "LEI", value: changed.lei, mono: true }] : []), ...(changed.code ? [{ label: say(T_PAPER_UPLOAD_UI.carrierCode), value: changed.code, mono: true }] : []), ...(changed.signatories?.length ? [{ label: say(T_PAPER_UPLOAD_UI.authorisedToSign), value: listIn(changed.signatories, "en", { and: false }) }] : []), { label: say(UI.company), value: L(me.org.name) }]}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} act={{ name: "addPaper", args: sending ?? [type, undefined, out] }}
         onSigned={async (a) => {
           // (closed only once Sila took it: a refusal keeps the paper and what was read of it; audit DEF-007)
           const ok = LIVE && sending ? await addPaper(me.actor, ...a)

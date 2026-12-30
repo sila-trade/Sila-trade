@@ -10176,6 +10176,9 @@ export const SIGNED = [
   "answerCollection", "receiveOriginals", "answerFinancing", "askCreditAmendment",
 ] as const satisfies readonly (keyof typeof COMMANDS)[];
 export const isSigned = (name: string) => (SIGNED as readonly string[]).includes(name);
+type SignedName = (typeof SIGNED)[number];
+/** A signed act and the arguments it goes with: what the signer signs, and what is sent (audit 228 KSEC-02). */
+export type SignedAct = { [N in SignedName]: { name: N; args: (typeof COMMANDS)[N] extends (st: State, a: never, ...args: infer P) => unknown ? P : never } }[SignedName];
 /** The commands that make a document from what their sender uploads, and the place of the argument that says how it came
  * in: inside Sila from an account, or on a request link. The server sets it from who sent the command, never the
  * sender (server/src/core/execute.ts parseArgs); each command records it as its document's source (audit FC-111: a

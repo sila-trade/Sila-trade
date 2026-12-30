@@ -4,7 +4,7 @@ import { z } from "zod";
 import { beginSigning, finishSigning, SIGNING_WINDOW, SITTING, subjectOf, type Proof } from "../auth/signing";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
-import { HttpError, parseArgs } from "../core/execute";
+import { HttpError, parseArgs, statementFor } from "../core/execute";
 import { isSigned } from "../core/registry";
 import { LIMITS, take } from "../auth/ratelimit";
 import { sendError, who } from "../http/caller";
@@ -15,11 +15,10 @@ import { sendError, who } from "../http/caller";
 // statements on that link sign on it for a while (auth/signing.ts).
 
 const statement = z.object({
-  title: z.string().trim().min(1).max(300),
-  fields: z.array(z.object({ label: z.string().max(100), value: z.string().max(2000) }).strict()).max(30),
-  // the act it is for: a signed command and the arguments it will run with (what it acts on is the server's to read
-  // from them: audit 228 KSEC-02)
+  // the act it is for: a signed command and the arguments it will run with. Its statement is the server's to build from
+  // them, never the screen's (audit 228 KSEC-02: what is signed is what the act does); `lang`, the one it is read in
   act: z.object({ name: z.string().refine(isSigned, "not a signed act"), args: z.array(z.unknown()).max(30) }).strict(),
+  lang: z.enum(["en", "ar"]),
 }).strict();
 const proof = z.discriminatedUnion("method", [
   z.object({ method: z.literal("idp") }),
@@ -41,14 +40,17 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const w = await who(pool, config, req, { write: true });
     notByKey(w);
     await take(pool, LIMITS.signBegin(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`));
-    const { act: asked, ...st } = parse(statement, req);
+    const { act: asked, lang } = parse(statement, req);
     // (the arguments validated as the command validates them, so the data signed is the data that runs)
-    const { args } = parseArgs(asked.name, asked.args, w.caller);
-    const act = { name: asked.name, subject: subjectOf(args), args };
+    const { name, args } = parseArgs(asked.name, asked.args, w.caller);
+    const act = { name, subject: subjectOf(args), args };
+    // the statement, built from the act and the records it reads, kept and hashed in the language it is read in
+    const said = await statementFor(pool, w.caller, name, args);
+    const st = { title: said.title[lang], fields: said.fields.map((f) => ({ label: f.label[lang], value: f.value[lang] })) };
     const begun = await beginSigning(pool, config, w, st, act, { ip: req.ip, userAgent: req.headers["user-agent"], sitting: w.kind === "link" ? req.cookies[SITTING] : undefined });
     // a bank's code goes out now, not with the mailer's next round
     if (begun.methods.includes("code")) bus?.wakeMailer();
-    return begun;
+    return { ...begun, statement: said };
   });
 
   route("POST", "/api/sign/finish", async (req, reply) => {

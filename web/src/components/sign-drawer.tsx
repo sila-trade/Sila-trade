@@ -1,10 +1,13 @@
 "use client";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import { type Bi, initialsOf } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
-import type { SignedAct } from "@/lib/sila/store";
+import type { SignedAct } from "@/lib/sila/actions";
+import { statementOf } from "@/lib/sila/statement";
+import type { Actor } from "@/lib/sila/policy";
+import type { State } from "@/lib/sila/types";
 import { currentMe, signInHere } from "@/lib/live/session";
 import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
@@ -31,8 +34,6 @@ type Props<A extends SignedAct = SignedAct> = {
   onClose: () => void;
   /** the act, sent with the arguments signed (held from the moment the panel opened) */
   onSigned: (args: A["args"], act: A) => unknown;
-  title: string;
-  fields: SignField[];
   tone?: SignTone;
   confirmLabel?: string;
   /** who signs; defaults to the signed-in person (the request link has no session) */
@@ -40,8 +41,9 @@ type Props<A extends SignedAct = SignedAct> = {
   /** the act signed: its command and the arguments it is sent with, the same ones `onSigned` sends; the signature is for
    * that act with that data alone (audit 228 KSEC-02) */
   act: A;
-  /** a document signed and sent: the signer certifies what it states is accurate, in the statement it signs */
-  certify?: boolean;
+  /** the records the statement is built on, and who signs: the signed-in seat's unless given (a bill's carrier on its
+   * link) */
+  on?: { st: State; actor: Actor };
   /** a choice the signer makes before signing, shown above what is signed (its value is among the fields): the importer's
    * consent to send its files to customs before arrival (audit t2-06) */
   choice?: ReactNode;
@@ -64,7 +66,7 @@ export function SignDrawer<A extends SignedAct>(props: Props<A>) {
   return props.open ? <Layer><Panel {...(props as unknown as Props)} /></Layer> : null;
 }
 
-function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act: opened, certify, choice }: Props) {
+function Panel({ onClose, onSigned, tone = "company", confirmLabel, signer, act: opened, on, choice }: Props) {
 
   const say = useSay();
   const { t, L, lang } = useT();
@@ -82,15 +84,17 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // (a document's sender certifies, by signing, that what it states is accurate: its origin, its goods, its figures)
   const certified = say(SIGN_UI.iCertifyThatWhatThis);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
-  // live: the statement is fixed (and hashed on the server) when the panel opens, and fixed again whenever what it shows
-  // changes before it is signed (a choice made in the panel: the consent to send files to customs), so what is signed is
-  // what was shown, and the act goes with the data signed
-  const statement = { title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act: opened };
-  const shown = JSON.stringify(statement);
-  // live, the statement is the one fixed for what is shown, kept once signing has started; the act goes with the data
-  // signed (audit 228 KSEC-02)
+  // what is signed is what the act does: its statement is built from the act's data and Sila's records (lib/sila/
+  // statement.ts). Live, the server builds it, fixes and hashes it when the panel opens, and again whenever the act
+  // changes before it is signed (a choice made in the panel: the consent to send files to customs); the screen shows the
+  // server's, and until it comes the same built from this page's records (audit 228 KSEC-02)
+  const by = on ?? me;
+  const shown = JSON.stringify({ act: opened, lang });
   const begun = made && (made.for === shown || phase !== "idle") ? made.b : null;
   const act = LIVE ? made?.act ?? opened : opened;
+  const said = (LIVE && begun?.statement) || (by ? statementOf(by.st, by.actor, opened, new Date(clock()).toISOString()) : { title: SIGN_UI.couldNotSign, fields: [] });
+  const title = L(said.title), certify = !!said.certify;
+  const fields = said.fields.map((f) => ({ label: L(f.label), value: L(f.value), mono: f.mono }));
   // signed: "Signed" shows a moment, then the panel eases out before the act goes on
   const [leaving, setLeaving] = useState(false);
   // the act goes on (the form behind stays hidden until it has), then the panel is gone
@@ -113,7 +117,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   const typed = unnamed && (method === "name" || method === "code") ? secret.trim() : "";
   const who = { name: again ? { en: again, ar: again } : typed ? { en: typed, ar: typed } : unnamed ? (begun?.signatories?.length ? SIGN_UI.theSignatoryYouChoose : SIGN_UI.theNameYouType) : signer?.name ?? me?.person.name ?? { en: "—", ar: "—" },
     role: unnamed || again ? { en: "", ar: "" } : signer?.role ?? me?.person.role ?? { en: "", ar: "" }, org: signer?.org ?? me?.org.name ?? { en: "", ar: "" } };
-  const demoDigest = useMemo(() => fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|")), [title, fields]);
+  const demoDigest = fakeHash(title + "|" + fields.map((f) => `${f.label}=${f.value}`).join("|"));
   const digest = LIVE ? begun?.digest ?? "" : demoDigest;
   const code = (parseInt(demoDigest.slice(0, 2), 16) % 90) + 10;
   const sigId = LIVE ? begun?.id.slice(0, 8).toUpperCase() ?? "" : `SIG-${demoDigest.slice(8, 12).toUpperCase()}-${demoDigest.slice(20, 26).toUpperCase()}`;
@@ -139,7 +143,7 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     return say(SIGN_UI.couldNotSign);
   };
 
-  const begin = (on: () => boolean = () => true) => beginSigning(statement)
+  const begin = (on: () => boolean = () => true) => beginSigning({ act: opened, lang })
     .then((b) => { if (on()) { setBegun(b); setMethod(b.methods[0]); } })
     .catch((e) => { if (on()) setError(message(e)); });
   useEffect(() => {

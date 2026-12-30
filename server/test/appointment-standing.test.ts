@@ -295,6 +295,9 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
     expect(form).toMatch(/sec\.empty && !extras\.length \?/);
     // (one wording for what it covers, on every screen that shows or signs one; a company is "it": D494)
     expect(APPOINTMENT.everyShipment.en).toBe("Every shipment you give it, until either of you ends the appointment");
-    for (const f of ["new-shipment.tsx", "file-view.tsx", "appoint.tsx"]) expect(src(f), f).toMatch(/say\(APPOINTMENT\.covers\), value: say\(APPOINTMENT\.everyShipment\)/);
+    // (every appointment signed, from the new-file form, a file or the partners page, is stated by the one statement the
+    // server builds: statement.ts appointment; no screen states one of its own: audit 228 KSEC-02)
+    expect(fs.readFileSync(path.join(lib, "statement.ts"), "utf8")).toMatch(/line\(APPOINTMENT\.covers, APPOINTMENT\.everyShipment\)/);
+    for (const f of ["new-shipment.tsx", "file-view.tsx", "appoint.tsx"]) expect(src(f), f).not.toMatch(/APPOINTMENT\.covers/);
   });
 });

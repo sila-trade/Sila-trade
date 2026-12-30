@@ -92,6 +92,13 @@ export function supplierPickWords(total: number, forClient = false) {
  * each supplier with its goods picked in Kuwait's tariff, as the first's (the owner, 6 November). Under a credit or a
  * collection the shipment has one supplier: one beneficiary, one drawer.
  */
+/** Where a further supplier's goods leave from, asked where its own country isn't the one the file's goods leave from
+ * (audit 228 KCF-14): with the file's goods, or from its own country. */
+export const shipsFromChoices = (from: string, own: string) => [
+  { country: from, words: renderBi(msg("goodsWords.shipsWithFirst", { country: { country: from } })) },
+  { country: own, words: renderBi(msg("goodsWords.shipsFromOwn", { country: { country: own } })) },
+];
+
 export function otherSuppliersWords(first: string) {
   return {
     title: catalogued("goodsWords.t9"),
@@ -106,10 +113,8 @@ export function otherSuppliersWords(first: string) {
     // (its own country unless that is a GCC or Arab one: that origin is a duty-free claim, stated, never assumed)
     madeIn: catalogued("goodsWords.t15"),
     madeInOwn: catalogued("goodsWords.t16"),
-    // (where its goods leave from, where its country isn't the file's: audit 228 KCF-14)
+    // (where its goods leave from, where its country isn't the file's: audit 228 KCF-14; the choices, shipsFromChoices)
     shipsFrom: catalogued("goodsWords.shipsFrom"),
-    withFirst: (country: string) => renderBi(msg("goodsWords.shipsWithFirst", { country: { country } })),
-    fromOwn: (country: string) => renderBi(msg("goodsWords.shipsFromOwn", { country: { country } })),
     ownTransport: catalogued("goodsWords.ownTransport"),
     moreGoods: catalogued("goodsWords.t17"),
     // (the form's preview: each further supplier owes its own invoice, asked as the file opens, on its own link; D248)

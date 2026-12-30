@@ -283,13 +283,12 @@ export function AnotherBank({ s, me, onClose }: { s: Shipment; me: Me; onClose: 
  * with the bank's reference and the day, signed, and its broker declares from them. The release is the bank's.
  */
 export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const { L, lang } = useT();
   const say = useSay();
   const today = kwDay(clock()), from = bankActFrom(me.st, s);
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(today);
   const [signing, setSigning] = useState(false);
-  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" }), w = bankReleaseWords(me.st, s);
+  const w = bankReleaseWords(me.st, s);
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={say(w.title)}
       footer={<>
@@ -304,14 +303,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
         </div>
       </div>
     </Modal>
-    <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordBankRelease", args: [s.id, ref.trim(), on ? new Date(`${on}T12:00:00Z`).toISOString() : undefined] }}
-      title={say(w.signTitle)}
-      fields={[
-        { label: say(BANK_SPACE_UI.shipment), value: s.id, mono: true },
-        { label: say(BANK_SPACE_UI.bank), value: bank },
-        { label: say(BANK_SPACE_UI.theBankSReference), value: ref.trim(), mono: true },
-        { label: say(BANK_SPACE_UI.releasedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
-      ]}
+    <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} act={{ name: "recordBankRelease", args: [s.id, ref.trim(), on ? new Date(`${on}T12:00:00Z`).toISOString() : undefined] }}
       confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
       onSigned={async (a) => { if (await recordBankRelease(me.actor, ...a)) { setSigning(false); setRef(""); onClose(); } }} />
   </>);
@@ -323,7 +315,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
  * it. The guarantee is the bank's.
  */
 export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const say = useSay();
   const today = kwDay(clock()), from = bankActFrom(me.st, s);
   const [ref, setRef] = useState("");
@@ -335,7 +327,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
   const [pick, setPick] = useState("");
   const [other, setOther] = useState("");
   const issuer = s.bank ?? (pick === "__other" ? other.trim() : pick);
-  const bank = s.bank ? L(me.st.orgs[s.bank]?.short ?? BANK_SPACE_UI.yourBankInASentence) : pick === "__other" ? other.trim() : L(me.st.orgs[pick]?.short ?? BANK_SPACE_UI.yourBankInASentence), w = recordGuaranteeWords(me.st, s);
+  const w = recordGuaranteeWords(me.st, s);
   return (<>
     <Modal open={open && !signing} onClose={onClose} title={say(BANK_SPACE_UI.recordAShippingGuarantee)}
       footer={<>
@@ -361,14 +353,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         </div>
       </div>
     </Modal>
-    <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordGuarantee", args: [s.id, ref.trim(), on ? new Date(`${on}T12:00:00Z`).toISOString() : undefined, s.bank ? "" : issuer] }}
-      title={say(w.signTitle)}
-      fields={[
-        { label: say(BANK_SPACE_UI.shipment), value: s.id, mono: true },
-        { label: say(BANK_SPACE_UI.bank), value: bank },
-        { label: say(BANK_SPACE_UI.theBankSReference), value: ref.trim(), mono: true },
-        { label: say(BANK_SPACE_UI.issuedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
-      ]}
+    <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} act={{ name: "recordGuarantee", args: [s.id, ref.trim(), on ? new Date(`${on}T12:00:00Z`).toISOString() : undefined, s.bank ? "" : issuer] }}
       confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
       onSigned={async (a) => { if (await recordGuarantee(me.actor, ...a)) { setSigning(false); setRef(""); onClose(); } }} />
   </>);

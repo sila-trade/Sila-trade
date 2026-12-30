@@ -148,8 +148,8 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
     }
 
     /** Start signing a statement for one act: the signed command and the arguments it will run with (audit 228 KSEC-02). */
-    async begin(title: string, fields: { label: string; value: string }[], act: { name: string; args: unknown[] }) {
-      return (await this.call("POST", "/api/sign/begin", { title, fields, act })).json() as { id: string; digest: string; methods: string[]; idp?: string; to?: string; error?: string; confirmed?: { at: string; until: string }; name?: string; signatories?: string[] };
+    async begin(act: { name: string; args: unknown[] }, lang: "en" | "ar" = "en") {
+      return (await this.call("POST", "/api/sign/begin", { act, lang })).json() as { id: string; digest: string; statement: { title: { en: string; ar: string }; fields: { label: { en: string; ar: string }; value: { en: string; ar: string } }[] }; methods: string[]; idp?: string; to?: string; error?: string; confirmed?: { at: string; until: string }; name?: string; signatories?: string[] };
     }
     async finish(id: string, proof: unknown) { return this.call("POST", "/api/sign/finish", { id, proof }); }
 
@@ -167,7 +167,7 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
       args = await this.filed(name, args, key);
       let signature: string | undefined;
       if (isSigned(name)) {
-        const begun = await this.call("POST", "/api/sign/begin", { title: name, fields: [{ label: "Details", value: JSON.stringify(args).slice(0, 2000) }], act: { name, args } });
+        const begun = await this.call("POST", "/api/sign/begin", { lang: "en", act: { name, args } });
         if (begun.statusCode === 200) {
           const { id, confirmed, methods } = begun.json() as { id: string; confirmed?: unknown; methods?: string[] };
           const code = this.link && methods?.includes("code") ? await defaults.code?.() : undefined;

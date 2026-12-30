@@ -1,6 +1,7 @@
 "use client";
 import { isSigned } from "../sila/actions";
 import { api, ApiError } from "./api";
+import type { SignStatement } from "../sila/statement";
 
 // Signing in the live product (server: auth/signing.ts, routes/oidc.ts). The screen's statement is fixed and hashed on
 // the server when signing starts; a person in a seat proves it is them by signing in again at Keycloak, in a window of
@@ -12,10 +13,11 @@ export type Method = "idp" | "name" | "code";
 /** `confirmed`: the person signed in again a little while ago in this session (or, on a link, typed the e-mailed code in
  * this browser), so this statement signs without it; `name`: on a link, who signed with that code */
 /** `signatories`: on a link, the people the company's papers name as signing for it; the signer is one of them */
-export type Begun = { id: string; digest: string; methods: Method[]; idp?: string; to?: string; confirmed?: { at: string; until: string }; name?: string; signatories?: string[] };
-/** `act`: the signed command it is for and the arguments it will be sent with: the server takes the signature for that
- * act with that data only (audit 228 KSEC-02) */
-export type Statement = { title: string; fields: { label: string; value: string }[]; act: { name: string; args: unknown[] } };
+export type Begun = { id: string; digest: string; statement: SignStatement; methods: Method[]; idp?: string; to?: string; confirmed?: { at: string; until: string }; name?: string; signatories?: string[] };
+/** `act`: the signed command it is for and the arguments it will be sent with: the server builds its statement from them
+ * and takes the signature for that act with that data only (audit 228 KSEC-02); `lang`, the language it is read in.
+ * `statement` (of Begun): the server's, the one shown and hashed. */
+export type Statement = { act: { name: string; args: unknown[] }; lang: "en" | "ar" };
 
 export const beginSigning = (s: Statement) => api<Begun>("POST", "/api/sign/begin", s);
 

@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { Handshake } from "lucide-react";
 import { SignDrawer } from "../sign-drawer";
-import { useT } from "../i18n-provider";
 import { btn, cx } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
@@ -21,22 +20,15 @@ export { invitationsOf, requestsOf, shipmentsAskedOf } from "@/lib/sila/requests
 export { appointStage, type AppointStage } from "@/lib/sila/checklist-words";
 // the brokerages waiting for the importer's signature, and the files waiting for each (requests-card.ts)
 export { toAppoint, toAppointAlone, waitingFor } from "@/lib/sila/requests-card";
-import { waitingFor } from "@/lib/sila/requests-card";
 import { T_APPOINT_UI } from "@/lib/sila/trade-ui";
-import { APPOINTMENT } from "@/lib/sila/ui-words";
-import { listIn } from "@/lib/i18n";
-import { fileLine } from "@/lib/sila/titles";
 
 /**
  * Signing a brokerage's appointment where the importer is asked to: its details and the files that go to it, then the
  * importer's signature, once for every shipment it gives that broker.
  */
 export function AppointButton({ me, broker, className }: { me: Me; broker: string; className?: string }) {
-  const { L } = useT();
   const say = useSay();
   const [open, setOpen] = useState(false);
-  const o = me.st.orgs[broker];
-  const files = waitingFor(me, broker);
   // whether files through this broker go to customs before arrival is the importer's choice, made before it signs
   const [share, setShare] = useState(customsConsentDefault());
   if (!appointsBroker(me.st, me.actor)) return null;
@@ -46,11 +38,7 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
         <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{say(T_APPOINT_UI.sendMyFilesToCustoms)}</label>
         <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{say(T_APPOINT_UI.signTheAppointment)}</button>
       </span>
-      <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", args: [broker, share] }} title={say(T_APPOINT_UI.customsBrokerAppointment)}
-        fields={[{ label: say(T_APPOINT_UI.customsBroker), value: o ? L(o.name) : "" }, { label: say(T_APPOINT_UI.licence), value: o?.ids.brokerLicence ?? "" },
-          { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) },
-          ...(files.length ? [{ label: files.length === 1 ? say(T_APPOINT_UI.shipment) : say(T_APPOINT_UI.shipments), value: listIn(files.map((s) => L(fileLine(s))), "en", { and: false }) }] : []),
-          { label: say(T_APPOINT_UI.sendToCustomsBeforeArrival), value: share ? say(T_APPOINT_UI.yes) : say(T_APPOINT_UI.no) }]}
+      <SignDrawer on={me} open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", args: [broker, share] }}
         confirmLabel={say(T_APPOINT_UI.signAppointment)} onSigned={(a) => appointBroker(me.actor, ...a)} />
     </>
   );

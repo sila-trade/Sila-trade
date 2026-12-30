@@ -5,12 +5,13 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { COMMANDS, type CommandName, noteWork } from "@core/actions";
+import { COMMANDS, type CommandName, isSigned, noteWork, type SignedAct } from "@core/actions";
+import { statementOf } from "@core/statement";
 import { inReleaseOrder } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import type { Actor } from "@core/policy";
 import type { State, Ws } from "@core/types";
-import { execute, parseArgs, systemCaller, type Caller } from "../src/core/execute";
+import { execute, parseArgs, statementFor, systemCaller, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadState } from "../src/core/fixtures";
 import { REGISTRY } from "../src/core/registry";
@@ -127,6 +128,11 @@ describe("every command the walks use, run by the server from its database as by
       }
       run++;
       const start = await dbState(pool);
+      // a signed act: what its signer is shown is built by the server on the records the act reads, the same as on the
+      // whole state (audit 228 KSEC-02)
+      if (isSigned(parsed.name) && caller.kind !== "system") {
+        expect(await statementFor(pool, caller, parsed.name as CommandName, parsed.args)).toEqual(statementOf(start, caller.actor, { name: parsed.name, args: parsed.args } as SignedAct, new Date(at).toISOString()));
+      }
       const memory = structuredClone(start);
       // (the rules as the server hands them out, in the release's order: projection.ts, slice.ts)
       memory.rules = inReleaseOrder(memory.rules);

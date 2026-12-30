@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { COMMANDS } from "@core/actions";
+import { COMMANDS, isSigned } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -25,7 +25,9 @@ describe("G9: every command a person sends has a screen that sends it", () => {
   const people = Object.entries(REGISTRY).filter(([, s]) => !s?.system).map(([n]) => n);
   const wrapped = (n: string) => new RegExp(`export (const|function|async function) ${n}\\b`).test(store);
   // (imported from the store and used in the screen: called, or picked in a ternary and called)
-  const sent = (n: string) => screens.some((src) => new RegExp(`import[^;]*\\b${n}\\b[^;]*from "@/lib/sila/store"`).test(src) && (src.match(new RegExp(`\\b${n}\\b`, "g")) ?? []).length > 1);
+  const sent = (n: string) => screens.some((src) => new RegExp(`import[^;]*\\b${n}\\b[^;]*from "@/lib/sila/store"`).test(src) && (src.match(new RegExp(`\\b${n}\\b`, "g")) ?? []).length > 1)
+    // (or, a signed act, named to the signing drawer, which sends it once signed: sign-drawer.tsx, store.ts sendSigned)
+    || (isSigned(n) && screens.some((src) => src.includes(`name: "${n}"`)));
   // (sent by the server itself, from a route: the account deletions, auth/account-deletion.ts and routes/api.ts)
   const server = walk(path.resolve(import.meta.dirname, "../src")).map((f) => readFileSync(f, "utf8")).join("\n");
   const bySever = (n: string) => new RegExp(`execute\\([^)]*"${n}"`).test(server);

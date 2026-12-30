@@ -74,8 +74,7 @@ import { CreditCancel } from "./credit-cancel";
 import { brokerChoices } from "@/lib/sila/broker-window";
 import { amendWords, brokerModalWords, cancelReasons, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
-import { UI, APPOINTMENT, needOf } from "@/lib/sila/ui-words";
-import { SUBMIT_UI } from "@/lib/sila/doc-ui";
+import { UI, needOf } from "@/lib/sila/ui-words";
 import { listIn, type Bi } from "@/lib/i18n";
 import type { AgencyTestsCard } from "@/lib/sila/conformity";
 import { versionWords } from "@/lib/sila/doc-words";
@@ -614,10 +613,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         )}
       </div>
       )}
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", args: [byEmail, share, s.id] } : { name: "appointBroker", args: [signing, share, s.id] }} title={say(FILE_UI.customsBrokerAppointment)}
-        fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at ? L(at.name) : byEmail },
-          { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at ? at.licence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
-          { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(sharedWithCustoms(s) ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", args: [byEmail, share, s.id] } : { name: "appointBroker", args: [signing, share, s.id] }}
         confirmLabel={say(FILE_UI.signAppointment)} onSigned={async () => {
           if (!byEmail) { if (await appointBroker(me.actor, signing, share, s.id)) onClose(); return; }
           const r = await appointBrokerByEmail(me.actor, byEmail, share, s.id);
@@ -1056,9 +1052,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         <textarea maxLength={TEXT_MAX.text} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
       </Modal>
       {returning && asking?.kind === "amend" && (
-        <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", args: [s.id, returning.key, { en: reason.trim(), ar: reason.trim() }] }} title={say(FILE_UI.creditAmendmentRequest)}
-          fields={[{ label: say(FILE_UI.thisShipment), value: s.id, mono: true }, { label: say(FILE_UI.issuingBank), value: L(me.st.orgs[returning.owner]?.name ?? { en: "", ar: "" }) },
-            { label: L(DOC.LC.name), value: me.st.docs[rowDocId(returning) ?? ""]?.number ?? "", mono: true }, { label: say(FILE_UI.amendmentAsked), value: reason.trim() }]}
+        <SignDrawer on={me} open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", args: [s.id, returning.key, { en: reason.trim(), ar: reason.trim() }] }}
           confirmLabel={say(FILE_UI.signAndSendToTheBank)}
           onSigned={async (a) => { if (await askCreditAmendment(me.actor, ...a)) { setAmendSign(false); setReturnKey(null); setReason(""); } }} />
       )}

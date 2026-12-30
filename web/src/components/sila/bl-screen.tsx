@@ -16,17 +16,16 @@ import { LangToggle } from "@/components/lang-toggle";
 import { Logo } from "@/components/logo";
 import { SignDrawer } from "@/components/sign-drawer";
 import { BlFields, BlPaper } from "@/components/sila/bill";
-import { blForms, blIssuePage, blKinds } from "@/lib/sila/bl-page";
+import { blForms, blIssuePage } from "@/lib/sila/bl-page";
 import type { PageBlock } from "@/lib/sila/page";
 import { BlockHeader } from "@/components/sila/page-block";
-import { RulebookNote, useRulebookField } from "@/components/sila/rulebook";
+import { RulebookNote } from "@/components/sila/rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
 import { AgentPicker, onDay, partyOk } from "@/components/sila/sailing";
 import type { NewParty } from "@/lib/sila/actions";
-import { useSay, useTx } from "@/components/sila/bits";
+import { useSay } from "@/components/sila/bits";
 import { blIssueWords, blStartWords } from "@/lib/sila/bl-words";
 import { btn, Btn, Card, cx, field, label, PageEmpty } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
 import { paymentOf, billRow } from "@/lib/sila/catalog";
 import { endBlAmendment, issueBl, onBoardYet, saveBl, sendBlForCheck, startBl, useSila } from "@/lib/sila/store";
 import { issuesTheBill } from "@/lib/sila/policy";
@@ -35,7 +34,7 @@ import type { BlForm, BlKind, Me, Shipment, State } from "@/lib/sila/types";
 import { isHome } from "@/lib/sila/home";
 import { T_BL_SCREEN_UI } from "@/lib/sila/trade-ui";
 import { needOf, UI } from "@/lib/sila/ui-words";
-import { SEA_BILL_SCREEN, SEA_BILL_FIELDS } from "@/lib/sila/mode-words";
+import { SEA_BILL_SCREEN } from "@/lib/sila/mode-words";
 import { blWait } from "@/lib/sila/bill-ui";
 import { billAmendAsked, billAmending, billDraftOpen, billIssuedOnce, billIssuer, billStage, billVersion, draftBill } from "@/lib/sila/bills";
 import { DateField } from "@/components/date-field";
@@ -127,22 +126,18 @@ function ToRequest({ href }: { href: string }) {
 /** The draft, its check by the shipper, and issuing it. */
 function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; person: Me["person"] }) {
   const { L } = useT();
-  const tx = useTx(), say = useSay();
+  const say = useSay();
   const bl = draftBill(s)!, stage = billStage(s);
-  // the forms it may be issued in, with what each means (bl-page.ts blKinds)
-  const kinds = blKinds(s, !!bl.toOrder, bl.consignee);
   const [f, setF] = useState<BlForm>(bl);
   // the draft the server made from the whole file (this browser sees only the issuer's part of it, so the one started
   // here can lack the shipper's packing list) is the form, until the issuer edits it
   const edited = useRef(false);
   useEffect(() => { if (!edited.current) setF(bl); }, [bl]);
-  const kindOf = (k: BlKind) => ({ name: say(kinds[k].name), hint: say(kinds[k].hint) });
   // the forms it may be issued in, and the one the deal suggests (bl-page.ts blForms)
   const { offered, suggested } = blForms(st, { ...s, bl }, org);
   const [kind, setKind] = useState<BlKind>(bl.kind ?? suggested);
   // issuing signs Sila's eBL Rulebook for the issuer's company too, once a version (eBL Rulebook, 2.2)
   const needsRulebook = !rulebookAccepted(st.orgs[org]);
-  const rulebookField = useRulebookField(st, st.orgs[org]);
   const [sign, setSign] = useState(false);
   const [saved, setSaved] = useState(false);
   // issuing before the shipper approved the draft: the issuer's call, recorded on the file
@@ -240,10 +235,8 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         <div className="min-w-0 space-y-5">{drawn("main")}</div>
         <div className="xl:sticky xl:top-6 xl:self-start">{drawn("side")}</div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", args: [s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending ? boarded : undefined] }}
+      <SignDrawer on={{ st, actor }} open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", args: [s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending ? boarded : undefined] }}
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
-        title={say(bw.signTitle(kind))}
-        fields={[{ label: say(T_BL_SCREEN_UI.number), value: bl.number, mono: true }, { label: say(T_BL_SCREEN_UI.shipment), value: s.id, mono: true }, { label: say(T_BL_SCREEN_UI.issuedAs), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && stage !== "approved" ? [{ label: say(T_BL_SCREEN_UI.draft), value: say(bw.notApproved) }] : []), { label: say(T_BL_SCREEN_UI.to), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: say(SEA_BILL_FIELDS.vessel), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: say(T_BL_SCREEN_UI.shippedOnBoard), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
         confirmLabel={amending ? say(T_BL_SCREEN_UI.reissue) : say(T_BL_SCREEN_UI.issue)}
         onSigned={(a) => issueBl(actor, ...a)} />
     </>

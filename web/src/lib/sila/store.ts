@@ -1,7 +1,7 @@
 "use client";
 import { ownInitials } from "./spell";
 import { useSyncExternalStore } from "react";
-import { applyTariff, COMMANDS, type CommandName, isSigned, messageAbout, type SIGNED, Missing, type NewShipment, Refused, type Registration } from "./actions";
+import { applyTariff, COMMANDS, type CommandName, isSigned, messageAbout, type SignedAct, Missing, type NewShipment, Refused, type Registration } from "./actions";
 import { reportProblem } from "../problems";
 import { linksFile, openedSinceAsked, recheck } from "./engine";
 import { seed, VERSION } from "./seed";
@@ -216,9 +216,6 @@ function done<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>)
   return attempt(name, a, ...args).then((r) => r.ok);
 }
 
-type SignedName = (typeof SIGNED)[number];
-/** A signed act and the arguments it goes with: what the signer signs, and what is sent (audit 228 KSEC-02). */
-export type SignedAct = { [N in SignedName]: { name: N; args: Args<N> } }[SignedName];
 /** Send a signed act as it was signed. */
 export const sendSigned = (a: Actor, act: SignedAct) => done(act.name, a, ...(act.args as unknown as Args<typeof act.name>));
 

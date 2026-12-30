@@ -8,7 +8,7 @@ import { useSay } from "./bits";
 import { eblGoesTo, titleBankStep, titlePassWords, titleStepWords } from "@/lib/sila/bank-words";
 import { Cites } from "./law";
 import { SellerBankLine } from "./bank-space";
-import { RulebookNote, useRulebookField } from "./rulebook";
+import { RulebookNote } from "./rulebook";
 import { eblReady } from "@/lib/sila/policy";
 import { importerSeat } from "@/lib/sila/engine";
 import { byHand, rulebookAccepted, type TitleStep } from "@/lib/sila/parties";
@@ -17,7 +17,6 @@ import { clock } from "@/lib/sila/env";
 import { transferEbl } from "@/lib/sila/store";
 import type { Me } from "@/lib/sila/me";
 import type { Doc, Shipment } from "@/lib/sila/types";
-import { fmtDate } from "@/lib/format";
 import { TITLE_PASS_UI } from "@/lib/sila/bill-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { Btn } from "@/components/ui";
@@ -31,7 +30,7 @@ import { TEXT_MAX } from "@/lib/sila/types";
  * reference: honouring, releasing or refusing is its decision, in its own system. Signed, like every act on title.
  */
 export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const say = useSay();
   const e = eblOf(doc)!;
   // a straight eBL names its consignee and isn't to order: it passes unendorsed, transferred
@@ -47,7 +46,6 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const [note, setNote] = useState("");
   // the act's signature accepts Sila's eBL Rulebook for the company, once a version (eBL Rulebook, 2.2)
   const needsRulebook = !rulebookAccepted(me.org);
-  const rulebookField = useRulebookField(me.st, me.org);
   const [sign, setSign] = useState(false);
   const [maturity, setMaturity] = useState("");
   if (!holdsActiveEbl(doc, me.org.id)) return null;
@@ -57,7 +55,6 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   if (next.length && w.amendAsked) return <p className="text-[12.5px] text-muted">{say(w.amendAsked)}</p>;
   // (no step yet: where the eBL goes with the documents, or, a bank, its decision on them first: D477)
   if (!next.length) { const t = w.withDocs ?? w.first; return t ? <p className="text-[12.5px] text-muted">{say(t)}</p> : null; }
-  const name = (id: string) => L(me.st.orgs[id]?.short ?? { en: id, ar: id });
   const ready = (id: string) => eblReady(me.st, id);
   // against acceptance, endorsing the eBL to the buyer records its acceptance of the draft, with the day it falls due
   const accepting = !!pick && pick.kind !== "return" && pick.to === s.importer && me.org.kind === "bank" && s.payment === "cad" && s.collection === "da";
@@ -110,12 +107,8 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
       {/* the seller may present through its own bank instead: named here, it is the next one the eBL goes to */}
       {!pick && !s.sellerBank && <SellerBankLine s={s} me={me} />}
       {pick && (
-        <SignDrawer open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone="company" act={{ name: "transferEbl", args: [s.id, doc.id, pick.to, ref.trim(), note.trim(), needsRulebook, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined] }}
+        <SignDrawer on={me} open={sign} onClose={() => { setSign(false); if (plain(pick)) close(); }} tone="company" act={{ name: "transferEbl", args: [s.id, doc.id, pick.to, ref.trim(), note.trim(), needsRulebook, accepting && maturity ? new Date(`${maturity}T12:00:00Z`).toISOString() : undefined] }}
           signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }}
-          title={say(titleStepWords(me.st, doc, pick).signTitle)}
-          fields={[{ label: say(TITLE_PASS_UI.ebl), value: doc.number, mono: true }, { label: say(TITLE_PASS_UI.issuedBy), value: name(e.carrier) },
-            { label: pick.kind === "return" ? say(TITLE_PASS_UI.returnTo) : straight ? say(TITLE_PASS_UI.transferTo) : hand ? say(TITLE_PASS_UI.handOverTo) : say(TITLE_PASS_UI.endorseTo), value: L(me.st.orgs[pick.to]?.name ?? { en: pick.to, ar: pick.to }) },
-            ...(ref.trim() ? [{ label: say(TITLE_PASS_UI.reference), value: ref.trim(), mono: true }] : []), ...(accepting && maturity ? [{ label: say(TITLE_PASS_UI.draftAcceptedMaturing), value: fmtDate(maturity, lang) }] : []), { label: say(TITLE_PASS_UI.shipment), value: s.id, mono: true }, ...rulebookField]}
           confirmLabel={pick.kind === "return" ? say(TITLE_PASS_UI.return) : straight ? say(TITLE_PASS_UI.transfer) : hand ? say(TITLE_PASS_UI.handOver) : say(TITLE_PASS_UI.endorse)}
           onSigned={async (a) => { if (await transferEbl(me.actor, ...a)) { close(); setMaturity(""); } }} />
       )}

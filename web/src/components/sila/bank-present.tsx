@@ -4,7 +4,6 @@ import type { PageBlock } from "@/lib/sila/page";
 import Link from "next/link";
 import { useState } from "react";
 import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
-import {   creditOf } from "@/lib/sila/bank";
 import { docAs } from "@/lib/sila/catalog";
 import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
@@ -14,14 +13,12 @@ import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
 import { btn, Card, cx } from "../ui";
 import { useSay } from "./bits";
-import { RulebookNote, useRulebookField } from "./rulebook";
+import { RulebookNote } from "./rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
 import { SendOriginalsForm } from "./bank-acts";
 import { bankSetHref } from "@/lib/sila/plan";
 import { comingCard, presentCard, type CardCall } from "@/lib/sila/bank-card";
 import { BANK_PRESENT_UI } from "@/lib/sila/bank-ui";
-import { heldFound } from "@/lib/sila/bank-words";
-import { listBi } from "@/lib/i18n";
 
 /**
  * Each document the credit (or the collection) calls for, in or still to come, with who sends it: what the bank is
@@ -53,17 +50,13 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
   const { L } = useT();
   const say = useSay();
   const [signing, setSigning] = useState(false);
-  const rulebookField = useRulebookField(me.st, me.org);
   const st = me.st;
   // whether it shows, what it holds and what it says: the rules core decides (bank-card.ts presentCard)
   const m = (block?.card as ReturnType<typeof presentCard> | undefined) ?? presentCard(st, s, me.org.id, me.actor, new Date(clock()).toISOString());
   if (!m) return null;
-  const { set, due, can, ebl, eblGoes, words: w } = m;
+  const { set, due, can, eblGoes, words: w } = m;
   // (its title, line and what holds it, as its page's model has them, said once: page.ts onePage)
   const said = wordsOf(block, { title: w.title, line: w.sub, text: w.heldWhat ? [w.heldWhat] : undefined });
-  const bank = s.bank ? L(st.orgs[s.bank]?.short ?? { en: "", ar: "" }) : "";
-  const ref = creditOf(st, s)?.ref;
-  const eblDoc = ebl ? st.docs[ebl.doc] : undefined;
   // the signature accepts Sila's eBL Rulebook for the company too, once a version (eBL Rulebook, 2.2)
   const termsLine = eblGoes && <RulebookNote st={me.st} org={me.org} className="mt-3 text-[12.5px] text-muted" />;
   // presented: where the bank stands on them, and the set itself
@@ -96,16 +89,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
         </div>
       ) : m.calls ? <Calls s={s} calls={m.calls} /> : null}
       {due && (
-        <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }} act={{ name: "presentAsTheyAre", args: [s.id, eblGoes, eblGoes && !rulebookAccepted(me.org)] }}
-          title={say(w.signTitle)}
-          fields={[
-            { label: say(BANK_PRESENT_UI.shipment), value: s.id, mono: true },
-            ...(ref ? [{ label: say(BANK_PRESENT_UI.credit), value: ref, mono: true }] : []),
-            { label: say(BANK_PRESENT_UI.documents), value: L(listBi(due.docs.map((d) => docAs(s, st.docs[d])), { things: true, and: false })) },
-            ...(due.held.length ? [{ label: say(BANK_PRESENT_UI.foundBySilaSCheck), value: L(heldFound(due.held)) }] : []),
-            ...(eblGoes ? rulebookField : []),
-            ...(eblGoes && eblDoc ? [{ label: ebl!.hand ? say(BANK_PRESENT_UI.eblHandedOver) : say(BANK_PRESENT_UI.eblEndorsed), value: `${eblDoc.number} → ${bank}`, mono: true }] : []),
-          ]}
+        <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={{ name: me.person.name, role: me.person.role, org: me.org.name, unnamed: me.person.unnamed }} act={{ name: "presentAsTheyAre", args: [s.id, eblGoes, eblGoes && !rulebookAccepted(me.org)] }}
           confirmLabel={say(BANK_PRESENT_UI.signAndPresent)}
           onSigned={async (a) => { if (await presentAsTheyAre(me.actor, ...a)) { setSigning(false); } }} />
       )}

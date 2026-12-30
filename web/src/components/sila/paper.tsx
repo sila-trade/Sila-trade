@@ -223,11 +223,10 @@ export function Paper({ doc, st }: { doc: Doc; st: State }) {
 
 /** Title of an electronic bill of lading: who holds it, how it got there, and what the holder can do (research/08 §2.2). */
 export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
-  const { L, lang } = useT();
+  const { lang } = useT();
   const [act, setAct] = useState<"surrender" | "paper" | null>(null);
   const [amend, setAmend] = useState<string | null>(null);
   const e = eblOf(doc)!;
-  const name = (id: string) => L(st.orgs[id]?.short ?? { en: id, ar: id });
   /** issued on another platform: surrender goes to the carrier there (when Sila is connected to that platform); issued
    * into Sila by a connected carrier: surrender and paper are asked of that carrier, who decides in its own system */
   const elsewhere = !!e.dcsa?.td && !e.dcsa.api && !isSilaBill(st.shipments.find((s) => s.id === doc.shipment), doc.id);
@@ -295,11 +294,8 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       {/* asked of this agent or line: its answer */}
       {me && ship && surrenderAsk(doc)?.to === me.org.id && <div className="border-t border-line px-4 py-3"><SurrenderAnswer s={ship} me={me} doc={doc} /></div>}
       {me && ship && (
-        <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company"
+        <SignDrawer on={me} open={!!act} onClose={() => setAct(null)} tone="company"
           act={reach ? { name: "surrenderElsewhere", args: [ship.id, doc.id] } : e.dcsa?.api ? { name: "askSurrender", args: [ship.id, doc.id, act === "paper" ? "paper" : "delivery"] } : { name: act === "surrender" ? "surrenderEbl" : "eblToPaper", args: [ship.id, doc.id] }}
-          title={say(hw!.signTitle(act === "surrender" ? "surrender" : "paper"))}
-          fields={[{ label: say(PAPER_UI.ebl), value: doc.number, mono: true }, { label: say(PAPER_UI.carrier), value: reach ? `${reach.name} (${reach.platform})` : name(e.carrier) },
-            ...(act === "surrender" && !reach && !e.dcsa?.api ? [{ label: say(PAPER_UI.surrenderTo), value: name(agent ?? "") }] : [])]}
           confirmLabel={act === "surrender" ? say(PAPER_UI.surrenderForDelivery) : say(PAPER_UI.askForPaperOriginals)}
           onSigned={() => {
             if (reach) surrenderElsewhere(me.actor, ship.id, doc.id);

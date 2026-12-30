@@ -6,9 +6,9 @@ import { Fragment, useState } from "react";
 import { Check, Circle, FileStack, FileText, FileUp, Landmark, PackageCheck, Printer, Send } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { clock } from "@/lib/sila/env";
-import { actMatures, adviceWords, answerLine,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords,  toBankLabel, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
-import { actName, unpaidInstructionKind, chargesOnImporter, creditMatures, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, tenorText, unpaidInstruction, eucp } from "@/lib/sila/bank";
-import { DOC, docAs, paymentOf } from "@/lib/sila/catalog";
+import { actMatures, adviceWords, answerLine,  answerCollectionWords,   collectionTermsLine, collectionTermsWords, decisionWords,  goodsAtBankWords, goodsInstructionWords, instructBankWords, instructionLine, presentationAnswerWords, presentSetWords, receiveOriginalsWords, recordActWords, sendAdviceWords, sendOriginalsWords, unpaidDo, waiverAnswerWords } from "@/lib/sila/bank-words";
+import { actName, unpaidInstructionKind, chargesOnImporter, creditMatures, instructionChoices, protestOnReturn, callsOnFile, DISPOSAL, dueFrom, importerAsk, maturityDiffers, nextActs, presetAct, SHORT, shortAdviceOk, shortDue, shortOwed, unpaidInstruction, eucp } from "@/lib/sila/bank";
+import { docAs } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
 import { sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructBankOnGoods, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
@@ -23,7 +23,7 @@ import type { PageBlock } from "@/lib/sila/page";
 import { collectionInstructionCard, type CollectionInstructionCard } from "@/lib/sila/party-cards";
 import { amendmentCard, collectionCard, collectionStepList, presentedCard, receiptOf, setCard } from "@/lib/sila/bank-card";
 import { useNow, useSay, WithRefs } from "./bits";
-import { tidy, type Bi, listBi } from "@/lib/i18n";
+import { tidy, type Bi } from "@/lib/i18n";
 import { MetaLine, StepList, type Step } from "./steps";
 import { DocModal } from "./paper";
 import { TermHelp } from "./explain";
@@ -31,7 +31,7 @@ import { AddDocument } from "./add-document";
 import { BANK_ACTS_UI, COLLECTION_DECLINED, INTEREST_FROM } from "@/lib/sila/bank-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { rowDocId } from "@/lib/sila/rows";
-import { actsOf, lastAct, instructionOf, adviceOf, amendmentOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer, presentedOn } from "@/lib/sila/money";
+import { actsOf, lastAct, instructionOf, adviceOf, bankHoldOf, holdingBank, holdInstruction, holdReleased, maturityAnswer, presentedOn } from "@/lib/sila/money";
 import { NumberField } from "@/components/sila/number-field";
 import { DateField } from "@/components/date-field";
 
@@ -137,7 +137,6 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
   const short = Object.entries(how).filter(([, v]) => !!v).map(([doc, v]) => ({ doc, how: v as Short, ...(v === "other" ? { note: (note[doc] ?? "").trim() } : {}) }));
   // (the bank's receipt binds it: the examination runs from it, and it advises what is missing; signed, audit t4-11)
   const [signing, setSigning] = useState(false);
-  const docName = (id: string) => L(docAs(s, me.st.docs[id]) ?? { en: id, ar: id });
   return (
     <div className={bare ? "" : "border-t border-line px-5 py-4"}>
       {w.title && <h3 className="text-[13.5px] font-semibold">{L(w.title)}</h3>}
@@ -160,14 +159,7 @@ function ReceiveOriginalsForm({ s, me, set, bare }: { s: Shipment; me: Me; set: 
       </details>}
       <div className="mt-3 max-w-sm"><label className={label} htmlFor={`or-${set.id}`}>{say(BANK_ACTS_UI.yourReference)}</label><input id={`or-${set.id}`} value={ref} maxLength={TEXT_MAX.ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
       <Btn wait={needOf([[!ref.trim(), BANK_ACTS_UI.yourReference], [!shortAdviceOk(set.docs, short), BANK_ACTS_UI.howItDiffers]])} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{short.length ? say(BANK_ACTS_UI.recordThemReceivedAndAdvise) : say(BANK_ACTS_UI.recordThemReceived)}</Btn>
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "receiveOriginals", args: [s.id, set.id, ref.trim(), short] }}
-        title={say(BANK_ACTS_UI.originalsReceived)}
-        fields={[
-          { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
-          { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
-          { label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true },
-          ...short.map((x) => ({ label: docName(x.doc), value: x.how === "other" && x.note ? `${L(SHORT[x.how])}: ${x.note}` : L(SHORT[x.how]) })),
-        ]}
+      <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "receiveOriginals", args: [s.id, set.id, ref.trim(), short] }}
         confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
         onSigned={async (a) => { if (await receiveOriginals(me.actor, ...a)) setSigning(false); }} />
     </div>
@@ -193,10 +185,8 @@ function AdviceOpen({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
  * terms); a new one takes the last one's place while the importer hasn't answered.
  */
 function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; bare?: boolean }) {
-  const { L } = useT();
   const say = useSay();
   const [open, setOpen] = useState(false);
-  const buyer = L(me.st.orgs[s.importer]?.short ?? { en: "", ar: "" });
   const presenting = s.payment === "cad" && nextActs(s, set, me.st.bankSets).includes("presented");
   const w = sendAdviceWords(me.st, s, set);
   return (
@@ -209,8 +199,6 @@ function SendAdvice({ s, me, set, bare }: { s: Shipment; me: Me; set: BankSet; b
         // (named as what it is: a request for payment or for acceptance, the trust receipt, the Murabaha contract)
         name: say(w.sheetName),
         ...(w.about ? { about: say(w.about) } : {}),
-        fields: [{ label: say(BANK_ACTS_UI.set), value: set.id, mono: true }, { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true }, { label: say(BANK_ACTS_UI.to), value: buyer },
-          ...(w.withIt ? [{ label: say(BANK_ACTS_UI.withIt), value: say(w.withIt) }] : [])],
         act: (file, entered) => ({ name: "sendAdvice", args: [s.id, set.id, file, entered] }) }} />
     </div>
   );
@@ -298,7 +286,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
   const [toBuyer, setToBuyer] = useState<boolean | undefined>(undefined);
   const [against, setAgainst] = useState("");
   const [signing, setSigning] = useState(false);
-  const bank = L(st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" }), w = instructBankWords(st, s, set);
+  const w = instructBankWords(st, s, set);
   const full = dueFrom(st, set);
   const n = (x: string) => (x.trim() ? Number(x) : undefined);
   const amt = n(amount), pay = n(against);
@@ -312,14 +300,7 @@ function InstructBank({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
     <div className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{say(w.title)}</h3>
       <p className="mt-0.5 text-[12.5px] text-muted">{say(w.sub)}</p>
-      {kind && <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructCollection", args: [s.id, set.id, kind, note, terms] }}
-        title={say(w.signTitle)}
-        fields={[
-          { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
-          { label: say(BANK_ACTS_UI.bank), value: bank },
-          { label: say(BANK_ACTS_UI.instruction), value: what ?? "" },
-          ...(note.trim() ? [{ label: say(BANK_ACTS_UI.note), value: note.trim() }] : []),
-        ]}
+      {kind && <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructCollection", args: [s.id, set.id, kind, note, terms] }}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
         onSigned={async (a) => { if (!(await instructCollection(me.actor, ...a))) return; setSigning(false); }} />}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -369,12 +350,7 @@ export function InstructGoods({ s, me, open, onClose }: { s: Shipment; me: Me; o
         <label className="flex items-center gap-2.5 text-[13px]"><input type="radio" name="gi-kind" checked={kind === "keep"} onChange={() => setKind("keep")} className="size-4 accent-sea-500" />{say(w.keep)}</label>
       </fieldset>
       {kind === "release" && <div className="mt-3 max-w-lg"><label className={label} htmlFor="gi-to">{say(w.to)}</label><input id="gi-to" value={to} maxLength={TEXT_MAX.name} onChange={(e) => setTo(e.target.value)} className={field} /></div>}
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructBankOnGoods", args: [s.id, kind, kind === "release" ? to.trim() : undefined] }}
-        title={say(w.signTitle)}
-        fields={[
-          { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
-          { label: say(BANK_ACTS_UI.instruction), value: say(w.what(kind, to.trim())) },
-        ]}
+      <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "instructBankOnGoods", args: [s.id, kind, kind === "release" ? to.trim() : undefined] }}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
         onSigned={async (a) => { if (await instructBankOnGoods(me.actor, ...a)) { setSigning(false); onClose(); } }} />
     </Modal>
@@ -383,7 +359,6 @@ export function InstructGoods({ s, me, open, onClose }: { s: Shipment; me: Me; o
 
 /** The seller's collection instruction (URC 522 Art. 4), given before its documents go for collection. */
 export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: unknown }) {
-  const { L } = useT();
   const say = useSay();
   const k = s.collectionTerms;
   // the proceeds go to an account Sila verified for the seller when it has any: named among them, never typed (the
@@ -462,19 +437,8 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
             <Btn wait={needOf([[!account.trim(), BANK_ACTS_UI.accountForTheProceeds], [da && !(Number(days) >= 1 && Number(days) <= 360), BANK_ACTS_UI.tenorDays], [interest && !(Number(rate) > 0 && Number(rate) <= 50), BANK_ACTS_UI.ratePerYear], [inNeed && !needName.trim(), BANK_ACTS_UI.representative]])} onClick={() => setSigning(true)} className={btn.primary}>{k ? say(BANK_ACTS_UI.saveTheInstruction) : say(BANK_ACTS_UI.giveTheInstruction)}</Btn>
             {k && <button onClick={() => setEditing(false)} className={btn.ghost}>{say(UI.cancel)}</button>}
           </div>
-          <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "setCollectionTerms", args: [s.id, { account, remitting, charges, protest: da ? protest : onUnpaid === "protest", onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}),
+          <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "setCollectionTerms", args: [s.id, { account, remitting, charges, protest: da ? protest : onUnpaid === "protest", onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}),
               ...(interest ? { interest: { rate: Number(rate), from: da || iFrom !== "maturity" ? iFrom : "presentation", basis, noWaiver } } : {}), ...(inNeed ? { caseOfNeed: { name: needName.trim(), powers } } : {}), ...(other.trim() ? { other: other.trim() } : {}) }] }}
-            title={say(w.signTitle)}
-            fields={[
-              { label: say(BANK_ACTS_UI.proceedsTo), value: `${account.trim()}${remitting.trim() ? `, ${remitting.trim()}` : ""}`, mono: true },
-              { label: say(BANK_ACTS_UI.collectionCharges), value: charges === "drawer" ? say(BANK_ACTS_UI.ours) : say(BANK_ACTS_UI.theImporterS) },
-              ...(da ? [{ label: say(BANK_ACTS_UI.protestAtMaturity), value: protest ? say(BANK_ACTS_UI.yes) : say(BANK_ACTS_UI.no) }] : []),
-              { label: da ? say(BANK_ACTS_UI.ifNotAccepted) : say(BANK_ACTS_UI.ifUnpaid), value: say(unpaidDo(onUnpaid)) },
-              ...(da ? [{ label: say(BANK_ACTS_UI.tenor), value: L(tenorText({ days: Math.round(Number(days)), from })) }] : []),
-              ...(interest ? [{ label: say(BANK_ACTS_UI.interest), value: `${rate}% · ${say(INTEREST_FROM[da ? iFrom : iFrom === "maturity" ? "presentation" : iFrom])} · ${say(basis === 360 ? BANK_ACTS_UI.year360 : BANK_ACTS_UI.year365)} · ${say(noWaiver ? BANK_ACTS_UI.notToBeWaived : BANK_ACTS_UI.mayBeWaived)}` }] : []),
-              ...(inNeed ? [{ label: say(BANK_ACTS_UI.caseOfNeed), value: `${needName.trim()} · ${say(powers === "act" ? BANK_ACTS_UI.fullPowersToAct : BANK_ACTS_UI.forInformationOnly)}` }] : []),
-              ...(other.trim() ? [{ label: say(BANK_ACTS_UI.otherInstructions), value: other.trim() }] : []),
-            ]}
             confirmLabel={say(BANK_ACTS_UI.signAndSend)}
             onSigned={(a) => { setCollectionTerms(me.actor, ...a); setSigning(false); setEditing(false); }} />
         </div>
@@ -485,10 +449,9 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
 
 /** The applicant's signed answer to its bank's refusal: it waives the discrepancies, or not (the bank then decides). */
 function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
-  const { L } = useT();
   const say = useSay();
   const [waive, setWaive] = useState<boolean | null>(null);
-  const bank = L(me.st.orgs[set.to ?? ""]?.short ?? { en: "", ar: "" }), w = waiverAnswerWords(me.st, set);
+  const w = waiverAnswerWords(me.st, set);
   return (
     <div className="border-t border-line px-5 py-4">
       <h3 className="text-[13.5px] font-semibold">{say(w.title)}</h3>
@@ -497,16 +460,7 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
         <button onClick={() => setWaive(true)} className={btn.primary}>{say(BANK_ACTS_UI.waiveTheDiscrepancies)}</button>
         <button onClick={() => setWaive(false)} className={btn.secondary}>{say(BANK_ACTS_UI.donTWaive)}</button>
       </div>
-      <SignDrawer open={waive !== null} onClose={() => setWaive(null)} tone="company" signer={signer(me)} act={{ name: "answerWaiver", args: [s.id, set.id, !!waive] }}
-        title={say(waive ? w.waive : w.keep)}
-        fields={[
-          { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
-          { label: say(BANK_ACTS_UI.bank), value: bank },
-          // what the applicant waives: the discrepancies as the bank's notice states them, and its reference
-          { label: say(BANK_ACTS_UI.discrepancies), value: actsOf(set)?.[actsOf(set)!.length - 1]?.note ?? "" },
-          ...(actsOf(set)?.[actsOf(set)!.length - 1]?.ref ? [{ label: say(BANK_ACTS_UI.bankSReference), value: actsOf(set)![actsOf(set)!.length - 1].ref!, mono: true }] : []),
-          { label: say(BANK_ACTS_UI.yourAnswer), value: waive ? say(BANK_ACTS_UI.waiveTheDiscrepanciesAnswer) : say(BANK_ACTS_UI.donTWaiveAnswer) },
-        ]}
+      <SignDrawer on={me} open={waive !== null} onClose={() => setWaive(null)} tone="company" signer={signer(me)} act={{ name: "answerWaiver", args: [s.id, set.id, !!waive] }}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
         onSigned={async (a) => { if (await answerWaiver(me.actor, ...a)) { setWaive(null); } }} />
     </div>
@@ -515,12 +469,11 @@ function WaiverAnswer({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 
 /** The seller presents its set to the buyer's bank: through which bank of its own, then its signature. */
 function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
-  const { L } = useT();
   const say = useSay();
   const [open, setOpen] = useState(false);
   const [signing, setSigning] = useState(false);
   const [through, setThrough] = useState(set.bank ?? "");
-  const bank = L(me.st.orgs[s.bank ?? ""]?.short ?? { en: "", ar: "" }), w = presentSetWords(me.st, s, set);
+  const w = presentSetWords(me.st, s, set);
   return (
     <>
       <button onClick={() => setOpen(true)} className={cx(btn.primary, "shrink-0 px-3 py-1.5 text-[12.5px]")}><Send className="size-4" />{say(w.button)}</button>
@@ -537,15 +490,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
             : <div><label className={label} htmlFor="ps-through">{say(BANK_ACTS_UI.throughYourBankOptional)}</label><input maxLength={TEXT_MAX.line} id="ps-through" value={through} onChange={(e) => setThrough(e.target.value)} className={field} /></div>}
         </div>
       </Modal>
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "presentBankSet", args: [s.id, set.id, through] }}
-        title={say(w.signTitle)}
-        fields={[
-          { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
-          { label: say(BANK_ACTS_UI.documents), value: say(w.docs) },
-          { label: say(toBankLabel(s)), value: bank },
-          ...(s.sellerBank ? [{ label: say(BANK_ACTS_UI.through), value: L(me.st.orgs[s.sellerBank]?.name ?? { en: "", ar: "" }) }] : through.trim() ? [{ label: say(BANK_ACTS_UI.through), value: through.trim() }] : []),
-          { label: say(BANK_ACTS_UI.under), value: say(paymentOf(s)?.name ?? BANK_ACTS_UI.documentaryCollection) },
-        ]}
+      <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "presentBankSet", args: [s.id, set.id, through] }}
         confirmLabel={say(BANK_ACTS_UI.signAndPresent)}
         onSigned={async (a) => { if (await presentBankSet(me.actor, ...a)) { setSigning(false); setOpen(false); } }} />
     </>
@@ -555,7 +500,7 @@ function PresentButton({ s, me, set }: { s: Shipment; me: Me; set: BankSet }) {
 /** The bank records what it did with the set: its decision, its own reference, and (refused) the discrepancies. `bare`:
  * inside a step of its own, which names it. */
 function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankSet; acts: BankActKind[]; bare?: boolean }) {
-  const { L, lang } = useT();
+  const { L } = useT();
   const say = useSay();
   // its own decision whenever it has more than one act to record, whatever the importer said: nothing is chosen for it
   // (bank.ts presetAct)
@@ -636,18 +581,7 @@ function RecordAct({ s, me, set, acts, bare }: { s: Shipment; me: Me; set: BankS
         </fieldset>
       )}
       <Btn wait={needOf([[!chosen, UI.aChoice], [!ref.trim(), BANK_ACTS_UI.yourReference], [pick === "discrepant" && !note.trim(), BANK_ACTS_UI.theDiscrepancies], [pick === "discrepant" && !disposal, BANK_ACTS_UI.whatYouDoWithThe], [dated && !maturity, pick === "accepted" ? BANK_ACTS_UI.maturityDateOfTheAccepted : BANK_ACTS_UI.creditMaturity]])} onClick={() => setSigning(true)} className={cx(btn.primary, "mt-3")}>{say(BANK_ACTS_UI.reviewAndSign)}</Btn>
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "recordBankAct", args: [s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(dated && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }] }}
-        title={say(w.signTitle)}
-        fields={[
-          { label: say(BANK_ACTS_UI.set), value: set.id, mono: true },
-          { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
-          { label: say(BANK_ACTS_UI.recorded), value: L(nameOf(pick)) },
-          ...(ref.trim() ? [{ label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true }] : []),
-          ...(said ? [{ label: pick === "discrepant" ? say(BANK_ACTS_UI.discrepancies) : say(BANK_ACTS_UI.note), value: said }] : []),
-          ...(pick === "discrepant" && disposal ? [{ label: say(BANK_ACTS_UI.theDocuments), value: L(DISPOSAL[disposal]) }] : []),
-          ...(dated && maturity ? [{ label: say(BANK_ACTS_UI.maturesOn), value: fmtDate(maturity, lang) }] : []),
-          ...(sent.length ? [{ label: say(BANK_ACTS_UI.returnedForCorrection), value: L(listBi(sent.map((id) => docAs(s, st.docs[id]) ?? { en: id, ar: id }), { things: true, and: false })) }] : []),
-        ]}
+      <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "recordBankAct", args: [s.id, set.id, pick, ref, said, sent, { ...(pick === "discrepant" && disposal ? { disposal } : {}), ...(dated && maturity ? { maturity: new Date(`${maturity}T12:00:00Z`).toISOString() } : {}) }] }}
         confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
         onSigned={async (a) => { if (!(await recordBankAct(me.actor, ...a))) return; setSigning(false); setRef(""); setNote(""); setBack([]); setMaturity(""); setDisposal(null); }} />
     </div>
@@ -727,13 +661,7 @@ export function GoodsAtBank({ s, me, block }: { s: Shipment; me: Me; block?: Pag
           </div>}
           <div className="max-w-xs"><label className={label} htmlFor="gr-ref">{say(BANK_ACTS_UI.yourReference)}</label><input maxLength={TEXT_MAX.ref} id="gr-ref" value={ref} onChange={(e) => setRef(e.target.value)} className={cx(field, "ltr")} /></div>
           <Btn wait={needOf([[elsewhere && !other.trim(), BANK_ACTS_UI.releasedToNameAndWhere], [!ref.trim(), BANK_ACTS_UI.yourReference]])} onClick={() => setSigning(true)} className={ended ? btn.primary : btn.secondary}><PackageCheck className="size-4" />{say(w.button)}</Btn>
-          <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", args: [s.id, ref.trim(), elsewhere && ended ? other.trim() : undefined] }}
-            title={say(w.signTitle)}
-            fields={[
-              { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
-              { label: say(BANK_ACTS_UI.releasedTo), value: say(w.releasedTo) },
-              ...(ref.trim() ? [{ label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true }] : []),
-            ]}
+          <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "releaseGoods", args: [s.id, ref.trim(), elsewhere && ended ? other.trim() : undefined] }}
             confirmLabel={say(BANK_ACTS_UI.signAndRelease)}
             onSigned={async (a) => { if (await releaseGoods(me.actor, ...a)) { setSigning(false); setRef(""); } }} />
         </div>
@@ -755,7 +683,6 @@ export function AmendmentAnswer({ s, me, block }: { s: Shipment; me: Me; block?:
   const m = (block?.card as ReturnType<typeof amendmentCard> | undefined) ?? amendmentCard(st, s, me.actor);
   if (!m) return null;
   const { doc: d, words: w, changes } = m;
-  const bank = L(st.orgs[d.submittedBy]?.short ?? { en: "", ar: "" });
   return (
     <Card className="mt-6 px-5 py-4">
       {/* (its title and line as its page's model has them, said once: page.ts onePage) */}
@@ -767,14 +694,7 @@ export function AmendmentAnswer({ s, me, block }: { s: Shipment; me: Me; block?:
         <button onClick={() => setAccept(true)} className={btn.primary}>{say(BANK_ACTS_UI.accept)}</button>
         <button onClick={() => setAccept(false)} className={btn.secondary}>{say(BANK_ACTS_UI.reject)}</button>
       </div>
-      <SignDrawer open={accept !== null} onClose={() => setAccept(null)} tone="company" signer={signer(me)} act={{ name: "answerAmendment", args: [s.id, d.id, !!accept] }}
-        title={say(accept ? w.accept : w.reject)}
-        fields={[
-          { label: say(DOC.LC.name), value: d.number, mono: true },
-          { label: say(BANK_ACTS_UI.amendment), value: amendmentOf(d)!.no, mono: true },
-          { label: say(BANK_ACTS_UI.from), value: bank },
-          { label: say(BANK_ACTS_UI.yourAnswer), value: accept ? say(BANK_ACTS_UI.accept) : say(BANK_ACTS_UI.reject) },
-        ]}
+      <SignDrawer on={me} open={accept !== null} onClose={() => setAccept(null)} tone="company" signer={signer(me)} act={{ name: "answerAmendment", args: [s.id, d.id, !!accept] }}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
         onSigned={async (a) => { if (await answerAmendment(me.actor, ...a)) { setAccept(null); } }} />
     </Card>
@@ -803,12 +723,7 @@ export function DeclineAmendment({ s, me, itemKey }: { s: Shipment; me: Me; item
           <div><label className={label} htmlFor="da-why">{say(BANK_ACTS_UI.reason)}</label><textarea maxLength={TEXT_MAX.reason} id="da-why" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>
         </div>
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineAmendment", args: [s.id, itemKey, ref, why] }}
-        title={say(BANK_ACTS_UI.declineTheAmendmentTitle)}
-        fields={[
-          ...(ref.trim() ? [{ label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true }] : []),
-          { label: say(BANK_ACTS_UI.reason), value: why.trim() },
-        ]}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineAmendment", args: [s.id, itemKey, ref, why] }}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
         onSigned={async (a) => { if (await declineAmendment(me.actor, ...a)) { setSign(false); } }} />
     </>
@@ -837,12 +752,7 @@ export function DeclineCredit({ s, me }: { s: Shipment; me: Me }) {
         </div>
       </Modal>
       {/* the bank's decision on the application, under its own reference: signed like each of its acts */}
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineCredit", args: [s.id, ref, why] }}
-        title={say(BANK_ACTS_UI.declineTheLetterOfCredit)}
-        fields={[
-          ...(ref.trim() ? [{ label: say(BANK_ACTS_UI.yourReference), value: ref.trim(), mono: true }] : []),
-          { label: say(BANK_ACTS_UI.reason), value: why.trim() },
-        ]}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="company" signer={signer(me)} act={{ name: "declineCredit", args: [s.id, ref, why] }}
         confirmLabel={say(BANK_ACTS_UI.signAndSend)}
         onSigned={async (a) => { if (await declineCredit(me.actor, ...a)) { setSign(false); } }} />
     </>
@@ -977,13 +887,7 @@ function AnswerCollection({ s, me, onDeclined }: { s: Shipment; me: Me; onDeclin
           <button onClick={() => { setDeclining(false); setWhy(""); }} className={btn.ghost}>{say(UI.cancel)}</button>
         </>}
       </div>
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerCollection", args: declining ? [s.id, false, ref.trim(), why.trim()] : [s.id, true, ref.trim()] }}
-        title={say(declining ? BANK_ACTS_UI.declineTheCollection : BANK_ACTS_UI.handleTheCollection)}
-        fields={[
-          { label: say(BANK_ACTS_UI.shipment), value: s.id, mono: true },
-          { label: say(BANK_ACTS_UI.yourReferenceForTheCollection), value: ref.trim(), mono: true },
-          ...(declining ? [{ label: say(BANK_ACTS_UI.reason), value: why.trim() }] : []),
-        ]}
+      <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerCollection", args: declining ? [s.id, false, ref.trim(), why.trim()] : [s.id, true, ref.trim()] }}
         confirmLabel={say(BANK_ACTS_UI.signAndRecord)}
         onSigned={async (a) => {
           if (a[1]) { if (await answerCollection(me.actor, ...a)) setSigning(false); return; }
