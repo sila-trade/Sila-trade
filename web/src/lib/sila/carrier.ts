@@ -63,5 +63,6 @@ export function flightsOf(s: string): string[] {
   const t = s.replace(/\b[A-Z](?: [A-Z]\b){2,}/g, (m) => m.replace(/ /g, ""));
   return [...new Set([...t.matchAll(/\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?(\d{1,4}[A-Z]?)\b/g)].map((m) => `${m[1]} ${m[2]}`))];
 }
-/** The leg that brings the goods in, the declaration's means of transport: the last flight the document names. */
-export const arrivingFlight = (s?: string): string => (s ? flightsOf(s).at(-1) ?? s.trim() : "");
+/** The leg that brings the goods in, the declaration's means of transport: the last flight the document names, else the
+ * entry as written. */
+export const arrivingFlight = (s: string): string => [s.trim(), ...flightsOf(s)].at(-1)!;

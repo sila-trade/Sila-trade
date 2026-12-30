@@ -255,7 +255,7 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
     : { note: true, v: p.state === "included" ? inLang(tx, msg("filing.sheetRows.1", { rule: { code: `${v.rule}` } })) : p.state === "owed" ? inLang(tx, msg("engine.originWaitWords.2", { c: { list: [{ docType: p === v.insurance ? "INSCERT" : "FREIGHT" }] } }), { s })
       : p.declined ? inLang(tx, msg("filing.notInsured")) : p.unanswered ? inLang(tx, msg("filing.insuranceUnanswered")) : p.doc ? inLang(tx, msg("filing.x2")) : inLang(tx, msg("filing.x3")), from: p.doc };
   const means = s.mode === "sea" ? dottedIn([tr?.vessel, tr?.voyage], lang)
-    : s.mode === "air" ? arrivingFlight(tr?.flight) : tr?.plate ?? "";
+    : s.mode === "air" ? arrivingFlight(tr?.flight ?? "") : tr?.plate ?? "";
   // (a place in its Arabic name by its code where the trade's list has one, never Latin letters among the Arabic; audit 228 KUX-10)
   const place = (p?: Bi, code?: string) => (p ? `${L(placeInArabic(p, code))}${code ? ` (${code})` : ""}` : code ?? "—");
   const gcc = est.each.length > 0 && est.each.every((x) => x.gcc);
