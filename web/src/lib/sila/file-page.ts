@@ -501,7 +501,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const rowLine = (it: ChecklistItem): Bi | undefined => {
     const l = line(it);
     if (!l) return oneDue && dueOf(it) === oneDue ? undefined : askedDueWords(st, s, it, now);
-    const d = !isOpen(it) && rowDoc(st, it), am = d && d.addedFor !== org ? creditNote(st, s, it) : undefined;
+    const d = !isOpen(it) && rowDoc(st, it), am = d && d.addedFor !== org ? creditNote(st, s, it, org === s.exporter) : undefined;
     return am ? dotted([l, am]) : l;
   };
   return { items, held, left, fixes, oneDue, words, line, rowLine };

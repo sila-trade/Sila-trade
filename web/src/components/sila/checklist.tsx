@@ -425,7 +425,7 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {/* the eBL in Sila, where it stands: drafted, with the shipper, approved, or being amended by its issuer */}
           {rw.draft && <div className="mt-1 text-[12px] font-medium text-sea-600">{say(rw.draft)}</div>}
           {rw.warnings.map((w, i) => <div key={i} className="mt-0.5 text-[12px] text-warn">{say(w)}</div>)}
-          {rowDocId(it) && creditNote(me.st, s, it) && <div className="mt-0.5 text-[12px] text-muted">{L(creditNote(me.st, s, it)!)}</div>}
+          {rowDocId(it) && creditNote(me.st, s, it, me.org.id === s.exporter) && <div className="mt-0.5 text-[12px] text-muted">{L(creditNote(me.st, s, it, me.org.id === s.exporter)!)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
           {/* the invoice's paper original: customs sees it only on request; the broker marks it received (audit 228 KDT-13) */}
