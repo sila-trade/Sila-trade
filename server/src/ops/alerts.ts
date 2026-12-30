@@ -3,6 +3,7 @@ import type { Config } from "../config";
 import type { Change } from "../http/bus";
 import { changeOf } from "../http/refresh";
 import { execute, systemCaller } from "../core/execute";
+import { servicesStatus } from "./services";
 import { opsStatus, type Check, type Jobs } from "./status";
 
 // When a check on Sila's monitoring page goes red, or comes back, Sila's admin is told by a notification, read on
@@ -25,7 +26,16 @@ export function changes(checks: Check[], was: Seen, at: string): { tell: Check[]
 }
 
 export async function alertOps(pool: Pool, config: Config, jobs: Jobs, publish: (c: Change) => void, now = Date.now()): Promise<string[]> {
-  const { checks } = await opsStatus(pool, config, jobs);
+  return alertChecks(pool, config, (await opsStatus(pool, config, jobs)).checks, publish, now);
+}
+
+/** The services asked each minute (ops/services.ts), told as the monitoring's other checks are. */
+export async function alertServices(pool: Pool, config: Config, publish: (c: Change) => void, now = Date.now()): Promise<string[]> {
+  return alertChecks(pool, config, await servicesStatus(config), publish, now);
+}
+
+/** Tell of `checks` that changed since last seen; the others' last states are kept as they were. */
+async function alertChecks(pool: Pool, config: Config, checks: Check[], publish: (c: Change) => void, now: number): Promise<string[]> {
   const was = (await pool.query<{ value: Seen }>("select value from settings where key = $1", [KEY])).rows[0]?.value ?? {};
   const at = new Date(now).toISOString();
   const { tell, seen } = changes(checks, was, at);
@@ -33,6 +43,6 @@ export async function alertOps(pool: Pool, config: Config, jobs: Jobs, publish: 
     const out = await execute(pool, SYSTEM, "opsAlert", [c.name, c.ok, { en: c.detail, ar: c.ar }], `ops-alert:${c.name}:${c.ok ? "ok" : "red"}:${at}`, { publicUrl: config.PUBLIC_URL });
     if (out.changed && !out.quiet) publish(changeOf(out));
   }
-  await pool.query("insert into settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [KEY, seen]);
+  await pool.query("insert into settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [KEY, { ...was, ...seen }]);
   return tell.map((c) => c.name);
 }

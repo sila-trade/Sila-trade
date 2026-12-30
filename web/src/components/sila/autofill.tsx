@@ -22,7 +22,7 @@ import { T_AUTOFILL_UI } from "@/lib/sila/trade-ui";
 // the ones it isn't sure of are marked, and the document shows beside the form to check against. Nothing is sent until
 // the sender signs.
 
-type Fill = "idle" | "reading" | "done" | "unreadable" | "off";
+type Fill = "idle" | "reading" | "done" | "unreadable" | "later" | "off";
 
 export function useAutofill() {
   const reading = useRef<Promise<ReadForForm> | null>(null);
@@ -62,7 +62,7 @@ export function useAutofill() {
       // sender typed or picked while Sila read is kept; the same class as the place picker's late blur, release run 468)
       const entered = now();
       const read = withReading(entered, r, parties, shipper);
-      if (!read) { setFill(r.unreadable ? "unreadable" : "off"); return; }
+      if (!read) { setFill(r.later ? "later" : r.unreadable ? "unreadable" : "off"); return; }
       // the transport document a credit calls for is the one the file holds (its sea waybill, its bill of lading)
       if (transport && read.entered.calls) read.entered.calls = [...new Set(read.entered.calls.map((t) => CARRIAGE.includes(t) ? transport : t))];
       // a transport document's places, matched to Sila's lists (the country the goods leave from for the loading place)
@@ -144,6 +144,7 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
           ? say(autofillWords(0, m))
           : say(T_AUTOFILL_UI.silaFoundNothingToFill))
           : a.fill === "unreadable" ? say(T_AUTOFILL_UI.silaCouldnTReadThis)
+          : a.fill === "later" ? say(T_AUTOFILL_UI.silaCanTReadFilesNow)
           : a.fill === "off" ? say(T_AUTOFILL_UI.silaDoesnTReadThis)
           : a.view?.name}
       </p>

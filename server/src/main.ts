@@ -46,7 +46,7 @@ import { fillAgenciesLive, fillAgencyDesks } from "./ops/columns";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
 import { awake, restAfter, wakeFor, windowOpens } from "./ops/idle";
-import { alertOps } from "./ops/alerts";
+import { alertOps, alertServices } from "./ops/alerts";
 import type { Jobs } from "./ops/status";
 import { homeClock } from "../../web/src/lib/format";
 import { PERIODS } from "@core/periods";
@@ -380,6 +380,13 @@ if (config.ROLE !== "web") {
     finally { alerting = false; }
   };
   const alerts = setInterval(() => { if (awake()) void alert(); }, 600_000);
+  // (and the services uploads depend on, each minute: audit 228 KDR-12)
+  let asking = false;
+  const services = setInterval(() => {
+    if (!awake() || asking) return;
+    asking = true;
+    void alertServices(pool, config, (c) => bus.publish(c)).then((told) => { if (told.length) log.warn({ told }, "monitoring alerts"); }, (e) => log.error({ err: (e as Error).message }, "monitoring alerts")).finally(() => { asking = false; });
+  }, 60_000);
   // work over every file, a page at a time (ops/pages.ts): what each page changed is heard by the reads kept and the screens
   let paging = false;
   const pages = async () => {
@@ -448,7 +455,7 @@ if (config.ROLE !== "web") {
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
   if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
-  process.once("beforeExit", () => { clearInterval(alerts); clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(weighs); clearInterval(watches); clearInterval(rounds); clearInterval(rechecks); clearInterval(windows); });
+  process.once("beforeExit", () => { clearInterval(alerts); clearInterval(services); clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(weighs); clearInterval(watches); clearInterval(rounds); clearInterval(rechecks); clearInterval(windows); });
   void work();
   void transfers();
   void asked();

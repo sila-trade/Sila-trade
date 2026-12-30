@@ -13,6 +13,8 @@ import { nameKeyWords, namesCompany } from "./legal-forms";
 export type FilePart = { type?: DocType; from: number; to: number };
 
 export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; notifyName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean;
+  /** the reading didn't come: Sila's OCR was down longer than its tries (audit 228 KDR-02), never the file's fault */
+  later?: boolean;
   /** the document's own title, where Sila read one (server reader/rules.ts titleOf) */
   title?: DocType;
   /** the documents the file holds, by their pages, where it holds more than one (server reader/rules.ts documentsIn) */

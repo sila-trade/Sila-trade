@@ -157,7 +157,8 @@ services:
     environment:
       OCR_TOKEN: ${OCR_TOKEN}
 
-  # every upload is scanned before it is kept; its definitions updated by freshclam inside it
+  # every upload is scanned before it is kept; its definitions updated by freshclam inside it (4 GB: freshclam loads
+  # the new definitions beside the old before it lets them go, about 3 GB at once; audit 228 KDR-12)
   clamav:
     image: clamav/clamav:1.4
     restart: unless-stopped
@@ -165,7 +166,7 @@ services:
     volumes:
       - clamdb:/var/lib/clamav
     deploy:
-      resources: { limits: { memory: 2g } }
+      resources: { limits: { memory: 4g } }
 
   # TLS for both public hosts (a certificate from Let's Encrypt with CADDY_TLS=<e-mail>, or Caddy's own CA with
   # CADDY_TLS=internal), the requests shared between the web instances, the response counts the monitor reads

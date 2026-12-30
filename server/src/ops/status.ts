@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { servicesStatus } from "./services";
 import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
@@ -275,6 +276,8 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   const since = Date.now() - WINDOW_MIN * 60_000;
   const signIns = keycloakOn(config) ? await loginErrorsSince(config, since).catch(() => null) : null;
   checks.push(refusalsCheck(refusalsIn(), signIns));
+  // (the services uploads depend on, as they answer now: ops/services.ts, audit 228 KDR-12)
+  checks.push(...(await servicesStatus(config)));
   return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks, settings: await launchSettings(pool, config) };
 }
 

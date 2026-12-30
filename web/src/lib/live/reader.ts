@@ -12,8 +12,9 @@ export { withReading, type ReadForForm } from "../sila/form-reading";
 // Either way the sender confirms every field before signing.
 
 export const readForForm = (sha256: string, type: DocType) =>
-  // (a request that failed is a file Sila couldn't read just now, never "Sila doesn't read this kind of document")
-  api<ReadForForm>("POST", "/api/reader/read", { sha256, type }).then((r): ReadForForm => ({ ...r, type })).catch((): ReadForForm => ({ mode: "prefill", unreadable: true, type }));
+  // (a request that failed is a file Sila couldn't read just now, never "Sila doesn't read this kind of document", nor
+  // a file with no text: audit 228 KDR-02)
+  api<ReadForForm>("POST", "/api/reader/read", { sha256, type }).then((r): ReadForForm => ({ ...r, type })).catch((): ReadForForm => ({ mode: "prefill", unreadable: true, later: true, type }));
 
 const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 // the words that name one Kuwait post apart from the others

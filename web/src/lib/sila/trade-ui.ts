@@ -293,6 +293,8 @@ export const T_AUTOFILL_UI = {
   readingTheDocument: b("Reading the document…", "جارٍ قراءة المستند…"),
   showTheDocument: b("Show the document", "اعرضوا المستند"),
   silaCouldnTReadThis: b("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتبوا بياناته منه."),
+  // (the reading service down longer than its tries: the file is fine; audit 228 KDR-02)
+  silaCanTReadFilesNow: b("Sila can't read files just now. Type the details from the file; it is kept as it is.", "لا تستطيع صلة قراءة الملفات الآن. اكتبوا البيانات من الملف؛ يُحفظ الملف كما هو."),
   silaDoesnTReadThis: b("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتبوا بياناته."),
   silaFoundNothingToFill: b("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتبوا بياناته."),
   theDocumentSDetailsAs: b("The document's details, as it states them", "بيانات المستند كما يذكرها"),

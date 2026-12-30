@@ -302,6 +302,22 @@ export async function activePdf(bytes: Buffer): Promise<string[]> {
 }
 
 export type Clamd = { host: string; port: number; timeoutMs: number };
+/** clamd's address from the setting (CLAMAV, host:port). */
+export const clamdAt = (clamav: string, timeoutMs: number): Clamd => { const [host, port] = clamav.split(":"); return { host, port: Number(port), timeoutMs }; };
+
+/** Whether clamd answers (its PING): asked by the monitoring each minute (ops/services.ts; audit 228 KDR-12). */
+export function clamPing(c: Clamd): Promise<boolean> {
+  return new Promise((resolve) => {
+    const sock = net.createConnection({ host: c.host, port: c.port });
+    let answer = "";
+    const done = (ok: boolean) => { sock.destroy(); resolve(ok); };
+    sock.setTimeout(c.timeoutMs, () => done(false));
+    sock.on("error", () => done(false));
+    sock.on("data", (d) => { answer += d.toString("latin1"); if (answer.includes("PONG")) done(true); });
+    sock.on("end", () => done(answer.includes("PONG")));
+    sock.on("connect", () => sock.write("zPING\0"));
+  });
+}
 
 /** ClamAV's verdict on the bytes (clamd INSTREAM): clean, or the signature it found. Throws when clamd can't answer. */
 export function clamScan(c: Clamd, bytes: Buffer): Promise<{ clean: true } | { clean: false; signature: string }> {
@@ -498,8 +514,14 @@ export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: 
   // and later left out of the set as "too large"; audit 228 KDR-03)
   if (!(await fileOpens(bytes, mime))) return { ok: false, code: "damaged_file", status: 422, message: "The file is damaged. Save or scan it again and upload that." };
   if (clamav) {
-    const [host, port] = clamav.split(":");
-    const v = await clamScan({ host, port: Number(port), timeoutMs: 15_000 }, bytes).catch(() => null);
+    // (asked three times, a second and three apart, before the upload is refused as not scanned: a scanner
+    // reloading its signatures misses an answer or two; audit 228 KDR-12)
+    let v: Awaited<ReturnType<typeof clamScan>> | null = null;
+    for (const wait of [0, 1000, 3000]) {
+      if (wait) await new Promise((ok) => setTimeout(ok, wait));
+      v = await clamScan(clamdAt(clamav, 15_000), bytes).catch(() => null);
+      if (v) break;
+    }
     if (!v) return { ok: false, code: "scan_unavailable", status: 503, message: "The file can't be scanned right now. Try again in a moment." };
     if (!v.clean) return { ok: false, code: "infected", status: 422, message: "The antivirus found something in this file; it wasn't kept.", signature: v.signature };
   }
