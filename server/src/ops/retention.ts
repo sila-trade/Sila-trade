@@ -4,6 +4,8 @@ import type { Change } from "../core/persist";
 import { tx } from "../db/q";
 import { appendEvents } from "../ledger/events";
 import { OPERATOR } from "@core/gov";
+import { IDLE_GRACE_DAYS } from "@core/actions";
+import { queuePages } from "./pages";
 
 // How long Sila keeps what (OD-73, the owner's answer of 6 December; counsel to confirm the periods against the
 // Commercial Law, Decree-Law 68/1980 Art. 32, and the AML Law 106/2013 Art. 11): trade records 10 years after the file
@@ -49,7 +51,9 @@ export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ ma
   }), 0);
   // personal data in the command log and signatures: each year's key destroyed once it is past its five years
   const keys = await part("keys", () => destroyOldKeys(pool, now), [] as string[]);
-  // trade records: ten years after the file closes
+  // the files nothing was done on for IDLE_MONTHS, with no declaration: closed, their parties told (audit 228 KBS-10)
+  await part("idle", () => queuePages(pool, { command: "closeIdleFiles", args: [], where: "idle", key: `idle-files:${now.toISOString().slice(0, 10)}` }), undefined);
+  // trade records: ten years after the file closes; a file Sila closed for nothing done on it, IDLE_GRACE_DAYS after
   const files = await part("files", () => endFiles(pool, now), [] as string[]);
   const run: RetentionRun = { at: now.toISOString(), errors };
   await pool.query("insert into settings (key, value, updated_at) values ($1, $2, now()) on conflict (key) do update set value = excluded.value, updated_at = now()", [RETENTION_LAST, run]);
@@ -62,8 +66,10 @@ export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ ma
  * saying so (the ledger keeps hashes only), with its readings, its stored files nothing else uses, the e-mails about it
  * and its marks on the public chain. Which files ended.
  */
-const ENDED = `select id from shipments where updated_at < $1::timestamptz - make_interval(years => $2) and coalesce(
-    data->'cancelled'->>'at', data->'declaration'->>'filedAt', data->'declaration'->>'approvedAt')::timestamptz < $1::timestamptz - make_interval(years => $2)`;
+const ENDED = `select id from shipments where (updated_at < $1::timestamptz - make_interval(years => $2) and coalesce(
+    data->'cancelled'->>'at', data->'declaration'->>'filedAt', data->'declaration'->>'approvedAt')::timestamptz < $1::timestamptz - make_interval(years => $2))
+  or (data->'cancelled'->>'idle' = 'true' and updated_at < $1::timestamptz - make_interval(days => $3)
+    and (data->'cancelled'->>'at')::timestamptz < $1::timestamptz - make_interval(days => $3))`;
 /** The rows of the ledger-recorded tables an ended file takes with it. */
 const OF_FILE: [string, string][] = [
   ["shipments", "id in (select id from ended_files)"],
@@ -83,7 +89,7 @@ export async function endFiles(pool: Pool, now = new Date()): Promise<string[]> 
     // (the audit log and the signatures are kept against any change, but not past their file's ten years: this
     // transaction alone may delete their rows, migration 0044; audit SC-05)
     await q.query("select set_config('sila.retention', 'on', true)");
-    await q.query(`create temp table ended_files on commit drop as ${ENDED}`, [now.toISOString(), KEPT.tradeYears]);
+    await q.query(`create temp table ended_files on commit drop as ${ENDED}`, [now.toISOString(), KEPT.tradeYears, IDLE_GRACE_DAYS]);
     const files = (await q.query<{ id: string }>("select id from ended_files order by id")).rows.map((r) => r.id);
     if (!files.length) return [];
     const changes: Change[] = [], ids: Record<string, string[]> = {};

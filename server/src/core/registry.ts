@@ -477,6 +477,8 @@ export const TYPED = {
   papersToAccounts: spec(t(), () => ({ filesWhere: [{ where: `decl_state not in ${DECLARED} and not cancelled and data->'checklist' @> '[{"fromPapers": true}]'`, params: [] }] }), { system: true }),
   // (work over every file goes a page of ids at a time, ops/pages.ts: never every file in one command; audit t8-02)
   recheckFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
+  // the files with no declaration and nothing done on them for IDLE_MONTHS, closed (actions.ts closeIdleFiles; audit 228 KBS-10)
+  closeIdleFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
   // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
   retariffFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
   // what an act over the rules or the bans did, reaching the files a page at a time (actions.ts measureReaches, liftReaches, rulesReach)

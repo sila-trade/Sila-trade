@@ -18,7 +18,7 @@ import { customsDeclined } from "./declared";
 import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
-import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, filedNumber, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
+import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 import { catalogued } from "./catalogued";
 import { accountOf, opensAndPays, refundAsked } from "./billing";
@@ -999,9 +999,12 @@ export const canCorrectCourier = (st: St, s: Shipment, a: Actor) => {
 export const canWithdrawAdvance = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && a.org === s.exporter && !!advanceReceivedOf(s) && !shipped(s) && !!person(st, a);
 /** A file cancelled by mistake: the company that cancelled it, unless Sila removed that company or a bank ended the
- * file's credit on it. */
+ * file's credit on it; one Sila closed for nothing done on it, the importer's side (audit 228 KBS-10). */
 export const canRestoreFile = (st: St, s: Shipment, a: Actor) =>
-  isCancelled(s) && !closedByRemoval(s) && cancelledBy(st, s) === a.org && !creditCancelOf(s) && !!person(st, a);
+  isCancelled(s) && !closedByRemoval(s) && (closedIdle(s) ? actsForImporter(st, s, a) : cancelledBy(st, s) === a.org) && !creditCancelOf(s) && !!person(st, a);
+/** A file Sila closes for nothing done on it since `before`: open, and not declared (actions.ts closeIdleFiles; audit 228
+ * KBS-10). */
+export const closesIdle = (s: Shipment, before: string) => !isCancelled(s) && !isDeclared(s) && lastActed(s) < before;
 /** The carrier discharging at another port after loading: the importer's side records it, before the declaration. */
 export const canChangeDischarge = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && actsForImporter(st, s, a) && shipped(s) && !isDeclaredState(s) && !!person(st, a);

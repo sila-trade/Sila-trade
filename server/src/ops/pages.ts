@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import type { CommandName } from "@core/actions";
+import { type CommandName, IDLE_MONTHS } from "@core/actions";
 import type { Q } from "../db/q";
 import { execute, systemCaller } from "../core/execute";
 import { LEASE, whileLeased } from "./lease";
@@ -21,6 +21,8 @@ const WHERE = {
   unreleased: UNRELEASED,
   // the files still being prepared: the rules and the tariff reach them
   undeclared: `not cancelled and decl_state not in ${DECLARED}`,
+  // the files still being prepared that nothing has changed for IDLE_MONTHS: Sila closes them (audit 228 KBS-10)
+  idle: `not cancelled and decl_state not in ${DECLARED} and updated_at < now() - make_interval(months => ${IDLE_MONTHS})`,
 } as const;
 export type Reach = keyof typeof WHERE;
 

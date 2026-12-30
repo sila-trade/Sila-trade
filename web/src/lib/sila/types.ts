@@ -1284,7 +1284,9 @@ export type Shipment = {
   clientOff?: true;
   demoFlaws?: string[]; // sample documents carry these until corrected (demo only)
   /** Cancelled before it was declared (opened by mistake, the order fell through): kept, with the reason. */
-  cancelled?: { at: string; by: string; reason: Bi; org?: string; gone?: string; reopen?: string[] };
+  // (`idle`: Sila closed it, no declaration and nothing done on it for IDLE_MONTHS; its importer's side restores it, and
+  // it is deleted IDLE_GRACE_DAYS after: audit 228 KBS-10)
+  cancelled?: { at: string; by: string; reason: Bi; org?: string; gone?: string; reopen?: string[]; idle?: true };
   /** each correction of a record another body's decision stands on, by whoever recorded it, with its reason (the
    * owner, 24 December 2026): the filing number, customs' release, the originals' courier, the advance's confirmation,
    * a cancellation undone, the port of discharge after loading */

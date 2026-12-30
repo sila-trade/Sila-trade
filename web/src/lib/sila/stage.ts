@@ -17,6 +17,10 @@ export const filedNumber = (s: Pick<Shipment, "declaration">) => s.declaration.t
 export const cancellationOf = (s: Pick<Shipment, "cancelled">) => s.cancelled;
 /** The company Sila removed from Sila, whose removal closed the file (actions.ts closeFile). */
 export const closedByRemoval = (s: Pick<Shipment, "cancelled">) => s.cancelled?.gone;
+/** Sila closed the file for nothing done on it (actions.ts closeIdleFiles; audit 228 KBS-10). */
+export const closedIdle = (s: Pick<Shipment, "cancelled">) => !!s.cancelled?.idle;
+/** When the file was last acted on: its last history line. */
+export const lastActed = (s: Pick<Shipment, "events">) => s.events[s.events.length - 1]?.at ?? "";
 /** The company that cancelled the file: as recorded, else its person's, else the importer (a file cancelled before the
  * company was recorded with it). */
 export const cancelledBy = (st: Partial<Pick<State, "people">>, s: Pick<Shipment, "cancelled" | "importer">) =>

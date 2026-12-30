@@ -28,8 +28,10 @@ or the file cancelled) and after its last change: the Commercial Law's period fo
 Art. 32), longer than the 5 years customs and AML law ask of the parties for their records (GCC Common Customs Law
 Art. 175; Law No. 106 of 2013, Art. 11). They then end (`endFiles`), each row with a ledger event saying so; the ledger
 and the audit log keep hashes and what was written, and nothing that can be read back into the documents. Request
-links stop when the file closes, except for a party that still owes something on it. Counsel is to confirm the periods
-(OD-73).
+links stop when the file closes, except for a party that still owes something on it. A file with no declaration and
+nothing done on it for 3 months Sila closes, its parties told (`closeIdleFiles`); unless the importer's side restores
+it within 30 days, it ends then (audit 228 KBS-10: no law sets a period for such a file, and Law No. 20 of 2014,
+Arts. 32 and 35, keeps data only for its purpose). Counsel is to confirm the periods (OD-73).
 
 ## Rights
 
