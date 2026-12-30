@@ -1905,6 +1905,9 @@ export type Measure = {
   /** the authority whose decision it is, where that isn't the body on Sila that applies it (law.ts BodyId: MOCI's
    * decision on PAAF's letter, applied at the border by customs), and the decision's own name for itself */
   issuer?: string; instrument?: string;
+  /** the day its source was last checked against the publisher's own list, as Sila's reviewer recorded it (YYYY-MM-DD):
+   * the ban list is as fresh as its newest check (engine.ts banListChecked; audit 228 KRC-08) */
+  checked?: string;
   /** the regions of `country` it covers (counties, states, provinces), where not the whole country: the file doesn't
    * say where in a country goods were produced, so a file from that country shows it as a condition, not a ban */
   regions?: Bi[];

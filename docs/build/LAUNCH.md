@@ -27,6 +27,13 @@ Already live from public sources: sanctions screening, the Central Bank of Kuwai
 rates, UN Comtrade value benchmarks, the regulation watcher. KGAC's own sites answer only from inside Kuwait, so the
 watcher reads them once Sila is hosted there.
 
+**Before a deployment takes real files: the bans.** Sila's reviewer loads the researched bans and measures
+(`research/kuwait/T1…T3*.json`, checked against PAFN's list at nifs.pafn.gov.kw and the bodies' own circulars) and
+approves each as read, corrects it or sets it aside. Until then the status page's "bans and measures" line is red
+("none in force"), and every food file warns that Sila's list was never checked. Loading them again every
+fortnight, with each record's `checked_on` set to the day it was checked at its source, keeps the list fresh; a list
+older than that turns the line red again and food files warn with the day it was last checked (audit 228 KRC-08).
+
 ## 2. Not built: needs a counterpart's agreement first
 
 Each of these is an integration with a system Sila doesn't own. Sila works today without them (the broker keys the

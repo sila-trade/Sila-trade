@@ -30,6 +30,9 @@ export const PERIODS = {
   remindWithinDays: 7,
   /** the hour of the home day from which the day's round runs: briefs, reminders, the day's e-mail */
   dailyRoundHour: 7,
+  /** Sila's list of bans is checked again against the publishers' own lists at least this often: older, or never
+   * checked, a food file says to check the country there, and the status page shows it (Sila's own; audit 228 KRC-08) */
+  banListDays: 14,
 };
 
 /** A period in words: whole years as months ("12 months"), any other as days. */

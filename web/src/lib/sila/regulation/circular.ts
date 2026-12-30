@@ -31,6 +31,8 @@ export type CircularReading = {
   /** what a decision from research records also says (research.ts; types.ts Measure): the authority whose decision it
    * is, its kind, the regions it covers, the goods it leaves out and the codes they can be under, its conditions */
   issuer?: string; instrument?: string; regions?: Bi[]; except?: Bi; exceptOn?: string[]; conditions?: Bi;
+  /** the day its research records were last checked against the publisher's own list (YYYY-MM-DD; audit 228 KRC-08) */
+  checked?: string;
   /** what the reviewer has to give: what Sila couldn't read */
   missing: ("action" | "body" | "ref" | "issued" | "product" | "hazard" | "hs" | "lifts" | "countries")[];
 };

@@ -8799,6 +8799,8 @@ export function publishBan(st: State, a: Actor, c: { body: string; ref: string; 
   const ahead = from > kwDay(now()) ? from : undefined;
   const made: Measure[] = hs.flatMap((code) => (countries.length ? countries : [undefined]).map((country) => ({
     id: uid("PM"), org: c.body, ref: c.ref.trim(), hs: code, product: c.product, ...(country ? { country } : {}), action: c.action ?? "ban", hazard: c.hazard, since, ...(ahead ? { from: ahead } : {}), by: a.person,
+    // (the day its source was checked: its research records', else today, the reviewer reading it at the publisher)
+    checked: change?.proposal?.checked ?? kwDay(now()),
     circular: { ...(c.url ? { url: c.url } : {}), ...(change ? { change: change.id } : {}) },
     ...(c.issuer && c.issuer !== c.body ? { issuer: c.issuer } : {}), ...(c.instrument?.trim() ? { instrument: c.instrument.trim() } : {}),
     ...(regions.length ? { regions } : {}), ...(c.except?.en.trim() ? { except: c.except } : {}),
@@ -9836,7 +9838,9 @@ export function loadResearch(st: State, a: Actor, c: { records: ResearchRecord[]
   permFirst(st, a, "approve");
   need(canReviewRegulation(st, a), "not_sila", catalogued("refuse.notSila.5"));
   need(c.records.length, "no_records", catalogued("refuse.noRecords"));
-  const { decisions, skipped } = decisionsOf(st, c.records);
+  const { decisions, skipped, rechecked } = decisionsOf(st, c.records);
+  // a decision already on Sila whose records were checked again against the publisher: its measures carry the day
+  for (const r of rechecked) for (const m of st.measures ?? []) if (r.measures.includes(m.id) && (!m.checked || m.checked < r.checked)) m.checked = r.checked;
   for (const d of decisions) {
     const issuer = BODY[d.issuer], name = issuer.abbr ? b(issuer.abbr, bodyShort(d.issuer).ar) : bodyShort(d.issuer);
     // (a decision's kind, as Kuwait's instruments are called in Arabic; another kind keeps the research's words)

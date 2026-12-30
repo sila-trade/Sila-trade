@@ -353,8 +353,8 @@ function seedWorld(nowIso: string): State {
   // refused for them; poultry from Poland suspended for avian influenza
   st.orgs.mumbai.refused = [{ org: "pafn", at: at(-75, 12), ref: "PAFN-OUT-26-2211", outcome: "reexport", goods: b("Dried red chillies", "فلفل أحمر مجفف") }];
   st.measures = [
-    { id: "PM-PAFN-014", org: "pafn", ref: "PAFN-PM-26-014", hs: "0904", product: b("Dried chillies and peppers", "الفلفل والفليفلة المجففة"), country: "IN", action: "test", hazard: b("aflatoxins", "الأفلاتوكسينات"), since: at(-70, 10), by: "p-dana" },
-    { id: "PM-PAFN-009", org: "pafn", ref: "PAFN-PM-26-009", hs: "0207", product: b("Poultry meat", "لحوم الدواجن"), country: "PL", action: "ban", hazard: b("avian influenza", "إنفلونزا الطيور"), since: at(-120, 10), by: "p-dana" },
+    { id: "PM-PAFN-014", org: "pafn", ref: "PAFN-PM-26-014", hs: "0904", product: b("Dried chillies and peppers", "الفلفل والفليفلة المجففة"), country: "IN", action: "test", hazard: b("aflatoxins", "الأفلاتوكسينات"), since: at(-70, 10), by: "p-dana", checked: kwDay(at(-1, 9)) },
+    { id: "PM-PAFN-009", org: "pafn", ref: "PAFN-PM-26-009", hs: "0207", product: b("Poultry meat", "لحوم الدواجن"), country: "PL", action: "ban", hazard: b("avian influenza", "إنفلونزا الطيور"), since: at(-120, 10), by: "p-dana", checked: kwDay(at(-1, 9)) },
   ];
   for (const d of DEFS) st.shipments.push(buildShipment(st, d, at));
   for (const s of st.shipments) recheck(st, s); // duplicate-invoice check needs every file

@@ -17,7 +17,7 @@ import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Go
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
 import { dayStart, fmtAmount, fmtPrice, halfUnit, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
-import { authority, authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, noExpiry, numbersOf } from "./law";
+import { authority, authorityOf, BODY, PAFN_BAN_LIST, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, noExpiry, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
 import { eblReady, kybStatus } from "./kyb";
@@ -1951,6 +1951,11 @@ export function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[
  * Sila's reviewer recorded; each on its product, from its origin (or that supplier), on the invoice's lines once it is
  * in, the file's until then.
  */
+/** The day Sila's list of bans was last checked against the publishers' own lists: its newest measure's check (audit 228
+ * KRC-08); none recorded, never. */
+export const banListChecked = (st: Partial<Pick<State, "measures">>): string | undefined =>
+  (st.measures ?? []).map((m) => m.checked ?? "").filter(Boolean).sort().at(-1);
+
 export function measuresOn(st: Pick<State, "docs"> & Partial<Pick<State, "measures">>, s: Shipment): Measure[] {
   return (st.measures ?? []).filter((m) => inForceOn(m, s) && measureCovers(st, s, m));
 }
@@ -2078,6 +2083,13 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   // body that applies it decides, on the certificate that says where and how the goods were produced
   const partial = inForce.filter((m) => !wholeBan(st, s, m)).map((m) => renderBi(msg("engine.measureWhere", { ...banWords(m), where: { key: m.regions?.length ? "regions" : "land" },
     regions: { list: (m.regions ?? []).map((r) => ({ text: r })) }, cond: { key: m.conditions ? "yes" : m.regions?.length ? "regions" : "except" }, condText: { text: m.conditions ?? b("", ""), clause: true } }), { st }));
+  // food goods, under bans that change every week: Sila's list holds them only as fresh as its last check against the
+  // publishers' own lists; never checked, or older than the period, the file says to check the country there
+  if (foodOnFile(st, s)) {
+    const on = banListChecked(st), stale = !on || kwDays(clock(), on) > PERIODS.banListDays;
+    out.push({ key: CHECK.banList, label: checkLabel(CHECK.banList), state: stale ? "warn" : "pass", docs: [],
+      detail: renderBi(stale ? msg("check.banList.stale", { never: { key: on ? "no" : "yes" }, day: { date: on }, list: { code: PAFN_BAN_LIST } }) : msg("check.banList.checked", { day: { date: on } }), { s }) });
+  }
   if (conditions.length || partial.length) out.push({ key: "conditions", label: checkLabel("conditions"), state: "warn", docs: [],
     detail: { en: [...conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`), ...new Set(partial.map((x) => x.en))].join(" "), ar: [...conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`), ...new Set(partial.map((x) => x.ar))].join(" ") } });
   return out;
@@ -2092,7 +2104,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", certificateLines: "certificate-lines", entryBalance: "entry-balance", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the

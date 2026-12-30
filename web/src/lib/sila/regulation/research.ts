@@ -114,6 +114,8 @@ function takeOff(p: Part, l: LoadLift): { parts: Part[]; unsplit?: boolean } {
  */
 export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measures" | "regChanges">>, records: ResearchRecord[]) {
   const skipped: { id: string; why: Skip }[] = [];
+  // the measures on Sila whose records were checked again against the publisher, and the day (audit 228 KRC-08)
+  const rechecked: { measures: string[]; checked: string }[] = [];
   const groups = new Map<string, { r: ResearchRecord; issuer: BodyId; lift: boolean }[]>();
   for (const r of records) {
     const status = (r.status ?? "").trim().toLowerCase(), grade = (r.grade ?? "").trim().toLowerCase();
@@ -156,6 +158,8 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
     const listed = [...new Set(g.flatMap((x) => countriesOf(x.r)))], countries = known(listed);
     const lines = [...new Set(g.flatMap((x) => [x.r.text_ar, x.r.summary_en].map((l) => l?.trim() ?? "").filter(Boolean)))];
     const base = { id: "", issuer, instrument: r.instrument?.trim() ?? "", url: r.source_url?.trim() ?? "", lines, records: rs };
+    // the day its records were last checked against the publisher's list (audit 228 KRC-08)
+    const checked = g.map((x) => x.r.checked_on ?? "").filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().at(-1);
     // (a decision whose own day isn't printed, known only from a list that holds it in force, as customs' list of
     // prohibited imports of 1 February 2012: the day the list shows it in force)
     const iso = (x?: string) => (/^\d{4}-\d{2}-\d{2}$/.test(x ?? "") ? x : undefined);
@@ -171,7 +175,7 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
       const kept = both(r.conditions, r.conditions_ar), goodsOf = both(r.scope?.goods, r.scope?.goods_ar);
       if (kept?.ar && ref && l.codes.length && !(st.measures ?? []).some((m: Measure) => !m.lifted && m.org === body && m.ref === ref)) {
         const reading: CircularReading = { action: "ban", body, ref, ...(issued ? { issued } : {}), ...from, ...(goodsOf ? { product: goodsOf } : {}), hs: l.codes, countries: l.countries, issuer,
-          ...(base.instrument ? { instrument: base.instrument } : {}), conditions: kept, missing: [...(issued ? [] : ["issued" as const]), ...(goodsOf?.ar ? [] : ["product" as const]), "hazard" as const] };
+          ...(base.instrument ? { instrument: base.instrument } : {}), conditions: kept, ...(checked ? { checked } : {}), missing: [...(issued ? [] : ["issued" as const]), ...(goodsOf?.ar ? [] : ["product" as const]), "hazard" as const] };
         decisions.push({ ...base, id: unique(researchId(issuer, ref, l.countries), l.codes), reading });
       }
       const ends = (st.measures ?? []).filter((m: Measure) => !m.lifted && m.org === body && !!m.country && l.countries.includes(m.country) && codesMeet(m.hs, l.codes)
@@ -223,7 +227,8 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
     const exceptOn = [...new Set(g.flatMap((x) => x.r.scope?.except_hs ?? []).map(digits).filter(Boolean))];
     const product = both(r.scope?.goods, r.scope?.goods_ar), hazard = both(r.hazard, r.hazard_ar), except = both(r.exceptions, r.exceptions_ar), conditions = both(r.conditions, r.conditions_ar);
     for (const sh of shapes.values()) {
-      if ((st.measures ?? []).some((m) => !m.lifted && m.org === body && m.ref === ref && (!m.country || sh.countries.includes(m.country)))) { for (const id of rs) skipped.push({ id, why: "already_on_sila" }); continue; }
+      const there = (st.measures ?? []).filter((m) => !m.lifted && m.org === body && m.ref === ref && (!m.country || sh.countries.includes(m.country)));
+      if (there.length) { for (const id of rs) skipped.push({ id, why: "already_on_sila" }); if (checked) rechecked.push({ measures: there.map((m) => m.id), checked }); continue; }
       const on = exceptOn.filter((x) => sh.hs.some((h) => x.startsWith(h) || h.startsWith(x)));
       // what the reviewer gives: what the records leave out, an Arabic text among it, and a country Sila can't read
       const missing: CircularReading["missing"] = [
@@ -233,7 +238,7 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
       const reading: CircularReading = { action: /sampl|test/i.test(r.topic ?? "") ? "test" : "ban", body, ...(ref ? { ref } : {}), ...(issued ? { issued } : {}), ...from,
         ...(product ? { product } : {}), ...(hazard ? { hazard } : {}), hs: sh.hs, countries: sh.countries, issuer, ...(base.instrument ? { instrument: base.instrument } : {}),
         ...(sh.regions?.length && sh.countries.length === 1 ? { regions: sh.regions } : {}), ...(except?.ar ? { except } : {}), ...(except?.ar && on.length ? { exceptOn: on } : {}),
-        ...(conditions?.ar ? { conditions } : {}), missing };
+        ...(conditions?.ar ? { conditions } : {}), ...(checked ? { checked } : {}), missing };
       decisions.push({ ...base, id: unique(researchId(issuer, ref, sh.countries), sh.hs), reading });
     }
   }
@@ -243,7 +248,7 @@ export function decisionsOf(st: Pick<State, "orgs"> & Partial<Pick<State, "measu
     if (there) for (const id of d.records) skipped.push({ id, why: "already_waiting" });
     return !there;
   });
-  return { decisions: out, skipped };
+  return { decisions: out, skipped, rechecked };
 }
 
 /** The ids the records' decisions would wait under, before anything on Sila is looked at (the server loads those

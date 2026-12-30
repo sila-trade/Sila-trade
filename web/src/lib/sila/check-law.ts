@@ -72,6 +72,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("gcc-ccl", "85", "88") },
   "certificate-lines": { rule: renderBi(msg("checkLaw.certificateLines", { cert: { docType: "HEALTH" } })),
     cite: cite("pafn-res-6-2023", "19") },
+  "ban-list": { rule: catalogued("checkLaw.banList"),
+    cite: cite("gcc-ccl", "24") },
   "entry-balance": { rule: renderBi(msg("checkLaw.entryBalance", { doc: { docType: "ENTRYDECL" } })),
     cite: cite("gcc-ccl", "69", "73") },
   "kw-return": { rule: renderBi(msg("checkLaw.kwReturn", { exp: { docType: "EXPORTDECL" } })),

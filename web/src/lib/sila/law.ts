@@ -248,6 +248,9 @@ const KGAC_OCR = { text: "reference" as const,
   via: b("The scan customs publishes in its list of circulars and instructions, fetched 23 December 2026 and read from its page images; text not yet in the corpus", "الملف الممسوح ضوئياً المنشور في قائمة التعاميم والتعليمات الجمركية، جُلب في 23 ديسمبر 2026 وقُرئ من صوره؛ النص لم يُضَف إلى السجل بعد") };
 const KGAC_SCAN = { text: "full" as const,
   via: b("The scan customs publishes in its list of circulars and instructions, fetched 21 December 2026 and transcribed from its page images", "الملف الممسوح ضوئياً المنشور في قائمة التعاميم والتعليمات الجمركية، جُلب في 21 ديسمبر 2026 ونُسخ نصه من صور صفحاته") };
+/** where PAFN publishes its list of ban and lift decisions, by country (audit 228 KRC-08: a food file checks it there
+ * while Sila's own list is stale) */
+export const PAFN_BAN_LIST = "nifs.pafn.gov.kw";
 /** a body's decision as PAFN publishes it in its list of ban and lift decisions (nifs.pafn.gov.kw), which answers from outside
  * Kuwait: fetched 21 December 2026 and transcribed from its page images */
 const PAFN_LIST = { text: "full" as const,

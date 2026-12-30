@@ -10,6 +10,7 @@ import { arN } from "../../../web/src/lib/i18n";
 import { fragment, msg } from "../../../web/src/lib/sila/msg";
 import { fmtDate } from "../../../web/src/lib/format";
 import { applicationComplete } from "../../../web/src/lib/sila/policy";
+import { PERIODS } from "../../../web/src/lib/sila/periods";
 import type { Doc, Org, Paper, Verification } from "../../../web/src/lib/sila/types";
 import { STOP, WARN, storageUsed } from "./storage";
 import { refusalsCheck, refusalsIn, WINDOW_MIN } from "./refusals";
@@ -192,10 +193,14 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     const m = (await pool.query<{ org: string; n: number }>("select org, count(*)::int as n from measures where data->'lifted' is null group by org order by org")).rows;
     const r = (await pool.query<{ n: number; oldest: string | null }>("select count(*)::int as n, min(at) as oldest from reg_changes where source = 'research' and state = 'open'")).rows[0];
     const inForce = m.reduce((s, x) => s + x.n, 0), late = r.oldest ? (ago(r.oldest) ?? 0) > 7 * 24 * 60 : false;
+    // the day the list was last checked against the publishers' own lists: its newest measure's (audit 228 KRC-08)
+    const on = (await pool.query<{ on: string | null }>("select max(data->>'checked') as on from measures")).rows[0]?.on ?? null;
+    const stale = !on || (Date.now() - Date.parse(on)) / 86_400_000 > PERIODS.banListDays + 1;
+    const checked = fragment(msg("ops.banListChecked", { never: { key: on ? "no" : "yes" }, day: { code: on ?? "" }, stale: { key: stale ? "yes" : "no" }, days: { n: PERIODS.banListDays } }));
     const by = m.map((x) => `${x.org.toUpperCase()} ${x.n}`).join(", ");
-    checks.push({ name: "regulation:measures", ok: !late,
-      detail: (inForce ? `${inForce} in force (${by})` : "none in force: the researched bans and measures are not recorded") + `; ${r.n} decision${r.n === 1 ? "" : "s"} from research waiting for the reviewer${r.oldest ? `, the oldest loaded ${mins(ago(r.oldest))}` : ""}`,
-      ar: (inForce ? `السارية: ${inForce} (${by})` : "لا شيء سارٍ: لم تُسجّل قرارات الحظر والتدابير المبحوثة") + `؛ قرارات من البحث بانتظار المراجعة: ${r.n}${r.oldest ? `؛ أقدمها حُمّل ${minsAr(ago(r.oldest))}` : ""}` });
+    checks.push({ name: "regulation:measures", ok: !late && inForce > 0 && !stale,
+      detail: (inForce ? `${inForce} in force (${by})` : "none in force: the researched bans and measures are not recorded") + `; ${r.n} decision${r.n === 1 ? "" : "s"} from research waiting for the reviewer${r.oldest ? `, the oldest loaded ${mins(ago(r.oldest))}` : ""}${checked.en}`,
+      ar: (inForce ? `السارية: ${inForce} (${by})` : "لا شيء سارٍ: لم تُسجّل قرارات الحظر والتدابير المبحوثة") + `؛ قرارات من البحث بانتظار المراجعة: ${r.n}${r.oldest ? `؛ أقدمها حُمّل ${minsAr(ago(r.oldest))}` : ""}${checked.ar}` });
   }
   // due diligence on every party: each checked within its interval, and the sources that couldn't be read last time
   if (jobs.diligenceDays) {
