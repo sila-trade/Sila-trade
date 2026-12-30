@@ -2045,7 +2045,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   const out: Check[] = [], conditions: Requirement[] = [];
   for (const r of REQUIREMENTS) {
     // (a full ban is the origin check's: engine.ts originCheck)
-    if (r.kind !== "prohibition" || r.full || !readsLines(r.when) || "prohibited" in r.when) continue;
+    if (r.kind !== "prohibition" || r.full || r.answered || !readsLines(r.when) || "prohibited" in r.when) continue;
     const hit = linesMeeting(r.when, kw, facts);
     if (!hit.length) continue;
     const max = r.maxAge;
@@ -2073,6 +2073,18 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
       : unknown.length
         ? { key: "vehicle-age", label, state: "pending", docs: [inv.id], detail: renderBi(msg("engine.lawBars.1", { unknown: { code: `${num(unknown)}` } })) }
         : { key: "vehicle-age", label, state: "pass", docs: [inv.id], detail: renderBi(msg("engine.vehicleAge.within", { made: { code: made(lines) }, years: { text: years }, by: { code: `${by}` }, law: { text: law } })) });
+  }
+  // gaming machines or casino chips: what they are for is the importer's side's to say; for gambling, barred outright,
+  // arcade games paying out no money, admitted (the GCC's prohibited list, item 4; audit 228 KRG-12)
+  const gaming = REQUIREMENT.get("gaming")!, played = linesMeeting(gaming.when, kw, facts);
+  if (played.length) {
+    const lines = { list: [...new Set(played.map((l) => l.code))].map((code) => ({ code })) }, law = { text: citeText(gaming.cite) }, label = checkLabel(CHECK.gaming);
+    const answer = s.gaming?.answer;
+    out.push(answer === "gambling"
+      ? { key: CHECK.gaming, label, state: "fail", ban: true, docs: inv ? [inv.id] : [], bars: catalogued("check.gaming.nothingLifts"), detail: renderBi(msg("check.gaming.gambling", { lines, law })) }
+      : answer === "arcade"
+        ? { key: CHECK.gaming, label, state: "pass", docs: inv ? [inv.id] : [], detail: renderBi(msg("check.gaming.arcade", { lines, law })) }
+        : { key: CHECK.gaming, label, state: "warn", docs: inv ? [inv.id] : [], detail: renderBi(msg("check.gaming.ask", { lines, law })) });
   }
   // a used vehicle's certificate of title or registration: a brand on its status, or the vehicle modified, bars it from
   // 22 May 2026 (Ministerial Resolution 33/2025), and so does right-hand drive (customs' prohibited list, item 19) save
@@ -2130,7 +2142,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
 /** The day Ministerial Resolution 33/2025's ban on branded and modified used vehicles applies from (PAI's notice). */
 export const TITLE_BAN_FROM = "2026-05-22";
-export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", vehicleTitle: "vehicle-title", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", gaming: "gaming", vehicleTitle: "vehicle-title", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { STOP_ANSWERS, RETURN_ANSWERS, VEHICLE_EXCEPTION_ANSWERS, TITLE_BRANDS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, VEHICLE_EXCEPTION_ANSWERS, TITLE_BRANDS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED, FILED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -372,6 +372,7 @@ export const TYPED = {
   correctFiling: spec(t(id, z.string().trim().min(3).max(40), text(T.note)), onFile),
   answerStop: spec(t(id, z.enum(STOP_ANSWERS)), onFile),
   answerReturn: spec(t(id, z.enum(RETURN_ANSWERS)), onFile),
+  answerGaming: spec(t(id, z.enum(GAMING_ANSWERS)), onFile),
   answerVehicleException: spec(t(id, z.enum(VEHICLE_EXCEPTION_ANSWERS)), onFile),
   addCertificate: spec(t(id, z.number().int().min(2).max(20).optional()), onFile),
   answerBankRelease: spec(t(id, z.boolean()), onFile),

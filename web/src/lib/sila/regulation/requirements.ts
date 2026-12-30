@@ -15,6 +15,9 @@ const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
  * (PAFN Resolution 6/2023, Arts. 18 and 26; audit 228 KRG-04).
  */
 /** Used cars, goods vehicles and motorcycles: the headings Ministerial Resolution 33/2025 covers (audit 228 KRG-07). */
+/** Coin- or card-operated games and casino chips (money substitutes): gambling equipment is barred, arcade games that
+ * pay out no money are not (audit 228 KRG-12). */
+export const GAMING = ["950430", "950490000007"];
 export const USED_VEHICLES = ["8703", "8704", "8711"];
 export const MAYBE_ANIMAL = ["2104", "190220", "0406", "1704", "1806", "1905", "2105", "2106"];
 
@@ -82,6 +85,8 @@ export type Requirement = {
   stage: "before-import" | "before-shipment" | "with-documents" | "on-arrival" | "before-release";
   /** what follows when it isn't met, and where that is written */
   unmet?: { what: Bi; cite: Cite[] };
+  /** a prohibition the importer's side's answer decides, in a check of its own (engine.ts lawBars), never a condition */
+  answered?: true;
   cite: Cite[];
   basis: "text" | "list" | "service" | "secondary" | "practice";
   /** the checklist rule that asks for its document */
@@ -115,7 +120,7 @@ const R = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], w
  * the rule, never a block (audit 228 KRG-11). */
 function originalWaivable(r: Requirement): Requirement {
   if (r.body !== "pafn" || !r.ask || !/^an original\b/i.test(r.what.en)) return r;
-  return { ...r, originalWaivable: true, cite: [...r.cite, ...(r.cite.some((c) => c.law === "pafn-5-2026") ? [] : cite("pafn-5-2026"))] };
+  return { ...r, originalWaivable: true, cite: [...r.cite, ...cite("pafn-5-2026")] };
 }
 /** A release the tariff's agency mark brings in: it rests on the mark, whatever day the laws it also cites took effect. */
 const marked = (id: string, body: BodyId, when: Trigger, kind: Requirement["kind"], what: Bi, stage: Requirement["stage"], citeTo: Cite[], basis: Requirement["basis"], x: Partial<Requirement> = {}): Requirement =>
@@ -596,6 +601,9 @@ export const REQUIREMENTS: Requirement[] = [
   R("exhausts", "moci", { hs: CAR_EXHAUSTS }, "prohibition", b("Modified sports exhaust systems may not be imported, except by motor sports bodies and by approved car agencies and licensed spare parts agents holding an exhaust system agency, after the General Traffic Department's approval", "يحظر استيراد أنظمة العوادم الرياضية المعدلة، ويستثنى من ذلك الهيئات الرياضية المتخصصة بالمحركات ووكالات السيارات المعتمدة ووكلاء قطع غيار السيارات المرخص لهم الحاصلون على وكالة عادم السيارات، بعد موافقة الإدارة العامة للمرور"), "before-import", cite("moci-76-2022", "1", "2"), "text"),
   R("asbestos", "moci", { hs: ASBESTOS }, "prohibition", b("Asbestos materials, and the pipes, sheets and every other product made with asbestos, may not be imported", "يحظر استيراد مواد الأسبستوس وأنابيبه وألواحه وسائر المنتجات المصنوعة منه"), "before-import", cite("kw-decree-26-1995", "2", "annex"), "text",
     { unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kw-decree-26-1995", "2") } }),
+  // (gaming machines and casino chips: barred where they are for gambling, as the importer's side says; audit 228 KRG-12)
+  R("gaming", "kgac", { hs: GAMING }, "prohibition", b("Gambling equipment of every kind may not be imported; arcade games that pay out no money may", "يُمنع استيراد أدوات القمار بأنواعها، ويجوز استيراد ألعاب التسلية التي لا تصرف نقوداً"), "before-import", cite("kgac-gambling"), "secondary",
+    { answered: true, unmet: { what: b("Not admitted", "لا تُقبل"), cite: cite("kgac-gambling") } }),
   // (a used car, goods vehicle or motorcycle: the exporting country's title or registration, before it ships; what it says
   // bars it or not, the engine's vehicle-title check; audit 228 KRG-07)
   R("pai-used-vehicles", "pai-ksm", { hs: USED_VEHICLES }, "document", b("A used vehicle comes with the exporting country's certificate of title or registration, giving its VIN, its first registration and the brands on its status. A vehicle branded salvage, junk, scrap, total loss, flood, severe or structural damage, fire damage, lemon or unbuildable, a former taxi, police or government vehicle, and a modified vehicle may not be imported from 22 May 2026", "ترافق المركبة المستعملة شهادة ملكيتها أو تسجيلها في بلد التصدير، بها رقم الهيكل وتاريخ أول تسجيل والأوصاف المثبتة على حالتها. ويحظر اعتباراً من 22 مايو 2026 استيراد المركبة الموصوفة بأنها حطام أو خردة أو سكراب أو خسارة كلية أو متضررة من الغرق أو تضرراً جسيماً أو هيكلياً أو من الحريق أو ذات عيب مصنعي أو غير قابلة لإعادة البناء، ومركبات الأجرة والشرطة والجهات الحكومية سابقاً، والمركبات المعدلة"),

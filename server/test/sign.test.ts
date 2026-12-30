@@ -35,7 +35,7 @@ afterAll(async () => { await app.close(); await close(); });
 
 class Browser extends browsers(() => app, { password: PW, code: () => lastSignCode(pool) }) {
   override begin(title = "Submit the certificate of origin", fields = [{ label: "Number", value: "CCPIT-NB-26-77" }], act: { name: string; subject?: string } = { name: "addDocument", subject: "SF-26-0412" }) { return super.begin(title, fields, act); }
-  send(name: string, args: unknown[], signature?: string) { return this.call("POST", `/api/commands/${name}`, { args, key: `k-${randomBytes(6).toString("hex")}`, ...(signature ? { signature } : {}) }); }
+  async send(name: string, args: unknown[], signature?: string) { const key = `k-${randomBytes(6).toString("hex")}`; return this.call("POST", `/api/commands/${name}`, { args: await this.filed(name, args, key), key, ...(signature ? { signature } : {}) }); }
 }
 
 const ADD = (n: string) => ["SF-26-0412", "NOTE", null, { number: n }];

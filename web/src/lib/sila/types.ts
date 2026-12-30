@@ -345,6 +345,9 @@ export const RETURN_ANSWERS = ["returned", "not"] as const;
 /** Whether a right-hand drive vehicle on the file falls under an exception of Article 41 of Decision 76/1981, which the
  * broker confirms (customs' prohibited list, item 19; audit 228 KRG-07). */
 export const VEHICLE_EXCEPTION_ANSWERS = ["excepted", "not"] as const;
+/** What gaming machines or casino chips on a file are for, as the importer's side says: for gambling (they pay out money,
+ * or play for it), barred outright; arcade games that pay out no money, admitted (audit 228 KRG-12). */
+export const GAMING_ANSWERS = ["gambling", "arcade"] as const;
 export type GccStop = { cc: string; place: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
@@ -1171,6 +1174,9 @@ export type Shipment = {
   /** a right-hand drive vehicle on the file: whether an exception of Article 41 of Decision 76/1981 lets it in, as the
    * broker confirmed (policy.ts canAnswerVehicleException; audit 228 KRG-07) */
   vehicleException?: { answer: (typeof VEHICLE_EXCEPTION_ANSWERS)[number]; at: string; by: string };
+  /** gaming machines or casino chips on the file: what they are for, as the importer's side said (policy.ts
+   * canAnswerGaming; audit 228 KRG-12) */
+  gaming?: { answer: (typeof GAMING_ANSWERS)[number]; at: string; by: string };
   /**
    * A party asked for documents hands them, on this file, to another company that sends them for it (the supplier to
    * its forwarder at origin, a forwarder or the line to its agent): all it owes, those asked of it later too, or the

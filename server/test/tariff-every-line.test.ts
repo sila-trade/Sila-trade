@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { banGroup, goodsName, lineOf } from "@core/tariff";
+import { bannedWords } from "@core/watch-words";
 import fs from "node:fs";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -19,8 +20,11 @@ beforeAll(() => {
 describe("every line of the tariff", () => {
   // (a ban says what it bans, in the trade's words, and never reads as a permit to get: audit 228 KRG-13)
   it("a line Kuwait prohibits says what it is banned as", () => {
-    const bad = codes.map((c) => lineOf(c)!).filter((l) => l && l.prohibited.length && !banGroup(l)).map((l) => l.code);
-    expect(bad).toEqual([]);
+    const banned = codes.map((c) => lineOf(c)!).filter((l) => l && l.prohibited.length);
+    expect(banned.filter((l) => !banGroup(l)).map((l) => l.code)).toEqual([]);
+    // (and says it in both languages, its group named: no word left out of the sentence)
+    const said = (l: (typeof banned)[number]) => { const w = bannedWords(banGroup(l)!); return !!w.en.trim() && /[؀-ۿ]/.test(w.ar) && !/[{}]/.test(w.en + w.ar); };
+    expect(banned.filter((l) => banGroup(l) && !said(l)).map((l) => l.code)).toEqual([]);
   });
 
   it("has a name in English and in Arabic that names the goods", () => {

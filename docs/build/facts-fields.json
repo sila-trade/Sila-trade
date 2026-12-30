@@ -51,6 +51,7 @@
         "mode": "recorded",
         "origin": "recorded",
         "kwReturn": "recorded",
+        "gaming": "recorded",
         "vehicleException": "recorded",
         "postNotice": "recorded",
         "stepOrder": "recorded",

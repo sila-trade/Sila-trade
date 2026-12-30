@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import type { Me } from "@/lib/sila/me";
-import { answerReturn, answerStop, answerVehicleException } from "@/lib/sila/store";
-import { RETURN_ANSWERS, STOP_ANSWERS, VEHICLE_EXCEPTION_ANSWERS, type Shipment } from "@/lib/sila/types";
-import { RETURN_UI, STOP_UI, VEHICLE_EXCEPTION_UI } from "@/lib/sila/file-ui";
+import { answerGaming, answerReturn, answerStop, answerVehicleException } from "@/lib/sila/store";
+import { GAMING_ANSWERS, RETURN_ANSWERS, STOP_ANSWERS, VEHICLE_EXCEPTION_ANSWERS, type Shipment } from "@/lib/sila/types";
+import { GAMING_UI, RETURN_UI, STOP_UI, VEHICLE_EXCEPTION_UI } from "@/lib/sila/file-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { btn, Btn, Modal } from "../ui";
 import { useSay } from "./bits";
@@ -54,6 +54,32 @@ export function AnswerReturn({ s, me, open, onClose }: { s: Shipment; me: Me; op
           <label key={k} className="flex items-start gap-2 text-[13px]">
             <input type="radio" name="kwReturn" value={k} checked={answer === k} onChange={() => setAnswer(k)} className="mt-0.5" />
             <span>{say(RETURN_UI[k])}</span>
+          </label>
+        ))}
+      </fieldset>
+    </Modal>
+  );
+}
+
+/** What gaming machines or casino chips on the file are for, said by the importer's side: for gambling, they are
+ * barred; it may say it again until the declaration is approved (audit 228 KRG-12). */
+export function AnswerGaming({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
+  const say = useSay();
+  const [answer, setAnswer] = useState<(typeof GAMING_ANSWERS)[number] | "">(s.gaming?.answer ?? "");
+  const w = GAMING_UI;
+  const save = () => { if (answer) answerGaming(me.actor, s.id, answer); onClose(); };
+  return (
+    <Modal open={open} onClose={onClose} title={say(w.title)}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <Btn wait={needOf([[!answer, w.choose]])} onClick={save} className={btn.primary}>{say(w.save)}</Btn>
+      </>}>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">{say(w.title)}</legend>
+        {GAMING_ANSWERS.map((k) => (
+          <label key={k} className="flex items-start gap-2 text-[13px]">
+            <input type="radio" name="gaming" value={k} checked={answer === k} onChange={() => setAnswer(k)} className="mt-0.5" />
+            <span>{say(GAMING_UI[k])}</span>
           </label>
         ))}
       </fieldset>

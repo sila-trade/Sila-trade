@@ -25,6 +25,15 @@ export const VEHICLE_EXCEPTION_UI = {
   not: b("No: it falls under no exception, and may not be imported", "لا: لا تدخل ضمن أي استثناء، ولا يجوز استيرادها"),
 };
 
+/** What gaming machines or casino chips on a file are for (lib/sila/types.ts GAMING_ANSWERS). */
+export const GAMING_UI = {
+  title: b("What the gaming machines or chips are for", "الغرض من أجهزة الألعاب أو الفيش"),
+  choose: b("one of the answers", "إحدى الإجابات"),
+  save: b("Answer", "أجيبوا"),
+  gambling: b("Gambling: they pay out money, or are played for money. They may not be imported", "القمار: تصرف نقوداً أو يُلعب عليها بالمال. ولا يجوز استيرادها"),
+  arcade: b("Arcade games that pay out no money", "ألعاب تسلية لا تصرف نقوداً"),
+};
+
 /** Whether goods of Kuwait's own origin are Kuwait's exported goods coming back (lib/sila/types.ts RETURN_ANSWERS). */
 export const RETURN_UI = {
   title: b("Whether the goods are Kuwait's own, coming back", "هل البضاعة كويتية عائدة"),

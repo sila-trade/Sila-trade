@@ -8,7 +8,7 @@ import { importerSeat, releaseToConfirm, isAsk, askedOnly, askersOf, CHECK, cmpD
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
-import { canAnswerBankRelease, canAnswerReturn, canAnswerStop, canAnswerVehicleException, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
+import { canAnswerBankRelease, canAnswerGaming, canAnswerReturn, canAnswerStop, canAnswerVehicleException, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
 import { type Bi, noStop, tidy, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeOut, isEbl } from "./bills";
@@ -111,6 +111,8 @@ export type Action =
   | { kind: "stop"; label: string }
   /** whether goods of Kuwait's own origin are Kuwait's exported goods coming back (policy.ts canAnswerReturn) */
   | { kind: "kwReturn"; label: string }
+  /** what gaming machines or casino chips on the file are for (policy.ts canAnswerGaming) */
+  | { kind: "gaming"; label: string }
   /** whether a right-hand drive vehicle falls under an exception the broker confirms (policy.ts canAnswerVehicleException) */
   | { kind: "vehicleException"; label: string }
   /** the bank confirms or refuses the importer's record of its release (policy.ts canAnswerBankRelease) */
@@ -422,7 +424,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // a question on the file that is this party's to answer: with nothing else to do it leads; else it is said under the
   // lead with its own button beside the lead's, never a line the party can't act on (the broker read a right-hand drive
   // vehicle's question with no way to answer it while it had a declaration to prepare: audit 228 KRG-07)
-  const question = (title: string, detail: Bi, kind: "stop" | "kwReturn" | "vehicleException") => {
+  const question = (title: string, detail: Bi, kind: "stop" | "kwReturn" | "vehicleException" | "gaming") => {
     const action = { kind, label: inLang(words.tx, msg("lead.planOf.15")) } as const;
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: noStop(words.L(detail)), primary: action, also: [read(p.title), ...(p.also ?? [])] }
@@ -440,6 +442,8 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (rhd) question(inLang(words.tx, msg("lead.vehicleException.title"), { st: me.st, s }), rhd.detail, "vehicleException");
   const back = canAnswerReturn(me.st, s, me.actor) && !s.kwReturn ? s.checks.find((c) => c.key === CHECK.kwReturn) : undefined;
   if (back) question(inLang(words.tx, msg("lead.kwReturn.title"), { st: me.st, s }), back.detail, "kwReturn");
+  const played = canAnswerGaming(me.st, s, me.actor) && !s.gaming ? s.checks.find((c) => c.key === CHECK.gaming) : undefined;
+  if (played) question(inLang(words.tx, msg("lead.gaming.title"), { st: me.st, s }), played.detail, "gaming");
   // the rest of what the checks leave this party to settle, never a hold: said under its step as the prices are (manual
   // run E1: the invoice's origin sat in the checks alone, and the codes that differ from the file's still did)
   for (const f of flags) {

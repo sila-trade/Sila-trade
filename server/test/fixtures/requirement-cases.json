@@ -1713,6 +1713,18 @@
    "originGroup": "other"
   }
  },
+ "gaming": {
+  "hs": "950430000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
  "asbestos": {
   "hs": "252410000000",
   "facts": {

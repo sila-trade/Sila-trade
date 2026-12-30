@@ -949,6 +949,10 @@ export const canAnswerStop = (st: St, s: Shipment, a: Actor) =>
 export const canAnswerVehicleException = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && !isDeclaredState(s) && a.org === s.broker && !!person(st, a)
   && s.docs.some((id) => st.docs[id]?.type === "VTITLE" && st.docs[id]?.drive === "right");
+/** What gaming machines or casino chips are for: the importer's side says it, until the declaration is approved. */
+export const canAnswerGaming = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a)
+  && s.checks.some((c) => c.key === "gaming");
 /** The importer's side says it, as it says what the goods did at a GCC port, until the declaration is approved. */
 export const canAnswerReturn = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && kwGoodsIn(s) && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);
