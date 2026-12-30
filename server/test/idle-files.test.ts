@@ -13,7 +13,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // restores, and no one else on it.
 
 const SYSTEM: Actor = { org: OPERATOR, person: "" };
-const last = (st: State, id: string) => st.shipments.find((s) => s.id === id)!.events.at(-1)?.at ?? "";
+const last = (st: State, id: string) => { const s = st.shipments.find((x) => x.id === id)!; return s.events.at(-1)?.at ?? s.createdAt; };
 const shift = (iso: string, months: number, days = 0) => { const d = new Date(iso); d.setUTCMonth(d.getUTCMonth() + months); d.setUTCDate(d.getUTCDate() + days); return d.getTime(); };
 
 describe("a file nothing is done on", () => {
@@ -21,8 +21,12 @@ describe("a file nothing is done on", () => {
     installServerEnv(); loadTariffFile(tariffPath()); resetEnv();
     const AT = "2026-10-01T09:00:00.000Z";
     setEnv({ now: () => Date.parse(AT) });
-    const base = seed(AT), off: string[] = [];
+    // (every file as it is, and the same file with no history, dated by its opening alone)
+    const seeded = seed(AT), bare = structuredClone(seeded);
+    for (const s of bare.shipments) { s.events = []; s.createdAt = AT; }
+    const off: string[] = [];
     let closed = 0;
+    for (const base of [seeded, bare]) {
     for (const s of base.shipments) {
       const open = !s.cancelled && !isDeclared(s);
       for (const [label, at] of [["a day before", shift(last(base, s.id), IDLE_MONTHS, -1)], ["a day after", shift(last(base, s.id), IDLE_MONTHS, 1)]] as const) {
@@ -42,6 +46,7 @@ describe("a file nothing is done on", () => {
         const by = Object.values(st.people).find((p) => actsForImporter(st, f, { org: p.org, person: p.id }));
         if (by) { COMMANDS.restoreCancelled(st, { org: by.org, person: by.id }, s.id, "We are carrying on with this shipment"); if (st.shipments.find((x) => x.id === s.id)!.cancelled) off.push(`${s.id}: not restored`); }
       }
+    }
     }
     resetEnv();
     expect(off).toEqual([]);
