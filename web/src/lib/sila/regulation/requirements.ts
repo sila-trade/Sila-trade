@@ -494,7 +494,10 @@ export const REQUIREMENTS: Requirement[] = [
     cite("citra-153-2021", "D1", "2", "4", "6", "7", "8"), "text"),
   R("citra-type", "citra", { kgac: [28] }, "approval", b("A type approval certificate for the equipment, obtained before it is imported; valid three years for every unit of the approved type", "شهادة اعتماد نوع للأجهزة قبل استيرادها، سارية ثلاث سنوات لجميع أجهزة النوع المعتمد"),
     "before-import", cite("citra-153-2021", "4", "11", "15"), "text", { doc: "TYPE", by: "importer",
-      ask: { rule: "G-TYPE", owner: "importer", due: "before_declaration", goods: ["radio"], issuer: "citra", note: b("For radio and telecom equipment", "للأجهزة اللاسلكية والاتصالات") } }),
+      ask: { rule: "G-TYPE", owner: "importer", due: "before_shipping", goods: ["radio"], issuer: "citra",
+        // (in practice the importer has it before the goods ship; a type already approved needs only its number, valid
+        // three years for every device of the type; audit 228 KRG-08)
+        note: b("For radio and telecom equipment, before the goods ship. A type CITRA has already approved needs only its certificate number: it covers every device of that type for three years", "للأجهزة اللاسلكية والاتصالات، قبل شحن البضاعة. يكفي للطراز الذي سبق أن اعتمدته هيئة الاتصالات وتقنية المعلومات رقم شهادته: تشمل كل أجهزة هذا الطراز لثلاث سنوات") } }),
   R("citra-testing", "citra", { kgac: [28] }, "sampling", b("Equipment without the CE mark is tested by a laboratory accredited to ISO/IEC 17025; CITRA may ask for samples to test", "تُختبر الأجهزة التي لا تحمل علامة المطابقة الأوروبية في مختبر معتمد وفق ISO/IEC 17025؛ وللهيئة طلب عينات لاختبارها"),
     "before-import", cite("citra-153-2021", "6", "7"), "text", { by: "agency" }),
   R("citra-records", "citra", { kgac: [28] }, "document", b("The importer keeps, and gives CITRA on request, the equipment's name, type and model, its technical features, the shipment's transport document and the serial numbers", "يحتفظ المستورد بالاسم والنوع ورقم الطراز والخصائص الفنية وتفاصيل الشحن والأرقام المتسلسلة، ويقدمها للهيئة عند طلبها"),

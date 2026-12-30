@@ -19,7 +19,7 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 | G-KTIR | Technical inspection report (KUCAS) (optional) | exporter | before_shipping | 1795 | 1795 | pai-report |
 | G-GTEC | Gulf type-examination certificate (G-mark) | exporter | before_shipping | 61 | 61 | gmark |
 | G-GCTOY | Gulf type-examination certificate (G-mark) | exporter | before_shipping | 11 | 11 | gc-toys |
-| G-TYPE | Type approval (CITRA) | importer | before_declaration | 190 | 190 | citra-type |
+| G-TYPE | Type approval (CITRA) | importer | before_shipping | 190 | 190 | citra-type |
 | G-CHEM | Import approval (EPA) | importer | before_declaration | 3141 | 3141 | epa-approval |
 | G-SDS | Safety data sheet (SDS) | exporter | before_shipping | 2879 | 2879 | sds |
 | G-COA | Certificate of analysis | exporter | before_shipping | 933 | 933 | pafn-sudan, moh-analysis |
