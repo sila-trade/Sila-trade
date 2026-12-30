@@ -26,16 +26,18 @@ const code = (t: string) => stringToHex(t, { size: 16 });
 describe("SilaDocuments and SilaTitles, signed off chain and relayed", () => {
   it("deliver on the company's EIP-712 signature with gas paid by Sila, and carry an eBL from issue to surrender", async () => {
     const { viem } = await network.create();
-    const [admin, relayer] = await viem.getWalletClients();
+    // (a key for each role, as the deploy script sets them: audit 228 KCH-01)
+    const [admin, registrar, relayer, platform] = await viem.getWalletClients();
     const pub = await viem.getPublicClient();
-    const docs = await viem.deployContract("SilaDocuments", [admin.account.address, admin.account.address, relayer.account.address]);
-    const titles = await viem.deployContract("SilaTitles", [admin.account.address, docs.address, relayer.account.address, admin.account.address]);
+    const docs = await viem.deployContract("SilaDocuments", [admin.account.address, registrar.account.address, relayer.account.address]);
+    const titles = await viem.deployContract("SilaTitles", [admin.account.address, docs.address, relayer.account.address, platform.account.address]);
+    const registering = { account: registrar.account };
     const company = () => ({ inbox: privateKeyToAccount(generatePrivateKey()).address, key: privateKeyToAccount(generatePrivateKey()) });
     const [supplier, importer, broker, forwarder, carrier] = [company(), company(), company(), company(), company()];
     const done = async (hash: Hex) => pub.waitForTransactionReceipt({ hash });
     for (const c of [supplier, importer, broker, forwarder, carrier]) {
-      await done(await docs.write.register([c.inbox]));
-      await done(await docs.write.approveKey([c.inbox, c.key.address]));
+      await done(await docs.write.register([c.inbox], registering));
+      await done(await docs.write.approveKey([c.inbox, c.key.address], registering));
     }
     assert.equal(await pub.getBalance({ address: importer.key.address }), 0n, "the company's key holds no gas");
     const deadline = (await pub.getBlock()).timestamp + 3600n;
