@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { resetEnv, setEnv } from "@core/env";
-import { addsFor, agencyDecides, approveBlockers, outcomeBlockers, outOfOrder, prepareBlockers, submitBlockers, unrecorded } from "@core/procedure";
+import { addsFor, agencyDecides, approveBlockers, outcomeBlockers, outOfOrder, prepareBlockers, submitBlockers, unrecorded, VALUE_UNKNOWNS } from "@core/procedure";
 import type { Blocker } from "@core/refuse";
 import type { Shipment, State, Ws } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
@@ -158,8 +158,9 @@ describe("a food import by land, step by step", () => {
     expect((await file()).agencies?.pafn?.outcome).toMatchObject({ kind: "released", ref: "PAFN-LAB-26-2" });
     expect(agencyDecides(await file(), "pafn", await dbState(pool))).toBe(false);
     await refused(PAFN, "recordOutcome", [FILE, "destroy", "PAFN-LAB-26-3"], "already_decided");
-    // taken in turn, nothing was gone past
-    expect((await file()).wentAhead).toBeUndefined();
+    // taken in turn, nothing was gone past (the value's unknowns aside, said before signing wherever the server has no
+    // exchange rate: procedure.ts valueUnknowns)
+    expect(((await file()).wentAhead ?? []).filter((w) => w.open.some((o) => !VALUE_UNKNOWNS.includes(o.code)))).toEqual([]);
   });
 
   it("every refusal is in the command log with its reason", async () => {

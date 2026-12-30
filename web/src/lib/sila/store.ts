@@ -345,6 +345,7 @@ export const answerSurrender = (a: Actor, ...args: Args<"answerSurrender">) => d
 export const recordSurrenderAccepted = (a: Actor, ...args: Args<"recordSurrenderAccepted">) => done("recordSurrenderAccepted", a, ...args);
 export const correctFiling = (a: Actor, ...args: Args<"correctFiling">) => done("correctFiling", a, ...args);
 export const recordLapse = (a: Actor, ...args: Args<"recordLapse">) => done("recordLapse", a, ...args);
+export const withdrawApproval = (a: Actor, ...args: Args<"withdrawApproval">) => done("withdrawApproval", a, ...args);
 export const answerStop = (a: Actor, ...args: Args<"answerStop">) => done("answerStop", a, ...args);
 export const answerReturn = (a: Actor, ...args: Args<"answerReturn">) => done("answerReturn", a, ...args);
 export const answerGaming = (a: Actor, ...args: Args<"answerGaming">) => done("answerGaming", a, ...args);

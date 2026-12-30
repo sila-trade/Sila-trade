@@ -8,7 +8,7 @@ import { originGroup } from "@core/catalog";
 import { resetEnv, setEnv } from "@core/env";
 import { titleNext, acceptRulebook } from "@core/parties";
 import { planFor, type Plan } from "@core/plan";
-import { approveBlockers, billAtBank, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
+import { approveBlockers, billAtBank, prepareBlockers, refusals, submitBlockers, VALUE_UNKNOWNS } from "@core/procedure";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { docsOn, seesDoc, viewFor } from "@core/view";
@@ -271,7 +271,7 @@ describe("payment and title, every combination", () => {
     if (d.mode === "land" && held && prepareBlockers(st, file(), actor("mirqab")).some((b) => b.code === "bank_release")) fail("all in", "by road, preparing waits on the bank");
     COMMANDS.prepareDeclaration(st, actor("mirqab"), id);
     // (what holds it or flags a step of its own: the value's unknowns are said before signing on every file, procedure.ts valueUnknowns)
-    const before = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code).filter((c) => !["no_rate", "rates_old", "premium_unknown", "insurance_unanswered"].includes(c));
+    const before = approveBlockers(st, file(), actor("mirqab")).map((b) => b.code).filter((c) => !VALUE_UNKNOWNS.includes(c));
     if (d.mode !== "land" && (!before.includes("no_delivery_order") || !before.includes("not_arrived"))) fail("prepared", `approval before arrival: ${before}`);
     // by road the goods are declared in the importer's name once the bank that holds them releases them
     if (d.mode === "land" && JSON.stringify(before.filter((c) => c !== "bank_documents")) !== JSON.stringify(held ? ["bank_release"] : [])) fail("prepared", `approval by road: ${before}`);

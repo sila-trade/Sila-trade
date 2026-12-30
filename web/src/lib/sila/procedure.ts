@@ -409,6 +409,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
  * of the day it registers the declaration, GCC Common Customs Law Art. 13), and an insurance whose premium isn't stated
  * or whose answer isn't given (unknown, never read as nothing). The broker approves past them, and the approval keeps that.
  */
+export const VALUE_UNKNOWNS = ["no_rate", "rates_old", "premium_unknown", "insurance_unanswered"];
 function valueUnknowns(st: St, s: Shipment): Blocker[] {
   if (fabricating()) return [];
   const v = customsValue(st, s), out: Blocker[] = [];

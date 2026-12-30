@@ -4,7 +4,7 @@ import type { Pool } from "pg";
 import { deskWork } from "@core/conformity";
 import { resetEnv, setEnv } from "@core/env";
 import { CUSTOMS, OPERATOR } from "@core/gov";
-import { outOfOrder } from "@core/procedure";
+import { outOfOrder, VALUE_UNKNOWNS } from "@core/procedure";
 import type { Shipment, Ws } from "@core/types";
 import { execute, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -127,7 +127,8 @@ describe("PAFN's desk, the only one acting", () => {
     const st = await dbState(pool);
     expect(Object.values(st.docs).filter((d) => d.shipment === FILE && d.issuer === "pafn")).toEqual([]);
     for (const v of [viewers[0], viewers[1], viewers[3]]) expect((await reads(v)).find((s) => s.id === FILE)?.agencies, JSON.stringify(v)).toBeUndefined();
-    expect((await file()).wentAhead ?? []).toEqual([]);
+    // (the value's unknowns aside, said before signing wherever the server has no exchange rate: procedure.ts valueUnknowns)
+    expect(((await file()).wentAhead ?? []).filter((w) => w.open.some((o) => !VALUE_UNKNOWNS.includes(o.code)))).toEqual([]);
     expect(outOfOrder(await dbState(pool)).filter((x) => x.shipment === FILE)).toEqual([]);
   });
 });

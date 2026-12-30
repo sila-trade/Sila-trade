@@ -972,6 +972,11 @@ export const canCorrectFiling = (st: St, s: Shipment, a: Actor) =>
  * (the owner's decision on audit 228 KWF-09). */
 export const canRecordLapse = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && s.mode === "land" && a.org === s.broker && filedInCustoms(s) && !releaseOf(s) && !!filedNumber(s) && !!person(st, a);
+/** A declaration approved and not yet filed in the customs system: a licensed broker of its brokerage withdraws the
+ * approval, with its reason, and the declaration goes back to draft, its documents open to correction again (the owner's
+ * decision on audit 228 KCF-09; after filing, Sila records what the customs system did instead: correctFiling). */
+export const canWithdrawApproval = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && declStage(s) === "approved" && !filedInCustoms(s) && isLicensedOn(st, a, s) && !!person(st, a);
 /** Customs' release recorded with the wrong reference or day, or by mistake: the company that recorded it. */
 export const canCorrectRelease = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && releaseOf(s)?.org === a.org && !!person(st, a);
@@ -991,9 +996,9 @@ export const canRestoreFile = (st: St, s: Shipment, a: Actor) =>
 export const canChangeDischarge = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && actsForImporter(st, s, a) && shipped(s) && !isDeclaredState(s) && !!person(st, a);
 /** The records a company may correct on a file now, in the order the file made them. */
-export type CorrectionKind = "filing" | "lapsed" | "release" | "courier" | "advance" | "restore" | "discharge";
+export type CorrectionKind = "approval" | "filing" | "lapsed" | "release" | "courier" | "advance" | "restore" | "discharge";
 export const correctionsFor = (st: St, s: Shipment, a: Actor): CorrectionKind[] => ([
-  ["advance", canWithdrawAdvance], ["courier", canCorrectCourier], ["discharge", canChangeDischarge], ["filing", canCorrectFiling],
+  ["advance", canWithdrawAdvance], ["courier", canCorrectCourier], ["discharge", canChangeDischarge], ["approval", canWithdrawApproval], ["filing", canCorrectFiling],
   ["lapsed", canRecordLapse], ["release", canCorrectRelease], ["restore", canRestoreFile],
 ] as const).filter(([, can]) => can(st, s, a)).map(([k]) => k);
 /** The ports the goods may be discharged at instead, by the file's mode and where they come from. */
