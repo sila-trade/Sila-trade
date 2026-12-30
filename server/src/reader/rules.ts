@@ -266,10 +266,10 @@ const ORIGIN_LABEL = /^(country of origin|origin|made in|origin of goods|pays d'
 const BLOCK = /^(shipper|exporter|seller|seller \/ exporter|shipper \/ exporter|consignee|buyer|sold to|bill to|ship to|notify|notify party|also notify|applicant|beneficiary|advising bank|issuing bank|carrier|agent|marks|shipping marks|marks and numbers|transport|invoice|freight|payment|payment terms|containers|models|result|terms of payment|purchase order no\.?|po no\.?|order no\.?|customer no\.?|tax id|vat no\.?|tax id\/vat no\.?|reason for export|booking no\.?|export references|contact name|telephone no\.?|e-mail|email|iban|swift|bank)$/;
 const ALL = [...Object.values(LABEL), ...Object.values(NUMBER), ...Object.values(TYPE_NO), ORIGIN_LABEL, BLOCK];
 /** a label Sila knows (not just any words before a colon) */
-const known = (s: string) => ALL.some((re) => fits(re!, s)) || !!column(s);
+const known = (s: string) => ALL.some((re) => fits(re!, s)) || !!columnOf(s);
 const labelish = (s: string) => ALL.some((re) => fits(re!, s)) || /:\s*$/.test(s);
 /** a row of headings: two or more of its cells are labels */
-const heading = (r: Row) => r.cells.filter((c) => labelish(c.s) || column(c.s)).length >= 2;
+const heading = (r: Row) => r.cells.filter((c) => labelish(c.s) || columnOf(c.s)).length >= 2;
 
 /** The cell under a heading, in the rows that follow it on the page, and (with `more`) the lines it runs on to. */
 /** The cell under a heading, in the rows that follow it on the page, and (with `more`) the lines it runs on to. */
@@ -349,7 +349,7 @@ function* everyLabeled(rows: Row[], re: RegExp, more = false, ok: (s: string) =>
       continue;
     }
     // in a row of headings, the value is under its heading; in a row of label and value, beside it
-    const next = row.cells[i + 1], beside = next && !labelish(next.s) && !column(next.s) && !/^.{2,45}?\s*[:：]\s*\S/.test(next.s) ? { s: next.s, c: next.c } : undefined;
+    const next = row.cells[i + 1], beside = next && !labelish(next.s) && !columnOf(next.s) && !/^.{2,45}?\s*[:：]\s*\S/.test(next.s) ? { s: next.s, c: next.c } : undefined;
     const below = under(rows, r, cell, more);
     // the cell beside it in another block of the page ("Invoice number:" on the left, an address line on the right)
     // is the other block's: the value is the one under the label
@@ -638,6 +638,8 @@ const NAMES_IN_PHRASE: [RegExp, string, number][] = [...COUNTRY_BY_NAME.entries(
 
 // ---------------------------------------------------------------- the goods table
 
+/** a line naming where the goods originate, never where the document was issued (audit 228 KRD-04) */
+const ORIGIN_LINE = /country of origin|origin of (?:the )?goods|made in|بلد المنشأ|منشأ البضا[ئع]/i;
 const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["hs", /^(hs|hs code|h\.s\.? code|hs-code|hs code no\.?|hts|hts code|hs no\.?|tariff|tariff (code|no\.?)|customs tariff( no\.?)?|commodity code|harmonized code|gtip|code sh|zolltarifnummer|رمز النظام المنسق|البند الجمركي|رقم البند الجمركي|البند التعريفي|رمز البند)$/],
   ["unitPrice", /^(unit price|price|unit cost|rate|unit value|net price|price per unit|u\/price|unit rate|prix unitaire|prix|einzelpreis|preis|precio unitario|precio|birim fiyat|fiyat|سعر الوحدة|السعر)( \([^()]{1,20}\)| \w{3})?$/],
@@ -660,7 +662,7 @@ const COLUMNS: [keyof ReadLine, RegExp][] = [
   ["desc", /^(description|descr\.?|description of goods|(number and kind of packages[;,]? |packages and )description( of goods)?|goods|item|items|product|products|commodity|cargo|description of cargo|cargo description|goods description|item description|product description|nature and quantity of goods|nature of goods|nature of the goods|equipment|equipment type|type of equipment|device|devices|designation|désignation|bezeichnung|beschreibung|warenbezeichnung|descripción|açıklama|mal cinsi|الوصف|البيان|وصف البضاعة)$/],
 ];
 /** the goods table column a heading names (a note in brackets after it, like "(include HS code if known)", aside) */
-function column(s: string): keyof ReadLine | undefined {
+export function columnOf(s: string): keyof ReadLine | undefined {
   const k = key(s), bare = k.replace(/\s*[([].*$/, "").trim();
   // ("Unit USD", "Unit (EUR)": the price of a unit in that currency, never the unit of measure; run C6, 14 December)
   const priced = /^unit\s*\(?([a-z]{3})\)?$/.exec(k);
@@ -668,7 +670,11 @@ function column(s: string): keyof ReadLine | undefined {
   const hit = COLUMNS.find(([, re]) => [k, bare, plain(k), plain(bare)].some((x) => x && re.test(x)))?.[0];
   if (hit) return hit;
   // a heading that names a kind of package ("Cases", "No. of bags", "Pallets") counts the packages, in that kind
-  return KIND_LABEL.test(k) || (bare && KIND_LABEL.test(bare)) ? "packages" : undefined;
+  if (KIND_LABEL.test(k) || (bare && KIND_LABEL.test(bare))) return "packages";
+  // a heading in two languages, one beside or over the other ("Quantity / الكمية", "Net Weight | الوزن الصافي",
+  // "Description الوصف"): either half, as a field's two labels are (audit 228 KRD-04)
+  const halves = s.split(/\s*[/|\n]\s*|(?<=[\u0600-\u06FF])\s+(?=[A-Za-z])|(?<=[A-Za-z.)])\s+(?=[\u0600-\u06FF])/).map((x) => x.trim()).filter(Boolean);
+  return halves.length > 1 ? halves.map(columnOf).find(Boolean) : undefined;
 }
 
 type Col = { k: keyof ReadLine; cell: Cell };
@@ -678,14 +684,14 @@ const FIGURE = /^\d[\d.,\s]*(\s*[a-z³]{1,8}\.?)?$/i;
 function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefined {
   let cols: Col[] = [], best = -1;
   for (let i = 0; i < rows.length && best < 0; i++) {
-    if (!rows[i].cells.some((c) => column(c.s))) continue;
+    if (!rows[i].cells.some((c) => columnOf(c.s))) continue;
     // the headings: this line and those close under it that hold headings or carry no figures (a heading set over two
     // lines, like "Unit price" over "(USD)", "HS" over "code" or "Country" over "of origin"); a line with figures is a
     // goods row, even one whose unit names a heading ("60,000 pack")
     let j = i + 1;
     while (j < rows.length && rows[j].page === rows[i].page && rows[j - 1].y - rows[j].y < 2.2 * Math.max(rows[j].h, rows[j - 1].h)
       && !rows[j].cells.some((c) => FIGURE.test(c.s))
-      && (rows[j].cells.some((c) => column(c.s)) || rows[j].cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 3))) j++;
+      && (rows[j].cells.some((c) => columnOf(c.s)) || rows[j].cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 3))) j++;
     const head = rows.slice(i, j), found: Col[] = [], used = new Set<Cell>();
     const add = (k: keyof ReadLine, cell: Cell) => { if (!found.some((c) => c.k === k || overlap(c.cell, cell) > 0)) found.push({ k, cell }); };
     // each heading read top to bottom with the cells under it, as one; a cell that names a column alone, as itself
@@ -694,9 +700,9 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
       const stack = [top];
       // (a heading set over lines may skip the line between: "Best" over "before" with the other headings on the line in the middle)
       for (const below of head.slice(at + 1)) { const c = below.cells.find((x) => !used.has(x) && overlap(x, stack[stack.length - 1]) > 0); if (c) stack.push(c); else if (below.cells.some((x) => overlap(x, stack[stack.length - 1]) > 0)) break; }
-      const whole = stack.map((c) => c.s).join(" "), k = column(whole);
+      const whole = stack.map((c) => c.s).join(" "), k = columnOf(whole);
       if (stack.length > 1 && k) { stack.forEach((c) => used.add(c)); add(k, { s: whole, x0: Math.min(...stack.map((c) => c.x0)), x1: Math.max(...stack.map((c) => c.x1)), c: Math.min(...stack.map((c) => c.c)) }); return; }
-      const alone = column(top.s);
+      const alone = columnOf(top.s);
       // "Gross" over "worth" is an amount, not a weight
       if (alone && !((alone === "grossKg" || alone === "netKg") && /worth|value|amount|price/i.test(whole))) { used.add(top); add(alone, top); }
     }));
@@ -737,7 +743,7 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
       const page = rows[r].page;
       let on = -1;
       for (let k = r; k < rows.length && rows[k].page === page; k++) {
-        if (rows[k].cells.filter((c) => column(c.s)).length >= 2) {
+        if (rows[k].cells.filter((c) => columnOf(c.s)).length >= 2) {
           let j = k + 1;
           while (j < rows.length && rows[j].page === page && !rows[j].cells.some((c) => FIGURE.test(c.s)) && rows[j].cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 3)) j++;
           on = j; break;
@@ -781,7 +787,7 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     if (/^sub-?total\b/i.test(row.cells[0]?.s ?? "")) continue;
     // the next section ("Summary", "Remarks"), or a second row of headings with no figures (a summary table's)
     if ((/^(summary|totals|remarks|notes|terms and conditions|bank details|payment terms)\b/i.test(row.cells[0]?.s ?? "") && row.cells.length === 1)
-      || (body.length && row.cells.some((c) => column(c.s)) && row.cells.every((c) => !/\d/.test(c.s) || /^[^\d]*\[?%\]?$/.test(c.s)))) {
+      || (body.length && row.cells.some((c) => columnOf(c.s)) && row.cells.every((c) => !/\d/.test(c.s) || /^[^\d]*\[?%\]?$/.test(c.s)))) {
       // the goods' total may still follow in that section ("Total  $ 2 053,73  $ 205,37  $ 2 259,10")
       total = rows.slice(r + 1, r + 8).find((x) => x.page === row.page && TOTAL_ROW.test(x.cells[0]?.s ?? ""));
       break;
@@ -2090,20 +2096,25 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   }
   if (asked("issuedIn")) {
     const f = labeled(rows, LABEL.issuedIn!), c = f && countryIn(f.s);
+    const chamber = rows.find((x) => /\bchamber\b|غرفة (?:ال)?تجارة/i.test(x.text) && !ORIGIN_LINE.test(x.text));
     const inline = !c ? /\b(?:issued in|country of issue)[:\s]+([^.;\n\t]{2,40})/i.exec(text) : null, ci = inline && countryIn(inline[1]);
     if (c) put("issuedIn", c, f!.way, f!.conf);
     else if (ci) put("issuedIn", ci, "prose", Math.min(0.9, sureOf(rows, inline![0])));
     // (the state itself in the letterhead, "Kingdom of Saudi Arabia", "State of Kuwait": the country it was issued in, sure;
     // a country named there otherwise, for the sender to check; run C8)
     // (each line of the head ends where it ends: "Kingdom of Saudi Arabia" over "Certificates of origin", run C17)
-    else { const head = rows.slice(0, 4).map((x) => x.text).join(" · "), at = countryIn(head), state = /\b(?:kingdom|state|sultanate|republic|emirate|government) of ([\p{L} ]{3,30}?)(?=\s*[·,|]|\s*$)/iu.exec(head.replace(/\t/g, " · "));
+    else { const head = rows.slice(0, 4).filter((x) => !ORIGIN_LINE.test(x.text)).map((x) => x.text).join(" · "), at = countryIn(head), state = /\b(?:kingdom|state|sultanate|republic|emirate|government) of ([\p{L} ]{3,30}?)(?=\s*[·,|]|\s*$)/iu.exec(head.replace(/\t/g, " · "));
       // the place it was signed in, "Basra, 25 May 2027", a city the letterhead places in that country, "Basra, Iraq": two
       // statements of the document agree on where it was issued, sure (run C12)
       const signed = rows.map((x) => /^\s*([\p{L}][\p{L} .'-]{2,30}?),\s*\d{1,2}\s+\p{L}+\s+\d{4}\s*$/u.exec(x.text)?.[1]).find(Boolean);
       // (its postcode between them, "Mumbai 400020, India", as letterheads print it: run C13)
       const placed = !!signed && head.split(/[·|\t]/).some((seg) => new RegExp(`\\b${signed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+[A-Z0-9][A-Z0-9 -]{2,8})?,`, "i").test(seg) && countryIn(seg) === at);
       const sure = (!!state && countryIn(state[1]) === at) || placed;
-      if (at) put("issuedIn", at, sure ? "checked" : "place", sure ? 0.9 : 0.75); }
+      if (at) put("issuedIn", at, sure ? "checked" : "place", sure ? 0.9 : 0.75);
+      // (else the chamber that certifies it, wherever it stands, "Dubai Chamber", "غرفة تجارة وصناعة الرياض": the country
+      // it sits in, for the sender to check; never a "Country of origin" line, which says where the goods are from: audit
+      // 228 KRD-04)
+      else if (chamber && countryIn(chamber.text)) put("issuedIn", countryIn(chamber.text)!, "place", 0.75); }
   }
   // who issued it, when no label says: the name at the head of the first page, for the sender to check
   // a letterhead's name its own e-mail or web address spells under it: "Gulf Bulk Chartering Co." over
