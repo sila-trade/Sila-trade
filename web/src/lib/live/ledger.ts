@@ -1,10 +1,12 @@
 "use client";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { checkOnChain, httpRpc, installSha256, verifyBundle, verifyChain, type ChainCheck, type Check, type EventBody, type ProofBundle } from "@/lib/ledger";
+import { checkOnChain, httpRpc, installSha256, PUBLIC_NODES, verifyBundle, verifyChain, type ChainCheck, type Check, type EventBody, type ProofBundle } from "@/lib/ledger";
 import { api } from "./api";
 
 // The verifier in the browser: the same ledger code the server runs, with an audited SHA-256, and the chain asked
-// directly through a public node, never through Sila.
+// directly through a public node, never through Sila: the node from the verifier's own list, the contract checked
+// against the ones Sila published outside Sila (ledger/chain.ts; audit 228 KCH-02).
+const nodeOf = (b: ProofBundle) => (b.batch.anchor ? PUBLIC_NODES[b.batch.anchor.chainId] : undefined);
 
 installSha256((d) => sha256(d));
 
@@ -14,12 +16,13 @@ export type Proven = { bundle: ProofBundle | null; pending: boolean; checks: Che
 export async function proveFile(file: string): Promise<Proven> {
   const [{ proofs }, chain] = await Promise.all([
     api<{ proofs: (ProofBundle | Pending)[] }>("GET", `/api/ledger/proof?file=${file}`),
-    api<{ chainId: number | null; contract: string | null; rpc: string | null; explorer: string | null }>("GET", "/api/ledger/chain"),
+    api<{ explorer: string | null }>("GET", "/api/ledger/chain"),
   ]);
   const bundle = proofs.find((p): p is ProofBundle => !("pending" in p)) ?? null;
   if (!bundle) return { bundle: null, pending: proofs.length > 0, checks: [], chain: null, explorer: chain.explorer };
   const checks = verifyBundle(bundle, file);
-  const onChain = bundle.batch.anchor && chain.rpc ? await checkOnChain(bundle, httpRpc(chain.rpc)) : null;
+  const node = nodeOf(bundle);
+  const onChain = bundle.batch.anchor && node ? await checkOnChain(bundle, httpRpc(node)) : null;
   return { bundle, pending: false, checks, chain: onChain, explorer: chain.explorer };
 }
 
@@ -74,7 +77,7 @@ export async function checkHistory(history: string, shown: { seq: number; at: st
   };
   const [{ events }, chain] = await Promise.all([
     pages(),
-    api<{ rpc: string | null; explorer: string | null }>("GET", "/api/ledger/chain"),
+    api<{ explorer: string | null }>("GET", "/api/ledger/chain"),
   ]);
   const linked = verifyChain(events);
   if (!linked.ok) return { ok: false, ...base, recorded: events.length, why: `recorded event ${linked.at} ${linked.why}` };
@@ -90,7 +93,8 @@ export async function checkHistory(history: string, shown: { seq: number; at: st
     if (p.batch.anchor) { anchoredBatches.add(n); if (!newest || p.batch.n > newest.batch.n) newest = p; }
   }
   const anchored = events.filter((e) => e.batch !== null && anchoredBatches.has(e.batch)).length;
-  const onChain = newest && chain.rpc ? await checkOnChain(newest, httpRpc(chain.rpc)) : undefined;
+  const node = newest && nodeOf(newest);
+  const onChain = newest && node ? await checkOnChain(newest, httpRpc(node)) : undefined;
   if (onChain?.ok === false) return { ok: false, ...base, recorded: events.length, anchored, waiting: events.length - anchored, why: onChain.detail, chain: onChain };
   return { ok: true, ...base, recorded: events.length, anchored, waiting: events.length - anchored, chain: onChain, tx: newest?.batch.anchor?.tx, explorer: chain.explorer };
 }

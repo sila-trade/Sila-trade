@@ -22,8 +22,11 @@ Art. 32 and 35 hold Sila to the confidentiality of that data. A public chain can
   ever be decided.
 - The security page says what the network shows.
 - eBL titles on a chain also wait on the conditions of audit 228 KCH-01 and KCH-02: separate keys for each role,
-  multisig with a delay for registering companies and approving keys, the platform key in a hardware store, contract
-  addresses published outside Sila, and a verifier that picks its own node.
+  multisig with a delay for registering companies and approving keys, and the platform key in a hardware store (the
+  deploy script refuses a public network without the first two).
+- The verifier trusts no address from Sila's server (KCH-02). Sila's anchor contracts are published outside Sila and
+  built into the ledger code (`web/src/lib/ledger/chain.ts` PUBLISHED); an anchor on any other contract fails. The node
+  it asks comes from its own list for the anchor's chain, or one its user names (`verify-proof --rpc`).
 
 ## Costs
 

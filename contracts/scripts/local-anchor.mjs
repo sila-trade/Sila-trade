@@ -24,6 +24,6 @@ const deploy = async (name, args) => {
 const contract = await deploy("SilaAnchor", ["Sila evidence ledger (local)", deployer, anchorer.address]);
 const documents = await deploy("SilaDocuments", [deployer, anchorer.address, anchorer.address]);
 const titles = await deploy("SilaTitles", [deployer, documents, anchorer.address, anchorer.address]);
-fs.writeFileSync(out, [`ANCHOR_RPC_URL=${rpc}`, `ANCHOR_CHAIN_ID=${chainId}`, `ANCHOR_CONTRACT=${contract}`, `ANCHOR_KEY=${key}`, "ANCHOR_CONFIRMATIONS=1", `ANCHOR_PUBLIC_RPC_URL=${rpc}`,
+fs.writeFileSync(out, [`ANCHOR_RPC_URL=${rpc}`, `ANCHOR_CHAIN_ID=${chainId}`, `ANCHOR_CONTRACT=${contract}`, `ANCHOR_KEY=${key}`, "ANCHOR_CONFIRMATIONS=1",
   `CHAIN_DOCUMENTS=${documents}`, `CHAIN_TITLES=${titles}`, `CHAIN_KEY_SEED=${generatePrivateKey()}`, ""].join("\n"), { mode: 0o600, flag: "a" });
 console.log(`SilaAnchor ${contract}, SilaDocuments ${documents}, SilaTitles ${titles} on chain ${chainId}, anchorer and relayer ${anchorer.address}`);

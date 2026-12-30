@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
-import { checkOnChain, httpRpc, installSha256, verifyBundle, type ProofBundle } from "@ledger/index";
+import { checkOnChain, httpRpc, installSha256, PUBLIC_NODES, verifyBundle, type ProofBundle } from "@ledger/index";
 
 // The open verifier: checks a Sila proof bundle without trusting Sila. It needs no account and no database; it reads
 // the bundle (a file, or fetched from a Sila server's public API by the document's hash), the document if given, and
-// asks the chain through the node you name.
+// asks the chain through the node you name, or else a public node of the anchor's chain from its own list; the anchor's
+// contract must be one Sila published outside Sila, built into the ledger code (audit 228 KCH-02).
 //
 //   npm run verify-proof -- --bundle proof.json --file invoice.pdf --rpc https://<a node of the anchor's chain>
 //   npm run verify-proof -- --from https://<sila server> --file invoice.pdf --rpc https://...
@@ -34,9 +35,9 @@ for (const c of verifyBundle(bundle, fileHash)) {
   if (c.ok === false) bad++;
 }
 if (!bundle.batch.anchor) console.log("---- anchor: the batch isn't anchored yet");
-else if (!o.rpc) console.log(`---- anchor: transaction ${bundle.batch.anchor.tx} on chain ${bundle.batch.anchor.chainId}; give --rpc to ask the chain`);
+else if (!(o.rpc ?? PUBLIC_NODES[bundle.batch.anchor.chainId])) console.log(`---- anchor: transaction ${bundle.batch.anchor.tx} on chain ${bundle.batch.anchor.chainId}; give --rpc to ask the chain`);
 else {
-  const c = await checkOnChain(bundle, httpRpc(o.rpc));
+  const c = await checkOnChain(bundle, httpRpc((o.rpc ?? PUBLIC_NODES[bundle.batch.anchor.chainId])!));
   console.log(`${mark(c.ok)} anchor: ${c.detail}${c.at ? ` at ${c.at}` : ""}`);
   if (c.ok !== true) bad++;
 }

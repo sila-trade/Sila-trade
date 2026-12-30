@@ -9,6 +9,7 @@ import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import type { Pool } from "pg";
 import type { Config } from "./config";
+import { PUBLIC_NODES } from "@ledger/index";
 import { Bus } from "./http/bus";
 import { hidden, publicPages, robotsTxt, searchHost, sitemapXml } from "./http/search";
 import { apiRoutes } from "./routes/api";
@@ -41,6 +42,8 @@ import { touch } from "./ops/idle";
 
 // the browser may connect to two other places: the public chain node, where a page asks it directly, and Keycloak,
 // which the browser wakes on a host that sleeps when idle (auth/oidc wakeUrlOf)
+/** The node the browser's verifier asks: its own for the anchor's chain (ledger/chain.ts PUBLIC_NODES), never one Sila sets. */
+const verifierNode = (c: Config) => (c.ANCHOR_CHAIN_ID !== undefined ? PUBLIC_NODES[c.ANCHOR_CHAIN_ID] : undefined);
 const csp = (rpc?: string, secure = false, idp?: string, own?: { scripts: string; styles?: string }) => [
   "default-src 'self'", own?.scripts ?? "script-src 'self' 'unsafe-inline'", own?.styles ?? "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:",
   "media-src 'self' blob:", `connect-src 'self'${rpc ? ` ${new URL(rpc).origin}` : ""}${idp ? ` ${new URL(idp).origin}` : ""}`, "frame-src 'self' blob:", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
@@ -130,7 +133,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     return reply.code(status).send({ error: e.code ?? "invalid", message: e.message });
   });
   await app.register(cookie);
-  const CSP = csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined);
+  const CSP = csp(verifierNode(config), config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined);
   // the host search engines may read, if any (http/search.ts): Production's own domain; never Test
   const SEARCH = searchHost(config);
 
@@ -207,7 +210,7 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
   const root = config.WEB_ROOT ? path.resolve(config.WEB_ROOT) : "";
   if (root && fs.existsSync(path.join(root, "index.html"))) {
     // a page's policy names its own inline scripts by hash, as its <meta> does: no inline script runs otherwise
-    const pageCsp = (file: string) => { const own = ownPolicy(file); return own ? csp(config.ANCHOR_PUBLIC_RPC_URL, config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined, own) : undefined; };
+    const pageCsp = (file: string) => { const own = ownPolicy(file); return own ? csp(verifierNode(config), config.secure, keycloakOn(config) ? wakeUrlOf(config) : undefined, own) : undefined; };
     // the public pages, for search engines at the domain (http/search.ts); none anywhere else
     const pages = publicPages(root);
     app.get("/sitemap.xml", async (req, reply) => SEARCH && !hidden(SEARCH, { headers: req.headers, url: "/" })

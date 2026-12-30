@@ -801,7 +801,7 @@ describe("the public chain's settings", () => {
   it("are public, empty where no chain is connected", async () => {
     const anyone = new Browser();
     const chain = (await anyone.call("GET", "/api/ledger/chain")).json();
-    expect(chain).toEqual({ chainId: null, contract: null, rpc: null, explorer: null });
+    expect(chain).toEqual({ chainId: null, contract: null, explorer: null });
   });
 });
 

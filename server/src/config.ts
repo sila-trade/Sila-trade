@@ -87,7 +87,6 @@ const Schema = z.object({
   /** the anchoring key (development and testnet); production signs through the HSM behind the same interface */
   ANCHOR_KEY: z.string().regex(/^0x[0-9a-fA-F]{64}$/).optional(),
   /** a public node anyone can ask about the anchors (the verify page asks it directly), and the chain's explorer */
-  ANCHOR_PUBLIC_RPC_URL: z.string().url().optional(),
   ANCHOR_EXPLORER_URL: z.string().url().optional(),
   ANCHOR_CONFIRMATIONS: z.coerce.number().int().min(1).default(2),
   ANCHOR_INTERVAL_SECONDS: z.coerce.number().int().min(10).default(600),
@@ -304,7 +303,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (net && c.ANCHOR_KEY && c.ANCHOR_CONTRACT) {
     c.ANCHOR_CHAIN_ID ??= net.chainId;
     c.ANCHOR_RPC_URL ??= net.rpc;
-    c.ANCHOR_PUBLIC_RPC_URL ??= net.rpc;
     c.ANCHOR_EXPLORER_URL ??= net.explorer || undefined;
   }
   if (net && c.ANCHOR_CHAIN_ID !== undefined && c.ANCHOR_CHAIN_ID !== net.chainId) throw new Error(`CHAIN_NETWORK ${c.CHAIN_NETWORK} is chain ${net.chainId}, not ANCHOR_CHAIN_ID ${c.ANCHOR_CHAIN_ID}`);

@@ -48,10 +48,10 @@ export function ledgerRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     return p;
   });
 
-  /** Where the anchors are, and a public node to ask about them without going through Sila. */
+  /** Where the anchors are, and the explorer that shows them. Never the node to ask, nor the contract to trust: the
+   * verifier takes both from its own code (web/src/lib/ledger/chain.ts; audit 228 KCH-02). */
   route("GET", "/api/ledger/chain", async () => ({
-    chainId: config.ANCHOR_CHAIN_ID ?? null, contract: config.ANCHOR_CONTRACT ?? null,
-    rpc: config.ANCHOR_PUBLIC_RPC_URL ?? null, explorer: config.ANCHOR_EXPLORER_URL ?? null,
+    chainId: config.ANCHOR_CHAIN_ID ?? null, contract: config.ANCHOR_CONTRACT ?? null, explorer: config.ANCHOR_EXPLORER_URL ?? null,
   }));
 
   /** The batches, newest first: their roots, links and anchors. */

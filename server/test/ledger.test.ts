@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
-import { canonical, eventHash, GENESIS, inclusionPath, merkleRoot, rowDigest, verifyBundle, verifyChain, verifyInclusion, type EventBody, type ProofBundle } from "@ledger/index";
+import { canonical, checkOnChain, eventHash, GENESIS, inclusionPath, LOCAL_CHAIN, merkleRoot, PUBLIC_NODES, PUBLISHED, rowDigest, verifyBundle, verifyChain, verifyInclusion, type EventBody, type ProofBundle } from "@ledger/index";
 import { execute, parseArgs, type Caller } from "../src/core/execute";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
@@ -30,6 +30,23 @@ describe("canonical JSON (RFC 8785)", () => {
   it("hashes the same value the same however its keys were ordered, and tags keep kinds apart", () => {
     expect(eventHash({ a: 1, b: { c: 2, d: 3 } })).toBe(eventHash({ b: { d: 3, c: 2 }, a: 1 }));
     expect(eventHash({ a: 1 })).not.toBe(rowDigest({ a: 1 }));
+  });
+});
+
+describe("the contract an anchor is checked on (audit 228 KCH-02)", () => {
+  it("is one Sila published outside Sila, on every public chain, whatever the bundle names: the node is never asked otherwise", async () => {
+    const asked: string[] = [];
+    const node = async (m: string) => { asked.push(m); throw new Error("asked"); };
+    for (const chainId of Object.keys(PUBLIC_NODES).map(Number).filter((c) => c !== LOCAL_CHAIN)) {
+      for (const contract of [`0x${"1".repeat(40)}`, `0x${"a".repeat(40)}`]) {
+        if (PUBLISHED.some((p) => p.chainId === chainId && p.contract.toLowerCase() === contract)) continue;
+        const b = { batch: { n: 1, root: "ab".repeat(32), anchor: { chainId, contract, tx: `0x${"c".repeat(64)}` } } } as unknown as ProofBundle;
+        expect(await checkOnChain(b, node), `${chainId} ${contract}`).toMatchObject({ ok: false });
+      }
+    }
+    expect(asked).toEqual([]);
+    // (each published contract is on a chain the verifier has a node for)
+    for (const p of PUBLISHED) expect(PUBLIC_NODES[p.chainId], String(p.chainId)).toBeDefined();
   });
 });
 
