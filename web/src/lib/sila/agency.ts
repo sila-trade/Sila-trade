@@ -1,7 +1,7 @@
 import { msg, renderBi, fragment, counted, type Msg } from "./msg";
 import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
-import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
+import { agenciesOn, clock, deskActs, deskOn, deskPreview, shelfMargin, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
 import { certLines, docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
@@ -499,8 +499,11 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
     // on arrival, or from today while the arrival date isn't known
     const short = expiring.map((l) => ({ l, left: kwDays(l.expires!, s.eta ?? new Date(clock()).toISOString()) })).sort((a, c) => a.left - c.left)[0];
     out.push({ key: "shelf", doc: "PL", fixed: false, ...by(art6("17", "31")), label: catalogued("agency.t39"),
-      state: short.left <= 0 ? "fail" : "pass",
+      // (expired before it lands: not released, Art. 17; fewer days left than the inspection and laboratory need, Arts.
+      // 34 to 40: a warning, the law sets no such floor; KRG-06)
+      state: short.left <= 0 ? "fail" : short.left < shelfMargin() ? "warn" : "pass",
       detail: short.left <= 0 ? renderBi(msg("agencyRules.expiresBefore", { goods: { goods: short.l }, on: { date: short.l.expires } }))
+        : short.left < shelfMargin() ? renderBi(msg("agencyRules.shelfShort", { goods: { goods: short.l }, n: { n: short.left }, margin: { n: shelfMargin() } }))
         : renderBi(msg("agencyRules.shelfLeft", { goods: { goods: short.l }, n: { n: short.left }, more: { key: expiring.length > 1 ? "yes" : "no" } })) });
   }
   // a precautionary measure on the goods: imports suspended, or every consignment sampled

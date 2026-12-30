@@ -7,7 +7,7 @@ import { paperNumber } from "./paper-number";
 const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
-import { clock, demoHash, digest, eblOn, fabricating, newId } from "./env";
+import { clock, demoHash, digest, eblOn, fabricating, newId, shelfMargin } from "./env";
 import { antiDumping } from "./regulation/antidumping";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
@@ -2645,8 +2645,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const undatedNamed = { msg: msg("said.itemsMore", { items: { list: undatedDescs.slice(0, 3).map((x) => ({ text: x })), join: "semi" }, more: { code: undatedDescs.length > 3 ? `${undatedDescs.length - 3}` : "" } }) };
       const missing = undated.length ? fragment(msg("engine.food.undated", { pl: { docType: "PL" }, items: undatedNamed, art: { text: art15 } })) : undefined;
       const wrong = [lapsed, missing].filter((x): x is Bi => !!x);
-      checks.push({ key: "shelf-life", label: checkLabel("shelf-life"), state: wrong.length ? "fail" : "pass",
+      // (fewer days left on arrival than PAFN's inspection and laboratory may take, Resolution 6/2023 Arts. 34 to 40: a
+      // warning, the law sets no such floor; audit 228 KRG-06)
+      const left = soonest ? kwDays(soonest.expires!, s.eta ?? new Date(clock()).toISOString()) : undefined;
+      const short = !wrong.length && left !== undefined && left < shelfMargin();
+      checks.push({ key: "shelf-life", label: checkLabel("shelf-life"), state: wrong.length ? "fail" : short ? "warn" : "pass",
         detail: wrong.length ? fragment(msg("check.validity.pass", { certs: { list: wrong.map((x) => ({ text: x })), join: "stop" } }))
+          : short ? renderBi(msg("agencyRules.shelfShort", { goods: { goods: soonest }, n: { n: left! }, margin: { n: shelfMargin() } }))
           : renderBi(msg("engine.runChecks.11", { desc: { goods: soonest }, expires: { date: soonest.expires! } })),
         docs: [pl.id] });
     }

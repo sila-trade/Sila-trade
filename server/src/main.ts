@@ -63,6 +63,7 @@ if (sandboxOn(config)) setEnv({ sandbox: true });
 // no eBLs in Sila until its rulebook is in force, where the deployment says so
 if (config.EBL === "off") setEnv({ ebl: false });
 if (config.HELP === "off") setEnv({ help: false });
+setEnv({ shelfMargin: config.SHELF_MARGIN_DAYS });
 // what importers pay per file, through the payment gateway, where the deployment charges (pay/setup.ts)
 usePayments(config);
 // the agencies' desks in preview, where the deployment says so (Test): nothing they do reaches the trade
