@@ -119,7 +119,9 @@ export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, t
   const blob = row.reading.title ? null : await readBlob(pool, sha256).catch(() => null);
   const title = row.reading.title ?? (blob ? await titleIn(blob.bytes).catch(() => undefined) : undefined);
   // (the documents the file holds, where more than one: the form says which is on which pages; rules.ts documentsIn)
-  return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow), ...(title ? { title } : {}), ...(row.reading.parts ? { parts: row.reading.parts } : {}) };
+  return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow), ...(title ? { title } : {}), ...(row.reading.parts ? { parts: row.reading.parts } : {}),
+    // (a column of figures in its goods table under a heading Sila doesn't know: the form says so; rules.ts table)
+    ...(row.reading.unreadColumns?.length ? { unreadColumns: row.reading.unreadColumns.length } : {}) };
 }
 
 export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };

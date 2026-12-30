@@ -34,18 +34,19 @@ export function useAutofill() {
   const [title, setTitle] = useState<DocType | undefined>(undefined);
   // the documents the file holds, where more than one: the form says which is on which pages (audit 228 KRD-01)
   const [parts, setParts] = useState<FilePart[] | undefined>(undefined);
+  const [columns, setColumns] = useState(0);
   const [fill, setFill] = useState<Fill>("idle");
   const [view, setView] = useState<{ url: string; image: boolean; name: string; file: Blob } | null>(null);
   const [showDoc, setShowDoc] = useState(true);
   useEffect(() => () => { if (view) URL.revokeObjectURL(view.url); }, [view]);
   return {
-    filled, doubt, stated, fill, view, showDoc, setShowDoc, title, parts,
+    filled, doubt, stated, fill, view, showDoc, setShowDoc, title, parts, columns,
     /** the file put aside: nothing read, nothing shown */
-    reset() { reading.current = null; setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setParts(undefined); setFill("idle"); setView(null); },
+    reset() { reading.current = null; setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setParts(undefined); setColumns(0); setFill("idle"); setView(null); },
     /** a file just uploaded: read it in the background (nothing filled yet), and show it beside the form */
     begin(f: File, sha256: string | undefined, type: DocType) {
       reading.current = sha256 ? readForForm(sha256, type) : null;
-      setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setParts(undefined); setFill("idle");
+      setFilled([]); setDoubt([]); setStated(0); setTitle(undefined); setParts(undefined); setColumns(0); setFill("idle");
       setView({ url: URL.createObjectURL(f), image: f.type.startsWith("image/"), name: f.name, file: f });
       // beside the form on a wide screen; on a phone, one tap away so the form comes first
       setShowDoc(typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches);
@@ -57,7 +58,7 @@ export function useAutofill() {
       // clears what is unsure)
       const r0 = await (reading.current ?? Promise.resolve<ReadForForm>({ mode: "off" }));
       const r = from !== undefined ? await placesProved(r0, from).catch(() => r0) : r0;
-      setTitle(r.title); setParts(r.parts);
+      setTitle(r.title); setParts(r.parts); setColumns(r.unreadColumns ?? 0);
       // (laid over the form as it stands once the reading is in, never as it stood when Autofill was pressed: what the
       // sender typed or picked while Sila read is kept; the same class as the place picker's late blur, release run 468)
       const entered = now();
@@ -151,6 +152,8 @@ export function AutofillForm({ a, type, value, onChange, s, st, parties, title, 
       </p>
       {/* the file names another document by its own title: said before signing, the sender deciding (doc-words.ts) */}
       {a.fill === "done" && (filePartsWords(s, a.parts, type) ?? wrongTitleWords(s, a.title, type)) && <p role="alert" className="mb-3 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark">{say((filePartsWords(s, a.parts, type) ?? wrongTitleWords(s, a.title, type))!)}</p>}
+      {/* a column of figures under a heading Sila doesn't know: its sender checks the lines against it (KRD-11) */}
+      {a.fill === "done" && a.columns > 0 && <p className="mb-3 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark">{say(T_AUTOFILL_UI.unreadColumn)}</p>}
       <div className={cx(a.view && a.showDoc && "lg:grid lg:grid-cols-2 lg:gap-5")}>
         {a.view && a.showDoc && (
           <div className="mb-4 lg:sticky lg:top-0 lg:mb-0 lg:self-start">

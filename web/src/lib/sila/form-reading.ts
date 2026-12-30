@@ -19,6 +19,8 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
   title?: DocType;
   /** the documents the file holds, by their pages, where it holds more than one (server reader/rules.ts documentsIn) */
   parts?: FilePart[];
+  /** how many columns of figures its goods table has under headings Sila doesn't know (audit 228 KRD-11) */
+  unreadColumns?: number;
   /** the type the form is for: what its form asks decides how a value lands on it (a maker as a party or as printed) */
   type?: DocType };
 

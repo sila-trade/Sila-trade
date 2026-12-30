@@ -128,7 +128,7 @@ const overlap = (a: Cell, b: Cell) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0
 
 // ---------------------------------------------------------------- labels
 
-type Scalar = Exclude<keyof Reading, "lines" | "covers" | "parts" | "title">;
+type Scalar = Exclude<keyof Reading, "lines" | "covers" | "parts" | "title" | "unreadColumns">;
 /** every word documents print for a kind of package (UN/ECE Rec. 21): "cases", "ctns", "bags", "pallets", "drums" */
 const KIND_WORDS = Object.entries(PACKAGE_KINDS).filter(([k]) => k !== "NE").map(([, v]) => v.words.source.replace(/^\^\(?|\)?\$$/g, "")).join("|");
 /** a label or a heading counting packages by their kind: "Cases", "Total cartons", "No. of bags", "Quantity of drums" */
@@ -148,14 +148,14 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   incoterm: /^(terms|incoterms?( 20(10|20))?|delivery terms|terms of delivery|trade terms|price terms|terms of sale|terms of sale \(incoterms?\)|shipping terms|price basis|delivery basis|conditions de livraison|lieferbedingungen|condiciones de entrega|teslim şekli|شروط التسليم|شرط التسليم|شروط البيع|شرط البيع)$/,
   // (a charges document's row naming what it totals: "Total freight 21,500.00"; manual run 7, M111)
   total: /^(total amount|invoice total|total freight|total freight charges|freight total|total charges|total ocean freight|total sea freight|total air freight|total for this invoice|total facture|somme à payer|total à payer|invoice total amount|total invoice amount|total invoice value|grand total|total value|total due|amount due|total amount due|balance due|total payable|amount payable|net amount payable|total \(incl\.? vat\)|total incl\.? vat|total ttc|montant total|montant ttc|net à payer|gesamtbetrag|rechnungsbetrag|endbetrag|gesamtsumme|importe total|total a pagar|genel toplam|toplam tutar|الإجمالي|المجموع|المبلغ الإجمالي|الإجمالي المستحق)$/,
-  packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود|الطرود)$/, KIND_LABEL),
-  grossKg: /^(gross ?kgs?|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم|الوزن القائم \(كغ\)|الوزن القائم \(كجم\)|الوزن القائم بالكيلوغرام)$/,
+  packages: either(/^(packages|total packages|no\.? of packages|number of packages|total number of packages|pieces|no\.? of pieces|number of pieces|cartons|total cartons|pkgs|no\.? of pkgs|colis|nombre de colis|packstücke|anzahl packstücke|bultos|koli|kap adedi|عدد الطرود|الطرود|عدد الكراتين|الكراتين|عدد الكرتون|عدد الصناديق|عدد العبوات|عدد القطع|عدد الطرود \/ الكراتين)$/, KIND_LABEL),
+  grossKg: /^(gross ?kgs?|gross weight|gross weight \(kgs?\)|gross wt\.?|g\.? ?w\.?|total gross weight|gross weight kgs|poids brut|bruttogewicht|peso bruto|brüt ağırlık|الوزن القائم|الوزن القائم \(كغ\)|الوزن القائم \(كجم\)|الوزن القائم بالكيلوغرام|الوزن الإجمالي|الوزن الاجمالي|إجمالي الوزن|الوزن الكلي|الوزن الإجمالي \(كغ\)|الوزن الإجمالي \(كجم\))$/,
   netKg: /^(net ?kgs?|net weight|net weight \(kgs?\)|net wt\.?|n\.? ?w\.?|total net weight|poids net|nettogewicht|peso neto|net ağırlık|الوزن الصافي)$/,
-  vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة|السفينة \/ الرحلة|السفينة والرحلة)$/,
+  vessel: /^(vessel|vessel name|ocean vessel|vessel \/ voyage|vessel and voyage|vessel voy\.? no\.?|vessel \/ voy\.?|navire|schiff|buque|gemi|السفينة|اسم السفينة|السفينة \/ الرحلة|السفينة والرحلة|الباخرة|اسم الباخرة|الباخرة \/ الرحلة|اسم الباخرة \/ الرحلة|الناقلة|اسم الناقلة)$/,
   voyage: /^(voyage|voyage no\.?|voy\.? no\.?|voy\.?|voyage number|رقم الرحلة)$/,
   flight: /^(flights?|flight no\.?|flight number|flight \/ date|requested flight|routing \/ flights?|routing and flights?)$/,
   plate: /^(truck|truck no\.?|truck plate( no\.?)?|plate|plate no\.?|plate number|vehicle|vehicle no\.?|vehicle plate|vehicle registration|registration no\.?|registration plate|trailer no\.?|رقم اللوحة|رقم الشاحنة)$/,
-  pol: /^(port of loading|airport of departure|place of loading|place of receipt|place of taking over|place and date of taking over|taking over|taken over|goods taken over|place of taking over of the goods|loading port|pol|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن)$/,
+  pol: /^(port of loading|airport of departure|place of loading|place of receipt|place of taking over|place and date of taking over|taking over|taken over|goods taken over|place of taking over of the goods|loading port|pol|port de chargement|verladehafen|puerto de carga|yükleme limanı|ميناء الشحن|ميناء التحميل|ميناء القيام|ميناء المغادرة|مكان الاستلام)$/,
   pod: /^(port of discharge|airport of destination|place of discharge|place of delivery|place designated for delivery|place of delivery of the goods|discharge port|destination|pod|port of destination|port de déchargement|löschhafen|puerto de descarga|boşaltma limanı|ميناء التفريغ|ميناء الوصول)$/,
   // (a block for both: "Exporter / producer", "Producer & exporter", "Exporter and manufacturer"; run D on Test, 10 November)
   producerName: /^(producer|(?:exporter|shipper)\s*(?:\/|&|and)\s*(?:producer|manufacturer)|(?:producer|manufacturer)\s*(?:\/|&|and)\s*(?:exporter|shipper)|name of producer|producer's name|producer's name and address|name and address of producer|manufacturer|manufacturer's name|name of manufacturer|name and address of manufacturer|fabricant|hersteller|productor|fabricante|üretici|المنتج|المنتِج|اسم المنتج|اسم المنتج وعنوانه|المنتج والمصدر|المصنع|الشركة المصنعة)$/,
@@ -163,8 +163,8 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   agentName: /^(local agent|agent in kuwait|local agent in kuwait|local agent \/ distributor|local distributor|distributor|authori[sz]ed (?:agent|distributor)|sole agent|الوكيل|الوكيل المحلي|الموزع|الموزع المحلي|الوكيل المعتمد)$/,
   // (a bill of lading's notify party: audit 228 KDT-01)
   notifyName: /^(notify|notify party|notify address|notify party \(name and address\)|notify party name|المخطر|جهة الإخطار|الطرف المخطر)$/,
-  consigneeName: /^(consignee|buyer \/ consignee|consigned to|consigned to (the )?order of|(to )?(the )?order of|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه)$/,
-  issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name)$/,
+  consigneeName: /^(consignee|buyer \/ consignee|consigned to|consigned to (the )?order of|(to )?(the )?order of|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه|المرسل اليه|المستلم|اسم المستلم|إلى أمر|لأمر)$/,
+  issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name|الناقل|اسم الناقل|الخط الملاحي|الجهة المصدرة|صادرة عن|صادر عن)$/,
   // (a TIR carnet's cover and voucher boxes: TIR Convention 1975, Annex 1)
   haulier: /^(holder|holder of the carnet|carnet holder|tir holder|name of holder|holder \(name, address\)|titulaire|titulaire du carnet|صاحب الدفتر)$/,
   seals: /^(seals|seals affixed|customs seals|number and identification marks of seals|seals or identification marks|seal no\.?|seals no\.?|scellements|الأختام|أختام الجمارك)$/,
@@ -183,7 +183,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   issuedIn: /^(issued in|country of issue|place of issue)$/,
   latestShipment: /^(latest shipment|latest date of shipment|latest shipment date)$/,
   creditBy: /^((the )?(l\/c|lc|letter of credit|credit) (to be|must be|shall be) (opened|established|issued)( by| before| not later than)?|latest date (for|of) (opening|issuance of) (the )?(l\/c|lc|letter of credit|credit)|(l\/c|lc) opening date)$/,
-  freeUntil: /^(free time (ends|ends on|expires|expiry|expiry date|until|till|up to)|free (until|till|up to)|free storage (until|till|up to)|storage free (until|till|up to)|free days (until|till|up to)|last free day|free time last day|demurrage (starts|from)|detention (starts|from))$/,
+  freeUntil: /^(free time (ends|ends on|expires|expiry|expiry date|until|till|up to)|free (until|till|up to)|free storage (until|till|up to)|storage free (until|till|up to)|free days (until|till|up to)|last free day|free time last day|demurrage (starts|from)|detention (starts|from)|آخر يوم مجاني|اخر يوم مجاني|آخر يوم للتخزين المجاني|نهاية المهلة المجانية|نهاية فترة السماح|نهاية المدة المجانية|بداية الأرضيات|بداية غرامة التأخير)$/,
   // (or by the port it is expected at, a carrier's own heading: "Expected at Shuwaikh", D442)
   eta: /^(eta|expected arrival|expected arrival date|expected date of arrival|estimated arrival|estimated time of arrival|estimated date of arrival|arrival date|date of arrival|due to arrive|(expected|eta|due) (at|in) [a-z][a-z .'-]{1,30}|الوصول المتوقع|تاريخ الوصول المتوقع)$/,
   bic: /^(bic|bic \(swift\)|swift|swift code|swift \/ bic|bic \/ swift|bic code|swift bic)$/,
@@ -263,7 +263,7 @@ const TYPE_NO: Partial<Record<DocType, RegExp>> = {
 const TOTAL_ROW = /^(total\b|الإجمالي|المجموع)/i;
 const ORIGIN_LABEL = /^(country of origin|origin|made in|origin of goods|pays d'origine|ursprungsland|país de origen|menşe ülkesi|بلد المنشأ)$/;
 /** the headings of a document's parties and blocks, which are labels too (a value is never one) */
-const BLOCK = /^(shipper|exporter|seller|seller \/ exporter|shipper \/ exporter|consignee|buyer|sold to|bill to|ship to|notify|notify party|also notify|applicant|beneficiary|advising bank|issuing bank|carrier|agent|marks|shipping marks|marks and numbers|transport|invoice|freight|payment|payment terms|containers|models|result|terms of payment|purchase order no\.?|po no\.?|order no\.?|customer no\.?|tax id|vat no\.?|tax id\/vat no\.?|reason for export|booking no\.?|export references|contact name|telephone no\.?|e-mail|email|iban|swift|bank)$/;
+const BLOCK = /^(shipper|exporter|seller|seller \/ exporter|shipper \/ exporter|consignee|buyer|sold to|bill to|ship to|notify|notify party|also notify|applicant|beneficiary|advising bank|issuing bank|carrier|agent|marks|shipping marks|marks and numbers|transport|invoice|freight|payment|payment terms|containers|models|result|terms of payment|purchase order no\.?|po no\.?|order no\.?|customer no\.?|tax id|vat no\.?|tax id\/vat no\.?|reason for export|booking no\.?|export references|contact name|telephone no\.?|e-mail|email|iban|swift|bank|الشاحن|المصدر|البائع|المرسل إليه|المرسل اليه|المستلم|المشتري|المستورد|الطرف المخطر|جهة الإخطار|الناقل|الوكيل|الوكيل الملاحي|العلامات|علامات الشحن|الحاويات)$/;
 const ALL = [...Object.values(LABEL), ...Object.values(NUMBER), ...Object.values(TYPE_NO), ORIGIN_LABEL, BLOCK];
 /** a label Sila knows (not just any words before a colon) */
 const known = (s: string) => ALL.some((re) => fits(re!, s)) || !!columnOf(s);
@@ -680,9 +680,35 @@ export function columnOf(s: string): keyof ReadLine | undefined {
 type Col = { k: keyof ReadLine; cell: Cell };
 /** a cell that is a figure alone, with its unit if it prints one ("900", "11,700 kg", "45 CTNS", "10.33 M3") */
 const FIGURE = /^\d[\d.,\s]*(\s*[a-z³]{1,8}\.?)?$/i;
+/**
+ * A heading cell as the headings it holds: itself where it names a column or no cut of its words names one each; else
+ * its words cut into the fewest runs that each name a column ("Packages Net weight (kg)": packages, net weight in kg).
+ */
+function headingsIn(c: Cell): Cell[] {
+  // (its words where they stand: a piece of a PDF's text holding several, "Packages Net weight", each by its letters'
+  // share of the piece)
+  const ws = (c.ws ?? []).flatMap((w) => {
+    const per = (w.x1 - w.x0) / Math.max(1, w.s.length), out: { s: string; x0: number; x1: number; c?: number }[] = [];
+    for (const m of w.s.matchAll(/\S+/g)) out.push({ s: m[0], x0: w.x0 + m.index! * per, x1: w.x0 + (m.index! + m[0].length) * per, c: w.c });
+    return out;
+  });
+  if (ws.length < 2 || columnOf(c.s)) return [c];
+  const text = (a: number, b: number) => ws.slice(a, b).map((w) => w.s).join(" ");
+  // best[b]: the fewest runs naming a column each that cover the first b words
+  const best: (number[] | undefined)[] = [[]];
+  for (let b = 1; b <= ws.length; b++) for (let a = 0; a < b; a++) {
+    if (!best[a] || !columnOf(text(a, b))) continue;
+    const cut = [...best[a]!, b];
+    if (!best[b] || cut.length < best[b]!.length) best[b] = cut;
+  }
+  const cuts = best[ws.length];
+  if (!cuts || cuts.length < 2) return [c];
+  return cuts.map((b, n) => { const a = n ? cuts[n - 1] : 0, part = ws.slice(a, b);
+    return { s: text(a, b), x0: part[0].x0, x1: part[part.length - 1].x1, c: Math.min(c.c, ...part.map((w) => w.c ?? 1)), ws: part }; });
+}
 /** The goods table: its headings (a heading split over two lines taken whole), its rows, and its total row. */
-function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefined {
-  let cols: Col[] = [], best = -1;
+function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row; unread: Cell[] } | undefined {
+  let cols: Col[] = [], best = -1, unknown: Cell[] = [];
   for (let i = 0; i < rows.length && best < 0; i++) {
     if (!rows[i].cells.some((c) => columnOf(c.s))) continue;
     // the headings: this line and those close under it that hold headings or carry no figures (a heading set over two
@@ -692,7 +718,9 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     while (j < rows.length && rows[j].page === rows[i].page && rows[j - 1].y - rows[j].y < 2.2 * Math.max(rows[j].h, rows[j - 1].h)
       && !rows[j].cells.some((c) => FIGURE.test(c.s))
       && (rows[j].cells.some((c) => columnOf(c.s)) || rows[j].cells.every((c) => !/\d/.test(c.s) && c.s.split(" ").length <= 3))) j++;
-    const head = rows.slice(i, j), found: Col[] = [], used = new Set<Cell>();
+    // (two headings set close, read as one cell, "Packages Net weight": cut where its words name a column each, before
+    // they are stacked, so "(kg)" under the second goes with it; audit 228 KRD-11)
+    const head = rows.slice(i, j).map((r) => ({ ...r, cells: r.cells.flatMap(headingsIn) })), found: Col[] = [], used = new Set<Cell>();
     const add = (k: keyof ReadLine, cell: Cell) => { if (!found.some((c) => c.k === k || overlap(c.cell, cell) > 0)) found.push({ k, cell }); };
     // each heading read top to bottom with the cells under it, as one; a cell that names a column alone, as itself
     head.forEach((r, at) => r.cells.forEach((top) => {
@@ -706,7 +734,8 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
       // "Gross" over "worth" is an amount, not a weight
       if (alone && !((alone === "grossKg" || alone === "netKg") && /worth|value|amount|price/i.test(whole))) { used.add(top); add(alone, top); }
     }));
-    if (found.length >= 2 && found.some((c) => c.k === "desc" || c.k === "hs")) { cols = found; best = j - 1; }
+    // (the headings that name no column, for the figures under them: KRD-11)
+    if (found.length >= 2 && found.some((c) => c.k === "desc" || c.k === "hs")) { cols = found; best = j - 1; unknown = head[0].cells.filter((c) => !used.has(c) && !columnOf(c.s) && /\p{L}/u.test(c.s)); }
   }
   if (best < 0) return undefined;
   const body: Row[] = [];
@@ -801,7 +830,10 @@ function table(rows: Row[]): { cols: Col[]; body: Row[]; total?: Row } | undefin
     }
     body.push(row);
   }
-  return { cols, body, total };
+  // a column of figures under a heading Sila doesn't know: said on the form, its sender checking the lines against it
+  // (audit 228 KRD-11), never read into a field it may not be
+  const unread = unknown.filter((u) => !cols.some((c) => overlap(c.cell, u) > 0) && body.some((row) => row.cells.some((c) => FIGURE.test(c.s.trim()) && overlap(u, c) > 0 && cols.every((k) => overlap(k.cell, c) < overlap(u, c)))));
+  return { cols, body, total, unread };
 }
 /** Which heading a cell stands under: the one it overlaps most, else the nearest within a short way (a cell under no
  * heading, like shipping marks beside the goods, is none's). */
@@ -1128,7 +1160,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   // (only what the type's table reads, web/src/lib/sila/doc-fields.ts: what a document states that its form has no field
   // for is never kept, so nothing read reaches the file unseen by its sender)
   const reads = new Set<string>(scalarsOf(type));
-  const kept = Object.fromEntries(Object.entries(reading).filter(([k]) => k === "lines" || k === "covers" || reads.has(k))) as Reading;
+  const kept = Object.fromEntries(Object.entries(reading).filter(([k]) => k === "lines" || k === "covers" || k === "unreadColumns" || reads.has(k))) as Reading;
   // (a type whose form asks less of its lines, a proforma: only those)
   const only = ONLY[type];
   // (the model its description named stays in the description there, never cut and dropped: "Electric kettle, …, 230 V,
@@ -1553,7 +1585,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const rows: Row[] = stackedHeadings(lines.map((l) => ({ page: l.page, y: l.y, h: Math.max(...l.words.map((w) => w.h)), cells: cellsOf(l), text: l.text })));
   const text = lines.map((l) => l.text).join("\n");
   const r: Reading = {};
-  const put = (k: Scalar, v: unknown, way: Way, conf: number) => { if (v !== undefined && v !== "" && !(k in r)) (r as Record<string, ReadValue>)[k] = rv(v, Math.min(WAY[way], conf)); };
+  // (a document's title, "بوليصة شحن", "إذن تسليم", "Bill of lading", names no one: never read as who issued it or as a
+  // party; audit 228 KRD-13)
+  const titled = (k: Scalar, v: unknown) => (k === "issuingBody" || k.endsWith("Name")) && typeof v === "string" && TITLES.some(([n]) => n === titleText(v));
+  const put = (k: Scalar, v: unknown, way: Way, conf: number) => { if (v !== undefined && v !== "" && !(k in r) && !titled(k, v)) (r as Record<string, ReadValue>)[k] = rv(v, Math.min(WAY[way], conf)); };
 
   // a transfer printed as its SWIFT message (an MT103: the importer's bank's confirmation of an advance): the sender's
   // reference (:20:), the value date, currency and amount (:32A:, "261105EUR13000,00") and the beneficiary's account
@@ -2256,7 +2291,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const party = (c: Cell) => rows.some((row, i) => row.cells.includes(c) && rows.slice(Math.max(0, i - 2), i).some((up) => up.cells.some((u) => overlap(u, c) > 0 && fits(PARTY, u.s))));
   // a name starts with a capital or a digit and isn't a sentence of the document's text ("feed pellets ..., for export to X Co.")
   // (nor the document's own title: "Marine Cargo Insurance Certificate" names what it is, not who issued it)
-  const nameCell = (c: Cell) => /^(?!\p{Ll})[\p{L}\d]/u.test(c.s.trim()) && c.s.length <= 90 && !titleCell(c.s);
+  // (nor a figure with its unit, "6,250 KG": "KG" a German firm's legal form too; audit 228 KRD-13)
+  // (nor the name read already for a party, the consignee's beside its Arabic label: KRD-13)
+  const partyRead = (s: string) => Object.entries(r).some(([k, v]) => k.endsWith("Name") && typeof (v as ReadValue | undefined)?.value === "string" && (v as ReadValue).value === unmark(s));
+  const nameCell = (c: Cell) => /^(?!\p{Ll})[\p{L}\d]/u.test(c.s.trim()) && c.s.length <= 90 && !titleCell(c.s) && !/^\d[\d.,\s]*[\p{L}.³]{0,6}$/u.test(c.s.trim()) && !partyRead(c.s);
   if (asked("issuingBody") && !r.issuingBody) {
     // (an insurer's letterhead names it by its trade, "Property & Casualty", "Assurance": else a subtitle under it saying
     // what the document covers, "Marine cargo · ORIGINAL", was taken for its name; review after batch AC, D317)
@@ -2398,6 +2436,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   const tb = table(rows);
   if (tb && (kind === "invoice" || kind === "packing" || kind === "origin")) {
     const lines = goodsLines(tb, origin);
+    if (lines.length && tb.unread.length) r.unreadColumns = tb.unread.map((c) => c.s);
     if (lines.length) r.lines = lines.map((l) => { const c = Object.fromEntries(Object.entries(l).filter(([k]) => LINE[kind].includes(k as keyof ReadLine))) as ReadLine; if (PRINTED.has(l)) PRINTED.set(c, PRINTED.get(l)!); return c; });
     const totalOf = (k: keyof ReadLine) => {
       const cells = tb.total?.cells.filter((c) => colOf(tb.cols, c)?.k === k) ?? [];
@@ -2726,7 +2765,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // USD: customs converts it at its own rate (run C14)
   const pc = premiumSaid && /\b([A-Z]{3})\b/.exec(premiumSaid.s)?.[1], dc = r.currency?.value;
   if (pc && CURRENCIES.has(pc) && dc && pc !== dc && asked("premiumCurrency")) put("premiumCurrency", pc, premiumSaid!.way, premiumSaid!.conf);
-  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || asked(k as Scalar))) as Reading;
+  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || k === "unreadColumns" || asked(k as Scalar))) as Reading;
 }
 
 /** The number of originals a bill's box states, one to nine: as a figure ("3", "3 (three)", "3/3") or a word ("THREE"). */

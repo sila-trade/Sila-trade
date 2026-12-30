@@ -292,6 +292,7 @@ export const T_AUTOFILL_UI = {
   hideTheDocument: b("Hide the document", "أخفوا المستند"),
   readingTheDocument: b("Reading the document…", "جارٍ قراءة المستند…"),
   showTheDocument: b("Show the document", "اعرضوا المستند"),
+  unreadColumn: b("The goods table has a column of figures whose heading Sila didn't recognise. Check the lines against it.", "في جدول البضاعة عمود أرقام لم تتعرّف صلة على عنوانه. راجعوا الأسطر مقابله."),
   silaCouldnTReadThis: b("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتبوا بياناته منه."),
   // (the reading service down longer than its tries: the file is fine; audit 228 KDR-02)
   // (a scan turned on its side or upside down whose way up Sila couldn't tell: audit 228 KRD-07)
