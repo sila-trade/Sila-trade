@@ -380,11 +380,11 @@ export const REQUIREMENTS: Requirement[] = [
         label: b("Import permit for narcotic and psychotropic substances and precursors", "إذن استيراد المواد المخدرة والمؤثرات العقلية والسلائف"),
         note: b("The Ministry of Health's import permit from its Control of Licences for Narcotic and Psychotropic Substances, before the goods ship", "إذن الاستيراد من مراقبة تراخيص المواد المخدرة والمؤثرات العقلية بوزارة الصحة، قبل شحن البضاعة"),
         optional: b("If the goods are a narcotic or psychotropic substance or a chemical precursor on the schedules of Law 159/2025: they are released only on the Ministry of Health's import permit", "إن كانت البضاعة مادة مخدرة أو مؤثراً عقلياً أو سليفة كيميائية مدرجة في جداول القانون 159/2025: لا يُفرج عنها إلا بإذن استيراد من وزارة الصحة") } }),
-  R("moh-controlled-listed", "moh-drugs", { hs: CONTROLLED_SUBSTANCES }, "licence", b("A narcotic or psychotropic substance, or a chemical precursor, is released only on an import permit from the Ministry's Control of Licences for Narcotic and Psychotropic Substances and Preparations", "لا يُفرج عن المواد المخدرة أو المؤثرات العقلية أو السلائف الكيميائية إلا بإذن استيراد صادر من مراقبة تراخيص المواد والمستحضرات المخدرة والمؤثرات العقلية"),
+  R("moh-controlled-listed", "moh-drugs", { all: [{ kgac: [29] }, { hs: CONTROLLED_SUBSTANCES }] }, "licence", b("A narcotic or psychotropic substance, or a chemical precursor, is released only on an import permit from the Ministry's Control of Licences for Narcotic and Psychotropic Substances and Preparations", "لا يُفرج عن المواد المخدرة أو المؤثرات العقلية أو السلائف الكيميائية إلا بإذن استيراد صادر من مراقبة تراخيص المواد والمستحضرات المخدرة والمؤثرات العقلية"),
     "before-import", [...cite("moh-340-2025", "3", "7"), ...cite("kw-dl-159-2025")], "text", { by: "importer",
       unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-340-2025", "3", "7") },
-      // (the goods' own subheading names the substance: the permit is the file's item before they ship, whatever agency
-      // the tariff line marks; audit 228 KRG-03)
+      // (the goods' own subheading names the substance: the permit is the file's item before they ship, the Ministry's
+      // mark on every line of it, the tariff's or the one its build adds, scripts/tariff/build.py; audit 228 KRG-03)
       doc: "AGENCY", ask: { rule: "G-NARC-LISTED", owner: "importer", due: "before_shipping", issuer: "moh-drugs",
         label: b("Import permit for narcotic and psychotropic substances and precursors", "إذن استيراد المواد المخدرة والمؤثرات العقلية والسلائف"),
         note: b("The Ministry of Health's import permit from its Control of Licences for Narcotic and Psychotropic Substances, before the goods ship", "إذن الاستيراد من مراقبة تراخيص المواد المخدرة والمؤثرات العقلية بوزارة الصحة، قبل شحن البضاعة") } }),

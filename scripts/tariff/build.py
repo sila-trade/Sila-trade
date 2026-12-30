@@ -66,6 +66,13 @@ RETIRED = {
     "292429000000": "2924.29 is divided into 2924.29.10-.90 in the same copy; the undivided line overlaps them",
     "780423999999": "HS 2022 has no subheading 7804.23 (lead powders and flakes are 7804.20, which the copy also holds)",
 }
+# the subheadings that name a substance scheduled under the UN Conventions of 1961, 1971 and 1988, as Sila's rules hold
+# them (web/src/lib/sila/regulation/lists.ts CONTROLLED_SUBSTANCES, one list): the Ministry of Health's drugs control (29)
+# on every line of them the copy leaves without it, its import permit their release's condition (Decree-Law 159/2025,
+# Ministerial Resolution 340/2025; audit 228 KRG-03: tetrahydrocannabinols, 2932.95, and ephedra, 1211.50, carried none)
+_LISTS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../web/src/lib/sila/regulation/lists.ts"), encoding="utf-8").read()
+SCHEDULED = set(re.findall(r'"(\d{6})"', re.search(r"export const CONTROLLED_SUBSTANCES[^=]*=\s*\[(.*?)\]", _LISTS, re.S).group(1)))
+SCHEDULED_LAW = ["kw-dl-159-2025", "moh-340-2025"]
 # marks Kuwait's law sets on lines KGAC's copy leaves without them (docs/build/REGULATORY-GAPS.md): the agencies and the
 # prohibition added, and the instruments behind them (web/src/lib/sila/law.ts); the file keeps the instruments under "marked"
 POPS = ["stockholm-2001", "rotterdam-1998", "kgac-instr-12-2008"]
@@ -188,13 +195,18 @@ def build(d: dict, wco_dir: Path, gcc: dict):
     for code, (agencies, prohibited, _) in MARKED.items():
         kw[code][5] = sorted(set(kw[code][5]) | set(agencies))
         kw[code][6] = sorted(set(kw[code][6]) | set(prohibited))
+    scheduled = {}
+    for code in kw:
+        if code[:6] in SCHEDULED and 29 not in kw[code][5]:
+            kw[code][5] = sorted(set(kw[code][5]) | {29})
+            scheduled[code] = SCHEDULED_LAW
     for code, like in ADDED.items():
         g, k = gcc[code], kw[like]
         unit = units.index(UNITS[g["unit"]]) if UNITS.get(g["unit"]) in units else k[4]
         d["lines"].append([code, g["en"].rstrip("."), g["ar"].rstrip("."), g["duty"], unit, list(k[5]), list(k[6]), "", k[8]])
     d["lines"].sort(key=lambda l: l[0])
     d["added"], d["retired"], d["corrected"] = dict(ADDED), dict(RETIRED), dict(CORRECTED)
-    d["marked"] = {code: law for code, (_, _, law) in MARKED.items()}
+    d["marked"] = {**{code: law for code, (_, _, law) in MARKED.items()}, **scheduled}
     used4 = {l[0][:4] for l in d["lines"]}
     used5 = {l[0][:5] for l in d["lines"]}
     used6 = {l[0][:6] for l in d["lines"]}
