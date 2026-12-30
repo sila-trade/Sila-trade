@@ -7,7 +7,7 @@ import { certLines, docOf, MADE_FROM, fileContainers, hasArrived, healthCover, i
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
-import { CHILLED_MEAT, HIGH_RISK, KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
+import { CHILLED_MEAT, GC_TOYS, HIGH_RISK, KUCAS_GROUP_III, LIVE_ANIMALS } from "./regulation/lists";
 import { meets, type Trigger } from "./regulation/trigger";
 import { agencyOwn } from "./gov";
 import { docsOf, REQUIREMENTS } from "./regulation";
@@ -542,15 +542,18 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
         : !r.ter ? { state: "fail" as const, detail: catalogued("agency.t45") }
           : valid ? { state: "pass" as const, detail: spelled(renderBi(msg("agencyRules.terValid", { number: { code: `${r.ter.number}` }, tested: { date: r.ter.tested! }, cb: { key: r.ter.cb ? "yes" : "no" } }))) }
             : { state: "fail" as const, detail: renderBi(msg("agencyRules.terExpires", { number: { code: `${r.ter.number}` }, tested: { date: r.ter.tested } })) }) });
-  // List 2 of the Gulf low-voltage regulation: a notified body's type-examination certificate for the models, in force
-  // when the goods land (GSO BD-142004-01 Art. 20, Annex 4; KUCAS: List 2 goods bear the GCC mark)
-  const list2 = lines.filter((l) => GMARK_LIST2.some((p) => l.hs.replace(/\D/g, "").startsWith(p)));
+  // List 2 of the Gulf low-voltage regulation, and children's toys: a notified body's certificate for the models, in force
+  // when the goods land (GSO BD-142004-01 Art. 20, Annex 4; KUCAS: List 2 goods bear the GCC mark; GSO BD-131704-01
+  // Art. 6, 18 for toys, audit 228 KRG-01)
+  const under = (list: string[]) => lines.filter((l) => list.some((p) => l.hs.replace(/\D/g, "").startsWith(p)));
+  const lv = under(GMARK_LIST2), toys = under(GC_TOYS), list2 = [...lv, ...toys];
+  const gmarkCite = [...(lv.length ? cite("gso-lvd") : []), ...(toys.length ? cite("gso-toys", "6", "18") : [])];
   if (list2.length) {
     const g = docOf(st, s, "GTEC");
     const gModels = list2.map((l) => l.model).filter(Boolean) as string[];
     const gMissing = g?.covers?.models?.length ? gModels.filter((m) => !g.covers!.models!.includes(m)) : [];
     const lapsed = g?.validUntil && kwDay(g.validUntil) < kwDay(s.eta ?? new Date(clock()).toISOString());
-    out.push({ key: "gmark", doc: "GTEC", ...by(cite("gso-lvd")), label: catalogued("agency.t81"),
+    out.push({ key: "gmark", doc: "GTEC", ...by(gmarkCite), label: catalogued("agency.t81"),
       ...(!g ? { state: "pending" as const, detail: waiting("GTEC", "name") }
         : lapsed ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.runsOut", { fem: { key: arFem(DOC.GTEC.name.ar) ? "yes" : "no" }, number: { code: `${g.number}` }, until: { date: g.validUntil! } }))) }
           : gMissing.length ? { state: "fail" as const, detail: spelled(renderBi(msg("agencyRules.modelsNotCoveredShort", { models: { list: gMissing.map((x) => ({ code: x })), join: "bare" } }))) }

@@ -863,6 +863,18 @@
    "originGroup": "other"
   }
  },
+ "moh-controlled-listed": {
+  "hs": "293295000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
  "moh-agent": {
   "hs": "330410000000",
   "facts": {
@@ -975,6 +987,18 @@
  },
  "gmark": {
   "hs": "841451100001",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "gc-toys": {
+  "hs": "950300200000",
   "facts": {
    "mode": "sea",
    "origin": "CN",

@@ -170,6 +170,38 @@ export const SATELLITE_INTERNET_LINES = ["851762600000"];
 export const METHANOL = ["290511"];
 /** The residual aromatic monoamines (2921.49), where isopropylbenzylamine (MDA-19) falls (Customs Circular 21/2022). */
 export const AROMATIC_AMINES = ["292149"];
+/**
+ * The tariff's subheadings that name a narcotic, a psychotropic or a precursor under international control by its own
+ * words (WCO Harmonized System 2022, the subheadings made for the substances of the UN Conventions of 1961, 1971 and
+ * 1988; their names as Kuwait's tariff gives them, read 30 December 2026): whatever agency the tariff line marks, the
+ * goods need the Ministry of Health's import permit before they ship (Law 159/2025; MOH Decision 340/2025, Art. 3 and
+ * 7). Kuwait's own schedules of Law 159/2025 are not in the corpus yet: substances they add under a general line (a
+ * new psychoactive substance under 2933.39) the importer answers when opening the file. Precursors of Table II that
+ * are common solvents (acetone, toluene, ethyl ether, methyl ethyl ketone, hydrochloric and sulphuric acids) are left
+ * out: their lines are general trade, and the schedules decide them. Audit 228 KRG-03.
+ */
+export const CONTROLLED_SUBSTANCES = [
+  // plants and extracts: coca leaf, poppy straw, ephedra, opium
+  "121130", "121140", "121150", "130211",
+  // precursors named by the tariff: potassium permanganate, phenylacetone, acetic anhydride, phenylacetic acid,
+  // anthranilic and N-acetylanthranilic acids, the safrole group and PMK, piperidine, ANPP and NPP
+  "284161", "291431", "291524", "291634", "292243", "292423", "293291", "293292", "293293", "293294", "293332", "293336", "293337",
+  // narcotics and psychotropics named by the tariff: dextropropoxyphene, methadone and amfepramone, tilidine, the
+  // amfetamines, fenproporex, tetrahydrocannabinols, the fentanyls and pethidine group, barbiturates, methaqualone,
+  // benzodiazepines, aminorex group, opium alkaloids, ephedrines, cathine, metamfetamine, the ergot alkaloids and
+  // lysergic acid, cocaine
+  "292214", "292231", "292244", "292146", "292630", "293295", "293333", "293334", "293353", "293354", "293355", "293391",
+  "293491", "293492", "293911", "293941", "293942", "293943", "293944", "293945", "293961", "293962", "293963", "293972",
+  // medicines containing ephedrine, pseudoephedrine or norephedrine
+  "300341", "300342", "300343", "300441", "300442", "300443",
+];
+/**
+ * Children's toys under the Gulf toys regulation (GSO BD-131704-01, Issue 2 of 8 May 2013, in force 1 January 2014):
+ * every line of heading 9503 needs a GSO notified body's certificate for the model, or for the consignment where the
+ * importer is not linked to the maker (Art. 18(2), Annex V), and the GCTS on the toy, the G-mark with its QR code (Art.
+ * 6, 16). Game consoles and their controllers (9504.50) are not toys under it (Annex I, item 14). Audit 228 KRG-01.
+ */
+export const GC_TOYS = ["9503"];
 /** The residual line of toys (9503.00.90 "other toys"), where magnetic bead toys fall (Customs Circular 24/2021). */
 export const OTHER_TOYS = ["950300909999"];
 /** Ethyl alcohol (22.07): Customs Circular 36/2021 (MOCI Administrative Decision 68/2021) bars factories, companies and every body concerned from importing it. */

@@ -2,7 +2,7 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite, INSTRUMENT } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
-import { ANIMAL_FEED, ASBESTOS, QUALITY_MARK, PORTLAND_CEMENT, CONCRETE_BLOCKS, WATER_FIXTURES, DETERGENTS, MUASSEL, BEEF, MARKABLE, SATELLITE_INTERNET_LINES, SATELLITE_PHONES, EXPLOSIVE_SHAPED, LILIAL_GOODS, MELAMINE_TABLEWARE, RUMINANT_MEAT, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
+import { ANIMAL_FEED, ASBESTOS, QUALITY_MARK, PORTLAND_CEMENT, CONCRETE_BLOCKS, WATER_FIXTURES, DETERGENTS, MUASSEL, BEEF, MARKABLE, SATELLITE_INTERNET_LINES, SATELLITE_PHONES, EXPLOSIVE_SHAPED, LILIAL_GOODS, MELAMINE_TABLEWARE, RUMINANT_MEAT, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GC_TOYS, CONTROLLED_SUBSTANCES, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES, DPRK_BANNED, IRAN_ARMS, IRAN_LISTED, CULTURAL_PROPERTY } from "./lists";
 import type { Trigger } from "./trigger";
 
@@ -370,7 +370,7 @@ export const REQUIREMENTS: Requirement[] = [
   // (the schedules' substances are plants and their extracts, chemicals and medicines, chapters 12, 13, 28, 29, 30 and
   // 38 of the tariff; never perfumery, cosmetics or soap, which the Ministry's mark also covers: run C5, 14 December,
   // lipsticks were offered the narcotics permit)
-  R("moh-controlled", "moh-drugs", { all: [{ kgac: [29] }, { hs: ["12", "13", "28", "29", "30", "38"] }] }, "licence", b("A narcotic or psychotropic substance, or a chemical precursor, is released only on an import permit from the Ministry's Control of Licences for Narcotic and Psychotropic Substances and Preparations", "لا يُفرج عن المواد المخدرة أو المؤثرات العقلية أو السلائف الكيميائية إلا بإذن استيراد صادر من مراقبة تراخيص المواد والمستحضرات المخدرة والمؤثرات العقلية"),
+  R("moh-controlled", "moh-drugs", { all: [{ kgac: [29] }, { hs: ["12", "13", "28", "29", "30", "38"] }, { not: { hs: CONTROLLED_SUBSTANCES } }] }, "licence", b("A narcotic or psychotropic substance, or a chemical precursor, is released only on an import permit from the Ministry's Control of Licences for Narcotic and Psychotropic Substances and Preparations", "لا يُفرج عن المواد المخدرة أو المؤثرات العقلية أو السلائف الكيميائية إلا بإذن استيراد صادر من مراقبة تراخيص المواد والمستحضرات المخدرة والمؤثرات العقلية"),
     "before-import", [...cite("moh-340-2025", "3", "7"), ...cite("kw-dl-159-2025")], "text", { by: "importer",
       onList: b("The schedules of narcotics, psychotropics and precursors of Law 159/2025", "جداول المخدرات والمؤثرات العقلية والسلائف في القانون 159/2025"),
       unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-340-2025", "3", "7") },
@@ -380,6 +380,14 @@ export const REQUIREMENTS: Requirement[] = [
         label: b("Import permit for narcotic and psychotropic substances and precursors", "إذن استيراد المواد المخدرة والمؤثرات العقلية والسلائف"),
         note: b("The Ministry of Health's import permit from its Control of Licences for Narcotic and Psychotropic Substances, before the goods ship", "إذن الاستيراد من مراقبة تراخيص المواد المخدرة والمؤثرات العقلية بوزارة الصحة، قبل شحن البضاعة"),
         optional: b("If the goods are a narcotic or psychotropic substance or a chemical precursor on the schedules of Law 159/2025: they are released only on the Ministry of Health's import permit", "إن كانت البضاعة مادة مخدرة أو مؤثراً عقلياً أو سليفة كيميائية مدرجة في جداول القانون 159/2025: لا يُفرج عنها إلا بإذن استيراد من وزارة الصحة") } }),
+  R("moh-controlled-listed", "moh-drugs", { hs: CONTROLLED_SUBSTANCES }, "licence", b("A narcotic or psychotropic substance, or a chemical precursor, is released only on an import permit from the Ministry's Control of Licences for Narcotic and Psychotropic Substances and Preparations", "لا يُفرج عن المواد المخدرة أو المؤثرات العقلية أو السلائف الكيميائية إلا بإذن استيراد صادر من مراقبة تراخيص المواد والمستحضرات المخدرة والمؤثرات العقلية"),
+    "before-import", [...cite("moh-340-2025", "3", "7"), ...cite("kw-dl-159-2025")], "text", { by: "importer",
+      unmet: { what: b("Not released", "لا يُفرج عنها"), cite: cite("moh-340-2025", "3", "7") },
+      // (the goods' own subheading names the substance: the permit is the file's item before they ship, whatever agency
+      // the tariff line marks; audit 228 KRG-03)
+      doc: "AGENCY", ask: { rule: "G-NARC-LISTED", owner: "importer", due: "before_shipping", issuer: "moh-drugs",
+        label: b("Import permit for narcotic and psychotropic substances and precursors", "إذن استيراد المواد المخدرة والمؤثرات العقلية والسلائف"),
+        note: b("The Ministry of Health's import permit from its Control of Licences for Narcotic and Psychotropic Substances, before the goods ship", "إذن الاستيراد من مراقبة تراخيص المواد المخدرة والمؤثرات العقلية بوزارة الصحة، قبل شحن البضاعة") } }),
   R("moh-agent", "moh-drugs", { kgac: [29] }, "licence", b("Only the local agent, local distributor or company branch the Ministry of Health licenses obtains the release, and the invoice gives its details", "يحصل على الإفراج الوكيل أو الموزع المحلي أو فرع الشركة المرخص من وزارة الصحة، وتتضمن الفاتورة بياناته"),
     "before-import", cite("moh-340-2025", "3"), "text", { by: "importer" }),
   release("moh-rodent", [37], b("MOH's licence to import public-health pesticides", "ترخيص وزارة الصحة باستيراد مبيدات الصحة العامة"), cite("egov-moh-pesticides"), "service",
@@ -412,6 +420,13 @@ export const REQUIREMENTS: Requirement[] = [
     "before-shipment", cite("gso-lvd"), "secondary", { doc: "GTEC", by: "exporter",
       ask: { rule: "G-GTEC", owner: "exporter", due: "before_shipping", source: b("GSO Technical Regulation BD-142004-01 on low-voltage equipment, List (2) TC143307-01; KUCAS: List 2 goods bear the GCC mark", "اللائحة الفنية الخليجية BD-142004-01 للأجهزة منخفضة الجهد، القائمة (2) TC143307-01؛ وفق KUCAS تحمل سلع القائمة 2 علامة المطابقة الخليجية"),
         note: b("From a GSO notified body, for the models on the invoice. The product carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، ويحمل المنتج علامة G مع رمز QR") } }),
+  // (children's toys: the notified body's certificate and the GCTS before they ship; PAI decides at the port, so a
+  // warning on the file while it is missing, never a hold. The regulation's own day, 1 January 2014, not a Kuwaiti one:
+  // no act of PAI applying it is on Sila yet. Audit 228 KRG-01)
+  R("gc-toys", "pai-ksm", { hs: GC_TOYS }, "document", b("For children's toys: a GSO notified body's certificate for the models on the invoice, or for the consignment where the importer is not linked to the maker, and the G-mark with its QR code on the toy", "لألعاب الأطفال: شهادة من جهة مُخطَرة لدى الهيئة الخليجية للطرازات الواردة في الفاتورة، أو للإرسالية إن لم يكن المستورد مرتبطاً بالصانع، وعلامة G مع رمز QR على اللعبة"),
+    "before-shipment", cite("gso-toys", "6", "18"), "secondary", { doc: "GTEC", by: "exporter",
+      ask: { rule: "G-GCTOY", owner: "exporter", due: "before_shipping", source: b("GSO Technical Regulation BD-131704-01 on children's toys, Art. 6 and 18", "اللائحة الفنية الخليجية BD-131704-01 لألعاب الأطفال، المادتان 6 و18"),
+        note: b("From a GSO notified body, for the models on the invoice, or for the consignment where the importer is not linked to the maker. The toy carries the G-mark with its QR code", "من جهة مُخطَرة لدى هيئة التقييس الخليجية للطرازات الواردة في الفاتورة، أو للإرسالية إن لم يكن المستورد مرتبطاً بالصانع، وتحمل اللعبة علامة G مع رمز QR") } }),
 
   // PAI registers air conditioners, refrigerators, washing machines, dishwashers, water heaters and lighting for energy
   // efficiency before they are sold: each from the day its group's registration started (practice, flag only; audit AGT-021)
