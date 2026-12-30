@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { STOP_ANSWERS, RETURN_ANSWERS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { STOP_ANSWERS, RETURN_ANSWERS, VEHICLE_EXCEPTION_ANSWERS, TITLE_BRANDS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED, FILED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -79,6 +79,8 @@ const enteredFields = {
   onBoard: iso.optional(), boarding: z.enum(["shipped", "received"]).optional(), clauses: z.enum(["A", "B", "C", "other"]).optional(), madeOut: z.enum(["to_order", "straight"]).optional(), issuedAs: z.enum(["house", "line"]).optional(), freight: z.enum(["prepaid", "collect"]).optional(),
   // (a delivery order by sea: what it was issued against, as its issuer states it)
   against: z.enum(["original", "telex", "ebl", "guarantee"]).optional(),
+  // (a used vehicle's certificate of title or registration: audit 228 KRG-07)
+  vin: z.string().trim().regex(/^[A-HJ-NPR-Z0-9]{11,17}$/).optional(), firstReg: iso.optional(), titleBrand: z.enum(TITLE_BRANDS).optional(), drive: z.enum(["left", "right"]).optional(),
   // (a delivery order: the transport document it releases the goods under)
   releases: text(M.number).optional(),
   // (a house air waybill: the master air waybill it travels under)
@@ -370,6 +372,7 @@ export const TYPED = {
   correctFiling: spec(t(id, z.string().trim().min(3).max(40), text(T.note)), onFile),
   answerStop: spec(t(id, z.enum(STOP_ANSWERS)), onFile),
   answerReturn: spec(t(id, z.enum(RETURN_ANSWERS)), onFile),
+  answerVehicleException: spec(t(id, z.enum(VEHICLE_EXCEPTION_ANSWERS)), onFile),
   addCertificate: spec(t(id, z.number().int().min(2).max(20).optional()), onFile),
   answerBankRelease: spec(t(id, z.boolean()), onFile),
   correctRelease: spec(t(id, z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), off: z.boolean().optional() }).strict(), text(T.note)), onFile),

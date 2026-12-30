@@ -18,6 +18,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: [...cite("kgac-instr-57-2024"), ...cite("kw-tariff")] },
   math: { rule: catalogued("checkLaw.t2"),
     cite: cite("gcc-ccl", "27") },
+  "vehicle-title": { rule: catalogued("checkLaw.vehicleTitle"),
+    cite: [...cite("pai-33-2025"), ...cite("kgac-rhd")] },
   "vehicle-age": { rule: catalogued("checkLaw.t3"),
     cite: cite("moci-59-2010") },
   "model-year": { rule: catalogued("checkLaw.t4"),

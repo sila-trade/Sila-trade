@@ -1725,6 +1725,18 @@
    "originGroup": "other"
   }
  },
+ "pai-used-vehicles": {
+  "hs": "870323119999",
+  "facts": {
+   "mode": "sea",
+   "origin": "US",
+   "from": "US",
+   "parties": [
+    "US"
+   ],
+   "originGroup": "other"
+  }
+ },
  "vehicle-age": {
   "hs": "870210000000",
   "facts": {

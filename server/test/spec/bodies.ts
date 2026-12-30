@@ -322,7 +322,8 @@ const CITRA: DeskCard = {
     { code: "854231000000", goods: "processors and controllers" },
   ],
   pass: [{ code: "841810000000", goods: "fridge-freezers" }],
-  before: [{ doc: "TYPE", from: "importer", due: "before_declaration", on: ["851762200004", "852691100000"], cite: [citra("4", "15")] }],
+  // (before the goods ship, as the importer has it in practice; audit 228 KRG-08)
+  before: [{ doc: "TYPE", from: "importer", due: "before_shipping", on: ["851762200004", "852691100000"], cite: [citra("4", "15")] }],
   checks: [
     { what: "the type approval covers the models on the invoice", doc: "TYPE", backTo: "importer", cite: [citra("11")] },
     { what: "the type approval is in force when the goods arrive (three years)", doc: "TYPE", backTo: "importer", cite: [citra("11")] },

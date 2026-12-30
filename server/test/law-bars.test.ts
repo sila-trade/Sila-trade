@@ -30,6 +30,9 @@ const invoice = (id: string, lines: NonNullable<Entered["lines"]>) =>
   FORM.submitDocument(st, supplier, id, file(id).checklist.find((i) => i.type === "INV")!.key, { name: "inv.pdf", size: 1000 }, "link", undefined, { number: `INV-${id}`, currency: "USD", incoterm: "CFR Shuwaikh", lines });
 const car = (over: object = {}) => ({ desc: { en: "Used passenger car, 1,600 cc", ar: "Used passenger car, 1,600 cc" }, hs: "870322120000", qty: 1, unit: "unit", unitPrice: 6500, value: 6500, netKg: 1200, grossKg: 1250, packages: 1, origin: "JP", ...over }) as NonNullable<Entered["lines"]>[number];
 const check = (id: string, key: string) => runChecks(st, file(id)).find((c) => c.key === key);
+/** A used vehicle's certificate of title or registration, as its supplier puts it on the file. */
+const title = (id: string, over: Partial<Entered> = {}) =>
+  FORM.addDocument(st, supplier, id, "VTITLE", { name: "title.pdf", size: 1000 }, { number: `T-${id}`, vin: "JTDBR32E720123456", firstReg: "2018-03-01", titleBrand: "clean", drive: "left", ...over });
 
 describe("the marks Kuwait's law sets on lines KGAC's copy leaves unmarked", () => {
   it("name an instrument the corpus lists", () => {
@@ -65,11 +68,11 @@ describe("a file's goods against the law's bars", () => {
     expect(() => invoice(id, [car()])).toThrow(/year of manufacture/);
   });
 
-  it("a vehicle more than ten years past its year of manufacture fails the age check, naming the resolution; a newer one passes", () => {
+  it("a vehicle more than ten years past its year of manufacture is warned on the age check, naming the resolution; a newer one passes (audit 228 KRG-07)", () => {
     const old = open(["870322120000"]);
     invoice(old, [car({ year: 2012 })]);
     const c = check(old, "vehicle-age")!;
-    expect(c.state).toBe("fail");
+    expect(c.state).toBe("warn");
     expect(c.detail.en).toContain("2012");
     expect(c.detail.en).toContain("Resolution 59/2010, Art. 2");
     const recent = open(["870322120000"]);
@@ -191,22 +194,22 @@ describe("a bar on the goods is the check's to say: every reader takes it from t
     const me = { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as unknown as Parameters<typeof planFor>[1];
     return planFor(s, me, Date.now(), words as never);
   };
-  it("the car past the age limit leads the importer's file as a flag, with what lifts it; nothing is held", () => {
+  it("a used car whose title is branded salvage leads the importer's file as a bar, saying nothing lifts it (audit 228 KRG-07)", () => {
     const id = open(["870322120000"]);
-    invoice(id, [car({ year: 2012 })]);
-    const c = file(id).checks.find((x) => x.key === "vehicle-age")!;
+    title(id, { titleBrand: "salvage" });
+    const c = file(id).checks.find((x) => x.key === "vehicle-title")!;
     expect(c.state).toBe("fail");
-    expect(c.bars?.en).toMatch(/Ministry of Commerce and Industry's exemption lifts it/);
+    expect(c.ban).toBe(true);
+    expect(c.bars?.en).toMatch(/Nothing lifts it/);
     const p = planOf("gulf", id);
     expect(p.title).toBe("Some of these goods can't be imported as they stand");
-    expect(p.body).toContain("2012");
-    expect(p.body).toContain("exemption lifts it");
-    expect(p.hold).toBeFalsy();
+    expect(p.body).toContain("Salvage");
+    expect(p.body).toContain("Nothing lifts it");
   });
   it("customs weighs it high, from the start, as a bar and not as a check that failed", () => {
     const id = open(["870322120000"]);
-    invoice(id, [car({ year: 2012 })]);
-    const sig = signalsOf(st, file(id)).find((x) => x.key === "check-vehicle-age")!;
+    title(id, { titleBrand: "salvage" });
+    const sig = signalsOf(st, file(id)).find((x) => x.key === "check-vehicle-title")!;
     expect(sig.level).toBe("high");
     expect(sig.why.en).toBe("Because the law bars these goods as they stand");
   });

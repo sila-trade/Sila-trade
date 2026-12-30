@@ -132,12 +132,12 @@ describe("G7: each check planted in a walk and seen to fire", () => {
     expect(check(id, "type-approval")?.state).toBe("pass");
   });
 
-  it("vehicle-age: a used car past the age limit fails naming the resolution; the year corrected, it passes", () => {
+  it("vehicle-age: a used car past the age limit is warned naming the resolution; the year corrected, it passes (audit 228 KRG-07)", () => {
     const CAR = "870322120000";
     const id = open({ codes: [CAR], country: "JP" });
     const car = (year: number) => L(CAR, { desc: { en: "Used passenger car, 1,600 cc", ar: "سيارة مستعملة" }, qty: 1, unit: "unit", unitPrice: 6500, value: 6500, netKg: 1200, grossKg: 1250, packages: 1, origin: "JP", year });
     send(id, "INV", { number: "INV-CAR-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 6500, lines: [car(2012)] });
-    expect(check(id, "vehicle-age")).toMatchObject({ state: "fail" });
+    expect(check(id, "vehicle-age")).toMatchObject({ state: "warn" });
     send(id, "INV", { number: "INV-CAR-1", currency: "USD", incoterm: "CFR Shuwaikh", total: 6500, lines: [car(2021)] });
     expect(check(id, "vehicle-age")?.state).toBe("pass");
   });

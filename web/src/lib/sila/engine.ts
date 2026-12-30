@@ -2061,13 +2061,32 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
     out.push(old.length && ex
       ? { key: "vehicle-age", label, state: "pass", docs: [inv.id, ex.id],
         detail: renderBi(msg("engine.vehicleAge.exempted", { lines: { code: num(old) }, made: { code: made(old) }, years: { text: years }, by: { code: `${by}` }, decision: { code: ex.number }, law: { text: law } })) }
+      // (past the age: the Ministry's vehicles committee approves it, a warning while the basis is confirmed; KRG-07)
       : old.length
-      ? { key: "vehicle-age", label, state: "fail", docs: [inv.id],
-        bars: catalogued("engine.t4"),
+      ? { key: "vehicle-age", label, state: "warn", docs: [inv.id],
         detail: renderBi(msg("engine.vehicleAge.old", { lines: { code: num(old) }, made: { code: made(old) }, years: { text: years }, by: { code: `${by}` }, what: { text: r.unmet?.what ?? b("", "") }, law: { text: law } })) }
       : unknown.length
         ? { key: "vehicle-age", label, state: "pending", docs: [inv.id], detail: renderBi(msg("engine.lawBars.1", { unknown: { code: `${num(unknown)}` } })) }
         : { key: "vehicle-age", label, state: "pass", docs: [inv.id], detail: renderBi(msg("engine.vehicleAge.within", { made: { code: made(lines) }, years: { text: years }, by: { code: `${by}` }, law: { text: law } })) });
+  }
+  // a used vehicle's certificate of title or registration: a brand on its status, or the vehicle modified, bars it from
+  // 22 May 2026 (Ministerial Resolution 33/2025), and so does right-hand drive (customs' prohibited list, item 19) save
+  // an exception of Article 41 of Decision 76/1981 the broker confirms: full bans, nothing else lifts them (KRG-07)
+  const titles = s.docs.map((id) => st.docs[id]).filter((d): d is Doc => d?.type === "VTITLE");
+  if (titles.length) {
+    const label = catalogued("engine.vehicleTitle.label");
+    const branded = kwDay(s.eta ?? clock()) >= TITLE_BAN_FROM ? titles.filter((d) => !!d.titleBrand && d.titleBrand !== "clean") : [];
+    const right = s.vehicleException?.answer === "excepted" ? [] : titles.filter((d) => d.drive === "right");
+    // (the law that bars each, or both where nothing does)
+    const law = citeText([...(branded.length || !right.length ? cite("pai-33-2025") : []), ...(right.length || !branded.length ? cite("kgac-rhd") : [])]);
+    const said = [...branded.map((d) => fragment(msg("engine.vehicleTitle.branded", { vin: { code: d.vin || d.number }, brand: { key: d.titleBrand! } }))),
+      ...right.map((d) => fragment(msg("engine.vehicleTitle.right", { vin: { code: d.vin || d.number } })))];
+    out.push(said.length
+      ? { key: CHECK.vehicleTitle, label, state: "fail", ban: true, docs: [...branded, ...right].map((d) => d.id),
+        bars: catalogued(branded.length ? "engine.vehicleTitle.nothingLifts" : "engine.vehicleTitle.brokerLifts"),
+        detail: renderBi(msg("engine.vehicleTitle.barred", { items: { list: said.map((x) => ({ text: x })), join: "semi" }, law: { text: law } })) }
+      : { key: CHECK.vehicleTitle, label, state: "pass", docs: titles.map((d) => d.id),
+        detail: renderBi(msg("engine.vehicleTitle.clean", { excepted: { key: s.vehicleException?.answer === "excepted" ? "yes" : "no" }, law: { text: law } })) });
   }
   // a ban the deciding body put on these goods: its measure, with its reference; the decision stays the body's
   const inForce = measuresOn(st, s).filter((m) => m.action === "ban"), bans = inForce.filter((m) => wholeBan(st, s, m));
@@ -2104,7 +2123,9 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
  * prints a dash ("Producer: —", vas-14's GCC certificate, simulation SIM-S1-011), and a placeholder with no letter in it
  * names no one. The one test every rule asking "does it name the producer" takes. */
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
-export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+/** The day Ministerial Resolution 33/2025's ban on branded and modified used vehicles applies from (PAI's notice). */
+export const TITLE_BAN_FROM = "2026-05-22";
+export const CHECK = { releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", vehicleTitle: "vehicle-title", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -3513,7 +3534,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   // doesn't take an Arab origin away by itself: goods made in one have none, and goods only stored or transhipped in one
   // under customs control keep it, shown by a through bill of lading or the zone's customs certificate; customs decides
   // (audit 228 KRC-09)
-  const arabZone = (said: Bi): { state: "open"; detail: Bi } => ({ state: "open", detail: renderBi(msg("engine.origin.arabZone", { said: { text: said }, bl: { docType: "BL" } })) });
+  const arabZone = (said: Bi): { state: "open"; detail: Bi } => ({ state: "open", detail: renderBi(msg("engine.origin.arabZone", { said: { text: said }, bl: { docType: transportDocType(s) } }), { s }) });
   if (group === "arab" && (coo || s.origin.freeZone || zone)) proofs.push({ key: "zone", cite: roo,
     need: catalogued("engine.origin.arabZoneNeed"),
     ...(producer?.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { org: producer.id, or: msg("part.seller") }, zone: { text: producer.freeZone } }), { st }) }

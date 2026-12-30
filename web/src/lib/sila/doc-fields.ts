@@ -9,10 +9,17 @@ import { afterImportField } from "./goods-words";
 import { BILL_UI } from "./bill-ui";
 import { msg, renderBi } from "./msg";
 import { ACTUAL_FLIGHT_DATE, BORDER_OF_ENTRY, craftField, orderIssuerField, orderReleasesField, SEA_BILL_FIELDS } from "./mode-words";
-import type { DocType, Line, Mode, Payment, Shipment, State } from "./types";
+import type { DocType, Line, Mode, Payment, Shipment, State, TitleBrand } from "./types";
+import { TITLE_BRANDS } from "./types";
 import { roundTo } from "../format";
 import { throughBanks } from "./types";
 import { catalogued } from "./catalogued";
+
+/** The form's words for each brand a vehicle's title may carry. */
+const BRAND_LABEL: Record<TitleBrand, Bi> = { clean: ENTRY_UI.brandClean, salvage: ENTRY_UI.brandSalvage, junk: ENTRY_UI.brandJunk, scrap: ENTRY_UI.brandScrap,
+  total_loss: ENTRY_UI.brandTotalLoss, flood: ENTRY_UI.brandFlood, severe_damage: ENTRY_UI.brandSevere, structural_damage: ENTRY_UI.brandStructural,
+  fire: ENTRY_UI.brandFire, lemon: ENTRY_UI.brandLemon, unbuildable: ENTRY_UI.brandUnbuildable, taxi: ENTRY_UI.brandTaxi, police: ENTRY_UI.brandPolice,
+  government: ENTRY_UI.brandGovernment, modified: ENTRY_UI.brandModified };
 
 // What each document states, one table (docs/build/FACTS-PLAN.md step 7, the owner, 18 November: "ensure that the
 // system around it works identically"). Each type's rows: the field, how the form asks it, when it shows, when signing
@@ -176,6 +183,17 @@ export function docFields(type: DocType): Row[] {
     // landing, Common Customs Law Arts. 33-34; audit HRD-05). Where the order states them.
     num("packages", ui(ENTRY_UI.packagesItReleases), { show: (c) => !c.s?.bulk }), num("grossKg", ui(ENTRY_UI.grossWeightItReleases)));
   if (type === "EXPORTDECL") add(currencyRow(() => catalogued("docFields.t11")));
+  // a used vehicle's certificate of title or registration: what Ministerial Resolution 33/2025 turns on (audit 228 KRG-07)
+  if (type === "VTITLE") add(
+    text("vin", ui(ENTRY_UI.vin), { ltr: true, placeholder: "1HGCM82633A004352", start: () => "", read: undefined,
+      why: "A used vehicle is admitted on its certificate of title or registration, which names it by its VIN (Ministerial Resolution 33/2025).", need: () => catalogued("docFields.vin") }),
+    day("firstReg", ui(ENTRY_UI.firstRegistered), { read: undefined }),
+    { key: "titleBrand", widget: "choice", label: ui(ENTRY_UI.titleBrand), unpicked: ENTRY_UI.notStated, put: (v) => ({ titleBrand: (v || undefined) as Entered["titleBrand"] }),
+      options: () => TITLE_BRANDS.map((x) => ({ value: x, label: BRAND_LABEL[x] })),
+      why: "PAI bars used vehicles whose title carries a salvage, damage or former-service brand, and modified vehicles (Ministerial Resolution 33/2025).", need: () => catalogued("docFields.titleBrand") },
+    { key: "drive", widget: "choice", label: ui(ENTRY_UI.steering), unpicked: ENTRY_UI.notStated, put: (v) => ({ drive: (v || undefined) as Entered["drive"] }),
+      options: () => [{ value: "left", label: ENTRY_UI.leftHandDrive }, { value: "right", label: ENTRY_UI.rightHandDrive }],
+      why: "Customs bars right-hand drive vehicles, save the exceptions the broker confirms.", need: () => catalogued("docFields.drive") });
   // the marks printed on the packages: the declaration's "marks and numbers"
   if (PACKING.includes(type) && type !== "WEIGHT") add(text("marks", ui(ENTRY_UI.shippingMarksAsPrintedOn), { ltr: true, wide: true, placeholder: "AL-SANABEL / KUWAIT / 1-900", start: () => "" }));
   // (by sea, the containers the packing list names, where it names them: checked against the transport document's, data

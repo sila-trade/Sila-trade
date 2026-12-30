@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import type { Me } from "@/lib/sila/me";
-import { answerReturn, answerStop } from "@/lib/sila/store";
-import { RETURN_ANSWERS, STOP_ANSWERS, type Shipment } from "@/lib/sila/types";
-import { RETURN_UI, STOP_UI } from "@/lib/sila/file-ui";
+import { answerReturn, answerStop, answerVehicleException } from "@/lib/sila/store";
+import { RETURN_ANSWERS, STOP_ANSWERS, VEHICLE_EXCEPTION_ANSWERS, type Shipment } from "@/lib/sila/types";
+import { RETURN_UI, STOP_UI, VEHICLE_EXCEPTION_UI } from "@/lib/sila/file-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { btn, Btn, Modal } from "../ui";
 import { useSay } from "./bits";
@@ -54,6 +54,33 @@ export function AnswerReturn({ s, me, open, onClose }: { s: Shipment; me: Me; op
           <label key={k} className="flex items-start gap-2 text-[13px]">
             <input type="radio" name="kwReturn" value={k} checked={answer === k} onChange={() => setAnswer(k)} className="mt-0.5" />
             <span>{say(RETURN_UI[k])}</span>
+          </label>
+        ))}
+      </fieldset>
+    </Modal>
+  );
+}
+
+/** Whether a right-hand drive vehicle on the file falls under an exception of Article 41 of Decision 76/1981, confirmed
+ * by the broker: until it does, the vehicle is barred; it may confirm it again until the declaration is approved (audit
+ * 228 KRG-07). */
+export function AnswerVehicleException({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
+  const say = useSay();
+  const [answer, setAnswer] = useState<(typeof VEHICLE_EXCEPTION_ANSWERS)[number] | "">(s.vehicleException?.answer ?? "");
+  const w = VEHICLE_EXCEPTION_UI;
+  const save = () => { if (answer) answerVehicleException(me.actor, s.id, answer); onClose(); };
+  return (
+    <Modal open={open} onClose={onClose} title={say(w.title)}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <Btn wait={needOf([[!answer, w.choose]])} onClick={save} className={btn.primary}>{say(w.save)}</Btn>
+      </>}>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">{say(w.title)}</legend>
+        {VEHICLE_EXCEPTION_ANSWERS.map((k) => (
+          <label key={k} className="flex items-start gap-2 text-[13px]">
+            <input type="radio" name="vehicleException" value={k} checked={answer === k} onChange={() => setAnswer(k)} className="mt-0.5" />
+            <span>{say(VEHICLE_EXCEPTION_UI[k])}</span>
           </label>
         ))}
       </fieldset>

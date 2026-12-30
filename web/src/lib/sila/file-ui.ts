@@ -16,6 +16,15 @@ export const STOP_UI = {
   tranship: b("Only transhipped there, under customs control", "أُعيد شحنها فقط هناك تحت الرقابة الجمركية"),
 };
 
+/** Whether a right-hand drive vehicle falls under an exception the broker confirms (types.ts VEHICLE_EXCEPTION_ANSWERS). */
+export const VEHICLE_EXCEPTION_UI = {
+  title: b("Whether the right-hand drive vehicle is excepted", "هل المركبة ذات المقود الأيمن مستثناة"),
+  choose: b("one of the answers", "إحدى الإجابات"),
+  save: b("Confirm", "أكدوا"),
+  excepted: b("Yes: it falls under an exception of Article 41 of Decision 76/1981", "نعم: تدخل ضمن استثناء المادة 41 من القرار 76/1981"),
+  not: b("No: it falls under no exception, and may not be imported", "لا: لا تدخل ضمن أي استثناء، ولا يجوز استيرادها"),
+};
+
 /** Whether goods of Kuwait's own origin are Kuwait's exported goods coming back (lib/sila/types.ts RETURN_ANSWERS). */
 export const RETURN_UI = {
   title: b("Whether the goods are Kuwait's own, coming back", "هل البضاعة كويتية عائدة"),

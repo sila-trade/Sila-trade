@@ -194,7 +194,8 @@ describe("packs 23 to 32 through Sila's rules", () => {
     const inv = (year: number, tag: string) => send(id, sup, "INV", { number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: f.total, marks: f.marks, lines: lines(f, { year: true }).map((l: F, i: number) => (i === 1 ? { ...l, year } : l)), ...pay }, tag);
     inv(f.badYear, "inv-v1");
     const v1 = check(id, "vehicle-age"); log(`28 v1 ${v1}`);
-    expect(v1[0]).toMatch(/^fail: .*2015/);
+    // (past the age: a warning, the Ministry's vehicles committee approves it; audit 228 KRG-07)
+    expect(v1[0]).toMatch(/^warn: .*2015/);
     inv(f.lines[1].year, "inv-v2");
     expect(check(id, "vehicle-age")[0]).toMatch(/^pass/);
     log(`28 asked: ${asked(id)}`);

@@ -324,7 +324,7 @@ export const DOC_TYPES = [
   // origin (the GCC and Arab certificates are forms of COO)
   "COO",
   // certificates, permits and approvals
-  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "RELREQ", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "VEHEX", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "CITES",
+  "HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "RELREQ", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "VEHEX", "SDS", "COA", "FUMIGATION", "INSPECTION", "DUALUSE", "FREESALE", "CITES", "VTITLE",
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "FINLETTER",
   // company papers
@@ -342,9 +342,19 @@ export const STOP_ANSWERS = ["cleared", "zone", "tranship"] as const;
 /** Whether goods of Kuwait's own origin, coming in from abroad, are goods Kuwait exported coming back (GCC Common
  * Customs Law, Art. 105: returned without duty against their Kuwaiti export declaration): the importer's side says it. */
 export const RETURN_ANSWERS = ["returned", "not"] as const;
+/** Whether a right-hand drive vehicle on the file falls under an exception of Article 41 of Decision 76/1981, which the
+ * broker confirms (customs' prohibited list, item 19; audit 228 KRG-07). */
+export const VEHICLE_EXCEPTION_ANSWERS = ["excepted", "not"] as const;
 export type GccStop = { cc: string; place: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
+/**
+ * The brands a used vehicle's certificate of title or registration may carry on its status, as the exporting country
+ * prints them, that bar it from Kuwait (PAI's list under Ministerial Resolution 33/2025, from 22 May 2026), and the
+ * vehicle modified. `clean`: none of them.
+ */
+export const TITLE_BRANDS = ["clean", "salvage", "junk", "scrap", "total_loss", "flood", "severe_damage", "structural_damage", "fire", "lemon", "unbuildable", "taxi", "police", "government", "modified"] as const;
+export type TitleBrand = (typeof TITLE_BRANDS)[number];
 export const GOODS_KINDS = ["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"] as const;
 export type Goods = (typeof GOODS_KINDS)[number];
 export const LAYERS = ["baseline", "mode", "origin", "goods", "terms", "payment"] as const;
@@ -477,6 +487,12 @@ export type Doc = {
   consigneeName?: string;
   holder?: string; // licence holder org id (IL)
   validUntil?: string; // a letter of credit: its expiry
+  /** a used vehicle's certificate of title or registration: its VIN, its first registration, the brand its status
+   * carries, and which side its steering is on (Ministerial Resolution 33/2025; audit 228 KRG-07) */
+  vin?: string;
+  firstReg?: string;
+  titleBrand?: TitleBrand;
+  drive?: "left" | "right";
   /** a letter of credit: the latest date the goods may ship, and the documents it calls for */
   latestShipment?: string;
   creditBy?: string; // a proforma under a credit: the day the buyer is to open the credit by, if it says
@@ -1152,6 +1168,9 @@ export type Shipment = {
   /** goods of Kuwait's own origin coming in from abroad: whether they are goods Kuwait exported, coming back, as the
    * importer's side said (policy.ts canAnswerReturn; audit 228 KCF-12) */
   kwReturn?: { answer: (typeof RETURN_ANSWERS)[number]; at: string; by: string };
+  /** a right-hand drive vehicle on the file: whether an exception of Article 41 of Decision 76/1981 lets it in, as the
+   * broker confirmed (policy.ts canAnswerVehicleException; audit 228 KRG-07) */
+  vehicleException?: { answer: (typeof VEHICLE_EXCEPTION_ANSWERS)[number]; at: string; by: string };
   /**
    * A party asked for documents hands them, on this file, to another company that sends them for it (the supplier to
    * its forwarder at origin, a forwarder or the line to its agent): all it owes, those asked of it later too, or the

@@ -304,8 +304,10 @@ describe("FATF's lists of high-risk and monitored jurisdictions", () => {
     const { fatfLists } = await import("@core/diligence");
     const r = readNotice(JSON.parse(JUNE));
     expect(r).toMatchObject({ asOf: "2026-06-19", callForAction: ["IR", "KP", "MM"], published: "2026-06-22T10:00:07+01:00" });
-    // (Lao PDR, Côte d'Ivoire, the Democratic Republic of the Congo, the British Virgin Islands among them)
-    expect(r.monitored).toEqual([...fatfLists().monitored].sort());
+    // (Lao PDR, Côte d'Ivoire, the Democratic Republic of the Congo, the British Virgin Islands among them: the lists Sila
+    // ships are October's, which took Bulgaria, Côte d'Ivoire, the Democratic Republic of the Congo and Monaco off; audit
+    // 228 KRC-06)
+    expect(r.monitored).toEqual([...fatfLists().monitored, "BG", "CD", "CI", "MC"].sort());
     expect(r.source.en).toBe("FATF's lists of 19 June 2026, as HM Treasury republishes them");
   });
 

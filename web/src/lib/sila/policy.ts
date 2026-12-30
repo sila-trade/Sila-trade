@@ -945,6 +945,10 @@ export const canAnswerSurrender = (st: St, a: Actor, doc: { ebl?: { state: strin
  * (audit KRC-07, KDT-04). */
 export const canAnswerStop = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && !!s.origin.stop && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);
+/** The broker confirms it, for a right-hand drive vehicle on the file, until the declaration is approved (KRG-07). */
+export const canAnswerVehicleException = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && !isDeclaredState(s) && a.org === s.broker && !!person(st, a)
+  && s.docs.some((id) => st.docs[id]?.type === "VTITLE" && st.docs[id]?.drive === "right");
 /** The importer's side says it, as it says what the goods did at a GCC port, until the declaration is approved. */
 export const canAnswerReturn = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && kwGoodsIn(s) && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);

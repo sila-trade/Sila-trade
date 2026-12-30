@@ -8,7 +8,7 @@ import { importerSeat, releaseToConfirm, isAsk, askedOnly, askersOf, CHECK, cmpD
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
-import { canAnswerBankRelease, canAnswerReturn, canAnswerStop, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
+import { canAnswerBankRelease, canAnswerReturn, canAnswerStop, canAnswerVehicleException, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
 import { type Bi, noStop, tidy, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeOut, isEbl } from "./bills";
@@ -111,6 +111,8 @@ export type Action =
   | { kind: "stop"; label: string }
   /** whether goods of Kuwait's own origin are Kuwait's exported goods coming back (policy.ts canAnswerReturn) */
   | { kind: "kwReturn"; label: string }
+  /** whether a right-hand drive vehicle falls under an exception the broker confirms (policy.ts canAnswerVehicleException) */
+  | { kind: "vehicleException"; label: string }
   /** the bank confirms or refuses the importer's record of its release (policy.ts canAnswerBankRelease) */
   | { kind: "releaseConfirm"; label: string } | { kind: "releaseRefuse"; label: string }
   /** choose the documents to send, and see who gets each */
@@ -428,6 +430,15 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   }
   // goods of Kuwait's own origin coming in from abroad: whether they are Kuwait's exported goods coming back is the
   // importer's side's to say (returned, their export declaration in place of the GCC certificate; audit 228 KCF-12)
+  // a right-hand drive vehicle on the file: whether an exception of Article 41 of Decision 76/1981 lets it in is the
+  // broker's to confirm (audit 228 KRG-07)
+  const rhd = canAnswerVehicleException(me.st, s, me.actor) && !s.vehicleException ? s.checks.find((c) => c.key === CHECK.vehicleTitle) : undefined;
+  if (rhd) {
+    const title = inLang(words.tx, msg("lead.vehicleException.title"), { st: me.st, s });
+    p = p.tone === "wait" && !p.hold
+      ? { tone: "do", title, body: noStop(words.L(rhd.detail)), primary: { kind: "vehicleException", label: inLang(words.tx, msg("lead.planOf.15")) }, also: [read(p.title), ...(p.also ?? [])] }
+      : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(rhd.detail))}`)] };
+  }
   const back = canAnswerReturn(me.st, s, me.actor) && !s.kwReturn ? s.checks.find((c) => c.key === CHECK.kwReturn) : undefined;
   if (back) {
     const title = inLang(words.tx, msg("lead.kwReturn.title"), { st: me.st, s });

@@ -12,7 +12,7 @@ import { RecordSurrenderAccepted, SurrenderSign } from "./surrender";
 import { ShareLink } from "./share-link";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
-import { AnswerReturn, AnswerStop } from "./stop";
+import { AnswerReturn, AnswerStop, AnswerVehicleException } from "./stop";
 import { InstructGoods } from "./bank-acts";
 import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
 import { canNameBroker, canSetDistribution, releaseTargets } from "@/lib/sila/policy";
@@ -79,6 +79,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
   // what the goods did at a GCC port the transport document says they were loaded at
   const [stopping, setStopping] = useState(false);
   const [returning, setReturning] = useState(false);
+  const [excepting, setExcepting] = useState(false);
   const Icon = plan.tone === "do" ? PenLine : plan.tone === "fix" ? Wrench : plan.tone === "done" ? CircleCheck : Hourglass;
   const run = (a: Action) => {
     if (a.kind === "submit") onSubmit(a.key);
@@ -99,6 +100,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
     else if (a.kind === "dates") onDates?.();
     else if (a.kind === "stop") setStopping(true);
     else if (a.kind === "kwReturn") setReturning(true);
+    else if (a.kind === "vehicleException") setExcepting(true);
     else if (a.kind === "releaseConfirm") answerBankRelease(me.actor, s.id, true);
     else if (a.kind === "releaseRefuse") answerBankRelease(me.actor, s.id, false);
     else if (a.kind === "bank") setNaming(true);
@@ -178,6 +180,7 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {(plan.primary?.kind === "stop" || plan.secondary?.kind === "stop") && <AnswerStop s={s} me={me} open={stopping} onClose={() => setStopping(false)} />}
       {(plan.primary?.kind === "kwReturn" || plan.secondary?.kind === "kwReturn") && <AnswerReturn s={s} me={me} open={returning} onClose={() => setReturning(false)} />}
+      {(plan.primary?.kind === "vehicleException" || plan.secondary?.kind === "vehicleException") && <AnswerVehicleException s={s} me={me} open={excepting} onClose={() => setExcepting(false)} />}
       {(plan.primary?.kind === "bankRelease" || plan.secondary?.kind === "bankRelease") && <RecordBankRelease s={s} me={me} open={recording} onClose={() => setRecording(false)} />}
       {(plan.primary?.kind === "guarantee" || plan.secondary?.kind === "guarantee") && <RecordGuarantee s={s} me={me} open={guaranteeing === "record"} onClose={() => setGuaranteeing("")} />}
       {(plan.primary?.kind === "guaranteeBack" || plan.primary?.kind === "guaranteeToBank" || plan.primary?.kind === "guaranteeCancel") && <ReturnGuarantee s={s} me={me} open={guaranteeing === "back"} onClose={() => setGuaranteeing("")} />}

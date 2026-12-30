@@ -30,9 +30,9 @@ beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ fabricate: false, sandbox: true, now: () => Date.parse(AT) }); st = seed(AT); });
 
 describe("CITRA's type approval", () => {
-  it("is the importer's, before the declaration; the supplier isn't asked for a declaration of conformity", () => {
+  it("is the importer's, before the goods ship (audit 228 KRG-08); the supplier isn't asked for a declaration of conformity", () => {
     const id = phones();
-    expect(item(id, "TYPE")).toMatchObject({ owner: "gulf", due: "before_declaration" });
+    expect(item(id, "TYPE")).toMatchObject({ owner: "gulf", due: "before_shipping" });
     expect(item(id, "DOCONF")).toBeUndefined();
     expect(asked(id, "ningbo")).not.toContain("DOCONF");
   });

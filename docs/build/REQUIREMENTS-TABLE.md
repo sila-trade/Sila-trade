@@ -30,6 +30,7 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 | G-TEMP | Temperature records | agent | before_declaration | 431 | 431 | pafn-temperature |
 | G-MASTER | Master's report on live animals | agent | before_declaration | 159 | 0 | vet-master |
 | G-AGENCY | Approval from another agency | importer | before_shipping | 1294 | 1294 | moh-approval, moh-rodent-release, moh-radiation-release, kff-approved, moinfo-eng-release, moi-release, moi-forensic-release, moi-counterfeit-release, moi-security-release, weapons-licence, cbk-release, moc-release, mod-release, mod-cwc-release, dgca-release, drone-permit, drone-approval, kpc-release |
+| G-VTITLE | Certificate of title or registration of the vehicle (optional) | exporter | before_shipping | 180 | 180 | pai-used-vehicles |
 | G-VEHEX | Exemption from the vehicle age limit (Ministry of Commerce and Industry) (optional) | importer | before_declaration | 207 | 207 | vehicle-age |
 | G-NODISPOSE | Undertaking not to dispose (chemicals) | importer | before_declaration | 2879 | 2879 | epa-undertaking |
 
@@ -57,6 +58,7 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 - **G-TEMP**: 2 (383), 2+24 (35), 2+99 (12), 2+26 (1)
 - **G-MASTER**: 24 (142), 1 (14), 24+99 (3)
 - **G-AGENCY**: 38 (205), 30+88 (126), 30+38 (111), 13 (81), 30+81 (76), 15+30 (66), 85 (64), 38+51 (62), 4+29+38 (51), 14 (45), 38+52 (35), 28+52+72 (32), 4 (30), 30+37 (20), 29+30+88 (18), 83 (16), 2+29+30+52+88 (15), 28+37+52 (13), 29+30+37 (12), 30+38+88 (12), 8+81 (12), 52+83 (11), 11 (10), 38+52+83 (9), 26+30+81 (8), 28+32+52+72 (8), 37 (8), 4+52 (8), 29+30+81 (7), 28+38 (6), 52+72 (6), 11+28+52+72 (5), 14+30+31 (5), 14+52 (5), 15 (5), 15+30+52 (5), 11+28+52 (4), 29+38 (4), 4+30 (4), 4+30+52 (4), 1+4+26+29+30+37 (3), 12 (3), 14+29 (3), 15+26+30 (3), 27+38 (3), 28+38+51+52 (3), 37+52 (3), 38+51+52 (3), 4+26+30 (3), 4+29+38+52 (3), 4+30+37 (3), 8 (3), 88 (3), 10 (2), 13+83 (2), 28+37+38+52 (2), 38+85 (2), 52+82 (2), 72 (2), 14+30+81 (1), 14+38 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 26+30+37 (1), 28+38+51+83 (1), 28+52+82 (1), 28+72 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 38+52+72 (1), 38+72 (1), 4+26+30+37 (1), 4+29+88 (1), 4+38+52 (1), 51+82 (1), 52+85 (1), 52+88 (1), 82 (1)
+- **G-VTITLE**: 52 (158), 31+52 (16), none (6)
 - **G-VEHEX**: 52 (182), 31+52 (16), none (7), 14+52 (1), 38+52 (1)
 - **G-NODISPOSE**: 30 (1904), 29+30 (180), 30+88 (126), 30+38 (111), 30+52 (94), 30+81 (76), 2+30 (71), 15+30 (66), 26+30 (61), 30+37 (20), 29+30+88 (18), 4+29+30 (16), 2+29+30+52+88 (15), 29+30+37 (12), 30+38+88 (12), 30+31 (9), 26+30+81 (8), 2+29+30 (7), 29+30+81 (7), 14+30+31 (5), 15+30+52 (5), 30+32 (5), 30+51 (5), 4+29+30+52 (5), 2+26+30 (4), 4+30 (4), 4+30+52 (4), 1+4+26+29+30+37 (3), 15+26+30 (3), 4+26+30 (3), 4+30+37 (3), 29+30+99 (2), 1+29+30 (1), 1+4+29+30 (1), 14+30+81 (1), 2+29+30+99 (1), 2+30+52 (1), 2+4+29+30 (1), 2+4+29+30+52+88 (1), 26+29+30+37 (1), 26+30+37 (1), 26+30+52 (1), 29+30+31+52 (1), 29+30+31+52+88 (1), 29+30+37+88 (1), 30+31+32+52 (1), 4+26+30+37 (1)
 
@@ -83,12 +85,12 @@ Tariff lines: 14094. Lines are counted for goods from outside the GCC by sea, an
 | 28 CITRA | 190 | G-KTIR (135), G-GCTOY (1), G-TYPE (190), G-CHEM (8), G-AGENCY (76) |
 | 29 MOH, Drug and Medical Products Registration and Control Administration | 932 | G-HEALTH (93), G-HALAL-ANIMAL (9), G-PHYTO (15), G-VET (1), G-COO-VET (1), G-COO-FOOD (93), G-PAAF (20), G-KTIR (42), G-CHEM (274), G-SDS (274), G-COA (932), G-RELREQ (932), G-NARC (459), G-NARC-LISTED (121), G-AGENCY (121), G-NODISPOSE (274) |
 | 30 EPA, Chemical Safety Department | 2879 | G-HEALTH (101), G-PHYTO (12), G-COO-FOOD (101), G-PAAF (22), G-KTIR (134), G-CHEM (2879), G-SDS (2879), G-COA (274), G-RELREQ (274), G-NARC (143), G-NARC-LISTED (102), G-AGENCY (508), G-NODISPOSE (2879) |
-| 31 EPA, Air Quality Monitoring Department, Ozone Section | 180 | G-KTIR (87), G-GTEC (9), G-CHEM (180), G-SDS (17), G-COA (2), G-RELREQ (2), G-NARC (2), G-AGENCY (6), G-VEHEX (16), G-NODISPOSE (17) |
+| 31 EPA, Air Quality Monitoring Department, Ozone Section | 180 | G-KTIR (87), G-GTEC (9), G-CHEM (180), G-SDS (17), G-COA (2), G-RELREQ (2), G-NARC (2), G-AGENCY (6), G-VTITLE (16), G-VEHEX (16), G-NODISPOSE (17) |
 | 32 EPA, Waste Management Department | 133 | G-HEALTH (2), G-PHYTO (16), G-COO-FOOD (2), G-PAAF (16), G-KTIR (37), G-TYPE (8), G-CHEM (133), G-SDS (6), G-AGENCY (8), G-NODISPOSE (6) |
 | 37 MOH, Rodent Control Project | 68 | G-PAAF (6), G-KTIR (18), G-TYPE (15), G-CHEM (42), G-SDS (42), G-COA (17), G-RELREQ (17), G-NARC (17), G-AGENCY (68), G-NODISPOSE (42) |
 | 38 MOH, Radiation Protection Department | 516 | G-KTIR (127), G-GTEC (1), G-TYPE (12), G-CHEM (123), G-SDS (123), G-COA (58), G-RELREQ (58), G-NARC (2), G-AGENCY (516), G-VEHEX (1), G-NODISPOSE (123) |
 | 51 PAI, Customer Service Department | 624 | G-KTIR (624), G-GTEC (3), G-TYPE (4), G-CHEM (12), G-SDS (5), G-AGENCY (70), G-NODISPOSE (5) |
-| 52 PAI, Standards and Metrology Department | 1449 | G-HEALTH (18), G-COO-FOOD (18), G-KTIR (1237), G-GTEC (59), G-GCTOY (11), G-TYPE (134), G-CHEM (237), G-SDS (129), G-COA (42), G-RELREQ (42), G-NARC (32), G-AGENCY (183), G-VEHEX (200), G-NODISPOSE (129) |
+| 52 PAI, Standards and Metrology Department | 1449 | G-HEALTH (18), G-COO-FOOD (18), G-KTIR (1237), G-GTEC (59), G-GCTOY (11), G-TYPE (134), G-CHEM (237), G-SDS (129), G-COA (42), G-RELREQ (42), G-NARC (32), G-AGENCY (183), G-VTITLE (174), G-VEHEX (200), G-NODISPOSE (129) |
 | 53 PAI, Quality Laboratories Department | 11 | G-KTIR (1) |
 | 71 Ministry of Information, Artistic Works Department | 19 | G-VET (1), G-COO-VET (1), G-PAAF (1), G-KTIR (1), G-TYPE (8) |
 | 72 Ministry of Information, Engineering Affairs Sector | 56 | G-KTIR (52), G-TYPE (46), G-CHEM (8), G-AGENCY (56) |

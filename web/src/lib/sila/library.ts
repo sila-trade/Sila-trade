@@ -210,6 +210,9 @@ export const LIBRARY: LibraryEntry[] = [
   E("FREESALE", "certificates", "signed", b("Certificate of free sale", "شهادة البيع الحر"), b("Certificate of free sale", "شهادة البيع الحر"),
     b("The product is sold freely in the country of origin.", "يُباع المنتج بحرية في بلد المنشأ."),
     b("Food, cosmetics and medical devices.", "الأغذية ومستحضرات التجميل والأجهزة الطبية.")),
+  E("VTITLE", "certificates", "signed", b("Certificate of title or registration of the vehicle", "شهادة ملكية المركبة أو تسجيلها"), b("Vehicle title", "ملكية المركبة"),
+    b("The exporting country's certificate of title or registration of a used vehicle: its VIN, its first registration, the brand on its status (salvage, flood damage, taxi and the like) and its steering side.", "شهادة ملكية المركبة المستعملة أو تسجيلها في بلد التصدير: رقم الهيكل، وتاريخ أول تسجيل، والوصف المثبت على حالتها (حطام، أو غرق، أو أجرة وما في حكمها)، وجهة المقود."),
+    b("Used vehicles and motorcycles (Ministerial Resolution 33/2025).", "المركبات والدراجات النارية المستعملة (القرار الوزاري 33/2025).")),
   E("CITES", "certificates", "signed", b("CITES permit", "تصريح سايتس"), b("CITES permit", "تصريح سايتس"),
     b("The exporting country's permit under the Convention on International Trade in Endangered Species of Wild Fauna and Flora (CITES).", "تصريح بلد التصدير بموجب اتفاقية الاتجار الدولي بأنواع الحيوانات والنباتات البرية المهددة بالانقراض (سايتس)."),
     b("Caviar (PAFN), and the animal species the convention lists (Veterinary Quarantine Regulation, Art. 6).", "الكافيار (الهيئة العامة للغذاء والتغذية)، وأنواع الحيوانات المدرجة في الاتفاقية (اللائحة التنفيذية للحجر البيطري، المادة 6).")),
@@ -355,7 +358,7 @@ const ADDED_BY: Partial<Record<DocType, FileRole[]>> = {
   PO: ["importer"], CONTRACT: ["importer", "exporter"], INTENT: ["importer", "exporter"],
   INSCERT: ["importer", "exporter"], FREIGHT: ["importer", "forwarder", "broker"], REMIT: ["importer"], LOI: ["importer"],
   INSPECTION: ["importer", "exporter"], SURVEY: ["importer", "forwarder"], DMG: ["importer", "broker", "forwarder"], CLAIM: ["importer"],
-  PROFORMA: ["exporter"], COO: ["exporter"], PL: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"],
+  PROFORMA: ["exporter"], COO: ["exporter"], PL: ["exporter"], ORSP: ["exporter"], WEIGHT: ["exporter"], BOM: ["exporter"], COA: ["exporter"], FUMIGATION: ["exporter"], VTITLE: ["exporter"],
   DUALUSE: ["exporter"], FREESALE: ["exporter"], SDS: ["exporter"], WARRANTY: ["exporter"], DGD: ["exporter"], PAYREQ: ["exporter"], BOE: ["exporter"],
   BKRQ: ["exporter"], SI: ["exporter"], EXPORTDECL: ["exporter", "forwarder"], ENTRYDECL: ["forwarder", "exporter"], VGM: ["exporter", "forwarder"],
   BKCF: ["forwarder"], MATE: ["forwarder"], MANIFEST: ["forwarder"], HAWB: ["forwarder"], DN: ["forwarder"], TIR: ["forwarder"],
@@ -387,7 +390,7 @@ const FOR_MODES: Partial<Record<DocType, Mode[]>> = {
 /** Documents that belong to some goods only. */
 const FOR_GOODS: Partial<Record<DocType, Goods[]>> = {
   SDS: ["chemicals"], DGD: ["chemicals"], FUMIGATION: ["agri", "food"], COA: ["food", "chemicals", "medical"], FREESALE: ["food", "medical"],
-  TEMP: ["food", "meat"], MASTER: ["agri"], CITES: ["agri", "food"],
+  TEMP: ["food", "meat"], MASTER: ["agri"], CITES: ["agri", "food"], VTITLE: ["regulated"],
   DUALUSE: ["chemicals", "radio", "regulated"],
 };
 
