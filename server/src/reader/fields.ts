@@ -1,6 +1,7 @@
 import type { Entered } from "@core/actions";
 import { entryKind, packageKindOf, type EntryKind } from "@core/catalog";
 import { readsOf } from "@core/doc-fields";
+import { flightsOf } from "@core/carrier";
 import { listEntries } from "@core/entry-rules";
 import type { DocType, Line } from "@core/types";
 
@@ -17,7 +18,9 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
   /** the document its first page's title names, from the text Sila read, its own or the OCR's (audit 228 KRD-10) */
   title?: DocType;
   /** the headings of the goods table's columns of figures Sila doesn't know (audit 228 KRD-11) */
-  unreadColumns?: string[] };
+  unreadColumns?: string[];
+  /** figures on its Arabic pages that no OCR read, so none was filled in (rules.ts asShown; audit 228 KRD-05) */
+  unreadFigures?: true };
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
   | "pol" | "pod" | "consigneeName" | "notifyName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
@@ -241,16 +244,15 @@ export const callsInDoubt = (text: string) => callParts(text).some((p) => called
  * 1076" (a box printed with its letters spaced reads "D O H"). The text as read where it names none.
  */
 export function flightsIn(s: string): string {
-  const t = s.replace(/\b[A-Z](?: [A-Z]\b){2,}/g, (m) => m.replace(/ /g, ""));
-  const found = [...t.matchAll(/\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?(\d{1,4}[A-Z]?)\b/g)].map((m) => `${m[1]} ${m[2]}`);
-  return found.length ? [...new Set(found)].join(", ") : s.trim();
+  const found = flightsOf(s);
+  return found.length ? found.join(", ") : s.trim();
 }
 
 /** What a reading prefills on the form: the values only (the sender confirms each), and which ones to check. */
 export function prefill(r: Reading, threshold: number): { entered: Entered & { consigneeName?: string; notifyName?: string; producerName?: string }; doubt: string[] } {
   const entered: Record<string, unknown> = {}, doubt: string[] = [];
   for (const [k, v] of Object.entries(r)) {
-    if (k === "lines" || k === "covers" || k === "parts" || k === "title" || k === "unreadColumns" || !v) continue;
+    if (k === "lines" || k === "covers" || k === "parts" || k === "title" || k === "unreadColumns" || k === "unreadFigures" || !v) continue;
     const rv = v as ReadValue;
     // the documents a credit calls for, as the form ticks them
     if (k === "calls") { const c = callsIn(String(rv.value)); if (c.length) { entered.calls = c; if (rv.confidence < threshold || callsInDoubt(String(rv.value))) doubt.push(k); } continue; }

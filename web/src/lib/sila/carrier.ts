@@ -53,3 +53,15 @@ export function agentsFor(st: Pick<State, "orgs"> & Partial<Pick<State, "shipmen
   return [...(first ? [{ org: first, label: house ? forwarderOptionWords(first) : carrierOptionWords(first) }] : []),
     ...listed.filter((o) => o.id !== first?.id).map((o) => ({ org: o, label: o.short }))];
 }
+
+/**
+ * The flights a text names, in its order: an airline's two-character code and the flight's number ("EK 855"), however
+ * spaced, a code the text letter-spaced closed up ("E K 855"). An air waybill lists its legs in routing order, the last
+ * the one that lands at the destination (audit 228 KRD-03).
+ */
+export function flightsOf(s: string): string[] {
+  const t = s.replace(/\b[A-Z](?: [A-Z]\b){2,}/g, (m) => m.replace(/ /g, ""));
+  return [...new Set([...t.matchAll(/\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?(\d{1,4}[A-Z]?)\b/g)].map((m) => `${m[1]} ${m[2]}`))];
+}
+/** The leg that brings the goods in, the declaration's means of transport: the last flight the document names. */
+export const arrivingFlight = (s?: string): string => (s ? flightsOf(s).at(-1) ?? s.trim() : "");

@@ -78,6 +78,9 @@ beforeAll(async () => {
 // "الوزن القائم (كغ)" as labels: 501, 512 (none wrongly sure), 60, 69. Since 14 December (run C13) a proforma's
 // description is read as printed, its model included where its form has no model box: two Fawaz proformas' truths,
 // taken from an older reading that cut the model, now read as they print it ("… · model LX-AX3000").
+// Since 30 December (audit 228 KRD-03) an air waybill's flight cell broken on the carrier's code ("EK 9881/2026-10-15,EK"
+// over "857/2026-10-16") goes on to the line under it: the two Emirates waybills' truths, from the digital original's
+// reading that lost the leg into Kuwait, now state both legs as they print.
 const FLOOR: Record<string, { right: number; of: number; sure: number }> = {
   "en scan": { right: 501, of: 515, sure: 0 }, "en photo": { right: 512, of: 515, sure: 0 },
   "ar scan": { right: 60, of: 84, sure: 0 }, "ar photo": { right: 69, of: 84, sure: 0 },

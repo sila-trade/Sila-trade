@@ -128,7 +128,7 @@ const overlap = (a: Cell, b: Cell) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0
 
 // ---------------------------------------------------------------- labels
 
-type Scalar = Exclude<keyof Reading, "lines" | "covers" | "parts" | "title" | "unreadColumns">;
+type Scalar = Exclude<keyof Reading, "lines" | "covers" | "parts" | "title" | "unreadColumns" | "unreadFigures">;
 /** every word documents print for a kind of package (UN/ECE Rec. 21): "cases", "ctns", "bags", "pallets", "drums" */
 const KIND_WORDS = Object.entries(PACKAGE_KINDS).filter(([k]) => k !== "NE").map(([, v]) => v.words.source.replace(/^\^\(?|\)?\$$/g, "")).join("|");
 /** a label or a heading counting packages by their kind: "Cases", "Total cartons", "No. of bags", "Quantity of drums" */
@@ -164,7 +164,7 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   // (a bill of lading's notify party: audit 228 KDT-01)
   notifyName: /^(notify|notify party|notify address|notify party \(name and address\)|notify party name|المخطر|جهة الإخطار|الطرف المخطر)$/,
   consigneeName: /^(consignee|buyer \/ consignee|consigned to|consigned to (the )?order of|(to )?(the )?order of|consignee \(name and address\)|consignee name|destinataire|empfänger|consignatario|alıcı|المرسل إليه|المرسل اليه|المستلم|اسم المستلم|إلى أمر|لأمر)$/,
-  issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing bank|issuing bank name|الناقل|اسم الناقل|الخط الملاحي|الجهة المصدرة|صادرة عن|صادر عن)$/,
+  issuingBody: /^(issued by|issuing authority|issuing body|issuer|certifying authority|carrier|name of carrier|issuing carrier|issuing carrier'?s name|issuing bank|issuing bank name|الناقل|اسم الناقل|الخط الملاحي|الجهة المصدرة|صادرة عن|صادر عن)$/,
   // (a TIR carnet's cover and voucher boxes: TIR Convention 1975, Annex 1)
   haulier: /^(holder|holder of the carnet|carnet holder|tir holder|name of holder|holder \(name, address\)|titulaire|titulaire du carnet|صاحب الدفتر)$/,
   seals: /^(seals|seals affixed|customs seals|number and identification marks of seals|seals or identification marks|seal no\.?|seals no\.?|scellements|الأختام|أختام الجمارك)$/,
@@ -1123,6 +1123,8 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     }
   }
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
+  // (figures on its Arabic pages no OCR read, so none is filled in: the form tells the sender to type them; audit 228 KRD-05)
+  const figuresUnread = !shown && lines.some((l) => mixed.includes(l.page) && l.text.includes("\u2026"));
   if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(turned ? TURNED : ocr ? "no text could be read" : "no text to read (a scan or a photo)");
   // one file holding several documents (an invoice, its packing list, the bill of lading): only the pages of the one this
   // row is for are read; where none of them is, every value is for the sender to check, as it may be another document's
@@ -1168,7 +1170,8 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   // (only what the type's table reads, web/src/lib/sila/doc-fields.ts: what a document states that its form has no field
   // for is never kept, so nothing read reaches the file unseen by its sender)
   const reads = new Set<string>(scalarsOf(type));
-  const kept = Object.fromEntries(Object.entries(reading).filter(([k]) => k === "lines" || k === "covers" || k === "unreadColumns" || reads.has(k))) as Reading;
+  if (figuresUnread) reading.unreadFigures = true;
+  const kept = Object.fromEntries(Object.entries(reading).filter(([k]) => k === "lines" || k === "covers" || k === "unreadColumns" || k === "unreadFigures" || reads.has(k))) as Reading;
   // (a type whose form asks less of its lines, a proforma: only those)
   const only = ONLY[type];
   // (the model its description named stays in the description there, never cut and dropped: "Electric kettle, …, 230 V,
@@ -1941,7 +1944,15 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
         const under = c && rows[i + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^\S*\d\S*$/.test(x.s.trim()) && x.s.trim().length <= 8);
         if (under) put("voyage", under.s.trim(), "runOn", Math.min(0.8, under.c));
       }
-    } else if (k === "flight") { const all = flightsIn(f.s); if (all !== f.s.trim()) put("flight", all, f.way, f.conf); }
+    } else if (k === "flight") {
+      // a cell broken on a carrier's code without its number ("EK 855/12, EK" over "857/13"): the line under it goes on
+      // with the next leg; none under it, a leg is missing, so the sender checks it (audit 228 KRD-03)
+      const dangling = /(?:^|[\s,/;])([A-Z]{2}|[A-Z]\d|\d[A-Z])\s*[,/;]?\s*$/.test(f.s.trim());
+      const at = f.s.trim(), i = rows.findIndex((x) => x.cells.some((c) => c.s.includes(at))), c = rows[i]?.cells.find((x) => x.s.includes(at));
+      const under = dangling && c ? rows[i + 1]?.cells.find((x) => (overlap(x, c) > 0 || Math.abs(x.x0 - c.x0) < 12) && /^\s*\d{1,4}[A-Z]?\b/.test(x.s)) : undefined;
+      const s = under ? `${at} ${under.s.trim()}` : f.s, all = flightsIn(s);
+      if (all !== f.s.trim() || under || dangling) put("flight", all, under ? "runOn" : f.way, dangling && !under ? Math.min(f.conf, 0.6) : under ? Math.min(f.conf, under.c, 0.85) : f.conf);
+    }
     else if (k === "buyerName") {
       // a name the column broke over two lines: its legal form under it is the name's own ("Hawally General Trading"
       // over "Company W.L.L."); a short line under it that is no address may be the name's too ("Hawally Test Imports"
@@ -2774,7 +2785,7 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // USD: customs converts it at its own rate (run C14)
   const pc = premiumSaid && /\b([A-Z]{3})\b/.exec(premiumSaid.s)?.[1], dc = r.currency?.value;
   if (pc && CURRENCIES.has(pc) && dc && pc !== dc && asked("premiumCurrency")) put("premiumCurrency", pc, premiumSaid!.way, premiumSaid!.conf);
-  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || k === "unreadColumns" || asked(k as Scalar))) as Reading;
+  return Object.fromEntries(Object.entries(r).filter(([k]) => k === "lines" || k === "covers" || k === "unreadColumns" || k === "unreadFigures" || asked(k as Scalar))) as Reading;
 }
 
 /** The number of originals a bill's box states, one to nine: as a figure ("3", "3 (three)", "3/3") or a word ("THREE"). */
