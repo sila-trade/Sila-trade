@@ -292,7 +292,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 80, container: 500, issuingBody: 200, entitlement: 80,
   producerName: 200, consigneeName: 200, notifyName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
-  rules: 40, amendment: 40, marks: 500, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
+  rules: 40, amendment: 40, marks: 500, shipperName: 200, goodsAsPrinted: 500, deliveryAt: 120, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
 /**
@@ -582,6 +582,12 @@ export type Doc = {
   /** a bill of lading or sea waybill: the port it states the goods are transhipped at, where it states one (UCP 600
    * Arts. 20(b), 21(b): unloading from one vessel and reloading to another between the ports of loading and discharge) */
   transhipAt?: string;
+  /** a transport document: its shipper and its description of the goods, as it prints them, and a bill of lading's place
+   * of delivery, where it states one past the port of discharge: for the broker to read beside the invoice, never
+   * compared by a check (people describe goods differently; the owner, audit 228 KDT-02, KDT-11) */
+  shipperName?: string;
+  goodsAsPrinted?: string;
+  deliveryAt?: string;
   /** a letter of credit: who its documents-required clause (field 46A of the MT700) asks the transport document to be
    * made out to: to the order of the issuing bank, the issuing bank, or the applicant (ISBP 821 E5, E6) */
   consigneeAsked?: "order_issuing_bank" | "issuing_bank" | "applicant" | "order_shipper";

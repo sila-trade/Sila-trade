@@ -277,6 +277,13 @@ export function docFields(type: DocType): Row[] {
     // (the port of transhipment, where the bill states one: a credit that prohibits transhipment is checked against it;
     // a charter party bill has no such rule, UCP 600 Art. 22)
     if (SEA.includes(type) && type !== "BIMCO") add(text("transhipAt", ui(ENTRY_UI.portOfTranshipment), { read: "transhipAt", start: () => "" }));
+    // (where the carrier delivers past the port of discharge: a bill discharged at Jebel Ali for delivery in Kuwait is a
+    // transhipment to Kuwait, one delivered there is not; for the broker to read, the discharge port's check stands; KDT-11)
+    if (SEA.includes(type)) add(text("deliveryAt", ui(ENTRY_UI.placeOfDelivery), { start: () => "", read: undefined }));
+    // (the shipper and the goods as the document prints them, for the broker to read beside the invoice: never compared,
+    // people describe goods differently; the owner, audit 228 KDT-02)
+    add(text("shipperName", ui(ENTRY_UI.shipperAsPrinted), { wide: true, start: () => "", read: undefined }),
+      text("goodsAsPrinted", ui(ENTRY_UI.goodsAsPrinted), { wide: true, start: () => "", read: undefined }));
     if (SEA.includes(type)) add(text("container", ui(ENTRY_UI.containerNumbersAsOnThe), { ltr: true, wide: true, placeholder: "MSKU1234565, MSKU7654321", start: () => "", show: (c) => !c.s?.bulk }));
     // (on a chartered vessel, the bags or other packages the charter party bill states, where it states any: OD-80)
     add(num("packages", ui(ENTRY_UI.packages), { empty: positive,

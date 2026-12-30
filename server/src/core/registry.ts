@@ -94,6 +94,8 @@ const enteredFields = {
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)
   afterImport: money.optional(),
   marks: text(M.marks).optional(),
+  // (a transport document's shipper, goods and place of delivery as it prints them: audit 228 KDT-02, KDT-11)
+  shipperName: text(M.shipperName).optional(), goodsAsPrinted: text(M.goodsAsPrinted).optional(), deliveryAt: text(M.deliveryAt).optional(),
   payBank: text(M.payBank).optional(), payBic: z.string().trim().toUpperCase().regex(/^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/).optional().or(z.literal("")), payAccount: text(M.payAccount).optional(),
 };
 const entered = z.object({ number: text(M.number).optional(), ...enteredFields }).strict();

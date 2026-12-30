@@ -1546,7 +1546,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "consigneeName" | "notify" | "notifyName" | "covers" | "legalised" | "originCertified" | "cmrForm" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "premiumCurrency" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "charterParty" | "afterImport"
+  | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "shipperName" | "goodsAsPrinted" | "deliveryAt" | "consigneeAsked" | "invoiceStates" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "issuedAs" | "freight" | "releases" | "against" | "masterNo" | "clauses" | "vin" | "firstReg" | "titleBrand" | "drive">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
