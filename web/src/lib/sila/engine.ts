@@ -12,7 +12,7 @@ import { antiDumping } from "./regulation/antidumping";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, ANY_MODE_RULE, seaRule, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
-import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
+import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, OTHER_AGENCY, tariffCopyDay, tariffDay, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -2237,26 +2237,36 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       const short = lines.filter((l) => !/^\d{12}$/.test(l.hs));
       const unknown = tariffReady() ? lines.filter((l) => /^\d{12}$/.test(l.hs) && !lineOf(l.hs)) : [];
       const banned = tariffReady() ? lines.filter((l) => (lineOf(l.hs)?.prohibited.length ?? 0) > 0) : [];
+      // a line the copy marks for "another government agency" with no act behind the mark, which bars nothing: said as
+      // a possible ban, to check (audit 228 KDL-04)
+      const marked = tariffReady() ? lines.filter((l) => { const t = lineOf(l.hs); return !!t && !t.prohibited.length && t.agencies.includes(OTHER_AGENCY); }) : [];
       // The classification is the importer's and its broker's: a supplier printing its own country's code, or a shorter
       // one, is flagged and nothing goes back for it, while the file declares its own line of Kuwait's tariff (the owner,
       // 8 November; run E on Test, 10 November: 9403.20.90.00.00 printed by a Chinese supplier sent its invoice back). Only
-      // a file line that isn't one of Kuwait's holds the declaration, for the importer or its broker to correct.
-      const fileBad = s.lines.filter((l) => !l.estimate && (!/^\d{12}$/.test(l.hs) || (tariffReady() && !lineOf(l.hs))));
+      // a file line that can't be a code (not 12 digits) holds the declaration, for the importer or its broker to correct;
+      // one Sila's copy of the tariff lacks is said against the copy's day, to check in MicroClear, and holds nothing
+      // (audit 228 KDL-03: customs divides some lines its own way, so a real code can be missing from the copy).
+      const fileBad = s.lines.filter((l) => !l.estimate && !/^\d{12}$/.test(l.hs));
+      const fileUnknown = tariffReady() ? s.lines.filter((l) => !l.estimate && /^\d{12}$/.test(l.hs) && !lineOf(l.hs)) : [];
       const n = lines.length;
       const detail = fileBad.length
         ? renderBi(msg("engine.hs.fileBad", { codes: { list: fileBad.map((l) => (l.hs ? { code: l.hs } : { text: catalogued("engine.t10") })), join: "bare" }, one: { key: fileBad.length === 1 ? "yes" : "no" } }))
+        : fileUnknown.length
+        ? renderBi(msg("engine.hs.fileUnknown", { codes: { list: fileUnknown.map((l) => ({ code: l.hs })), join: "bare" }, one: { key: fileUnknown.length === 1 ? "yes" : "no" }, day: { date: tariffDay() ?? "" } }))
         : short.length
         ? renderBi(msg("engine.hs.short", { codes: { list: short.map((l) => ({ msg: msg("engine.hs.digits", { hs: { code: l.hs }, count: counted("digit", l.hs.length) }) })), join: "bare" } }))
         : unknown.length
           ? renderBi(msg("engine.hs.unknown", { codes: { list: unknown.map((l) => ({ code: l.hs })), join: "bare" }, one: { key: unknown.length === 1 ? "yes" : "no" } }))
           : banned.length
             ? renderBi(msg("engine.hs.banned", { codes: { list: banned.map((l) => ({ code: l.hs })), join: "bare" }, as: { list: bannedAs(banned.map((l) => lineOf(l.hs)!)).map((g) => ({ msg: msg("ban.group", { g: { key: g } }) })), join: "bare" } }))
+            : marked.length
+              ? renderBi(msg("engine.hs.marked", { codes: { list: marked.map((l) => ({ code: l.hs })), join: "bare" }, one: { key: marked.length === 1 ? "yes" : "no" }, day: { date: tariffCopyDay() ?? "" } }))
             : tariffReady()
               ? renderBi(msg("check.tariffLines", { n: { n } }))
               : renderBi(msg("check.tariffDigits", { n: { n } }));
-      checks.push({ key: "hs", label, state: fileBad.length || banned.length ? "fail" : short.length || unknown.length ? "warn" : "pass", detail, ...(banned.length ? { ban: true as const } : {}),
+      checks.push({ key: "hs", label, state: fileBad.length || banned.length ? "fail" : short.length || unknown.length || fileUnknown.length || marked.length ? "warn" : "pass", detail, ...(banned.length ? { ban: true as const } : {}),
         // (a file line to correct sends nothing back: the classification is the file's)
-        docs: fileBad.length ? [] : [inv.id] });
+        docs: fileBad.length || fileUnknown.length ? [] : [inv.id] });
     }
   }
   // 2b. what the law bars on these goods beyond the tariff's own marks: a vehicle's age, from the invoice's year of

@@ -141,8 +141,15 @@ export function setTariff(d: TariffData) {
   version++;
   for (const f of subs) f();
 }
-/** The whole tariff is loaded: a code it doesn't have is not a line. */
+/** The whole tariff is loaded: a code it doesn't have is not a line of Sila's copy. */
 export const tariffReady = () => !!full;
+/** The day Sila's copy was last checked against customs' own search (else the day it was read): what a code it lacks is
+ * said against (audit 228 KDL-02, KDL-03). */
+export const tariffDay = (): string | undefined => full ? (full.d.source.checked ?? full.d.source.asOf) : undefined;
+/** The day of the copy the duty, units and agency marks were read from (hscode-kw.com). */
+export const tariffCopyDay = (): string | undefined => full?.d.source.asOf;
+/** KGAC's number for "another government agency": a mark that names no agency and no act. */
+export const OTHER_AGENCY = 99;
 export const subscribeTariff = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const tariffVersion = () => version;
 
@@ -1177,19 +1184,20 @@ export function agencyName(id: number): Bi {
 /** Who bars a line: the instruments that bar it (customs' list of prohibited goods, a law naming the goods), never "an
  * agency" without its instrument (audit t6-08). Empty for a line nothing bars. */
 export const barredBy = (l: Pick<KwLine, "prohibited" | "law" | "barred">): Bi[] =>
-  !l.prohibited.length ? [] : (l.barred?.length ? l.barred : l.law ?? []).map((id) => INSTRUMENT[id]?.short ?? { en: id, ar: id });
+  // (only the instruments that bar it: `law` holds the acts behind an agency's mark, kept apart, audit 228 KDL-04)
+  !l.prohibited.length ? [] : (l.barred ?? []).map((id) => INSTRUMENT[id]?.short ?? { en: id, ar: id });
 
 /** What Kuwait bans each prohibited line as, in the trade's own words: one group per line, by its heading (mace and the
  * meat of asses and mules by their subheading, the rest of their headings being free). A ban is never read as a permit
  * to get (audit 228 KRG-13). */
-export const BAN_GROUPS = ["pork", "alcohol", "narcotics", "asbestos", "tyres", "ivory", "mace", "asses"] as const;
+export const BAN_GROUPS = ["pork", "alcohol", "narcotics", "asbestos", "tyres", "ivory", "mace", "chewing", "asses"] as const;
 export type BanGroup = (typeof BAN_GROUPS)[number];
 const BAN_GROUP_OF: [string, BanGroup][] = [
   ...["0103", "0203", "0206", "0209", "0210", "0502", "1501", "1503", "1518", "1601", "1602", "4103", "4106", "4113"].map((h) => [h, "pork"] as [string, BanGroup]),
   ...["1704", "1806", "2008", "2203", "2204", "2205", "2206", "2207", "2208", "2307"].map((h) => [h, "alcohol"] as [string, BanGroup]),
   ...["1207", "1211", "1302", "2939"].map((h) => [h, "narcotics"] as [string, BanGroup]),
   ...["2524", "6811", "6812", "6813"].map((h) => [h, "asbestos"] as [string, BanGroup]),
-  ["4012", "tyres"], ["0507", "ivory"], ["09082", "mace"], ["0205", "asses"],
+  ["4012", "tyres"], ["0507", "ivory"], ["09082", "mace"], ["240399", "chewing"], ["0205", "asses"],
 ];
 /** The group a prohibited line is banned as, undefined for a line Kuwait doesn't prohibit. */
 export const banGroup = (l: Pick<KwLine, "code" | "prohibited">): BanGroup | undefined =>
@@ -1302,6 +1310,10 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   };
 }
 /** A postponed rate, in words: what the tariff says, that customs put it off, and what Sila estimates meanwhile. */
+/** Cigars, cigarettes and other manufactured tobacco (24.02, 24.03): Sila estimates the tariff's percentage of the CIF
+ * value, and customs' system charges the duty it settles, with any minimum per piece or kilogram (audit 228 KDL-05: no
+ * minimum is added until customs' text gives one). Said beside the line. */
+export const customsSettles = (hs: string): Bi | undefined => /^240[23]/.test(hs) ? renderBi(msg("tariff.customsSettles")) : undefined;
 export function postponedSaid(law: string, rate?: number | null): Bi {
   const by = INSTRUMENT[law]?.short ?? { en: law, ar: law };
   return renderBi(msg("tariff.postponed", { rate: { code: String(rate ?? 100) }, by: { text: by } }));

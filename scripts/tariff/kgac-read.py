@@ -19,7 +19,8 @@ A line is barred only by an instrument (audit t6-07, t6-08: 114 lines barred wit
 sent to the Ministry of Health at once): customs' own list of goods prohibited from import (customs.gov.kw
 "السلع الممنوع استيرادها", read 21 December 2026: 77 lines, kgac-prohibited-2026-12.tsv) and the lines HS 2022 moved
 its goods to, and the goods a law bars by name (alcoholic drinks: the Penal Code, Art. 206 as Law 46/1964 amended it;
-narcotics, khat among them: Decree-Law 159/2025; asbestos: Ministerial Decree 26/1995). Any other mark the copy
+narcotics, khat among them: Decree-Law 159/2025; asbestos: Ministerial Decree 26/1995; chewing tobacco: Ministerial
+Resolution 41/1986). Any other mark the copy
 carried comes off; the file keeps each barred line's instruments under "barred".
 """
 import argparse, csv, json, re, sys
@@ -34,6 +35,9 @@ DETAIL = HERE / "kgac-hs-detail-2026-12.tsv"
 EN = HERE / "kgac-read-en.tsv"
 PROHIBITED = HERE / "kgac-prohibited-2026-12.tsv"
 READ_ON = "2026-12"
+# the day every line was checked against customs' search: the tariff's reconciliation, which the status page dates
+# (audit 228 KDL-02)
+CHECKED_ON = "2026-12-21"
 
 # customs' list names a few lines by codes HS 2022 moved: the lines the goods are under now (WCO correlation tables)
 MOVED = {
@@ -48,6 +52,8 @@ BY_LAW = {
     "kw-penal-206": ["2008201", "2008301", "2008401", "2008501", "2008601", "2008701", "2008801", "2008931", "2008971", "2008991", "220422"],
     "kw-dl-159-2025": ["12119091", "293972"],
     "kw-decree-26-1995": ["2524", "681140", "681280", "681291", "681299", "681293", "681320"],
+    # chewing tobacco: shammah and paan (audit 228 KDL-05)
+    "kw-mr-41-1986": ["24039921", "24039922"],
 }
 KGAC_LIST = "kgac-prohibited-list"
 
@@ -139,6 +145,7 @@ def main():
                            "each line's own page where the search cuts its words: the code set, duty and Arabic; the lines it lists in place "
                            "of Sila's under unlisted. Its list of goods prohibited from import (read the same day): the lines barred, with "
                            "the goods a law bars by name")
+    t["source"]["checked"] = CHECKED_ON
     print(f"{len(added)} lines added from customs, {len(unlisted)} unlisted, {len(renamed)} Arabic taken from customs, "
           f"{len(barred)} barred ({len(newly)} newly: {' '.join(newly)}), {len(unbarred)} no longer barred: {' '.join(unbarred)}")
     if problems:

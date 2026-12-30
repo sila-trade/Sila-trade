@@ -5,7 +5,7 @@ import type { Circular, Circulars, LineReference } from "./kb";
 import { BODY, bodyName } from "./law";
 import { measureSaid } from "./regulation/words";
 import { citesOf, triggerText, type Requirement } from "./regulation";
-import { codeName, dotted, lineName, postponedSaid } from "./tariff";
+import { codeName, customsSettles, dotted, lineName, postponedSaid } from "./tariff";
 import { specificDutyWords } from "./watch-words";
 
 // The library's pages (components/sila/kb.tsx), as data: one tariff line with everything Sila applies to it, and a
@@ -53,6 +53,7 @@ export function lineCard(r: LineReference) {
       label: b("Customs duty", "الرسوم الجمركية"),
       value: line.rate === null ? specificDutyWords(line.note) : fragment(msg("libraryPage.lineCard.1", { rate: { code: `${line.rate}` } })),
       postponed: r.postponed ? postponedSaid(r.postponed, line.rate) : undefined,
+      settles: customsSettles(line.code),
       note: b("None on goods of GCC origin, nor on goods of Arab origin with their certificate (GAFTA).", "لا رسوم على البضائع ذات المنشأ الخليجي، ولا على ذات المنشأ العربي بشهادتها (منطقة التجارة الحرة العربية الكبرى)."),
     },
     released: { label: b("Released by", "تُفرج عنه"), value: r.agencies.length ? listBi(r.agencies, { and: false }) : b("Customs alone", "الجمارك وحدها"), conformity: r.conformity },

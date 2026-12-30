@@ -25,7 +25,7 @@ const CHOICES: Partial<Record<MsgKind, RegExp>> = { org: /^(you|other)$/, doc: /
 // (the codes a credit's fields carry as written, field 40E's "EUCP LATEST VERSION"; a QR code, ISO/IEC 17025, the
 // screening lists and registers by their initials, D-U-N-S, SDN, WAHIS, CMIC; the exchange-rate site Frankfurter, Gmail, and MicroClear, the customs system by its name; the registers of places and carriers by their initials, UN/LOCODE, SMDG, SCAC, NVOCC, IATA; the Incoterms' groups (C and D terms), the Institute Cargo Clauses (A) and (C), the
 // Gulf conformity mark G)
-const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3}|QR|ISO|IEC|OpenSanctions|D-U-N-S|EUCP|LATEST|VERSION|SDN|WAHIS|CMIC|Frankfurter|Gmail|MicroClear|LOCODE|SMDG|SCAC|NVOCC|IATA|[A-DG]|\d{2}[A-Z])\b/g;
+const LATIN_IN_AR = /\b(eBL|UCP|URC|ISBP|eUCP|SWIFT|BIC|PDF|KUCAS|CITRA|MOH|PAFN|PAI|KGAC|HS|DCSA|ID|LEI|VIES|CB|SHA|UN|Comtrade|Incoterms|EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP|MT\d{3}|QR|ISO|IEC|OpenSanctions|D-U-N-S|EUCP|LATEST|VERSION|SDN|WAHIS|CMIC|Frankfurter|Gmail|MicroClear|hscode-kw\.com|LOCODE|SMDG|SCAC|NVOCC|IATA|[A-DG]|\d{2}[A-Z])\b/g;
 /** the documents' names, which a message takes as a value (doc, docType) rather than typing */
 // ("other document" is the library's name for a document of no kind of its own, and plain English: "its other documents")
 const NAMES = [...new Set(Object.values(DOC).map((d) => d.name.en.toLowerCase()))].filter((n) => n.split(" ").length > 1 && n !== "other document");

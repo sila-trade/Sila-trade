@@ -55,8 +55,9 @@ describe("Kuwait customs' own tariff", () => {
   });
 
   it("bars nothing no list or law bars: tobacco and e-cigarettes are the Ministry of Health's to release", () => {
-    for (const code of ["240399100000", "240399210000", "240399300000", "854340100000", "110100100000", "121190810000", "020680200000"]) expect(lineOf(code)!.prohibited, code).toEqual([]);
-    // no line is both barred and on the Ministry of Health's release list (Customs Instruction 26/2026)
-    for (const code of MOH_OH_RELEASE) expect(lineOf(code)?.prohibited ?? [], code).toEqual([]);
+    for (const code of ["240399100000", "240399300000", "854340100000", "110100100000", "121190810000", "020680200000"]) expect(lineOf(code)!.prohibited, code).toEqual([]);
+    // a line on the Ministry of Health's release list (Customs Instruction 26/2026) is barred only by a law naming its
+    // goods (chewing tobacco: Ministerial Resolution 41/1986), never by customs' list alone
+    for (const code of MOH_OH_RELEASE) if (lineOf(code)?.prohibited.length) expect(lineOf(code)!.barred, code).toEqual(["kw-mr-41-1986"]);
   });
 });

@@ -4,7 +4,7 @@ import { GOODS_UI } from "./broker-ui";
 import { checksCountWords, claimWords, codesConfirmedWords, dutyGapWords, goodsWaitingWords, moreChecksWords, shortCodeWords, specificDutyWords, unlistedCodeWords } from "./goods-words";
 import { antiDumpingSaid } from "./regulation/words";
 import { isFileBroker } from "./policy";
-import { dutyGap, postponedSaid } from "./tariff";
+import { customsSettles, dutyGap, postponedSaid } from "./tariff";
 import type { Shipment, State } from "./types";
 import { codesConfirmed, rowDoc, rowDocId } from "./rows";
 
@@ -13,8 +13,8 @@ import { codesConfirmed, rowDoc, rowDocId } from "./rows";
 // and the codes. The screen lays it out and decides nothing; the walks read the same with the page that draws it (page.ts), so the same
 // scenario reads the same, for every company (the owner, 5 November). What it carries to lay itself out is under `data`.
 
-/** The goods and duty card, for one reader (`org`, in its workspace `ws`). `ready`: Kuwait's tariff is loaded. */
-export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready = true) {
+/** The goods and duty card, for one reader (`org`, in its workspace `ws`). */
+export function dutyCard(st: State, s: Shipment, org: string, ws?: string) {
   const inv = s.checklist.find((i) => i.type === "INV" && rowDocId(i));
   // the goods as the declaration states them: the file's lines (of an invoice shipped in parts, the part it carries)
   const lines = inv && rowDoc(st, inv)?.lines?.length ? goodsLines(st, s) : [];
@@ -31,6 +31,7 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
       unlisted: x.tariff?.unlisted ? unlistedCodeWords() : undefined,
       specific: x.specific ? specificDutyWords(x.tariff?.note ?? "") : undefined,
       postponed: x.postponed ? postponedSaid(x.postponed, x.tariff?.rate) : undefined,
+      settles: !x.free && !x.exempt ? customsSettles(lines[i].hs) : undefined,
       antiDumping: x.antiDumping ?? x.uninstructed ? antiDumpingSaid((x.antiDumping ?? x.uninstructed)!) : undefined,
     })),
     claim: unbacked > 0 ? { fails: claim!.state === "fail", words: claim!.state === "fail" ? claimWords(unbacked, claim!.problems) : claimWords(unbacked) } : undefined,
@@ -39,7 +40,7 @@ export function dutyCard(st: State, s: Shipment, org: string, ws?: string, ready
     // declaration is approved (its codes signed off with it), filed, or the file closed, nothing is left to confirm
     codes: codesConfirmed(s) ? { confirmed: codesConfirmedWords(st, s) }
       : isClosed(s) || declStage(s) === "approved" ? undefined
-      : ws === "broker" && isFileBroker(s, { org, person: "" }) ? { confirm: true, blocked: lines.length > 0 && lines.some((l) => l.hs.length !== 12) ? GOODS_UI.codesShort : codesBlockedWhy(st, s, ready) }
+      : ws === "broker" && isFileBroker(s, { org, person: "" }) ? { confirm: true, blocked: lines.length > 0 && lines.some((l) => l.hs.length !== 12) ? GOODS_UI.codesShort : codesBlockedWhy(st, s) }
       : { byBroker: true },
   };
 }

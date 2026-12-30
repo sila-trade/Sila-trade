@@ -28,13 +28,13 @@ const gcc = (): Shipment => {
 };
 
 describe("run E", () => {
-  it("a file line that isn't one of Kuwait's tariff holds the declaration, and nothing goes back to the supplier (D345)", () => {
+  it("a file line Sila's copy of the tariff lacks is checked in MicroClear: it holds nothing, and nothing goes back to the supplier (D345, KDL-03)", () => {
     const s = st.shipments.find((x) => runChecks(st, x).find((c) => c.key === "hs")?.state === "pass")!;
     const bad = { ...s, lines: s.lines.map((l, i) => (i === 0 ? { ...l, hs: "999999999999", estimate: undefined } : l)) };
     const c = runChecks(st, bad).find((x) => x.key === "hs")!;
-    expect(c.state).toBe("fail");
+    expect(c.state).toBe("warn");
     expect(c.docs).toEqual([]);
-    expect(c.detail.en).toMatch(/^999999999999 on the file isn't a line of Kuwait's tariff: correct the file's goods/);
+    expect(c.detail.en).toMatch(/^999999999999 on the file isn't a line of Sila's copy of Kuwait's tariff of .+: check it in MicroClear/);
   });
 
   it("the supplier's invoice isn't sent back for the file's own line: the check names no document, and nothing goes back (D350)", () => {
@@ -42,7 +42,7 @@ describe("run E", () => {
     s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "999999999999", estimate: undefined } : l));
     recheck(st, s);
     const inv = s.checklist.find((i) => i.type === "INV" && !!i.doc)!;
-    expect(s.checks.find((c) => c.key === "hs")!.state).toBe("fail");
+    expect(s.checks.find((c) => c.key === "hs")!.state).toBe("warn");
     expect(inv.state).not.toBe("needs_correction");
     expect(reasonNow(inv)).toBeUndefined();
   });
@@ -54,15 +54,15 @@ describe("run E on batch AD", () => {
     return planFor(v.shipments.find((x) => x.id === s.id)!, { ws: o.kind === "broker" ? "broker" : "trade", org: o, person: p, actor: { org, person: p.id }, admin: true, licensed: true, st: v } as never,
       Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
   };
-  it("a file line that isn't one of Kuwait's leads the importer's step to correct the file, and its broker waits on it (D351)", () => {
+  it("a file line that can't be a code leads the importer's step to correct the file, and its broker waits on it (D351)", () => {
     // (a file with nothing else open, so this alone leads)
     const s = st.shipments.find((x) => !!x.broker && !isDeclared(x) && x.checklist.some((i) => i.type === "INV" && !!i.doc) && !x.checklist.some((i) => i.state === "needs_correction") && runChecks(st, x).every((c) => c.state !== "fail"))!;
-    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "940320900000", estimate: undefined } : l));
+    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "94032090000", estimate: undefined } : l));
     recheck(st, s);
     const imp = step(s, s.importer);
     expect(imp.tone).toBe("fix");
     expect(imp.title).toBe("Correct the file's details");
-    expect(imp.body).toMatch(/^940320900000 on the file isn't a line of Kuwait's tariff/);
+    expect(imp.body).toMatch(/^94032090000 on the file isn't a line of Kuwait's tariff/);
     expect(imp.primary?.kind).toBe("details");
     const brk = step(s, s.broker!);
     expect(brk.tone).toBe("wait");
@@ -97,9 +97,9 @@ describe("the broker gives the goods their codes (the owner, 10 Nov)", () => {
     expect(canReclassify(st, noInvoice, as(s.broker!))).toBe(false);
     expect(canReclassify(st, s, as(s.exporter))).toBe(false);
   });
-  it("a file line outside Kuwait's tariff: the broker's step is to correct the codes, or ask the importer (D354)", () => {
+  it("a file line that can't be a code: the broker's step is to correct the codes, or ask the importer (D354)", () => {
     const s = clean();
-    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "940320900000", estimate: undefined } : l));
+    s.lines = s.lines.map((l, i) => (i === 0 ? { ...l, hs: "94032090000", estimate: undefined } : l));
     recheck(st, s);
     const v = viewFor(st, s.broker!), o = v.orgs[s.broker!], p = Object.values(v.people).find((x) => x.org === s.broker && !x.left)!;
     const plan = planFor(v.shipments.find((x) => x.id === s.id)!, { ws: "broker", org: o, person: p, actor: { org: s.broker!, person: p.id }, admin: true, licensed: true, st: v } as never,

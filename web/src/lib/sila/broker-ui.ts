@@ -87,7 +87,6 @@ export const SHEET_UI = {
 export const GOODS_UI = {
   /** Why the broker can't confirm the codes yet (filing.ts codesBlockedWhy). */
   codesShort: b("A goods line has no 12-digit tariff code yet.", "أحد بنود البضاعة بلا رمز جمركي من 12 رقماً بعد."),
-  codesUnknown: b("A code isn't a line of Kuwait's tariff.", "أحد الرموز ليس بنداً في التعرفة الكويتية."),
   codesProhibited: b("A line's goods are prohibited from import.", "بضاعة أحد البنود ممنوعة من الاستيراد."),
   atApproximateExchangeRates: b("At approximate exchange rates.", "بأسعار صرف تقريبية."),
   checkingKuwaitSTariff: b("checking Kuwait's tariff", "جارٍ التحقق من التعرفة الكويتية"),

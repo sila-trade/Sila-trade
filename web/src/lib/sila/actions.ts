@@ -3329,7 +3329,7 @@ export function confirmCodes(st: State, a: Actor, shipId: string) {
   stillOpen(s);
   if (s.codes) return;
   // (what the screen blocks, the act refuses: audit CR10-002)
-  need(!codesBlocked(st, s, tariffReady()), "codes_blocked", catalogued("refuse.codesBlocked"));
+  need(!codesBlocked(st, s), "codes_blocked", catalogued("refuse.codesBlocked"));
   s.codes = { by: a.person, at: now() };
   addEvent(s, now(), renderBi(msg("history.confirmCodes")), nameOf(st, a));
   tellParties(st, s, a.org, msg("notice.confirmCodes.1", { file: { code: s.id } }), msg("notice.addDocument.1", { org: { org: a.org } }));

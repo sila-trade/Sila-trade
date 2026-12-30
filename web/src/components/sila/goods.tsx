@@ -77,7 +77,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
   const tx = useTx(), say = useSay();
   const ready = useTariff();
   // what it holds and says for this reader: the rules core decides (goods-card.ts dutyCard)
-  const m = (ready ? (card as ReturnType<typeof dutyCard> | undefined) : undefined) ?? dutyCard(me.st, s, me.org.id, me.ws, ready);
+  const m = (ready ? (card as ReturnType<typeof dutyCard> | undefined) : undefined) ?? dutyCard(me.st, s, me.org.id, me.ws);
   if (m.waiting) return (
     <Card>
       <CardHeader title={say(GOODS_UI.goodsAndDuty)} />
@@ -107,6 +107,7 @@ export function GoodsCard({ s, me, card }: { s: Shipment; me: Me; card?: unknown
               {r.unlisted && <div className="mt-0.5 text-warn">{say(r.unlisted)}</div>}
               {r.specific && <div className="mt-0.5 text-warn">{say(r.specific)}</div>}
               {r.postponed && <div className="mt-0.5 text-warn">{L(r.postponed)}</div>}
+              {r.settles && <div className="mt-0.5 text-muted">{L(r.settles)}</div>}
               {r.antiDumping && <div className="mt-0.5 text-muted">{L(r.antiDumping)}</div>}
               {x.banned && <div className="mt-0.5 font-medium text-bad">{say(bannedWords(x.banned))}</div>}
               {((agenciesOn() && x.agencies.length > 0) || (x.tariff && conformityOf(x.tariff))) && <div className="mt-0.5 text-faint">{[agenciesOn() && x.agencies.length ? `${say(GOODS_UI.releasedBy)} ${x.agencies.map(L).join(say(GOODS_UI.text))}` : "", x.tariff && conformityOf(x.tariff) ? L(conformityOf(x.tariff)!) : ""].filter(Boolean).join(" · ")}</div>}

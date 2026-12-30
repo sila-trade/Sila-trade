@@ -105,8 +105,11 @@ Closed without a change:
 - Gambling equipment (9504.30, 9504.40, 9504.90). Gambling is a crime in Kuwait, but the lines also hold arcade
   machines, playing cards and board games sold lawfully, and Kuwait marks none of them. A code can't tell a slot machine
   from an arcade game.
-- Wheat flour (1101.00.10) and mace (0908.21, 0908.22) stay barred as KGAC marks them ("another government agency").
-  The mark is KGAC's and shows as KGAC's; the reason is a question for KGAC.
+- Mace (0908.21, 0908.22) is barred by customs' own list of goods prohibited from import. Wheat flour (1101.00.10) and
+  the other lines the tariff copy marks for "another government agency" with no act behind the mark bar nothing: the
+  file's check says import may be prohibited and to check in MicroClear (audit 228 KDL-04).
 - Instruments behind the bars already marked (Penal Code Art. 206 on alcohol, the narcotics, psychotropics and weapons
   laws). The marks bar the lines; a text is held only where a requirement cites it.
-- KGAC's bar on refillable e-cigarette devices (8543.40.10) stays until KGAC changes it.
+- Refillable e-cigarette devices (8543.40.10) carry the same unexplained mark: a warning to check, the Ministry of
+  Health's release under Customs Instruction 26/2026, no bar. Chewing tobacco (shammah 2403.99.21, paan 2403.99.22) is
+  barred by Ministerial Resolution 41/1986.

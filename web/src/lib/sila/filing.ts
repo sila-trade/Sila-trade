@@ -594,16 +594,16 @@ export const sheetDuty = (st: State, s: Shipment, unshown: ClaimGroup[] = []) =>
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
 export const dutySaid = (st: State, s: Shipment, w: Words, part: "all" | "customs" = "all") => atRates(declRates(s), () => dutySaidNow(st, s, w, part));
 /** (at the rates kept on the declaration, once approved: audit DAT-06) */
-/** What keeps the broker from confirming the file's codes (audit CR10-002): a code short of 12 digits, a line not in
- * Kuwait's tariff (once it is loaded), or a prohibited line. The screen disables the button on it; the act refuses it. */
+/** What keeps the broker from confirming the file's codes (audit CR10-002): a code short of 12 digits, or a line a
+ * law or customs' list bars (a code Sila's copy lacks is a warning, KDL-03). The screen disables the button on it; the act refuses it. */
 /** Why the file's codes can't be confirmed yet, in words, or nothing: one rule, read by the command that refuses it and by
  * the broker's button that waits for it. */
-export function codesBlockedWhy(st: State, s: Shipment, ready = true): Bi | undefined {
+export function codesBlockedWhy(st: State, s: Shipment): Bi | undefined {
   const est = sheetDuty(st, s);
   if (goodsLines(st, s).some((l) => l.hs.length !== 12)) return GOODS_UI.codesShort;
-  if (ready && est.unknown > 0) return GOODS_UI.codesUnknown;
+  // (a code Sila's copy lacks holds nothing: the file's check says to look it up in MicroClear, audit 228 KDL-03)
   if (est.each.some((x) => x.prohibited.length > 0)) return GOODS_UI.codesProhibited;
   return undefined;
 }
-export const codesBlocked = (st: State, s: Shipment, ready = true): boolean => !!codesBlockedWhy(st, s, ready);
+export const codesBlocked = (st: State, s: Shipment): boolean => !!codesBlockedWhy(st, s);
 export const sheetRows = (st: State, s: Shipment, broker: Org, w: Words) => atRates(declRates(s), () => sheetRowsNow(st, s, broker, w));

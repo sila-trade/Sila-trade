@@ -312,16 +312,16 @@ describe("screening on Sila", () => {
     const box = ops.checks.filter((c: { name: string }) => c.name.startsWith("outbox:"));
     expect(box.length).toBeGreaterThan(0);
     expect(box.every((c: { ok: boolean }) => c.ok)).toBe(true);
-    // and the tariff the rules read, by version; read more than four months ago, it's due a refresh
-    const asOf = (days: number) => pool.query("update ref_tariff_versions set source = jsonb_set(source, '{asOf}', to_jsonb($1::text)) where active", [new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)]);
+    // and the tariff the rules read, by version; checked against customs' search more than TARIFF_DAYS ago, it's due its check
+    const asOf = (days: number) => pool.query("update ref_tariff_versions set source = jsonb_set(source, '{checked}', to_jsonb($1::text)) where active", [new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)]);
     await asOf(10);
     // (as many lines as the tariff file holds)
     const lines = (JSON.parse(fs.readFileSync(path.join(__dirname, "../../web/public/data/kw-tariff.json"), "utf8")) as { lines: unknown[] }).lines.length;
     const fresh = (await admin.call("GET", "/api/ops")).json();
-    expect(fresh.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: true, detail: expect.stringMatching(new RegExp(`^version \\d+, ${lines} lines, imported .*hscode-kw\\.com[^:]*: duty, unit[^.]*$`)) });
+    expect(fresh.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: true, detail: expect.stringMatching(new RegExp(`^version \\d+, ${lines} lines, imported .*hscode-kw\\.com[^:]*: duty, unit[^.]*\\. Checked against customs' search on \\d{4}-\\d{2}-\\d{2}, next check due by \\d{4}-\\d{2}-\\d{2}$`)) });
     await asOf(200);
     const old = (await admin.call("GET", "/api/ops")).json();
-    expect(old.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: false, detail: expect.stringMatching(/Read 200 days ago: refresh it \(npm run ref:tariff\)$/) });
+    expect(old.checks.find((c: { name: string }) => c.name === "reference:tariff")).toMatchObject({ ok: false, detail: expect.stringMatching(/: 200 days ago, check it now \(docs\/build\/TARIFF-REFRESH\.md\)$/) });
     await asOf(10);
     expect((await admin.call("GET", "/api/ref/tariff-version")).json()).toMatchObject({ lines, imported_at: expect.any(String) });
     expect((await imp.call("GET", "/api/ops")).statusCode).toBe(403);

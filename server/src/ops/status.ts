@@ -58,6 +58,9 @@ export function countryRiskCheck(lists: { asOf: string; source: { en: string; ar
  * the first, so the Central Bank's announcement is read in time and a credit's dates aren't counted on a guess (audit 228
  * KTF-03). */
 export const UNCONFIRMED_DAYS = 60;
+/** Days between two checks of the whole tariff against customs' own search (audit 228 KDL-02: shorter than the four
+ * months a copy was once kept; KGAC and PAI change lines a few times a year). */
+export const TARIFF_DAYS = 90;
 export function calendarCheck(now = Date.now(), days = HOLIDAYS): Check {
   const today = new Date(now).toISOString().slice(0, 10), until = new Date(now + UNCONFIRMED_DAYS * 86_400_000).toISOString().slice(0, 10);
   const soon = days.filter((h) => h.tentative && h.day >= today && h.day <= until).map((h) => h.day);
@@ -253,11 +256,15 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   }
   // the tariff the rules check against: the active version, from which file and when it was retrieved
   // (KGAC and PAI change it a few times a year: a copy read more than four months ago is due a refresh)
-  const t = (await pool.query<{ id: number; checksum: string; lines: number; source: { tariff?: string; asOf?: string }; imported_at: string }>("select id, checksum, lines, source, created_at as imported_at from ref_tariff_versions where active")).rows[0];
-  const age = t?.source?.asOf ? Math.floor((Date.now() - Date.parse(`${t.source.asOf}T00:00:00Z`)) / 86_400_000) : null;
-  checks.push(t ? { name: "reference:tariff", ok: age === null || age <= 120, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${age !== null && age > 120 ? `. Read ${age} days ago: refresh it (npm run ref:tariff)` : ""}`,
+  const t = (await pool.query<{ id: number; checksum: string; lines: number; source: { tariff?: string; asOf?: string; checked?: string }; imported_at: string }>("select id, checksum, lines, source, created_at as imported_at from ref_tariff_versions where active")).rows[0];
+  // (dated by its last check of every line against customs' search where it has one, else the day it was read; the
+  // check is due every TARIFF_DAYS, by the procedure in docs/build/TARIFF-REFRESH.md: audit 228 KDL-02)
+  const read = t?.source?.checked ?? t?.source?.asOf;
+  const age = read ? Math.floor((Date.now() - Date.parse(`${read}T00:00:00Z`)) / 86_400_000) : null;
+  const due = read ? new Date(Date.parse(`${read}T00:00:00Z`) + TARIFF_DAYS * 86_400_000).toISOString().slice(0, 10) : null;
+  checks.push(t ? { name: "reference:tariff", ok: age === null || age <= TARIFF_DAYS, detail: `version ${t.id}, ${t.lines} lines, imported ${mins(ago(t.imported_at))} (${t.checksum.slice(0, 12)})${t.source?.tariff ? `: ${t.source.tariff}` : ""}${read ? `. Checked against customs' search on ${read}, next check due by ${due}` : ""}${age !== null && age > TARIFF_DAYS ? `: ${age} days ago, check it now (docs/build/TARIFF-REFRESH.md)` : ""}`,
     // (the source's own note is in English: the Arabic names it, and the day it was read)
-    ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)}): التعريفة الجمركية الكويتية المتكاملة (12 رقماً)${t.source?.asOf ? `، قُرئت في ${fmtDate(t.source.asOf, "ar")}` : ""}${age !== null && age > 120 ? `. قُرئ منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}: حدّثوه (npm run ref:tariff)` : ""}` }
+    ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)}): التعريفة الجمركية الكويتية المتكاملة (12 رقماً)${read ? `، رُوجعت مع بحث الجمارك في ${fmtDate(read, "ar")}، والمراجعة التالية بحلول ${fmtDate(due!, "ar")}` : ""}${age !== null && age > TARIFF_DAYS ? `: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}، راجعوها الآن (docs/build/TARIFF-REFRESH.md)` : ""}` }
     : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing", ar: "لا إصدار فعّال: لا تجد عمليات البحث شيئاً" });
   checks.push(countryRiskCheck(fatfLists(), (await latestCountryRisk(pool))?.fetchedAt, config.COUNTRY_RISK === "on"));
   checks.push(calendarCheck());
