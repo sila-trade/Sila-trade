@@ -25,7 +25,7 @@ import { alertsOf, closerMatch, kybByHand, KYB_KEYS, kybKeysOf, KYB_NAME, plainA
 import { accountOf, accountProblem, answerOf, checked as ddChecked, ddSaid, findingKey, notOwnPaper, openFindings, weighingOf } from "./diligence";
 import { govNeeds, isGov, OPERATOR } from "./gov";
 import { codesBlocked } from "./filing";
-import { crNumber, licenceNumber, customsCodeNumber, handChecks, isEmail, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
+import { civilIdDigitOk, civilIdNumber, crNumber, licenceNumber, customsCodeNumber, sameNumber, handChecks, isEmail, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
 import { actName, actSaid, advanceFirst, docsGoneAway, docsGoneMsg, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
@@ -33,7 +33,7 @@ import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { bankOnSila, canAddCertificate, canAnswerBankRelease, canAnswerStop, canAnswerReturn, setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, canDropDutyExempt, exemptionLetter, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
+import { givesOwnLicence, bankOnSila, canAddCertificate, canAnswerBankRelease, canAnswerStop, canAnswerReturn, setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, canDropDutyExempt, exemptionLetter, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -6982,7 +6982,8 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
       id: org, kind: r.kind, profile: r.kind === "trading" ? "importer" : undefined, name, short: name, country: HOME.country, city: { en: r.city.trim() || HOME.city.en, ar: r.city.trim() || HOME.city.ar },
       verified: "pending", member: true, unconfirmed: t, email: r.email.trim(), ...(recorded ? { fromRecord: t } : {}),
       ids: r.kind === "trading" ? { cr, importLicence: r.licence.trim() || undefined, customsCode } : { cr, brokerLicence: r.licence.trim() } };
-    st.people[person] = { id: person, org, name: namePair(r.person.name, r.person.nameAr), role: r.person.role.trim() ? { en: r.person.role.trim(), ar: r.person.role.trim() } : catalogued("kyb.t2"), admin: true, licence: r.kind === "broker" ? r.licence.trim() : undefined, email: r.person.email.trim() };
+    // (registering the brokerage makes no one a broker: the person gives their own licence on the team, audit 228 KON-03)
+    st.people[person] = { id: person, org, name: namePair(r.person.name, r.person.nameAr), role: r.person.role.trim() ? { en: r.person.role.trim(), ar: r.person.role.trim() } : catalogued("kyb.t2"), admin: true, email: r.person.email.trim() };
     // the numbers it registers with; the papers themselves are the registration's next step (addPaper), before it
     // opens a file or takes an appointment (papersMissing)
     st.verifications.unshift({ id: uid("KYB"), org, at: t, state: "pending_review", evidence: [
@@ -7008,16 +7009,40 @@ export function registerCompany(st: State, _a: Actor | null, r: Registration, in
 
 // ------------------------------------------------------------------ teams
 
-export type NewMember = { name: string; nameAr?: string; email: string; title?: string; admin?: boolean; licence?: string;
+/** A broker's own licence as KGAC issues it: its number, the name it is in, the day it runs out, and the holder's Civil ID. */
+export type LicenceGiven = { no: string; name: string; expires: string; civilId: string };
+export type NewMember = { name: string; nameAr?: string; email: string; title?: string; admin?: boolean; licence?: LicenceGiven;
   /** at Sila: what the new seat may do, each held by whoever adds it (none: nothing beyond seeing the workspace) */
   perms?: Perm[] };
 
-/** Sila checks a broker's own licence with customs before they can approve declarations. */
+/** A broker's own licence as given, in the form Sila keeps it: refused only where it can't be one, or has run out. */
+function licenceOf(g: LicenceGiven): Pick<Person, "licence" | "licenceName" | "licenceExpires" | "civilId"> {
+  const no = licenceNumber(g.no), name = g.name.trim(), civilId = civilIdNumber(g.civilId);
+  need(no, "licence_invalid", catalogued("refuse.licenceAsPrinted"));
+  need(name.length >= 3, "no_licence_name", catalogued("refuse.licenceName"));
+  need(!Number.isNaN(Date.parse(g.expires)), "bad_day", catalogued("refuse.licenceExpires"));
+  need(kwDay(g.expires) >= kwDay(new Date(clock()).toISOString()), "licence_expired", catalogued("refuse.licenceRanOutGiven"));
+  need(civilId, "bad_civil_id", catalogued("refuse.civilId"));
+  return { licence: no, licenceName: name, licenceExpires: kwDay(g.expires), civilId };
+}
+
+/**
+ * Sila checks a broker's own licence before they can approve declarations (audit 228 KON-03): what it gives, against
+ * KGAC's licence itself or KGAC's e-services, and KGAC's circulars revoking and suspending licences; with the reviewer's
+ * warnings where the number is another person's on Sila, or the brokerage's own, or the Civil ID's check digit fails;
+ * confirmed only once the brokerage itself is verified.
+ */
 function checkLicence(st: State, p: Person) {
   const o = st.orgs[p.org];
   const id = uid("KYB");
+  const other = Object.values(st.people).find((x) => x.id !== p.id && !x.left && !!x.licence && sameNumber(x.licence, p.licence));
+  const company = !!o.ids?.brokerLicence && sameNumber(o.ids.brokerLicence, p.licence);
   st.verifications.unshift({ id, org: p.org, person: p.id, at: now(), state: "pending_review", evidence: [
-    { label: DOC.CBL.name, ok: null, note: fragment(msg("act.registerCompany.2", { trim: { code: `${p.licence ?? ""}` } })) },
+    { label: DOC.CBL.name, ok: null, note: renderBi(msg("act.checkLicence.given", { no: { code: `${p.licence ?? ""}` }, name: { code: `${p.licenceName ?? ""}` }, until: { date: p.licenceExpires ?? "" }, civil: { code: `${p.civilId ?? ""}` } }), { st }) },
+    ...(other ? [{ label: catalogued("act.checkLicence.dupLabel"), ok: false as const, note: renderBi(msg("act.checkLicence.dup", { person: { text: other.name }, org: { org: other.org } }), { st }) }] : []),
+    ...(company ? [{ label: catalogued("act.checkLicence.dupLabel"), ok: false as const, note: renderBi(msg("act.checkLicence.company", { org: { org: o.id } }), { st }) }] : []),
+    ...(p.civilId && !civilIdDigitOk(p.civilId) ? [{ label: catalogued("act.checkLicence.civilLabel"), ok: false as const, note: catalogued("act.checkLicence.civilDigit") }] : []),
+    { label: catalogued("act.checkLicence.circularsLabel"), ok: null, note: catalogued("act.checkLicence.circulars") },
     { label: catalogued("actions.t42"), ok: true, note: renderBi(msg("act.checkLicence.2", { o: { org: o.id } }), { st }) },
   ] });
   p.checking = id;
@@ -7064,11 +7089,11 @@ export function addMember(st: State, a: Actor, m: NewMember): string | undefined
     const email = m.email.trim().toLowerCase();
     need(!Object.values(st.people).some((x) => x.org === a.org && !x.left && x.email?.trim().toLowerCase() === email), "already_on_team", catalogued("refuse.alreadyOnTeam"));
     const name = namePair(m.name, m.nameAr);
-    const licence = ws === "broker" ? m.licence?.trim() || undefined : undefined;
+    const licence = ws === "broker" && m.licence ? licenceOf(m.licence) : undefined;
     const title = m.title?.trim();
     const p: Person = { id, org: a.org, name, email: m.email.trim(), invited: now(),
       role: title ? { en: title, ar: title } : ws === "customs" && by.post ? fragment(msg("people.customsRole", { head: { key: "no" }, post: { post: by.post } })) : b("", ""),
-      admin: ws === "customs" ? undefined : perms ? perms.includes("admins") || undefined : m.admin || undefined, licence, post: ws === "customs" ? by.post : undefined, ...(perms ? { perms } : {}) };
+      admin: ws === "customs" ? undefined : perms ? perms.includes("admins") || undefined : m.admin || undefined, ...licence, post: ws === "customs" ? by.post : undefined, ...(perms ? { perms } : {}) };
     st.people[id] = p;
     if (licence) checkLicence(st, p);
     audit(st, a, ws, renderBi(msg("audit.addMember.1", { name: { text: name }, email: { code: `${p.email}` } })), p.post);
@@ -7299,8 +7324,9 @@ export function assignClient(st: State, a: Actor, mandateId: string, people: str
     : renderBi(msg("audit.assignClient.all", { client: { org: m.importer } }), { st }));
 }
 
-/** Turning someone's admin or licence on or off. Admins change others, not themselves; customs heads are appointed. */
-export function setAccess(st: State, a: Actor, personId: string, change: { admin?: boolean; licence?: string | null }) {
+/** Turning someone's admin or licence on or off. Admins change others, not themselves; customs heads are appointed. A
+ * broker gives their own licence themselves (Sila checks it: no admin grants it; audit 228 KON-03). */
+export function setAccess(st: State, a: Actor, personId: string, change: { admin?: boolean; licence?: LicenceGiven | null }) {
   const p = st.people[personId];
   const ws = wsOf(st, a.org);
   // (at Sila, the admin switch is the permission to manage admins, set with the others)
@@ -7308,17 +7334,19 @@ export function setAccess(st: State, a: Actor, personId: string, change: { admin
     if (change.admin !== undefined) setPerms(st, a, personId, change.admin ? [...permsOf(p, "operator"), "admins"] : permsOf(p, "operator").filter((x) => x !== "admins"));
     return;
   }
-  need(isTeamAdmin(st, a), "not_admin", catalogued("refuse.notAdmin"));
-  need(onTeam(st, a, personId), "not_colleague", catalogued("refuse.notColleague"));
-  need(changesAccess(st, a, personId), "own_access", catalogued("refuse.ownAccess"));
+  const own = change.admin === undefined && !!change.licence && givesOwnLicence(st, a, personId);
+  need(own || isTeamAdmin(st, a), "not_admin", catalogued("refuse.notAdmin"));
+  need(own || onTeam(st, a, personId), "not_colleague", catalogued("refuse.notColleague"));
+  need(own || changesAccess(st, a, personId), "own_access", catalogued("refuse.ownAccess"));
   need(ws !== "customs", "appointed", catalogued("refuse.appointed"));
   if (change.admin !== undefined) {
     p.admin = change.admin || undefined;
     audit(st, a, ws, change.admin ? renderBi(msg("audit.setAccess.1", { name: { text: p.name } })) : renderBi(msg("audit.setAccess.2", { name: { text: p.name } })));
   }
   if (change.licence !== undefined && ws === "broker") {
+    const given = change.licence ? licenceOf(change.licence) : undefined;
     dropCheck(st, p);
-    p.licence = change.licence?.trim() || undefined;
+    Object.assign(p, { licence: undefined, licenceName: undefined, licenceExpires: undefined, civilId: undefined }, given);
     if (p.licence) checkLicence(st, p);
     audit(st, a, ws, p.licence ? renderBi(msg("audit.setAccess.4", { p: { text: p.name, owns: true }, licence: { code: `${p.licence}` } })) : renderBi(msg("audit.setAccess.3", { name: { text: p.name } })));
   }
@@ -9556,9 +9584,11 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   if (v.person) {
     const p = st.people[v.person];
     need(p, "no_person", catalogued("refuse.noPerson.2"));
+    // (a broker's own licence is confirmed once the brokerage is verified: audit 228 KON-03)
+    need(!approve || st.orgs[v.org]?.verified === "verified", "company_unverified", catalogued("refuse.licenceBeforeCompany"));
     p.checking = undefined;
     // not confirmed: they keep working on files, without approving declarations
-    if (!approve) p.licence = undefined;
+    if (!approve) Object.assign(p, { licence: undefined, licenceName: undefined, licenceExpires: undefined, civilId: undefined });
     tell(st, "licence.checked", { org: v.org, person: p, approved: approve, note });
     audit(st, a, "admin", renderBi(msg("audit.decideVerification.licence", { answer: { key: approve ? "yes" : "no" }, person: { text: p.name, owns: true }, org: { org: v.org } }), { st }));
     return;

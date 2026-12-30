@@ -216,13 +216,15 @@ export type Diligence = { at: string; checks: DdCheck[] };
 
 /**
  * Someone at a company (or a customs post). `role`: their job title. `admin`: adds and removes people (for customs, the
- * head of the post). `licence`: a broker's own customs broker licence; with it, once Sila has checked it (`checking`
- * cleared), they approve declarations. `post`: the customs post an officer works at (none for the pre-arrival desk).
+ * head of the post). `licence`: a broker's own customs broker licence, KGAC's to issue to a person (Law 10/2003 Art. 109,
+ * 113), with the name it is in (`licenceName`), the day it runs out (`licenceExpires`) and its holder's Civil ID
+ * (`civilId`); with it, once Sila has checked it (`checking` cleared) and while it is in date, they approve declarations.
+ * A company's registration makes no one a broker (audit 228 KON-03). `post`: the customs post an officer works at (none for the pre-arrival desk).
  * `invited`: added by a colleague and not signed in yet. `left`: access removed; kept so the history still names them.
  */
 /** One numbered part of a PDF Sila made: its fingerprint, size and pages. */
 export type PdfPart = { sha256: string; size: number; pages: number };
-export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; post?: string; invited?: string; checking?: string; left?: string;
+export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; licenceName?: string; licenceExpires?: string; civilId?: string; post?: string; invited?: string; checking?: string; left?: string;
   /** invited, and the invitation e-mail never went (past its time, held or failed): as the server's outbox has it, in
    * the team's own view, never stored (audit UI-06) */
   inviteMail?: "expired" | "held" | "failed";

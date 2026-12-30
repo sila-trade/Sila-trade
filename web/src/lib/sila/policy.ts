@@ -269,6 +269,9 @@ export const onTeam = (st: St, a: Actor, personId: string) => { const p = st.peo
 /** Changes a colleague's access or removes them: an admin, for someone else on the team (never its own access). */
 export const changesAccess = (st: St, a: Actor, personId: string) =>
   kind(st, a) === "operator" ? changesSilaSeat(st, a, personId) : isTeamAdmin(st, a) && onTeam(st, a, personId) && personId !== a.person;
+/** Gives their own customs broker licence: anyone at a brokerage, for themselves; Sila checks it (audit 228 KON-03). */
+export const givesOwnLicence = (st: St, a: Actor, personId: string) =>
+  personId === a.person && st.orgs[a.org]?.kind === "broker" && !!st.people[personId] && st.people[personId].org === a.org && !st.people[personId].left;
 /** Sends a colleague's invitation again: an admin, for someone on the team invited and not joined yet (audit UI-06). */
 export const canInviteAgain = (st: St, a: Actor, personId: string) =>
   kind(st, a) !== "operator" && isTeamAdmin(st, a) && onTeam(st, a, personId) && !!st.people[personId]?.invited && !!st.people[personId]?.email;

@@ -3,6 +3,8 @@ import type { Me, Perm, Person, State, Ws } from "./types";
 import { PERMS } from "./types";
 import { dotted, dottedIn, msg, renderBi } from "./msg";
 import { catalogued } from "./catalogued";
+import { kwDay } from "../format";
+import { clock } from "./env";
 
 
 /**
@@ -55,7 +57,9 @@ export function permsOf(p: Person | undefined, orgKind: string | undefined): Per
 export const silaOwner = (st: Pick<State, "people" | "orgs">) =>
   Object.values(st.people).find((p) => p.owner && !p.left && st.orgs[p.org]?.kind === "operator");
 /** Approves declarations: holds a licence Sila has checked. */
-export const isLicensed = (p?: Person) => !!p && !!p.licence && !p.checking && !p.left;
+/** A broker who approves declarations: their own licence given, checked by Sila, and in date (a licence that ran out
+ * gives no right: audit 228 KON-03; one given before its day was kept has none to run out). */
+export const isLicensed = (p?: Person) => !!p && !!p.licence && !p.checking && !p.left && (!p.licenceExpires || p.licenceExpires >= kwDay(new Date(clock()).toISOString()));
 
 /** Who works together: the company's people, or for customs the post's people (the pre-arrival desk has no post). */
 export function teamOf(st: State, p: Pick<Person, "org" | "post">): Person[] {

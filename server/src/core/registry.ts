@@ -32,6 +32,8 @@ const iso = z.string().max(40).regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\
   .refine((v) => { const [y, m, d] = v.slice(0, 10).split("-").map(Number); return !Number.isNaN(Date.parse(v)) && y >= L.dayYearMin && y <= L.dayYearMax && m >= 1 && m <= 12 && new Date(Date.UTC(y, m - 1, d)).getUTCDate() === d; }, "a date");
 const docType = z.enum(DOC_TYPES);
 const email = z.string().email().max(T.email);
+/** a broker's own licence as KGAC issues it, with the holder's Civil ID (actions.ts LicenceGiven; audit 228 KON-03) */
+const LICENCE = z.object({ no: text(T.label), name: text(T.name), expires: iso, civilId: text(T.label) }).strict();
 const money = z.number().finite().min(0).max(L.amountMax);
 /** a currency on ISO 4217's list (the same list the reader checks against), not any three letters: audit PST-015 */
 const CURRENCY_CODES = new Set(Intl.supportedValuesOf("currency"));
@@ -475,7 +477,7 @@ export const TYPED = {
     (a) => page(a[0] as string[]), { system: true }),
   rulesReach: spec(t(PAGE_IDS, z.object({ rules: z.array(z.unknown()).max(5000), posts: z.unknown() }).passthrough()), (a) => page(a[0] as string[]), { system: true }),
   changeEmail: spec(t(id, email), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "$1 = any(parties) and not cancelled", params: [a[0]] }] })),
-  addMember: spec(t(z.object({ name: text(T.name), nameAr: text(T.name).optional(), email, title: text(T.title).optional(), admin: z.boolean().optional(), licence: text(T.label).optional(), perms: z.array(z.enum(PERMS)).max(PERMS.length).optional() }).strict()), () => ({})),
+  addMember: spec(t(z.object({ name: text(T.name), nameAr: text(T.name).optional(), email, title: text(T.title).optional(), admin: z.boolean().optional(), licence: LICENCE.optional(), perms: z.array(z.enum(PERMS)).max(PERMS.length).optional() }).strict()), () => ({})),
   addOrg: spec(t(z.union([
     z.object({ kind: z.literal("carrier"), name: z.object({ en: text(T.name), ar: text(T.name) }).strict(), email, country: z.string().length(2), city: text(T.title).optional(), modes: z.array(z.enum(MODES)).max(3).optional() }).strict(),
     z.object({ kind: z.literal("bank"), name: z.object({ en: text(T.name), ar: text(T.name) }).strict(), email, country: z.string().length(2), city: text(T.title).optional() }).strict(),
@@ -484,7 +486,7 @@ export const TYPED = {
   addPersonAt: spec(t(id, z.object({ name: text(T.name), nameAr: text(T.name).optional(), email, title: text(T.title).optional(), post: id.optional(), admin: z.boolean().optional() }).strict()), (a) => ({ orgs: [a[0] as string], eblOf: [a[0] as string] })),
   // a brokerage's admin assigns a client to people on its team (actions.ts assignClient)
   assignClient: spec(t(id, z.array(id).max(100)), (a) => ({ mandates: [a[0] as string] })),
-  setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: text(T.label).nullable().optional() }).strict()), () => ({})),
+  setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: LICENCE.nullable().optional() }).strict()), () => ({})),
   // a seat at Sila: what it may do, set by someone holding "admins"; its ownership, handed by its owner (actions.ts)
   setPerms: spec(t(id, z.array(z.enum(PERMS)).max(PERMS.length)), () => ({})),
   handOwnership: spec(t(id), () => ({})),

@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
-import { initialsOf } from "@/lib/i18n";
+import { initialsOf, type Bi } from "@/lib/i18n";
 import { UserPlus } from "lucide-react";
 import { POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { ACCESS, isAdmin, titleOf } from "@/lib/sila/roles";
+import { ACCESS, isAdmin, isLicensed, titleOf } from "@/lib/sila/roles";
 import { addMember, inviteAgain, removeMember, setAccess } from "@/lib/sila/store";
-import { canInviteAgain } from "@/lib/sila/policy";
+import { canInviteAgain, givesOwnLicence } from "@/lib/sila/policy";
+import type { LicenceGiven } from "@/lib/sila/actions";
+import { DateField } from "../date-field";
 import { changesAccess, isTeamAdmin } from "@/lib/sila/policy";
 import { useT } from "../i18n-provider";
 import { Badge, btn, Card, CardHeader, cx, field, label, useConfirm, Btn } from "../ui";
@@ -37,12 +39,23 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
   const people = teamShown(me).sort((a, b) => Number(!!b.admin) - Number(!!a.admin) || Number(!!b.licence) - Number(!!a.licence));
   const post = customs && me.person.post ? POSTS[me.person.post] : undefined;
 
-  const blank = { name: "", nameAr: "", email: "", title: "", admin: false, licensed: false, licence: "" };
+  const none: LicenceGiven = { no: "", name: "", expires: "", civilId: "" };
+  const blank = { name: "", nameAr: "", email: "", title: "", admin: false, licensed: false, licence: none };
   const [f, setF] = useState(blank);
   const [adding, setAdding] = useState(false);
   const [confirming, ask] = useConfirm();
   const [sent, setSent] = useState("");
-  const [licence, setLicence] = useState<{ id: string; value: string } | null>(null);
+  const [licence, setLicence] = useState<{ id: string; value: LicenceGiven } | null>(null);
+  // a broker's own licence as KGAC issues it: its number, the name it is in, the day it runs out, the Civil ID
+  const missing = (g: LicenceGiven): [unknown, Bi][] => [[!g.no.trim(), A_TEAM_UI.theirCustomsBrokerLicenceNumber], [!g.name.trim(), A_TEAM_UI.nameOnTheLicence], [!g.expires, A_TEAM_UI.licenceValidUntil], [!g.civilId.trim(), A_TEAM_UI.civilIdNumber]];
+  const licenceFields = (key: string, g: LicenceGiven, set: (g: LicenceGiven) => void) => (
+    <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
+      <div><label className={label} htmlFor={`${key}-no`}>{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input maxLength={TEXT_MAX.label} id={`${key}-no`} value={g.no} onChange={(e) => set({ ...g, no: e.target.value })} className={cx(field, "ltr")} /></div>
+      <div><label className={label} htmlFor={`${key}-name`}>{say(A_TEAM_UI.nameOnTheLicence)}</label><input maxLength={TEXT_MAX.name} id={`${key}-name`} value={g.name} onChange={(e) => set({ ...g, name: e.target.value })} className={field} /></div>
+      <div><label className={label} htmlFor={`${key}-until`}>{say(A_TEAM_UI.licenceValidUntil)}</label><DateField id={`${key}-until`} value={g.expires} onChange={(v) => set({ ...g, expires: v })} className={field} /></div>
+      <div><label className={label} htmlFor={`${key}-civil`}>{say(A_TEAM_UI.civilIdNumber)}</label><input maxLength={TEXT_MAX.label} inputMode="numeric" id={`${key}-civil`} value={g.civilId} onChange={(e) => set({ ...g, civilId: e.target.value })} className={cx(field, "ltr")} /></div>
+    </div>
+  );
   // (said sent only once Sila took it: a refusal keeps the form, as an address already on the team; audit CR10-004)
   const add = async () => {
     if (!(await addMember(me.actor, { name: f.name, nameAr: f.nameAr, email: f.email, title: f.title, admin: f.admin, licence: f.licensed ? f.licence : undefined }))) return;
@@ -87,9 +100,9 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
               {broker && access.licensed && check("tm-licensed", f.licensed, (v) => setF({ ...f, licensed: v }), L(access.licensed.name), L(access.licensed.can))}
             </div>
           )}
-          {f.licensed && <div className="max-w-xs"><label className={label} htmlFor="tm-licence">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input maxLength={TEXT_MAX.label} id="tm-licence" value={f.licence} onChange={(e) => setF({ ...f, licence: e.target.value })} className={cx(field, "ltr")} /></div>}
+          {f.licensed && licenceFields("tm-licence", f.licence, (g) => setF({ ...f, licence: g }))}
           <div className="flex flex-wrap gap-2">
-            <Btn wait={needOf([[!f.name.trim(), A_TEAM_UI.fullName], [!/\S+@\S+\.\S+/.test(f.email), customs ? A_TEAM_UI.governmentEMail : A_TEAM_UI.workEMail], [f.licensed && !f.licence.trim(), A_TEAM_UI.theirCustomsBrokerLicenceNumber]])} onClick={add} className={btn.primary}>{say(A_TEAM_UI.sendTheInvitation)}</Btn>
+            <Btn wait={needOf([[!f.name.trim(), A_TEAM_UI.fullName], [!/\S+@\S+\.\S+/.test(f.email), customs ? A_TEAM_UI.governmentEMail : A_TEAM_UI.workEMail], ...(f.licensed ? missing(f.licence) : [])])} onClick={add} className={btn.primary}>{say(A_TEAM_UI.sendTheInvitation)}</Btn>
             <button onClick={() => { setAdding(false); setF(blank); }} className={btn.ghost}>{say(UI.cancel)}</button>
           </div>
         </div>
@@ -101,6 +114,7 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
           const you = p.id === me.person.id;
           const edit = changesAccess(me.st, me.actor, p.id) && !customs;
           const remove = changesAccess(me.st, me.actor, p.id) && (!customs || !isAdmin(p));
+          const ownLicence = you && !p.licence && licence?.id !== p.id && givesOwnLicence(me.st, me.actor, p.id);
           return (
             <li key={p.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -110,6 +124,7 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
                     <span className="truncate text-[13.5px] font-semibold">{L(p.name)}{you && <span className="font-normal text-faint"> · {say(A_TEAM_UI.you)}</span>}</span>
                     {p.invited && <Badge tone="neutral">{say(A_TEAM_UI.invited)}</Badge>}
                     {p.checking && <Badge tone="warn">{say(A_TEAM_UI.licenceBeingChecked)}</Badge>}
+                    {p.licence && !p.checking && !isLicensed(p) && <Badge tone="warn">{say(A_TEAM_UI.licenceExpired)}</Badge>}
                   </span>
                   <span className="block truncate text-[12px] text-muted">{L(titleOf(me.ws, p))}</span>
                   <span className="ltr block truncate text-start text-[12px] text-faint">{p.email}{p.licence ? ` · ${p.licence}` : ""}</span>
@@ -119,19 +134,23 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
                   {p.inviteMail && <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-warn">{say(A_TEAM_UI.inviteNotSent)}
                     {canInviteAgain(me.st, me.actor, p.id) && <button onClick={() => void inviteAgain(me.actor, p.id)} className={cx(btn.ghost, "px-2 py-0.5 text-[12px]")}>{say(A_TEAM_UI.sendAgain)}</button>}</span>}
                 </span>
-                {(edit || remove) && (
+                {(edit || remove || ownLicence) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={say(isAdminWords(me.st, p.id))} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
-                    {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: "" }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={say(isLicensedWords(me.st, p.id))} className="size-4 accent-sea-500" />{say(A_TEAM_UI.licensed)}</label>}
+                    {/* (their own licence, given by themselves: Sila checks it, no admin grants it; audit 228 KON-03) */}
+                    {ownLicence && <button onClick={() => setLicence({ id: p.id, value: none })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(A_TEAM_UI.giveYourLicence)}</button>}
+                    {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: none }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={say(isLicensedWords(me.st, p.id))} className="size-4 accent-sea-500" />{say(A_TEAM_UI.licensed)}</label>}
                     {remove && <button onClick={() => ask({ title: say(removeWho(me.st, p.id)), body: say(A_TEAM_UI.theirAccessEndsNowTheir), confirm: say(A_TEAM_UI.remove), danger: true, run: () => removeMember(me.actor, p.id) })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(A_TEAM_UI.remove)}</button>}
                   </span>
                 )}
               </div>
               {licence?.id === p.id && !p.licence && (
-                <div className="mt-3 flex flex-wrap items-end gap-2 ps-11">
-                  <div><label className={label} htmlFor="tm-promote">{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input maxLength={TEXT_MAX.label} id="tm-promote" value={licence.value} onChange={(e) => setLicence({ ...licence, value: e.target.value })} className={cx(field, "ltr w-48")} /></div>
-                  <Btn wait={needOf([[!licence.value.trim(), A_TEAM_UI.theirCustomsBrokerLicenceNumber]])} ask onClick={async () => { if (await setAccess(me.actor, p.id, { licence: licence.value })) { setLicence(null); } }} className={btn.primary}>{say(A_TEAM_UI.sendForChecking)}</Btn>
+                <div className="mt-3 space-y-3 ps-11">
+                  {licenceFields("tm-promote", licence.value, (g) => setLicence({ ...licence, value: g }))}
+                  <div className="flex flex-wrap gap-2">
+                  <Btn wait={needOf(missing(licence.value))} ask onClick={async () => { if (await setAccess(me.actor, p.id, { licence: licence.value })) { setLicence(null); } }} className={btn.primary}>{say(A_TEAM_UI.sendForChecking)}</Btn>
                   <button onClick={() => setLicence(null)} className={btn.ghost}>{say(UI.cancel)}</button>
+                  </div>
                 </div>
               )}
             </li>

@@ -34,7 +34,7 @@ export type ReviewCheck = { key: string; label: Bi; state: ReviewState; severity
  * Western) and case, and whether or not the register's label stands before it (the ministry prints 498221; a registrant
  * types CR 498221, as the form shows): a paper's number as Sila compares it (paper-number.ts), without the label. */
 const norm = (x?: string) => paperNumber((x ?? "").normalize("NFKC").toUpperCase().replace(/^\s*(?:C\.?\s?R\.?|NO\.?|س\.?\s?ت\.?)(?=[\s\-:#.]*[\d٠-٩۰-۹])/, ""));
-const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
+export const sameNumber = (a?: string, c?: string) => !!norm(a) && norm(a) === norm(c);
 /** The number a company registered for one of its papers: its commercial registration, import licence or broker licence. */
 export const registeredNumber = (o: Pick<Org, "ids" | "kind">, type: DocType) =>
   type === "CR" ? o.ids.cr : type === "IL" ? o.ids.importLicence : type === "CBL" && o.kind === "broker" ? o.ids.brokerLicence : undefined;
@@ -51,6 +51,22 @@ export const paperNumberDiffers = (o: Pick<Org, "ids" | "kind">, type: DocType, 
 export const registrationNumberOk = (x?: string) => /^[A-Z0-9]{3,30}$/.test(norm(x)) && /[0-9]/.test(norm(x));
 /** A licence number as Sila keeps it, compared as above; none when it can't be one. */
 export const licenceNumber = (x?: string) => (registrationNumberOk(x) ? norm(x) : undefined);
+/**
+ * A Kuwaiti Civil ID number as PACI issues it: twelve digits, a century digit (1, 2 or 3), the date of birth as YYMMDD and
+ * a serial; none when what was typed can't be one (audit 228 KON-03).
+ */
+export const civilIdNumber = (x?: string) => {
+  const n = norm(x);
+  if (!/^[123]\d{11}$/.test(n)) return undefined;
+  const y = 1700 + Number(n[0]) * 100 + Number(n.slice(1, 3)), m = Number(n.slice(3, 5)), d = Number(n.slice(5, 7)), t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? n : undefined;
+};
+/** Whether a Civil ID's check digit holds. PACI doesn't publish the weights (2 1 6 3 7 9 10 5 8 4 2 are the ones
+ * validators agree on), so one that fails is the reviewer's to look at, never refused. */
+export const civilIdDigitOk = (n: string) => {
+  const w = [2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2], c = 11 - (w.reduce((s, x, i) => s + x * Number(n[i]), 0) % 11);
+  return c < 10 && c === Number(n[11]);
+};
 /** A Kuwaiti commercial registration number as the ministry prints it: its digits, the register's label left out; none
  * when what was typed can't be one ("4A7B19"). Registration, Record a client and the review read this one rule, and the
  * number is kept as it prints (audit C3: t1-01, t1-39, t2-14). */
@@ -137,15 +153,16 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   papered("SIG", undefined, "sig");
   papered("KCCI", undefined, "kcci");
 
-  // a brokerage: its licence is the one its licensed broker holds (the paper itself is the row above)
+  // a brokerage: its licence registered, and a broker of its own who gave their personal licence (a person's licence is
+  // KGAC's to a person, never the company's copied to whoever registered: audit 228 KON-03; the paper is the row above)
   if (o.kind === "broker") {
     const lic = o.ids.brokerLicence, holder = Object.values(st.people).find((p) => p.org === o.id && !p.left && !!p.licence);
     const label = catalogued("review.t6");
     out.push(!lic
       ? issue("licence", label, "high", catalogued("review.t7"))
-      : holder && sameNumber(holder.licence, lic)
-        ? pass("licence", label, fragment(msg("review.registrationLines.11", { lic: { code: `${lic}` }, holder: { text: holder.name } })))
-        : issue("licence", label, "high", fragment(msg("review.registrationLines.12", { lic: { code: `${lic}` } }))));
+      : holder
+        ? pass("licence", label, fragment(msg("review.registrationLines.11", { lic: { code: `${lic}` }, holder: { text: holder.name }, own: { code: `${holder.licence}` } })))
+        : issue("licence", label, "medium", fragment(msg("review.registrationLines.12", { lic: { code: `${lic}` } }))));
   }
 
   // the code its declarations are filed under in customs' system, as it stands now (its admin may give or change it

@@ -25,7 +25,8 @@ describe("Sila's review of a brokerage's registration", () => {
   it("checks its papers against what it registered, as they come in", () => {
     const { org, person } = registerCompany(st, null, brokerage);
     const a = { org, person };
-    expect(states(st, org)).toMatchObject({ cr: "waiting", sig: "waiting", licence: "pass", unique: "pass", sanctions: "waiting", dd: "waiting" });
+    // (registering makes no one a broker: the licence line waits on a broker giving their own, audit 228 KON-03)
+    expect(states(st, org)).toMatchObject({ cr: "waiting", sig: "waiting", licence: "medium", unique: "pass", sanctions: "waiting", dd: "waiting" });
     // the registration paper with another number, then expired, then right
     addPaper(st, a, "CR", pdf("cr1"), { number: "CR 771021", validUntil: "2027-01-01T00:00:00.000Z" });
     expect(states(st, org).cr).toBe("high");
@@ -114,10 +115,10 @@ describe("Sila's review of a brokerage's registration", () => {
     const org = Object.values(st.orgs).find((o) => o.name.en === "Fahaheel Clearing")!.id;
     screened(st, null, org, { name: "Fahaheel Clearing", matches: [] });
     expect(states(st, org).sanctions).toBe("pass");
-    // the only failure left is the second registration with its numbers
+    // the failures left: the second registration with its numbers, and no broker of its own who gave their licence
     const v = st.verifications.find((x) => x.org === org && !x.person)!;
-    expect(reviewOf(st, v, "2026-10-06T08:00:00.000Z").filter((c) => c.state === "issue").map((c) => c.key)).toEqual(["unique"]);
-    expect(reviewSummary(reviewOf(st, v, "2026-10-06T08:00:00.000Z"))).toMatchObject({ high: 1, medium: 0 });
+    expect(reviewOf(st, v, "2026-10-06T08:00:00.000Z").filter((c) => c.state === "issue").map((c) => c.key)).toEqual(["licence", "unique"]);
+    expect(reviewSummary(reviewOf(st, v, "2026-10-06T08:00:00.000Z"))).toMatchObject({ high: 1, medium: 1 });
     const twin = Object.values(st.orgs).find((o) => o.name.en === "Fahaheel Clearing Again")!.id;
     screened(st, null, twin, { name: "Fahaheel Clearing Again", matches: [{ list: "ofac", ref: "SDN-1", listed: "FAHAHEEL CLEARING AGAIN", words: [{ ours: "fahaheel", listed: "fahaheel", how: "same" }, { ours: "clearing", listed: "clearing", how: "same" }, { ours: "again", listed: "again", how: "same" }], unmatched: { ours: [], listed: [] } }] as never });
     expect(states(st, twin).sanctions).toBe("high");

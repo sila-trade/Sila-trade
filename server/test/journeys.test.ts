@@ -45,7 +45,7 @@ import { fmtDate, kwDay, kwStart } from "../../web/src/lib/format";
 import { carriageOf, OTHER_MODES_WORDS } from "@core/mode-words";
 import { creditCancelWords } from "@core/acts-words";
 import { agencyChecks, agencyFiles, agencyItems, agencyScope, checkSummary, finalFor, forAgency, isRefusal, needsBooking, outcomesOf, suggestPath } from "@core/agency";
-import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs } from "@core/policy";
+import { applicationComplete, atCustoms, canAnswerPresentation, canDate, canDeclineOrder, canSendAdvice, creditStands, declinableAs, givesOwnLicence } from "@core/policy";
 import * as rules from "@core/policy";
 import { COUNTRY, DOC, docAs, docOn, incotermOf, papersFor, paymentOf, POSTS, RULES, termsWords, TRANSPORT_ITEMS } from "@core/catalog";
 import { placeInArabic } from "@core/places";
@@ -2661,8 +2661,16 @@ function verifyMove(): boolean {
     snapshot(`Sila's team opens ${owns(nm(bank))} account`);
     return true;
   }
-  // Sila's reviewer checks a broker licence recorded for someone at a party, with customs
-  const lic = st.verifications.find((x) => x.state === "pending_review" && !!x.person && parties().includes(x.org));
+  // a brokerage's own broker gives their licence, as KGAC issued it to them, where its step says none is on its team
+  // (registering made no one a broker: audit 228 KON-03)
+  for (const org of parties()) {
+    const me = actor(org);
+    if (planOf(org)?.title !== "Record a broker licence on your team" || !givesOwnLicence(st, me, me.person) || st.people[me.person]?.licence) continue;
+    doing(org, "gives its broker's own licence", () => COMMANDS.setAccess(st, me, me.person, { licence: { no: `CB-${org.slice(0, 4).toUpperCase()}-01`, name: st.people[me.person].name.en, expires: iso(AT + 700 * DAY).slice(0, 10), civilId: "290051200019" } }));
+    return true;
+  }
+  // Sila's reviewer checks a broker licence recorded for someone at a party, with customs, once the brokerage is verified
+  const lic = st.verifications.find((x) => x.state === "pending_review" && !!x.person && parties().includes(x.org) && st.orgs[x.org]?.verified === "verified");
   if (lic) { COMMANDS.decideVerification(st, actor("sila"), lic.id, true, "Checked with customs"); snapshot(`Sila's reviewer checks ${owns(st.people[lic.person!]?.name.en ?? "")} broker licence`); return true; }
   // Sila: its checks on a supplier's application (the server's, once the extract is read), then its reviewer's decision
   const v = st.verifications.find((x) => x.state === "pending_review" && !x.person && parties().includes(x.org) && applicationComplete(st, x));
@@ -2968,7 +2976,7 @@ function moveOnce(): boolean {
     const team = Object.values(st.people).filter((p) => p.org === s.broker && !p.left), lic = team.find((p) => !!p.licence && p.admin), other = team.find((p) => p !== lic);
     if (lic && other) {
       taking(s.broker, `${owns(lic.name.en)} licence lapses: ${other.name.en}, licensed too, is made admin and records it`, () => {
-        COMMANDS.setAccess(st, { org: s.broker!, person: lic.id }, other.id, { admin: true, licence: "CB-2231-02" }); COMMANDS.setAccess(st, { org: s.broker!, person: other.id }, lic.id, { licence: null });
+        COMMANDS.setAccess(st, { org: s.broker!, person: lic.id }, other.id, { admin: true, licence: { no: "CB-2231-02", name: other.name.en, expires: "2099-12-31", civilId: "290051200019" } }); COMMANDS.setAccess(st, { org: s.broker!, person: other.id }, lic.id, { licence: null });
       });
       return true;
     }
