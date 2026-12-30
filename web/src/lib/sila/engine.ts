@@ -3497,9 +3497,25 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
     need: catalogued("engine.t29"),
     ...(producer.activity === "maker" ? { state: "ok" as const, detail: fragment(msg("engine.originClaim.1", { producer: { org: producer.id } }), { st }) }
       : { state: "fails" as const, detail: fragment(msg("engine.originClaim.2", { producer: { org: producer.id } }), { st }) }) });
+  // a certificate under GAFTA's rules issued over twelve months before the goods were shipped: said, customs decides
+  // (audit 228 KRC-09; which edition of the League's rules applies, and so twelve months or six, is KGAC's to say)
+  const shipped = transportDoc(st, s), cooAge = coo?.date && shipped ? (Date.parse(shippedOn(shipped)) - Date.parse(coo.date)) / 86_400_000 : undefined;
+  if (coo && group === "arab" && cooAge !== undefined && cooAge > 365) proofs.push({ key: "age", cite: roo,
+    need: catalogued("engine.origin.ageNeed"),
+    state: "open" as const, detail: renderBi(msg("engine.origin.cooOld", { issued: { date: coo.date }, shipped: { date: shippedOn(shipped!) }, bill: { docType: shipped!.type } }), { s }) });
   // not out of a free zone (said whenever the file or its parties say a free zone, with or without a certificate: goods
-  // out of one are foreign and no GCC certificate is asked of them, audit KCF-03)
-  if (coo || s.origin.freeZone || zone) proofs.push({ key: "zone", cite: ccl("85", "88"),
+  // out of one are foreign and no GCC certificate is asked of them, audit KCF-03). Under GAFTA's rules a free zone
+  // doesn't take an Arab origin away by itself: goods made in one have none, and goods only stored or transhipped in one
+  // under customs control keep it, shown by a through bill of lading or the zone's customs certificate; customs decides
+  // (audit 228 KRC-09)
+  const arabZone = (said: Bi): { state: "open"; detail: Bi } => ({ state: "open", detail: renderBi(msg("engine.origin.arabZone", { said: { text: said } })) });
+  if (group === "arab" && (coo || s.origin.freeZone || zone)) proofs.push({ key: "zone", cite: roo,
+    need: catalogued("engine.origin.arabZoneNeed"),
+    ...(producer?.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { org: producer.id, or: msg("part.seller") }, zone: { text: producer.freeZone } }), { st }) }
+      : s.origin.freeZone ? arabZone(renderBi(msg("engine.origin.fileFreeZone", { from: { text: landIn(s.origin.from ?? country) } })))
+      : zone || exp?.freeZone ? arabZone(renderBi(msg("engine.origin.freeZone", { who: { org: exp!.id, or: msg("part.seller") }, zone: { text: (zone ?? exp!.freeZone)! } }), { st }))
+        : { state: "ok" as const }) });
+  else if (coo || s.origin.freeZone || zone) proofs.push({ key: "zone", cite: ccl("85", "88"),
     need: catalogued("engine.t30"),
     // (the file's own answer first: the goods leave from a free zone, whatever the companies' records say; OD-76, M18)
     ...(s.origin.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.fileFreeZone", { from: { text: landIn(s.origin.from ?? country) } })) }

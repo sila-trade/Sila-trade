@@ -3049,6 +3049,10 @@ export const MESSAGES = {
   "engine.origin.producerAbroad": { en: "{producer} is a company in {at}", ar: "{producer} شركة في {at}", p: { producer: "org", at: "text" } },
   "engine.origin.fileFreeZone": { en: "The file says the goods leave from a free zone in {from}", ar: "يذكر الملف أن البضاعة تخرج من منطقة حرة في {from}", p: { from: "text" } },
   "engine.origin.freeZone": { en: "{who} is in the {zone}", ar: "{who} في {zone}", p: { who: "org", zone: "text" } },
+  "engine.origin.arabZoneNeed": { en: "Made outside a free zone, and shipped straight, or only stored or transhipped in one under customs control", ar: "مصنوعة خارج المنطقة الحرة، ومشحونة مباشرة أو مخزّنة فيها أو مُعاد شحنها منها فقط تحت رقابة الجمارك" },
+  "engine.origin.arabZone": { en: "{said}: a through bill of lading or the free zone's customs certificate shows the goods were only stored or transhipped there. Customs decides", ar: "{said}: يُثبت سند شحن مباشر أو شهادة جمارك المنطقة الحرة أن البضاعة خُزّنت فيها أو أُعيد شحنها منها فقط. والقرار للجمارك", p: { said: "text" } },
+  "engine.origin.ageNeed": { en: "Issued within twelve months before the goods were shipped", ar: "صادرة خلال اثني عشر شهراً قبل شحن البضاعة" },
+  "engine.origin.cooOld": { en: "Issued {issued}, more than twelve months before the {bill} of {shipped}. Customs decides", ar: "صادرة في {issued}، قبل أكثر من اثني عشر شهراً من {bill} المؤرخ {shipped}. والقرار للجمارك", p: { issued: "date", shipped: "date", bill: "docType" } },
   // (things said one after another: the list joins them, "; " or ". ", in the reader's language)
   "engine.added.label": { en: "Documents added beyond the checklist agree", ar: "المستندات المضافة خارج القائمة متطابقة" },
   "engine.added.pass": { en: "They agree with the file's own documents.", ar: "تتطابق مع مستندات الملف." },
