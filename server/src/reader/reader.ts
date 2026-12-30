@@ -161,7 +161,9 @@ export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, t
   // (the documents the file holds, where more than one: the form says which is on which pages; rules.ts documentsIn)
   return { mode: "prefill" as const, reading: row.id, ...prefill(row.reading, r.checkBelow), ...(title ? { title } : {}), ...(row.reading.parts ? { parts: row.reading.parts } : {}),
     // (a column of figures in its goods table under a heading Sila doesn't know: the form says so; rules.ts table)
-    ...(row.reading.unreadColumns?.length ? { unreadColumns: row.reading.unreadColumns.length } : {}) };
+    ...(row.reading.unreadColumns?.length ? { unreadColumns: row.reading.unreadColumns.length } : {}),
+    // (figures on its Arabic pages Sila couldn't read: the form says to type them; rules.ts asShown)
+    ...(row.reading.unreadFigures ? { unreadFigures: true } : {}) };
 }
 
 export type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };

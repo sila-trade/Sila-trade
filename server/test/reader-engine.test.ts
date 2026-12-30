@@ -51,11 +51,11 @@ describe("a PDF's own text, checked by both models", () => {
     expect(got.map((w) => [w.s, w.c])).toEqual([["الفاتورة", 0.7], ["شرط", 1]]);
   });
 
-  it("figures stored in another order than they print are as the page shows them, marked; ones no model confirms are marked", () => {
+  it("figures stored in another order than they print are as the page shows them, and sure; ones a model contradicts are marked", () => {
     // (a word processor keeps the figures among Arabic words other than it prints them: "2018" kept as "8102")
     const own = [seen("8102", 100, 100, 60, 1), seen("126,000.00", 300, 100, 120, 1), seen("4158", 500, 100, 60, 1)];
     const got = checked([], [seen("2018", 100, 100, 60), seen("126,600.00", 300, 100, 120)], own);
-    expect(got.map((w) => [w.s, w.c])).toEqual([["2018", 0.8], ["126,000.00", 0.8], ["4158", 1]]);
+    expect(got.map((w) => [w.s, w.c])).toEqual([["2018", 1], ["126,000.00", 0.8], ["4158", 1]]);
   });
 
   it("figures read as one word with their neighbours are confirmed by it", () => {

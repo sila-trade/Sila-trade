@@ -21,6 +21,8 @@ export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entere
   parts?: FilePart[];
   /** how many columns of figures its goods table has under headings Sila doesn't know (audit 228 KRD-11) */
   unreadColumns?: number;
+  /** figures on its Arabic pages Sila couldn't read, none filled in: the sender types them (audit 228 KRD-05) */
+  unreadFigures?: boolean;
   /** the type the form is for: what its form asks decides how a value lands on it (a maker as a party or as printed) */
   type?: DocType };
 

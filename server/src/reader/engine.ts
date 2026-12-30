@@ -133,8 +133,9 @@ export function merged(ar: Seen[], en: Seen[]): Seen[] {
  * text has every letter and figure the page prints, but a program that makes PDFs may store them in another order than
  * they read (Arabic letters joined into one shape, the figures among Arabic words): a word the models read with the same
  * letters in the same order is sure; an Arabic word read with the same letters in another order is as the page shows it,
- * and sure; figures in another order are as the page shows them, marked for the sender to check, and so are figures no
- * reading confirms and an Arabic word whose letters the reading doesn't confirm. Latin words are as stored.
+ * and sure; figures in another order are as the page shows them, and sure too; figures a reading of their place
+ * contradicts are marked for the sender to check, and so is an Arabic word whose letters the reading doesn't confirm.
+ * Latin words are as stored.
  */
 export function checked(ar: Seen[], en: Seen[], own: Seen[]): Seen[] {
   const out: Seen[] = [];
@@ -156,7 +157,9 @@ export function checked(ar: Seen[], en: Seen[], own: Seen[]): Seen[] {
     const near = (o: Seen) => own.filter((q) => !AR.test(q.s) && inside(q, o)).sort(byX).map((q) => q.s).join("");
     if (seen.some((o) => bare(o.s) === bare(p.s) || bare(o.s) === bare(near(o)))) { out.push({ ...p, c: 1 }); continue; }
     const turned = seen.find((o) => letters(o.s) === letters(p.s));
-    if (turned) { out.push({ ...p, s: turned.s, c: 0.8 }); continue; }
+    // (the same figures in another order: how a PDF stores those among Arabic words, both readings agreeing on every
+    // figure; as the page shows them, and sure: the owner, audit 228 KRD-05)
+    if (turned) { out.push({ ...p, s: turned.s, c: 1 }); continue; }
     out.push({ ...p, c: seen.length ? 0.8 : 1 });
   }
   return out.sort((a, b) => a.y0 - b.y0 || byX(a, b));
