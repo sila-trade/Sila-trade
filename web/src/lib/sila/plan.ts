@@ -471,7 +471,9 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (importerSeat(s, me.org.id) && collectedForBank(s) && p.tone === "do" && !/Murabaha/.test(unnamed(me.st, s, en.title))) {
     p = { ...p, body: `${p.body} ${inLang(words.tx, msg("lead.planFor.3", { bank: { org: s.bank ?? "", owns: true, or: msg("part.bank") } }), { st: me.st, s })}` };
   }
-  const body = leadSaysOnce(s, me, p, words.lang, now);
+  // (a lead with more under it keeps its own reason, though the page below says it too: under the supplier's step for
+  // the health certificate, the line left to read was the bill of lading's (audit 228 KRL-02))
+  const once = leadSaysOnce(s, me, p, words.lang, now), body = !once.trim() && p.also?.length ? p.body : once;
   return { ...p, title: read(p.title), body: read(body), ...(p.body.trim() && !body.trim() ? { below: true as const } : {}) };
 }
 /**

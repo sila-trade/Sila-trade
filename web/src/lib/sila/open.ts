@@ -1,5 +1,5 @@
 import { asksCorrected, importerHand, CHECK, flaggedError, isDeclared, plainError } from "./engine";
-import { rowDocId, sentBack } from "./rows";
+import { rowDoc, rowDocId, sentBack } from "./rows";
 import type { Check, Shipment, State } from "./types";
 
 // ---- what the file's checks leave open (docs/build/FACTS-PLAN.md, step 3): one list, each finding with who settles it
@@ -26,8 +26,16 @@ export type Flag = {
   settles: string;
 };
 
-/** The sender of the document a check is about, where one of the file's rows holds it. */
-const senderOf = (s: Pick<Shipment, "checklist">, c: Check) => s.checklist.find((it) => !!rowDocId(it) && c.docs.includes(rowDocId(it)!))?.owner;
+/**
+ * The sender of the document a check is about, where one of the file's rows holds it: the company that sent it into Sila,
+ * which corrects it, whoever's row it sits in. A document another party added for the row's own party is said to that
+ * party in its row, as added by the one who did (doc-words.ts); the supplier read the bill of lading its forwarder added
+ * under its own step for the health certificate (audit 228 KRL-02).
+ */
+const senderOf = (st: Pick<State, "docs">, s: Pick<Shipment, "checklist">, c: Check) => {
+  const it = s.checklist.find((x) => !!rowDocId(x) && c.docs.includes(rowDocId(x)!));
+  return rowDoc(st, it)?.submittedBy ?? it?.owner;
+};
 
 /**
  * A document the check is about is back with its sender for correction: what the check found waits for the corrected
@@ -40,8 +48,8 @@ const awaitsCorrection = (s: Pick<Shipment, "checklist">, c: Check) => s.checkli
 /** What the file's checks leave open, in the order a reader says them: what holds first, then the importer's decisions. */
 export function flagsOnFile(st: Pick<State, "docs">, s: Pick<Shipment, "checks" | "checklist" | "importer" | "declaration">): Flag[] {
   const out: Flag[] = [];
-  for (const c of s.checks) if (plainError(c)) out.push({ check: c, kind: "error", holds: true, settles: senderOf(s, c) ?? importerHand(s) });
-  for (const c of s.checks) if (flaggedError(c)) out.push({ check: c, kind: "error", holds: false, settles: senderOf(s, c) ?? importerHand(s) });
+  for (const c of s.checks) if (plainError(c)) out.push({ check: c, kind: "error", holds: true, settles: senderOf(st, s, c) ?? importerHand(s) });
+  for (const c of s.checks) if (flaggedError(c)) out.push({ check: c, kind: "error", holds: false, settles: senderOf(st, s, c) ?? importerHand(s) });
   // (a decision on a document back with its sender waits for the corrected version: awaitsCorrection)
   const open = s.checks.filter((c) => !awaitsCorrection(s, c));
   for (const c of open) if (c.key === CHECK.proforma && c.state === "warn") out.push({ check: c, kind: "price", holds: false, settles: importerHand(s) });
@@ -51,7 +59,7 @@ export function flagsOnFile(st: Pick<State, "docs">, s: Pick<Shipment, "checks" 
   // again: filed with the broker's code, the importer's step still read "correct the file's")
   const differ = isDeclared(s) ? [] : open.filter((c) => asksCorrected(st, c)).sort((a, b) => Number(a.key !== CHECK.origin) - Number(b.key !== CHECK.origin));
   for (const c of differ) out.push({ check: c, kind: "difference", holds: false, settles: importerHand(s) });
-  for (const c of open) if (c.key === CHECK.references && c.state === "warn") out.push({ check: c, kind: "reference", holds: false, settles: senderOf(s, c) ?? importerHand(s) });
+  for (const c of open) if (c.key === CHECK.references && c.state === "warn") out.push({ check: c, kind: "reference", holds: false, settles: senderOf(st, s, c) ?? importerHand(s) });
   return out;
 }
 
