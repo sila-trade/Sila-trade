@@ -18,7 +18,7 @@ import { BUYER_INSURANCE, buyerCarries } from "@/lib/sila/incoterms";
 import { currencies } from "@/lib/sila/tariff";
 import { useMe } from "@/lib/sila/me";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
-import { billing, fileFee, payerOf } from "@/lib/sila/billing";
+import { billing, fileFee, PAY_BACK, payerOf } from "@/lib/sila/billing";
 import { amountWords, balanceWords, clientPaysWords, fileFeeWords, payWords } from "@/lib/sila/billing-words";
 import { pay, PaymentBack, usePaymentReturn } from "./billing";
 import { A_BILLING_UI, PAYMENT_STEP_UI } from "@/lib/sila/billing-ui";
@@ -735,7 +735,7 @@ function Wizard({ client }: { client: string }) {
               ? <Btn wait={stepNeeds[keys[step]]} onClick={() => setStep(step + 1)} className={btn.primary}>{say(WIZARD_UI.continue)}<ArrowRight className="size-4 rtl:-scale-x-100" /></Btn>
               // (KNET or a card: the gateway's page, and back to this page with the payment in the balance; billing.tsx pay)
               : at === "payment" && (payBy === "knet" || payBy === "card") && (fee.kind === "fee" || fee.kind === "short")
-                ? <Btn busy={paying} onClick={async () => { setPaying(true); setPayFailed(false); if (await pay(fee.fee, payBy, me.ws === "broker" ? "/broker/new/" : "/trade/new/")) { setPayFailed(true); setPaying(false); } }} className={btn.primary}><CreditCard className="size-4" />{say(payWords(fee.fee))}</Btn>
+                ? <Btn busy={paying} onClick={async () => { setPaying(true); setPayFailed(false); if (await pay(fee.fee, payBy, me.ws === "broker" ? PAY_BACK.brokerNewFile : PAY_BACK.newFile)) { setPayFailed(true); setPaying(false); } }} className={btn.primary}><CreditCard className="size-4" />{say(payWords(fee.fee))}</Btn>
               : at === "payment" && fee.kind !== "free" && fee.kind !== "off" && (!payBy || (payBy === "code" && !code.trim()) || fee.kind === "short")
                 ? <Btn wait={payBy === "code" ? PAYMENT_STEP_UI.enterCode : PAYMENT_STEP_UI.payWith} className={btn.primary}><FilePlus2 className="size-4" />{say(WIZARD_UI.openTheFileAndAsk)}</Btn>
               : <Btn busy={busy} wait={keys.map((k) => stepNeeds[k]).find(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? say(WIZARD_UI.openingTheFile) : say(WIZARD_UI.openTheFileAndAsk)}</Btn>}

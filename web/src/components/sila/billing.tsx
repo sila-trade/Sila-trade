@@ -5,7 +5,7 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { accountOf, billing, freeLeft, paymentsOff } from "@/lib/sila/billing";
+import { accountOf, billing, freeLeft, PAY_BACK, type PayBack, paymentsOff } from "@/lib/sila/billing";
 import { balanceWords, chargeWords, feeWords, payWords } from "@/lib/sila/billing-words";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
 import { canTopUp, paysForFiles } from "@/lib/sila/policy";
@@ -34,13 +34,13 @@ export function PaymentBack({ state }: { state: "paid" | "pending" | "failed" | 
 }
 
 /** Start a payment: the payer goes to the gateway's page, and comes back to `back`. */
-export async function pay(amount: number, method: "knet" | "card", back: string): Promise<string | null> {
+export async function pay(amount: number, method: "knet" | "card", back: PayBack): Promise<string | null> {
   try { const r = await api<{ url: string }>("POST", "/api/pay/start", { amount, method, back, lang: document.documentElement.lang === "ar" ? "ar" : "en" }); window.location.assign(r.url); return null; }
   catch (e) { return e instanceof ApiError ? e.code : "error"; }
 }
 
 /** The payment's method and a button to pay `amount` (fils), coming back to `back`. */
-export function PayButton({ amount, back, className }: { amount: number; back: string; className?: string }) {
+export function PayButton({ amount, back, className }: { amount: number; back: PayBack; className?: string }) {
   const say = useSay();
   const [method, setMethod] = useState<"knet" | "card">("knet");
   const [busy, setBusy] = useState(false);
@@ -79,7 +79,7 @@ export function BillingCard({ me }: { me: Me }) {
           <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
           <span className="flex flex-wrap items-center gap-2">
             <input maxLength={TEXT_MAX.amount} id="pay-amount" inputMode="decimal" value={kd} onChange={(e) => setKd(e.target.value)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
-            {ok && <PayButton amount={fils} back={me.ws === "broker" ? "/broker/team/" : "/trade/settings/"} />}
+            {ok && <PayButton amount={fils} back={me.ws === "broker" ? PAY_BACK.brokerBilling : PAY_BACK.billing} />}
           </span>
         </div>}
         {lines.length > 0 && <div>

@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BACK } from "../src/routes/pay";
+import { PAY_BACK, payBackOf } from "@core/billing";
 
-// The page a payer comes back to from the gateway (routes/pay.ts): a path on Sila's own site, never one a browser reads
-// as another site's address (Phase 5 security review, 18 December: "//host" passed the earlier check).
+// The page a payer comes back to from the gateway (routes/pay.ts): one of Sila's own pages from a fixed list, at the
+// payment's start and at its return; any other address leads to the company's billing (audit 228 KBS-01; the Phase 5
+// security review of 18 December found "//host" passing the pattern that came before).
 describe("the page a payer comes back to", () => {
-  it("is a path on this site", () => {
-    for (const ok of ["/trade/settings/", "/trade/shipment", "/broker/billing", "/"]) expect(BACK.test(ok)).toBe(true);
-  });
-  it("is never another site's address", () => {
-    for (const bad of ["//evil", "//evil/x", "https://evil.example", "/\\evil", "trade/settings", "/a.b", "/a?x=1"]) expect(BACK.test(bad)).toBe(false);
+  it("is every page of the list as it is, and anything else the company's billing", () => {
+    for (const p of Object.values(PAY_BACK)) expect(payBackOf(p)).toBe(p);
+    for (const bad of ["//evil", "/\\evil", "/%2F%2Fevil", "https://evil.example", "/trade/settings", "/trade/settings/?x=1", "", undefined, 5]) expect(payBackOf(bad)).toBe(PAY_BACK.billing);
   });
 });

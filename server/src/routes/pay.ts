@@ -6,6 +6,7 @@ import { HttpError } from "../core/execute";
 import { awaitsVerification, paysForFiles } from "@core/policy";
 import { isAdmin } from "@core/roles";
 import { billingSet } from "@core/env";
+import { PAY_BACK, type PayBack, payBackOf } from "@core/billing";
 import type { Bus } from "../http/bus";
 import { sendError, who } from "../http/caller";
 import { LIMITS, take } from "../auth/ratelimit";
@@ -20,8 +21,6 @@ import { gateway, simulated } from "../pay/setup";
 // Every payment is written down before the payer leaves for the gateway's page (audit 228 KBS-02). Off unless PAYMENTS is set.
 
 /** The largest single payment: KD 5,000. */
-// (a page of Sila's to come back to: a path on this site, never "//host", which a browser reads as another site's address)
-export const BACK = /^\/(?!\/)[A-Za-z0-9/_-]{0,200}$/;
 const MOST = 5_000_000;
 
 export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
@@ -30,7 +29,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   const base = config.PUBLIC_URL.replace(/\/$/, "");
 
   // a payment for the company: an amount in fils (at least the fee, at most KD 5,000), KNET or a card, and the page of
-  // Sila's to come back to
+  // Sila's to come back to, one of its fixed list
   route("POST", "/api/pay/start", async (req) => {
     const w = await who(pool, config, req, { write: true, link: false });
     const b = billingSet(), g = gateway();
@@ -38,7 +37,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // (the company's admin alone, decision 3, final audit FB-01; never before Sila verifies the company: policy.ts canTopUp)
     if (w.kind !== "seat" || w.key || !paysForFiles({ orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } }, w.caller.actor) || !isAdmin(w.person)) throw new HttpError(403, "not_yours");
     if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(409, "unverified");
-    const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.string().regex(BACK), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
+    const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.enum(Object.values(PAY_BACK) as [PayBack, ...PayBack[]]), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
     if (!q.success) throw new HttpError(422, "invalid");
     await take(pool, LIMITS.pay(w.person.id));
     const started = await g.start({
@@ -59,8 +58,8 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const id = paymentId((req.query as { tap_id?: unknown }).tap_id);
     if (!id) throw new HttpError(422, "invalid");
     const s = await settle(pool, config, bus, await g.read(id));
-    const back = s.back && BACK.test(s.back) ? s.back : "/trade/settings/";
-    return reply.redirect(`${back}?payment=${s.state}`, 303);
+    // (only one of Sila's own pages, from its fixed list, whatever the payment carries: audit 228 KBS-01)
+    return reply.redirect(`${payBackOf(s.back)}?payment=${s.state}`, 303);
   });
 
   // the payment simulation's page (pay/sim.ts; web /pay/simulated): the payment its payer started, and the payer's

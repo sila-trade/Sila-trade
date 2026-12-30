@@ -14,6 +14,11 @@ export const billing = () => billingSet();
 /** A company's account with Sila: the files it has set up since charging began, and its balance in fils. */
 export const accountOf = (o: Pick<Org, "billing"> | undefined) => ({ files: o?.billing?.files ?? 0, balance: o?.billing?.balance ?? 0 });
 /** Payments switched off for the company by Sila's admin: its files are free and not counted (the owner, 24 December). */
+/** The pages of Sila's a payer comes back to from the gateway, a fixed list (audit 228 KBS-01): the company's billing,
+ * at its desk, and the new-file form it paid from. The first is where any other address leads. */
+export const PAY_BACK = { billing: "/trade/settings/", brokerBilling: "/broker/team/", newFile: "/trade/new/", brokerNewFile: "/broker/new/" } as const;
+export type PayBack = (typeof PAY_BACK)[keyof typeof PAY_BACK];
+export const payBackOf = (back: unknown): PayBack => (Object.values(PAY_BACK) as unknown[]).includes(back) ? back as PayBack : PAY_BACK.billing;
 export const paymentsOff = (o: Pick<Org, "billing"> | undefined) => o?.billing?.off;
 /** Whether a code given at the last step opens the file without its fee: checked against the server's code; a browser,
  * which never holds it, lets the server decide (env.ts billingCode). */
