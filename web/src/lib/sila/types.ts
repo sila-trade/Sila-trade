@@ -603,6 +603,9 @@ export type Doc = {
   polCode?: string;
   podCode?: string;
   legalised?: boolean;
+  /** A road consignment note's sender ticked that it is on the CMR Convention's form: named so only then (docNamed; audit
+   * 228 KDT-10: Kuwait, Saudi Arabia and Iraq are not party to the Convention, so the note is the carrier's own) */
+  cmrForm?: boolean;
   /**
    * What an invoice's sender ticks: the invoice carries the exporter's signature and stamp and a statement of the goods'
    * origin, on which customs takes the origin from it in place of a certificate (Customs Instruction 43/2024). Unticked,

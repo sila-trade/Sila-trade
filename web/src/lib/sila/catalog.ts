@@ -5,11 +5,11 @@ import { eblOn } from "./env";
 import { type Bi, listIn, lowerFirst, termsIn } from "../i18n";
 import { ISO_COUNTRIES } from "./countries";
 import { PLACE_AR } from "./place-names";
-import { LIBRARY } from "./library";
+import { CMR_FORM, LIBRARY } from "./library";
 import type { Tone } from "../labels";
 import { partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
-import { type Carried, houseAgentName, modeTerms, termOf } from "./mode-words";
+import { type Carried, houseAgentName, modeTerms, PORT_HANDLES, termOf } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 import { financeable, GOODS_KINDS, MILESTONES, SALES } from "./types";
@@ -78,7 +78,8 @@ export type OnFile = (Pick<Shipment, "mode" | "billKind"> & { collection?: Shipm
  * sheet's permits, the checks' documents, the documents attached one by one). The notice that sends it and the history
  * line that records it read this too; a copy as presented reads by docAs.
  */
-export function docNamed(s: OnFile, d: { id?: string; type: DocType }, form: "name" | "short" = "name"): Bi {
+export function docNamed(s: OnFile, d: { id?: string; type: DocType; cmrForm?: boolean }, form: "name" | "short" = "name"): Bi {
+  if (d.type === "CMR" && d.cmrForm) return CMR_FORM[form];
   const own = d.id && (d.type === "AGENCY" || d.type === "OTHER") ? s?.checklist?.find((i) => i.doc === d.id && i.label)?.label : undefined;
   return own ?? docOn(s, d.type, form);
 }
@@ -321,11 +322,15 @@ import { financingGranted, financingKind, financingShown } from "./money";
 
 /** Kuwait's customs posts: how goods arrive at each, and (a land border) the neighbour it faces. */
 // (`customs`: customs at the post as a party, its one name in every list and sentence)
-export const POSTS: Record<string, { name: Bi; customs: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string }> = {
+// (`handles`: what a port takes, as its authority describes it, with the source and the day it was read: audit 228 KDT-09)
+export type PortHandles = { what: Bi; containers: boolean; source: string; at: string };
+export const POSTS: Record<string, { name: Bi; customs: Bi; mode: Mode; pilot: boolean; locode?: string; faces?: string; handles?: PortHandles }> = {
   shuwaikh: { name: b("Shuwaikh Port", "ميناء الشويخ"), customs: b("Customs at Shuwaikh Port", "جمارك ميناء الشويخ"), mode: "sea", pilot: true, locode: "KWSWK" },
-  shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), customs: b("Customs at Shuaiba Port", "جمارك ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA" },
+  shuaiba: { name: b("Shuaiba Port", "ميناء الشعيبة"), customs: b("Customs at Shuaiba Port", "جمارك ميناء الشعيبة"), mode: "sea", pilot: false, locode: "KWSAA",
+    handles: { what: PORT_HANDLES.shuaiba, containers: true, source: "kpa-ports", at: "2026-12-26" } },
   // the dhow and small-craft port on Kuwait Bay, for the trade with Iran, Iraq and the Gulf ports
-  doha: { name: b("Doha Port", "ميناء الدوحة"), customs: b("Customs at Doha Port", "جمارك ميناء الدوحة"), mode: "sea", pilot: false, locode: "KWDOH" },
+  doha: { name: b("Doha Port", "ميناء الدوحة"), customs: b("Customs at Doha Port", "جمارك ميناء الدوحة"), mode: "sea", pilot: false, locode: "KWDOH",
+    handles: { what: PORT_HANDLES.doha, containers: false, source: "kpa-ports", at: "2026-12-26" } },
   airport: { name: b("Kuwait International Airport", "مطار الكويت الدولي"), customs: b("Customs at Kuwait International Airport", "جمارك مطار الكويت الدولي"), mode: "air", pilot: false, locode: "KWKWI" },
   nuwaiseeb: { name: b("Nuwaiseeb border", "منفذ النويصيب"), customs: b("Customs at Nuwaiseeb border", "جمارك منفذ النويصيب"), mode: "land", pilot: false, faces: "SA" },
   // the land borders: Saudi Arabia at Nuwaiseeb (coast road) and Salmi (inland), Iraq at Abdali; land goods are declared

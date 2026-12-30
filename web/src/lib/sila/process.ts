@@ -378,7 +378,7 @@ export const STEP: Record<StepKey, { title: Bi; sea?: Bi; air?: Bi; land?: Bi; s
     sea: renderBi(msg("process.n3", { d: { docType: "BL" } })),
     swb: renderBi(msg("process.n3", { d: { docType: "SWB" } })),
     air: renderBi(msg("process.n5", { d: { docType: "AWB" } })),
-    land: catalogued("process.t16"),
+    land: renderBi(msg("process.t16", { d: { docType: "CMR" } })),
     detail: catalogued("process.t17"),
   },
   payment: {

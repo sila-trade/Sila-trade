@@ -2,6 +2,7 @@ import fs from "node:fs";
 import type { Mail, Notice, Shipment, State } from "@core/types";
 import { DOC, docOn, LADING_DOCS } from "@core/catalog";
 import { importerSeat } from "@core/engine";
+import { CMR_FORM } from "@core/library";
 
 // The message catalogue (docs/build/MESSAGES.md): every notice and e-mail Sila sends about a file, as its title reads
 // with the file's particulars taken out (the file, the companies and people, references, dates, numbers), who it may go
@@ -42,6 +43,11 @@ const OTHER_NAMES = (() => {
       if (n.en !== own.en) pairs.push([n.en, own.en], [n.en[0].toLowerCase() + n.en.slice(1), own.en[0].toLowerCase() + own.en.slice(1)]);
       if (n.ar !== own.ar) pairs.push([n.ar, own.ar]);
     }
+  // (a road consignment note on the CMR form, named so by its own tick: catalog.ts docNamed)
+  for (const form of ["short", "name"] as const) {
+    const n = CMR_FORM[form], own = DOC.CMR[form];
+    pairs.push([n.en, own.en], [n.en[0].toLowerCase() + n.en.slice(1), own.en[0].toLowerCase() + own.en.slice(1)], [n.ar, own.ar]);
+  }
   return [...new Map(pairs.filter(([n]) => n.length > 2)).entries()].sort((a, b) => b[0].length - a[0].length);
 })();
 const ownNames = (x: string) => OTHER_NAMES.reduce((t, [n, own]) => t.split(n).join(own), x);

@@ -358,10 +358,10 @@ describe("the history in Arabic names the supplier as \"المورد\" and agree
 });
 
 describe("the new-file form names each transport document as the library does, never a copy of its own (D677, manual run 6 M79)", () => {
-  it("by road the \"road consignment note (CMR)\", as the list beside it, never \"CMR consignment note\"", async () => {
+  it("by road the \"road consignment note\", as the list beside it, never \"CMR consignment note\"", async () => {
     const { transportDoc } = await import("@core/wizard-page");
     const { docOn } = await import("@core/catalog");
-    expect(transportDoc("land").en).toBe("road consignment note (CMR)");
+    expect(transportDoc("land").en).toBe("road consignment note");
     for (const [m, t] of [["sea", "BL"], ["air", "AWB"], ["land", "CMR"]] as const) {
       const n = docOn({ mode: m, billKind: undefined }, t);
       expect(transportDoc(m).en.toLowerCase()).toBe(n.en.toLowerCase());

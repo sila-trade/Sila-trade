@@ -516,6 +516,8 @@ export const INSTRUMENTS: Instrument[] = [
     "https://www.cbk.gov.kw", { text: "reference", via: b("Only banks registered with the Central Bank of Kuwait carry on banking in Kuwait; text not yet in the corpus", "لا يزاول المهنة المصرفية في الكويت إلا البنوك المسجلة لدى بنك الكويت المركزي؛ النص لم يُضَف إلى السجل بعد") }),
   inst("kpa-shipping-agents", "kpa", "service", b("Kuwait Ports Authority: shipping agent process and approved agents", "مؤسسة الموانئ الكويتية: إجراءات الوكيل الملاحي والوكلاء المعتمدون"), b("KPA shipping agents", "الوكلاء الملاحيون لدى مؤسسة الموانئ الكويتية"),
     "https://www.kpa.gov.kw/en/services/shipping-agent-process/", { text: "reference", via: b("KPA's service page, read by the regulation watcher", "صفحة خدمة المؤسسة، يقرؤها مراقب التشريعات") }),
+  inst("kpa-ports", "kpa", "service", b("Kuwait Ports Authority: its ports and the cargo each handles", "مؤسسة الموانئ الكويتية: موانئها والبضائع التي يتعامل معها كل منها"), b("KPA ports", "موانئ مؤسسة الموانئ الكويتية"),
+    "https://www.kpa.gov.kw/en/", { text: "reference", via: b("KPA's pages on its ports, read on 26 December 2026", "صفحات المؤسسة عن موانئها، قُرئت في 26 ديسمبر 2026") }),
   inst("icc-incoterms-2020", "icc", "rules", b("Incoterms® 2020", "قواعد إنكوترمز 2020"), b("Incoterms 2020", "إنكوترمز 2020"), "https://iccwbo.org", { text: "reference" }),
   // the customs instructions on testing and release known from customs' list only: their scans refused this machine on 21
   // December 2026 (customs' firewall), so each is held by its subject line until read

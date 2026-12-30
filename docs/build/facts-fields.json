@@ -409,6 +409,7 @@
         "polCode": "recorded",
         "podCode": "recorded",
         "legalised": "recorded",
+        "cmrForm": "recorded",
         "originCertified": "recorded",
         "asker": "recorded",
         "issuingBody": "recorded",

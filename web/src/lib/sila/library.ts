@@ -32,6 +32,8 @@ export type LibraryEntry = {
   later?: Bi; // when it is not live yet: what it waits for
 };
 
+/** The road consignment note on the CMR Convention's form, which its sender ticks (Doc.cmrForm; catalog.ts docNamed). */
+export const CMR_FORM: { name: Bi; short: Bi } = { name: b("Road consignment note (CMR)", "بوليصة الشحن البري (CMR)"), short: b("Road consignment note (CMR)", "بوليصة الشحن البري (CMR)") };
 const E = (type: DocType, family: Family, handling: Handling, name: Bi, short: Bi, desc: Bi, kuwait?: Bi, later?: Bi): LibraryEntry =>
   ({ type, family, handling, name, short, desc, kuwait, later });
 
@@ -64,8 +66,10 @@ export const LIBRARY: LibraryEntry[] = [
     b("Required for air imports through Kuwait International Airport.", "مطلوبة للاستيراد الجوي عبر مطار الكويت الدولي.")),
   E("HAWB", "transport", "checked", b("House air waybill", "وثيقة الشحن الجوي الفرعية"), b("House AWB", "وثيقة الشحن الجوي الفرعية"),
     b("Issued by the forwarder for each shipment inside a consolidation.", "يصدرها وكيل الشحن لكل شحنة داخل شحنة مجمّعة.")),
-  E("CMR", "transport", "checked", b("Road consignment note (CMR)", "سند النقل البري (CMR)"), b("Road consignment note", "سند النقل البري"),
-    b("The contract and receipt for road freight; truck plate and consignee.", "عقد وإيصال النقل البري؛ لوحة الشاحنة والمرسل إليه."),
+  // (the road carrier's own note, as practice in Kuwait names it: "CMR" only for one on the CMR Convention's form, which
+  // Kuwait, Saudi Arabia and Iraq are not party to; audit 228 KDT-10, docNamed)
+  E("CMR", "transport", "checked", b("Road consignment note", "بوليصة الشحن البري"), b("Road consignment note", "بوليصة الشحن البري"),
+    b("The road carrier's contract and receipt for the goods; truck plate and consignee.", "عقد الناقل البري وإيصاله بالبضاعة؛ لوحة الشاحنة والمرسل إليه."),
     b("Required for land imports, for example through Nuwaiseeb.", "مطلوب للاستيراد البري، مثل منفذ النويصيب.")),
   E("CIM", "transport", "signed", b("Rail consignment note (CIM / SMGS)", "مستند النقل بالسكك الحديدية"), b("Rail consignment note", "مستند النقل بالسكك الحديدية"),
     b("The contract and receipt for rail freight.", "عقد وإيصال النقل بالسكك الحديدية."),

@@ -258,6 +258,8 @@ export function docFields(type: DocType): Row[] {
     if (AIR.includes(type)) add(day("onBoard", ui(ACTUAL_FLIGHT_DATE), { start: () => "" }));
     if (ROAD.includes(type)) add(day("onBoard", ui(ENTRY_UI.takenOverIfNotIssue), { start: () => "" }));
     if (ROAD.includes(type)) add(text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }));
+    // (the road carrier's note on the CMR Convention's form, named so only then: audit 228 KDT-10)
+    if (type === "CMR") add({ key: "cmrForm", widget: "check", label: ui(ENTRY_UI.onCmrForm), wide: true });
     // the particulars the manifest carries (Common Customs Law Art. 30(b): packages, gross weight, port of loading; audit
     // DCT-04), required as the date is
     add({ key: "pol", widget: "port", label: ui(ENTRY_UI.loadedAt), read: "pol", start: () => "",

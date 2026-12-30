@@ -64,7 +64,7 @@ for the file's particulars.
 | {name} sent you the proforma invoice (no commercial value) · {file} | أرسل المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) · {file} | released |
 | {name} sent you the release request letter ({name}) · {file} | أرسل المستورد {name} إليكم كتاب طلب الإفراج ({name}) · {file} | released |
 | {name} sent you the release request letter (Ministry of Health) · {file} | أرسل المستورد {name} إليكم كتاب طلب الإفراج (وزارة الصحة) · {file} | released |
-| {name} sent you the road consignment note (CMR) · {file} | أرسل المستورد {name} إليكم سند النقل البري (CMR) · {file} | released |
+| {name} sent you the road consignment note · {file} | أرسل المستورد {name} إليكم بوليصة الشحن البري · {file} | released |
 | {name} sent you the temperature records · {file} | أرسل المستورد {name} إليكم سجلات درجات الحرارة · {file} | released |
 | {name} sent you the type approval (CITRA) · {file} | أرسل المستورد {name} إليكم اعتماد النوع (هيئة الاتصالات) · {file} | released |
 | Cancelled · {file} | أُلغي · {file} | update |
@@ -203,7 +203,7 @@ for the file's particulars.
 | Proforma invoice (no commercial value) submitted · {file} | قُدّمت فاتورة مبدئية (بدون قيمة تجارية) · {file} | received |
 | Proforma invoice submitted · {file} | قُدّمت الفاتورة المبدئية · {file} | received |
 | Reviewed by customs before arrival · {file} | راجعته {name} قبل الوصول · {file} | notice only |
-| Road consignment note (CMR) submitted · {file} | قُدّم سند النقل البري (CMR) · {file} | received |
+| Road consignment note submitted · {file} | قُدّمت بوليصة الشحن البري · {file} | received |
 | Temperature records submitted · {file} | قُدّمت سجلات درجات الحرارة · {file} | received |
 | The draft for USD {n}{ref} falls due on {date} · {file} | تستحق الكمبيالة بمبلغ USD {n}{ref} في {date} · {file} | reminder |
 | You hold the {bill} · {file} | لديكم {bill} · {file} | bank, ebl |

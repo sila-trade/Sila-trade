@@ -10,7 +10,7 @@ export default function Logistics() {
     <SolutionPage scene="shipments-forwarder"
       title={tx("Transport documents, submitted once", "مستندات النقل تُقدَّم مرة واحدة", "Транспортные документы подаются один раз")}
       sub={tx("Submit bills of lading, air waybills and road consignment notes into each client's file, where the importer, the broker and the agent see them.",
-        "قدّموا سندات الشحن البحري والجوي وسندات النقل البري في ملف كل عميل، حيث يراها المستورد والمخلّص والوكيل.", "Подавайте коносаменты, авианакладные и автомобильные накладные CMR в файл каждого клиента, где их видят импортёр, брокер и агент.")}
+        "قدّموا سندات الشحن البحري والجوي وبوالص الشحن البري في ملف كل عميل، حيث يراها المستورد والمخلّص والوكيل.", "Подавайте коносаменты, авианакладные и автомобильные накладные CMR в файл каждого клиента, где их видят импортёр, брокер и агент.")}
       action={{ href: "/contact/#logistics", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
       items={[
         { icon: LayoutList, title: tx("Every client's files in one list", "ملفات كل العملاء في قائمة واحدة", "Файлы всех клиентов в одном списке"), line: tx("By stage and next action, by sea, air and land.", "حسب المرحلة والخطوة التالية، بحراً وجواً وبراً.", "По этапам и следующему действию — для морских, воздушных и наземных перевозок.") },

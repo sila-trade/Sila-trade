@@ -168,8 +168,8 @@
    ]
   },
   {
-   "en": "{name} adds a point to the correction of the road consignment note (CMR) · {file}",
-   "ar": "تضيف {name} نقطة إلى تصحيح سند النقل البري (CMR) · {file}",
+   "en": "{name} adds a point to the correction of the road consignment note · {file}",
+   "ar": "تضيف {name} نقطة إلى تصحيح بوليصة الشحن البري · {file}",
    "to": [
     "forwarder"
    ],
@@ -226,8 +226,8 @@
    "mail": []
   },
   {
-   "en": "{name} asked {name} for the correction to the road consignment note (CMR) · {file}",
-   "ar": "طلبت {name} من {name} تصحيح سند النقل البري (CMR) · {file}",
+   "en": "{name} asked {name} for the correction to the road consignment note · {file}",
+   "ar": "طلبت {name} من {name} تصحيح بوليصة الشحن البري · {file}",
    "to": [
     "broker"
    ],
@@ -291,8 +291,8 @@
    ]
   },
   {
-   "en": "{name} asks for a correction to the road consignment note (CMR) · {file}",
-   "ar": "{name} تطلب تصحيح سند النقل البري (CMR) · {file}",
+   "en": "{name} asks for a correction to the road consignment note · {file}",
+   "ar": "{name} تطلب تصحيح بوليصة الشحن البري · {file}",
    "to": [
     "importer"
    ],
@@ -2742,8 +2742,8 @@
    ]
   },
   {
-   "en": "{name} sent you the corrected road consignment note (CMR) · {file}",
-   "ar": "أرسل المستورد {name} إليكم سند النقل البري (CMR) بعد تصحيحه · {file}",
+   "en": "{name} sent you the corrected road consignment note · {file}",
+   "ar": "أرسل المستورد {name} إليكم بوليصة الشحن البري بعد تصحيحها · {file}",
    "to": [
     "broker",
     "importer's bank"
@@ -3120,8 +3120,8 @@
    ]
   },
   {
-   "en": "{name} sent you the road consignment note (CMR) · {file}",
-   "ar": "أرسل المستورد {name} إليكم سند النقل البري (CMR) · {file}",
+   "en": "{name} sent you the road consignment note · {file}",
+   "ar": "أرسل المستورد {name} إليكم بوليصة الشحن البري · {file}",
    "to": [
     "broker",
     "importer's bank"
@@ -5961,8 +5961,8 @@
    "mail": []
   },
   {
-   "en": "Road consignment note (CMR) corrected · {file}",
-   "ar": "صُحّح سند النقل البري (CMR) · {file}",
+   "en": "Road consignment note corrected · {file}",
+   "ar": "صُحّحت بوليصة الشحن البري · {file}",
    "to": [
     "importer"
    ],
@@ -5971,18 +5971,21 @@
    ]
   },
   {
-   "en": "Road consignment note (CMR) needs correction · {file}",
-   "ar": "سند النقل البري (CMR) بحاجة إلى تصحيح · {file}",
+   "en": "Road consignment note needs correction · {file}",
+   "ar": "بوليصة الشحن البري بحاجة إلى تصحيح · {file}",
    "to": [
-    "importer"
+    "forwarder",
+    "importer",
+    "supplier"
    ],
    "mail": [
+    "correction",
     "update"
    ]
   },
   {
-   "en": "Road consignment note (CMR) submitted · {file}",
-   "ar": "قُدّم سند النقل البري (CMR) · {file}",
+   "en": "Road consignment note submitted · {file}",
+   "ar": "قُدّمت بوليصة الشحن البري · {file}",
    "to": [
     "importer"
    ],
@@ -5991,19 +5994,8 @@
    ]
   },
   {
-   "en": "Road consignment note needs correction · {file}",
-   "ar": "سند النقل البري بحاجة إلى تصحيح · {file}",
-   "to": [
-    "forwarder",
-    "supplier"
-   ],
-   "mail": [
-    "correction"
-   ]
-  },
-  {
    "en": "Road consignment note sent back to {name} · {file}",
-   "ar": "إعادة سند النقل البري إلى {name} للتصحيح · {file}",
+   "ar": "إعادة بوليصة الشحن البري إلى {name} للتصحيح · {file}",
    "to": [
     "broker",
     "importer"
@@ -6014,7 +6006,7 @@
   },
   {
    "en": "Road consignment note: an amended copy is asked · {file}",
-   "ar": "سند النقل البري: مطلوب نسخة معدّلة · {file}",
+   "ar": "بوليصة الشحن البري: مطلوب نسخة معدّلة · {file}",
    "to": [
     "forwarder"
    ],
@@ -6249,7 +6241,7 @@
   },
   {
    "en": "The road consignment note consigns the goods to {name} · {file}",
-   "ar": "يذكر سند النقل البري {name} مرسلاً إليه البضاعة · {file}",
+   "ar": "تذكر بوليصة الشحن البري {name} مرسلاً إليه البضاعة · {file}",
    "to": [
     "importer",
     "supplier"

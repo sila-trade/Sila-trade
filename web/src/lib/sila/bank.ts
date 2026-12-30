@@ -2,7 +2,7 @@ import { termOf } from "./mode-words";
 import { counted, msg, renderBi, fragment, type Msg, type RefOf } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS, DOC } from "./catalog";
-import { bareName } from "./places";
+import { bareName, placeInArabic } from "./places";
 import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtAmount, fmtMoney, halfUnit, kwDay, kwDays } from "../format";
@@ -566,12 +566,13 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
   }
   // the transport document's ports against the credit's (fields 44E, 44F): a bank refuses ports that differ (UCP 600 Art.
   // 20(a)(iii)); "any port in China" is the bank's to read. Sila's warning before presenting (audit 228 KDT-03)
-  if (lc && k && tr) for (const [field, want, has] of [["pol", k.pol, tr.pol?.en], ["pod", k.pod, tr.pod?.en]] as const) {
+  // (the credit's field quoted as it reads, a SWIFT text; the document's port by its name in either language)
+  if (lc && k && tr) for (const [field, want, has, named] of [["pol", k.pol, tr.pol?.en, tr.pol && placeInArabic(tr.pol, tr.polCode)], ["pod", k.pod, tr.pod?.en, tr.pod && placeInArabic(tr.pod, tr.podCode)]] as const) {
     if (!want || !has?.trim()) continue;
     const a = bareName(want), h = bareName(has);
     const ok = !!a && !!h && (a.includes(h) || h.includes(a)) ? true : /\bany\b/i.test(want) ? null : false;
     rows.push({ label: renderBi(msg("bankRules.port.label", { field: { key: field } })), ok, docs: [tr.id, k.doc],
-      detail: renderBi(msg("bankRules.port.detail", { said: { key: ok ? "same" : ok === false ? "differs" : "bank" }, doc: { docType: tr.type }, has: { text: { en: has, ar: has } }, want: { text: { en: want, ar: want } }, ref: { code: k.ref } }), { s }) });
+      detail: renderBi(msg("bankRules.port.detail", { said: { key: ok ? "same" : ok === false ? "differs" : "bank" }, doc: { docType: tr.type }, has: { text: named ?? { en: has, ar: has } }, want: { code: want }, ref: { code: k.ref } }), { s }) });
   }
   // the buyer must be the consignee (or notify party) on the transport document
   const consignee = s.checks.find((c) => c.key === CHECK.consignee);

@@ -153,7 +153,7 @@ export const CUSTOMS_QUESTIONS_UI = {
 
 export const LOOKUP_UI = {
   notRun: b("The look-up didn't run: Sila couldn't be reached. Try again.", "لم يجرِ البحث: تعذّر الوصول إلى صلة. حاولوا مجدداً."),
-  declarationBLAwbRoad: b("Declaration, B/L, AWB, road note, container, plate or document number.", "رقم البيان أو سند الشحن أو وثيقة الشحن الجوي أو سند النقل البري أو الحاوية أو اللوحة أو المستند."),
+  declarationBLAwbRoad: b("Declaration, B/L, AWB, road note, container, plate or document number.", "رقم البيان أو سند الشحن أو وثيقة الشحن الجوي أو بوليصة الشحن البري أو الحاوية أو اللوحة أو المستند."),
   eGTd260884731: b("e.g. TD-26-0884731, PGLU2690550, CMAU 301877-2, KSA 7734 TRD", "مثال: TD-26-0884731 أو PGLU2690550 أو CMAU 301877-2 أو KSA 7734 TRD"),
   lookUp: b("Look up", "بحث"),
   lookUpAndVerify: b("Look up and verify", "ابحثوا وتحققوا"),

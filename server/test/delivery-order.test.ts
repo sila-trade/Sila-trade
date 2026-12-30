@@ -61,10 +61,11 @@ describe("the delivery order", () => {
     expect(check()?.detail.en).toContain("not to the importer or a party acting for it");
   });
 
-  it("releasing a container the bill doesn't carry: sent back", () => {
+  // (said, never sent back: audit 228 KDT-08, the owner)
+  it("releasing a container the bill doesn't carry: said", () => {
     file().refs.container = "CSQU3054383";
     send({ releases: bill().number, container: "CSQU3054383, MSKU1234565" });
-    expect(check()?.state).toBe("fail");
+    expect(check()?.state).toBe("warn");
     expect(check()?.detail.en).toContain("releases MSKU1234565, not on the bill of lading");
   });
 });

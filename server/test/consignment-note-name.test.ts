@@ -3,9 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LIBRARY } from "../../web/src/lib/sila/library";
 
-// A document has one Arabic name, the library's (WORDING-ARCHITECTURE.md). The road consignment note (CMR) is
-// "سند النقل البري"; "إشعار الشحن" is the shipping advice's name, so a CMR called that names another document (audit r2
-// FF-110: "إشعار شحن الشاحنة", "إشعار الشحن البري" and "الشاحنة أو إشعار الشحن" beside "سند النقل البري"). Over every
+// A document has one Arabic name, the library's (WORDING-ARCHITECTURE.md). The road consignment note is
+// "بوليصة الشحن البري" (audit 228 KDT-10, the owner); "إشعار الشحن" is the shipping advice's name, so a CMR called that names another document (audit r2
+// FF-110: "إشعار شحن الشاحنة", "إشعار الشحن البري" and "الشاحنة أو إشعار الشحن" beside the note's name). Over every
 // bilingual pair in the web's sources: a line about the consignment note (not the rail's) carries the CMR's Arabic, and
 // the shipping advice's Arabic sits only on a line about the shipping advice.
 const WEB = path.join(import.meta.dirname, "../../web/src");
@@ -18,7 +18,7 @@ const name = (type: string) => LIBRARY.find((e) => e.type === type)!.short;
 
 describe("the road consignment note has one Arabic name", () => {
   it("is the library's", () => {
-    expect(name("CMR").ar).toBe("سند النقل البري");
+    expect(name("CMR").ar).toBe("بوليصة الشحن البري");
     expect(name("SHIPADV").ar).toBe("إشعار الشحن");
   });
   it("every line about it uses that name, and no line names it as the shipping advice", () => {

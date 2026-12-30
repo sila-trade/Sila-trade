@@ -198,6 +198,7 @@ export const ENTRY_UI = {
   someoneElse: b("Someone else", "طرف آخر"),
   consigneeAsNamed: b("Consignee, as the document names it", "المرسل إليه كما يذكره المستند"),
   notifyParty: b("Notify party", "جهة الإخطار"),
+  onCmrForm: b("On a CMR form", "على نموذج CMR"),
   signedStampedOrigin: b("Signed and stamped by the exporter, stating the goods' origin", "موقّعة ومختومة من المصدّر، وتذكر منشأ البضاعة"),
   signedStampedOriginHint: b("Tick if the invoice carries the exporter's signature and stamp and a statement of the goods' origin: customs then takes the origin from it in place of a certificate of origin.", "حدّدوها إذا كانت الفاتورة تحمل توقيع المصدّر وختمه وبياناً بمنشأ البضاعة: فتأخذ الجمارك المنشأ منها بدلاً من شهادة المنشأ."),
   notifyAsNamed: b("Notify party, as the bill names it", "جهة الإخطار كما يذكرها سند الشحن"),

@@ -149,9 +149,9 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("When the goods fly.", "عند إقلاع الشحنة."),
   },
   CMR: {
-    what: b("The road consignment note that travels with the truck.", "سند النقل البري الذي يرافق الشاحنة."),
+    what: b("The road consignment note that travels with the truck.", "بوليصة الشحن البري التي ترافق الشاحنة."),
     shows: [b("Sender, consignee and truck plate", "المرسل والمرسل إليه ولوحة الشاحنة"), b("Goods, packages and weight", "البضاعة والطرود والوزن")],
-    who: b("The road carrier issues it, filled in with the exporter.", "يصدره الناقل البري بالتعاون مع المصدّر."),
+    who: b("The road carrier issues it, filled in with the exporter.", "يصدرها الناقل البري بالتعاون مع المصدّر."),
     when: b("When the truck leaves.", "عند انطلاق الشاحنة."),
   },
   PRE: {

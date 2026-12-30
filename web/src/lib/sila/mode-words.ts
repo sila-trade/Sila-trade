@@ -160,8 +160,8 @@ export const carriageWords = (sea: boolean, bulk: boolean, multimodal: boolean):
   ? { now: b("Under one multimodal bill of lading from origin, to the port.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن حتى الميناء."), ask: b("The shipping line's bill of lading instead?", "سند شحن الخط الملاحي بدلاً منه؟") }
   : sea ? bulk ? { now: b("On a chartered vessel (in bulk or in bags), under a charter party bill of lading.", "على سفينة مستأجرة (سائبة أو في أكياس)، بسند شحن صادر بموجب مشارطة إيجار."), ask: b("In containers after all?", "في حاويات بدلاً من ذلك؟") }
     : { now: b("In containers.", "في حاويات."), ask: b("On a chartered vessel (in bulk or in bags)?", "على سفينة مستأجرة (سائبة أو في أكياس)؟"), then: b("The transport document becomes a charter party bill of lading, with a weight certificate in place of the packing list.", "يصبح مستند النقل سند شحن بموجب مشارطة إيجار، مع شهادة وزن بدلاً من قائمة التعبئة.") }
-  : multimodal ? { now: b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), ask: b("The truck's consignment note instead?", "سند النقل البري للشاحنة بدلاً منه؟") }
-    : { now: b("By road, under the truck's consignment note.", "براً، بموجب سند النقل البري للشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من سند النقل البري.") };
+  : multimodal ? { now: b("Under one multimodal bill of lading from origin.", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن."), ask: b("The truck's consignment note instead?", "بوليصة الشحن البري للشاحنة بدلاً منه؟") }
+    : { now: b("By road, under the truck's consignment note.", "براً، بموجب بوليصة الشحن البري للشاحنة."), ask: b("One multimodal bill of lading from origin?", "سند شحن واحد متعدد الوسائط من بلد الشحن؟"), then: b("By sea to a GCC port and on by truck, on one bill in place of the road consignment note.", "بحراً إلى ميناء خليجي ثم بالشاحنة، بسند شحن واحد بدلاً من بوليصة الشحن البري.") };
 
 /** An eBL's vessel and voyage, as its card lays them out (an eBL is a sea document: party-words.ts PARTY_UI.ebl). */
 /** What the importer's forwarder does when it arranges the clearance: by sea or air it collects the delivery order from
@@ -208,7 +208,7 @@ export const carriageName = (s: { mode: Mode; bulk?: boolean; multimodal?: boole
   : s.mode === "sea"
   ? (s.bulk ? BULK_CARGO : b("By sea in containers", "بحراً في حاويات"))
   : s.mode === "air" ? b("By air", "جواً")
-  : s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب سند النقل البري للشاحنة");
+  : s.multimodal ? b("Under one multimodal bill of lading from origin", "بموجب سند شحن واحد متعدد الوسائط من بلد الشحن") : b("By road, under the truck's consignment note", "براً، بموجب بوليصة الشحن البري للشاحنة");
 
 /** What carries the goods, as a paper document's field: the vessel, the flight or the truck's plate. */
 export const craftField = (c?: Carried): Bi => { const m = modeOf(c); return m === "air" ? b("Flight", "الرحلة الجوية") : m === "land" ? b("Truck plate", "لوحة الشاحنة") : b("Vessel", "السفينة"); }
@@ -241,3 +241,11 @@ export const SEA_BILL_SCREEN = {
   preFilled: b("Pre-filled from the shipment file. Add the vessel, containers and seals, send it to the shipper to check, then issue it.", "مُعبأة مسبقاً من ملف الشحنة. أضيفوا السفينة والحاويات والأختام، وأرسلوها إلى الشاحن للمراجعة، ثم أصدروها."),
   dischargeAgent: b("Your agent at the port of discharge (issues the delivery order)", "وكيلكم في ميناء التفريغ (يصدر إذن التسليم)"),
 } as const;
+
+/** What each of Kuwait's sea ports takes, as Kuwait Ports Authority describes it (read 26 December 2026; catalog.ts POSTS). */
+export const PORT_HANDLES = {
+  doha: b("small vessels, dhows and general cargo", "السفن الصغيرة والسفن الخشبية والبضائع العامة"),
+  shuaiba: b("an industrial port, with a container terminal and chemicals", "ميناء صناعي، فيه محطة حاويات ومواد كيميائية"),
+};
+/** A port that takes no containers, said of it beside what it takes (POSTS handles; audit 228 KDT-09). */
+export const NO_CONTAINERS = b("not containers", "لا الحاويات");
