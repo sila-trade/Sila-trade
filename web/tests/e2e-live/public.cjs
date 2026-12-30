@@ -9,6 +9,8 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
 const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/platform/ebl/", "/platform/security/", "/platform/shipment-files/",
   "/solutions/banks/", "/solutions/brokers/", "/solutions/exporters/", "/solutions/government/", "/solutions/importers/", "/solutions/logistics/",
   "/privacy/", "/terms/", "/ebl-rulebook/", "/login/", "/register/", "/forgot-password/"];
+// (pages with no Arabic address of their own: they read the language the reader chose)
+const OWN = ["/login/", "/register/", "/forgot-password/"];
 
 (async () => {
   const out = []; const ok = (c, m) => { out.push((c ? "PASS " : "FAIL ") + m); if (process.env.TRACE) console.error(out[out.length - 1]); return c; };
@@ -45,7 +47,8 @@ const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/pla
     const bad = [];
     for (const path of PUBLIC) {
       p.errs = [];
-      const r = await p.goto(`${B}${path}`); await p.waitForTimeout(700);
+      // (an Arabic page at its own address, built in Arabic: lib/site-pages.ts, audit 228 KBS-11)
+      const r = await p.goto(`${B}${lang === "ar" && !OWN.includes(path) ? (path === "/" ? "/ar/" : `/ar${path}`) : path}`); await p.waitForTimeout(700);
       const heading = (await p.locator("h1").first().innerText().catch(() => "")).trim();
       const layout = await layoutProblems(p);
       const dir = await p.evaluate(() => document.documentElement.dir);

@@ -9,6 +9,7 @@ import { I18nProvider } from "@/components/i18n-provider";
 import { LiveErrors } from "@/components/live";
 import { BRAND } from "@/lib/brand";
 import { chainLang } from "@/lib/lang-chain";
+import { SITE_PAGES } from "@/lib/site-pages";
 import { HOME } from "@/lib/sila/home";
 import { langOfCountry } from "@/lib/sila/countries";
 
@@ -30,7 +31,13 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 // The language and its direction set before the first paint, by the same chain the app reads (lib/lang-chain.ts): an
 // Arabic reader never sees the page laid out left to right first.
-const setDir = `try{var l=(${chainLang.toString()})(${JSON.stringify(langOfCountry(HOME.country))});document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}catch(e){}`;
+// A page of the public site is in its address's language (lib/site-pages.ts; audit 228 KBS-11): one at its English
+// address, opened by a reader whose language is Arabic, opens at its Arabic address instead.
+const setDir = `try{var P=${JSON.stringify(Object.keys(SITE_PAGES))},p=location.pathname;if(p.slice(-1)!=="/")p+="/";`
+  + `var ar=p.indexOf("/ar/")===0,en=ar?p.slice(3):p,site=P.indexOf(en)>=0;`
+  + `var c=(${chainLang.toString()})(${JSON.stringify(langOfCountry(HOME.country))},${JSON.stringify(HOME.timeZone)});`
+  + `if(site&&!ar&&c==="ar")location.replace("/ar"+en+location.search+location.hash);`
+  + `var l=site?(ar?"ar":"en"):c;document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

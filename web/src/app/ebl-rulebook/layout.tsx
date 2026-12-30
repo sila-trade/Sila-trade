@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = { title: "eBL Rulebook", description: "The rules for electronic bills of lading issued and passed on in Sila." };
+// (its title, description and addresses in both languages: lib/site-pages.ts; audit 228 KBS-11)
+export const metadata: Metadata = siteMetadata("/ebl-rulebook/", "en");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

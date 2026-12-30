@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/site-link";
 import { Fragment } from "react";
 import { useT } from "@/components/i18n-provider";
 import { type LegalBlock, type LegalDoc, versionDay } from "@/lib/legal";

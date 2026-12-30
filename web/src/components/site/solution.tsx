@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/site-link";
 import { ArrowRight } from "lucide-react";
 import { btnLg } from "../ui";
 import { ScreenMini } from "./product-shot";

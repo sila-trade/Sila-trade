@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = { title: "For customs brokers", description: "Declare faster, with every value already checked: your clients' documents in one file per shipment, cross-checked as they arrive, with a declaration sheet ready to key in." };
+// (its title, description and addresses in both languages: lib/site-pages.ts; audit 228 KBS-11)
+export const metadata: Metadata = siteMetadata("/solutions/brokers/", "en");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

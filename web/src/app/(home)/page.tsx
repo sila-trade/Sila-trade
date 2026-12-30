@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/site-link";
 import { ArrowRight, Package, Send, ShieldCheck, Ship } from "lucide-react";
 import { ArrowLink, SitePage, useSiteL, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/site-link";
 import { ArrowRight, BarChart3, CalendarCheck, Coins, Gauge, Route, Ship } from "lucide-react";
 import { Card, CtaBand, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg } from "@/components/ui";

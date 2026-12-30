@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = { title: "Electronic bills of lading", description: "The electronic bill of lading in the shipment file: who holds it, each handover, and the delivery order." };
+// (its title, description and addresses in both languages: lib/site-pages.ts; audit 228 KBS-11)
+export const metadata: Metadata = siteMetadata("/platform/ebl/", "en");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

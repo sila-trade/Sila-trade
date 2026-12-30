@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExte
 import { DICT, isolateLatin, keepDates, tidy, type Bi, type DictKey, type Lang, type SiteLang } from "@/lib/i18n";
 import { applyZone } from "@/lib/time-zone";
 import { CHOSEN, chainLang, LANG_EVENT as EVT } from "@/lib/lang-chain";
+import { arPath, enPath, pathLang } from "@/lib/site-pages";
+import { usePathname, useRouter } from "next/navigation";
 import { HOME } from "@/lib/sila/home";
 import { langOfCountry } from "@/lib/sila/countries";
 
@@ -14,7 +16,7 @@ applyZone();
 const KEY = CHOSEN;
 const HOME_LANG = langOfCountry(HOME.country);
 // the language: the reader's choice, else their account's, the link's, the browser's, the country's (lib/lang-chain.ts)
-const readSite = (): SiteLang => chainLang(HOME_LANG);
+const readSite = (): SiteLang => chainLang(HOME_LANG, HOME.timeZone);
 
 const read = (): Lang => (readSite() === "ar" ? "ar" : "en");
 /** The language the reader chose, read now: for what leaves the page on its first render, before the store is read
@@ -31,12 +33,21 @@ const Ctx = createContext<{ lang: Lang; site: SiteLang; setLang: (l: SiteLang) =
 /** How many site pages are shown: while one is, the document's language is the site's (round 2 FD-106). */
 export const sitePages = { n: 0 };
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const lang = useSyncExternalStore(subscribe, read, () => "en" as Lang);
-  const site = useSyncExternalStore(subscribe, readSite, () => "en" as SiteLang);
+  const chosen = useSyncExternalStore(subscribe, read, () => "en" as Lang);
+  const chosenSite = useSyncExternalStore(subscribe, readSite, () => "en" as SiteLang);
+  // a page of the public site is in the language of its address, built so: Arabic under /ar/, English (or the Russian
+  // the reader chose) at its own (lib/site-pages.ts; audit 228 KBS-11)
+  const at = pathLang(usePathname());
+  const lang: Lang = at ?? chosen;
+  const site: SiteLang = at === "ar" ? "ar" : at === "en" ? (chosenSite === "ru" ? "ru" : "en") : chosenSite;
+  const router = useRouter();
   const setLang = useCallback((l: SiteLang) => {
     try { localStorage.setItem(KEY, l); } catch { /* storage blocked */ }
     window.dispatchEvent(new Event(EVT));
-  }, []);
+    // (on a page of the public site, the same page at the chosen language's address)
+    const here = window.location.pathname, was = pathLang(here);
+    if (was && (l === "ar") !== (was === "ar")) router.push(l === "ar" ? arPath(enPath(here)) : enPath(here));
+  }, [router]);
   useEffect(() => {
     // (a site page shown says the site's language, Russian included: components/site/shell.tsx SitePage; FD-106)
     document.documentElement.lang = sitePages.n ? site : lang;

@@ -20,6 +20,7 @@ export const TAB_TITLES: Record<string, Bi> = {
   "For exporters and suppliers": { en: "For exporters and suppliers", ar: "للمصدّرين والموردين" },
   "For forwarders and shipping agents": { en: "For forwarders and shipping agents", ar: "لوكلاء الشحن والوكلاء الملاحيين" },
   "For importers": { en: "For importers", ar: "للمستوردين" },
+  "Pricing": { en: "Pricing", ar: "الأسعار" },
   "Privacy": { en: "Privacy", ar: "الخصوصية" },
   "Questions and answers": { en: "Questions and answers", ar: "أسئلة وأجوبة" },
   "Security and trust": { en: "Security and trust", ar: "الأمان والثقة" },

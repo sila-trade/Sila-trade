@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = { title: "For banks", description: "The documents for a letter of credit or a collection, sent to the bank from the shipment file through a secure link: every document signed by its sender and checked against the credit's documents, dates and amount, with the examination and the payment left to the bank." };
+// (its title, description and addresses in both languages: lib/site-pages.ts; audit 228 KBS-11)
+export const metadata: Metadata = siteMetadata("/solutions/banks/", "en");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

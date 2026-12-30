@@ -136,7 +136,7 @@ add("Steps", ["Step", "What", "Commands", "Source"], steps.map((s) => [s.id, cel
 
 // pages
 const pages = (function walk(dir: string, base = ""): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(`${dir}/${d.name}`, `${base}/${d.name}`) : d.name === "page.tsx" ? [`${base}/`] : []);
+  return readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(`${dir}/${d.name}`, /^\(.*\)$/.test(d.name) ? base : `${base}/${d.name}`) : d.name === "page.tsx" ? [`${base}/`] : []);
 })(`${root}web/src/app`);
 const space = (p: string) => p.split("/")[1] || "public";
 add("Pages", ["Page", "Workspace", "Live suites that open it", "Must hold"],

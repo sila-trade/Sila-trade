@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/pdf-worker.mjs && next dev",
-    "build": "node scripts/pdf-worker.mjs && next build && node scripts/csp.mjs",
+    "build": "node scripts/pdf-worker.mjs && next build && node scripts/lang-pages.mjs && node scripts/csp.mjs",
     "start": "next start",
     "lint": "eslint"
   },

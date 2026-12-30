@@ -1,6 +1,6 @@
 "use client";
 import { entityWords } from "@/lib/sila/entity";
-import Link from "next/link";
+import Link from "@/components/site/site-link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";

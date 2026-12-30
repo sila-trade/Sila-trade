@@ -57,8 +57,12 @@ export function publicPages(root: string): string[] {
   return out.filter((p) => p !== "/404/").sort();
 }
 
-/** the sitemap of those pages at the domain */
+/** the sitemap of those pages at the domain: a page built at its English address and its Arabic one under /ar/ names
+ * both, and which is which (web/src/lib/site-pages.ts; audit 228 KBS-11) */
 export function sitemapXml(host: string, pages: string[]): string {
-  const urls = pages.map((p) => `  <url><loc>https://${host}${p}</loc></url>`).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  const has = new Set(pages);
+  const english = (p: string) => (p.startsWith("/ar/") ? p.slice(3) : p), arabic = (p: string) => `/ar${english(p)}`;
+  const pair = (p: string) => has.has(english(p)) && has.has(arabic(p));
+  const urls = pages.map((p) => `  <url><loc>https://${host}${p}</loc>${pair(p) ? ["en", "ar"].map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="https://${host}${l === "ar" ? arabic(p) : english(p)}"/>`).join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="https://${host}${english(p)}"/>` : ""}</url>`).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`;
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = { title: "Analytics", description: "Trade statistics for the state, built from the confirmed data of the files, in aggregate only." };
+// (its title, description and addresses in both languages: lib/site-pages.ts; audit 228 KBS-11)
+export const metadata: Metadata = siteMetadata("/analytics/", "en");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

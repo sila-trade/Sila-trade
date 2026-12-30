@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = { title: "Document checks", description: "What Sila checks on each shipment file: weights, tariff codes, invoice totals, the import licence, reused invoices, the declared goods, origin, the export declaration and signed senders." };
+// (its title, description and addresses in both languages: lib/site-pages.ts; audit 228 KBS-11)
+export const metadata: Metadata = siteMetadata("/platform/checks/", "en");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

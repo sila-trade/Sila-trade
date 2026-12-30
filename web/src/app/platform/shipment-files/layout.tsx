@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { siteMetadata } from "@/lib/site-pages";
 
-export const metadata: Metadata = { title: "Shipment files", description: "Every document a shipment requires, who provides it and by when, submitted by every party into one file and checked as it arrives." };
+// (its title, description and addresses in both languages: lib/site-pages.ts; audit 228 KBS-11)
+export const metadata: Metadata = siteMetadata("/platform/shipment-files/", "en");
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return children;

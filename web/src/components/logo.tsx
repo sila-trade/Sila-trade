@@ -28,7 +28,7 @@ export function Logo({ lang, className, light = false, size = "md", arabic = fal
       <Mark className={h} />
       <div className={cx("flex items-baseline gap-2 font-semibold leading-none tracking-[-0.01em]", t, light ? "text-white" : "text-navy-800")}>
         <span>Sila</span>
-        {(arabic || lang === "ar") && <span className={cx("font-semibold", light ? "text-white" : "text-navy-800")} style={{ fontFamily: "var(--font-arabic)" }}>صلة</span>}
+        {(arabic || lang === "ar") && <span className={cx("font-arabic font-semibold", light ? "text-white" : "text-navy-800")}>صلة</span>}
       </div>
     </div>
   );
