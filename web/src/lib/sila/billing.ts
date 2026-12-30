@@ -29,10 +29,10 @@ export function markRefundAsked(st: State, org: string, at: string, by: string) 
   const o = st.orgs[org], acc = accountOf(o);
   st.orgs[org] = { ...o, billing: { ...o.billing, ...acc, refund: { at, by } } };
 }
-/** The balance given up as the company closes, by its choice (audit 228 KBS-05): a line taking it to nothing. */
+/** The balance given up as the company closes, by its choice (audit 228 KBS-05): a line taking it to nothing (only with
+ * a balance left: actions.ts closeCompany). */
 export function forgoBalance(st: State, org: string, at: string, by: string) {
   const o = st.orgs[org], acc = accountOf(o);
-  if (acc.balance <= 0) return;
   st.orgs[org] = { ...o, billing: { ...o.billing, ...acc, balance: 0 } };
   addCharge(st, { id: `FORGONE-${org}`, org, at, kind: "forgone", amount: -acc.balance, balance: 0, by });
 }
