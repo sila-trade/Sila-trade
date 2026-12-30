@@ -14,7 +14,7 @@ move with the database, every time.
 
 1. Copy `APP_SECRET` (and `FILES_KEY`, if set) from the current host's settings into the owner's password manager. Two
    copies: the current value, and the one before it if it changed.
-2. Recommended once: set a `FILES_KEY` of the owner's own (`openssl rand -hex 32`) on the current host, with
+2. Needed on Production, which refuses to start without it (audit 228 KAR-23): set a `FILES_KEY` of the owner's own (`openssl rand -hex 32`) on the current host, with
    `FILES_KEY_PREVIOUS` unset. At the next start Sila moves every document's key under it (the log says "N file keys
    moved to the current files key"). From then on documents depend on `FILES_KEY` alone, which is kept apart from
    everything else.

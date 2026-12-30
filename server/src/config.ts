@@ -226,6 +226,9 @@ const Schema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
+/** Every setting the server reads, by name (the example settings file lists each: test/env-example.test.ts). */
+export const CONFIG_KEYS = Object.keys(Schema.shape);
+
 export type Config = z.infer<typeof Schema> & { secure: boolean };
 
 /**
@@ -292,6 +295,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === "production" && c.TRUST_PROXY.trim() === "true") throw new Error("TRUST_PROXY \"true\" is refused in production: name the hops (2 behind Cloudflare and Render) or the proxies' addresses");
   if (c.TEST_SIGN_IN === "on" && c.SANDBOX !== "on") throw new Error("TEST_SIGN_IN needs SANDBOX=on: the sandbox's own sign-in is for test data only");
   if (c.TEST_SIGN_IN === "on" && onProduction(c)) throw new Error("TEST_SIGN_IN is refused on Production");
+  // Production with real companies' data never rests its background work (deadlines, reminders and the daily e-mail
+  // run whether or not anyone is signed in), never writes its e-mail only to the log, and keeps its files under a key of
+  // their own, not one derived from APP_SECRET (audit 228 KAR-12, KAR-23)
+  if (onProduction(c) && c.IDLE_AFTER_MINUTES > 0) throw new Error("IDLE_AFTER_MINUTES is refused on Production: its background work never rests (0)");
+  if (onProduction(c) && c.MAIL_TRANSPORT === "log") throw new Error("MAIL_TRANSPORT=log is refused on Production: its e-mail is sent (gmail, brevo or smtp)");
+  if (onProduction(c) && !c.FILES_KEY) throw new Error("FILES_KEY is needed on Production: its files' key of their own (FILES_KEY_PREVIOUS opens what the one before wrapped while rewrapFiles runs)");
   if (c.PAYMENTS === "tap" && !c.TAP_SECRET_KEY) throw new Error("PAYMENTS=tap needs TAP_SECRET_KEY");
   if (c.PAYMENTS === "sim" && onProduction(c)) throw new Error("PAYMENTS=sim: the payment simulation is refused on Production");
   if (c.PAYMENTS === "tap" && c.TAP_SECRET_KEY && (onProduction(c) ? c.TAP_SECRET_KEY.startsWith("sk_test_") : c.TAP_SECRET_KEY.startsWith("sk_live_")))

@@ -20,7 +20,7 @@ Data Privacy Protection Regulation No. 26 of 2024, and the EU and UK GDPR for pe
 | Suggestions | Users, link recipients | The text sent from a screen, the page, the company and person | Improve Sila | Legitimate interest | 5 years |
 | Sanctions screening | People at each party; companies | Names (English, Arabic), the lists matched, the score, the reviewer's decision | Not deal with sanctioned persons (Law No. 106 of 2013; UN, EU, US, UK lists) | Legal obligation of Sila's users; legitimate interest | 5 years after the relationship ends |
 | Due diligence | Companies (people only where named in public records) | Public registry, LEI, domain and news results | Know who a party is before it comes into play (ADR 0021) | Legitimate interest; users' legal obligations | 5 years after the relationship ends |
-| The reader | People named in documents | The document's content, sent to read fields that the sender then confirms | Save typing (research/21) | Contract | Not kept by the model's provider beyond the request; the reading kept with the document |
+| The reader | People named in documents | The document's content, read by Sila's own rules and OCR in its servers into fields the sender then confirms; nothing is sent outside | Save typing (research/21) | Contract | The reading kept with the document |
 | On the public chain | Users | A per-person address derived for signing, and hashes; no name, e-mail or document | Proof of deliveries and eBL title moves (ADR 0022) | Legitimate interest (evidence) | Permanent; the link from an address to a person exists only in Sila's database |
 
 Trade records (files, documents, messages, signatures) are kept 10 years after the file closes (its declaration filed,
@@ -54,7 +54,6 @@ when, the answer.
 | Render | The app server, sign-in (Keycloak) and the public site | Everything the app serves | Frankfurt, Germany | Render's data processing addendum; SOC 2 Type II |
 | Neon | The database | Everything Sila holds | AWS eu-central-1, Frankfurt | Neon's data processing addendum; SOC 2 Type II |
 | Google (Gmail API) | Sending e-mail notices | Recipient address, the notice | Google's infrastructure, United States included | Google's data processing terms with standard contractual clauses |
-| Anthropic | The reader, where it is on | The content of the document being read | United States in the sandbox; production only through an in-country gateway (`config.ts` refuses otherwise) | Anthropic's commercial terms and data processing addendum; no training on the content |
 
 Not processors, but sources Sila queries: the UN, EU, US and UK sanctions lists (downloaded; nothing sent), and
 Wikidata, GLEIF, GDELT and RDAP (Sila sends a company's name, LEI or domain; never a person's details). The public

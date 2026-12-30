@@ -10,7 +10,7 @@ updated with every release.
 |---|---|---|---|
 | **Production** | `main` (at 9dce87df) | 9dce87df (app and sign-in, 16 Dec) | Test's version: batches A–RR, shipped on the owner's command (16 Dec, after release run 49607952226); the sign-in's realm change since W (the server's service account may read sign-in events, view-events) made through its admin API before the deploy |
 | **Test** | `sila-redesign` (at 0b530a8b, batch ZZ) | 0b530a8b (app, 24 Dec, release run 518 passed, its one live job rerun after the sign-in server didn't start in time; the sign-in unchanged since 7bf56825) | Batches A–ZZ, with SANDBOX on (the agencies' desks in preview, view only) and PAYMENTS=tap with Tap's published sandbox key (Tap's own card page; KNET declined on Tap's shared demo account), 3 free files where unset is now 5, the code 1377, eBL on. |
-| **Work branch** | `wip/fix-r3-2026-12-24` | d965b89c | ZZ on Test; waiting: the change run (ci.yml, scripts/promote.mjs) and the CLAUDE.md rule, in their first change run (519) |
+| **Work branch** | `wip/fix-r3-2026-12-24` | (the audit 228 fixes, each promoted to `sila-redesign` once its change run passed) | Waiting for a release run on the owner's word. Before Production takes them, its settings need `FILES_KEY` set (MOVING-SERVERS.md step 2), `IDLE_AFTER_MINUTES` at 0 and its e-mail sent (not `log`): it refuses to start otherwise (audit 228 KAR-12, KAR-23) |
 
 **Bans and measures in force** (the platform health page's "Bans and measures in force" line; audit t6-01): **Test**
 575 from the 75 decisions of the research, each read from its own text and recorded by Sila's reviewer on 21 December

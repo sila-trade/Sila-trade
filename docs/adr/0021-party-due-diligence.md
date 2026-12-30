@@ -2,6 +2,10 @@
 
 Date: 6 October 2026. Status: accepted.
 
+As built (checked against the code on 30 December 2026, audit 228 KAR-22): the adverse media check (GDELT) and the
+watch of verified companies' LEI records described below are not in the server; due diligence runs the other checks
+in the table (`server/src/diligence/diligence.ts`).
+
 ## Context
 
 Sila screened every company against the UN, EU and US Treasury (SDN) lists each day, watched verified companies'

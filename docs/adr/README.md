@@ -35,3 +35,4 @@ edited away.
 | [0028](0028-optional-records-after-filing.md) | After the filing, customs or the broker may record the examination and the release as MicroClear shows them, by choice; the decision stays customs' | Accepted |
 | [0029](0029-rules-from-law-every-post.md) | The document rules are the law's, written and checked by Sila, the same at every post; a post sets only its own way of working (its notice) | Accepted |
 | [0030](0030-roots-only-on-a-public-chain.md) | A public chain carries the ledger's roots and nothing else; deliveries, document types, addresses and keys stay in Sila's own register | Accepted |
+| [0031](0031-one-build-per-country.md) | One build of Sila per GCC country, each with its own law's rules; reference data kept as data with its source and date | Accepted |

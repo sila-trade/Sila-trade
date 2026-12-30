@@ -78,12 +78,12 @@ What reaches outside Sila, and what happens when it can't be reached:
 | Setting | What it reads or calls | How often | When it can't be reached |
 |---|---|---|---|
 | `SCREENING=on` | The UN, EU, US (SDN) and UK sanctions lists and the US Consolidated Screening List from each body, or `SANCTIONS_MIRROR` | Lists daily (`SCREENING_EVERY_HOURS`); companies and everyone who acts for them when new, renamed or the lists changed | The last lists stay in use; the job monitor shows the failed list |
-| `DILIGENCE=on` | Wikidata (public office holders), GLEIF (the record and its parents), GDELT (news), RDAP (domain age) (`WIKIDATA_SPARQL`, `GLEIF_BASE`, `GDELT_DOC`, `RDAP_BASE`); docs/adr/0021 | Each party when it comes into play or changes, and every `DILIGENCE_EVERY_DAYS` (30); four parties every two minutes | A source that can't be read is said on the party's check and tried again after `DILIGENCE_RETRY_HOURS` (6) |
+| `DILIGENCE=on` | Wikidata (public office holders), GLEIF (the record and its parents), RDAP (domain age) (`WIKIDATA_SPARQL`, `GLEIF_BASE`, `RDAP_BASE`); docs/adr/0021 | Each party when it comes into play or changes, and every `DILIGENCE_EVERY_DAYS` (30); four parties every two minutes | A source that can't be read is said on the party's check and tried again after `DILIGENCE_RETRY_HOURS` (1) |
 | `CHAIN_DOCUMENTS`, `CHAIN_TITLES`, `CHAIN_KEY_SEED` (with anchoring) | The same chain as the anchors: each delivery of a document and each eBL's title move, signed by the company's key and sent by Sila's relayer; docs/adr/0022 | Every `CHAIN_INTERVAL_SECONDS` (120) | Waits for the next round; an act the contract refuses waits with its reason in `chain_acts` |
 | `BENCHMARKS=on` | UN Comtrade's public data (`COMTRADE_BASE`) for the products and origins on files | Every 10 minutes, a few at a time; each refreshed twice a year | Tried again later; the valuation check has no benchmark for that line |
 | `FX_RATES=on` | The Central Bank of Kuwait's daily table, through `FX_BASE` | Checked hourly, fetched daily | The last table stays in use (before the first, round figures); a currency the table lacks gets no estimate |
 | `REGULATION_WATCH=on` | The government pages the document rules rest on (`server/src/regulation/sources.ts`), or `REGULATION_MIRROR` | Each weekly (`REGULATION_WATCH_EVERY_HOURS`) | Shown unreachable; a change goes to Sila's admin to review, never straight into the rules |
-| `READER_PROVIDER=claude` | The model reading uploads into fields (`ANTHROPIC_BASE_URL`; in production an in-country gateway) | Per upload | The sender fills the form; nothing waits on it |
+| `READER_OCR_URL` + `READER_OCR_TOKEN` | An OCR service of its own for scans (otherwise Tesseract in the server, `READER_OCR=local`); fixed rules read the fields, no model (ADR 0012) | Per upload | The sender fills the form; nothing waits on it |
 | `DCSA_PLATFORM` + `DCSA_SIGNING_KEY` | Other eBL platforms and carriers registered with `npm run dcsa` | Per transfer, retried | The transfer waits and is retried (`npm run dcsa -- retry <doc>`) |
 | `ANCHOR_*` | The public chain SilaAnchor is deployed on | Every `ANCHOR_INTERVAL_SECONDS` | Batches wait for their anchor; documents still verify against the ledger |
 | `MAIL_TRANSPORT=smtp` | The SMTP account in `SMTP_URL` | As messages are written, retried | Messages wait in the outbox |
@@ -160,7 +160,7 @@ day's jobs while nobody is in (`server/src/ops/idle.ts`).
 | Server | `npm test` in `server/` | PostgreSQL (`TEST_DATABASE_URL`, default `sila_test`) and Keycloak on 8180 with the test secrets in `server/vitest.config.ts`. The suites that use Keycloak delete its users. |
 | Contracts | `npx hardhat test` in `contracts/` | Nothing else |
 | Demo, in the browser | `npm run build`, then `bash tests/e2e/run.sh` in `web/` | Playwright with Chromium; `SILA_DEMO_PW` and the build's `NEXT_PUBLIC_DEMO_HASH` for the sign-in tests |
-| Live, in the browser | `node tests/e2e-live/<run>.cjs` in `web/` | A server set up as CI's `live` job sets it up (stand-ins for the other platform, the model, the lists and the sources) |
+| Live, in the browser | `node tests/e2e-live/<run>.cjs` in `web/` | A server set up as CI's `live` job sets it up (stand-ins for the other platform, the lists and the sources) |
 | The A–Z scenario | `SCENARIO_PW=… SCENARIO_DB=… tests/e2e-live/scenario/run.sh --fresh` in `web/` | A server set up as `.github/workflows/scenario.yml` sets it up: the sandbox, the real outside feeds, eBL interop, a local chain, Keycloak, the sources mirror on 8097. About an hour. |
 
 CI runs `.github/workflows/ci.yml` once per commit pushed to `sila-redesign` or `main`, docs and notes aside
@@ -172,5 +172,5 @@ from the default branch's copy of a workflow.
 ## What waits on the owner
 
 Accounts, hosting, partners and decisions outside the code (Keycloak's host, an SMTP account, an always-on plan,
-hosting in Kuwait, the chain and its funded key, DCSA's platform code, the in-country model gateway, the open product
+hosting in Kuwait, the chain and its funded key, DCSA's platform code, the open product
 questions) are listed in `docs/build/STATUS.md`, "Waiting on decisions or accounts outside the code".

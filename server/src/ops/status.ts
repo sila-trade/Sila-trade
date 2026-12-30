@@ -22,7 +22,7 @@ import { LEDGER_LAST, type LedgerRun } from "./ledger-check";
 
 // Whether the background work is keeping up: e-mail, eBL transfers and readings waiting in the outbox, the ledger's
 // batches and anchors, the sanctions lists, the valuation benchmarks and the government sources. For Sila's admin (`GET /api/ops`) and for an
-// uptime monitor (`GET /api/health?deep=1` answers 503 when something is stuck).
+// uptime monitor (`GET /api/health/jobs` answers 503 when something is stuck; `GET /api/health` reaches the database).
 
 /** `detail` in English, `ar` the same in Arabic (Sila's admin reads either) */
 export type Check = { name: string; ok: boolean; detail: string; ar: string };

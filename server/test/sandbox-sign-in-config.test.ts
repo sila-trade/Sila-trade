@@ -77,7 +77,9 @@ describe("the payment simulation (the owner, 10 December)", () => {
 // another's link) and the test routes are for test data only; on Production's address or database they are refused by
 // the configuration itself, as the sandbox's sign-in and the payment simulation are, never only by its settings kept by hand.
 describe("the sandbox and the test routes on Production (final audit FB-02)", () => {
-  const T = { ...process.env, TEST_ROUTES: "false", PUBLIC_URL: "https://sila-iyj8.onrender.com", DATABASE_URL: "postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/sila?sslmode=require" };
+  // (what Production needs of its own wherever it runs: its e-mail sent, its files under their own key; audit 228 KAR-12, KAR-23)
+  const T = { ...process.env, TEST_ROUTES: "false", PUBLIC_URL: "https://sila-iyj8.onrender.com", DATABASE_URL: "postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/sila?sslmode=require",
+    MAIL_TRANSPORT: "smtp", SMTP_URL: "smtp://mail.example:587", FILES_KEY: "ab".repeat(32), IDLE_AFTER_MINUTES: "0" };
   it("the sandbox is taken on Test and refused on Production's address or database", () => {
     expect(loadConfig({ ...T, SANDBOX: "on" }).SANDBOX).toBe("on");
     expect(() => loadConfig({ ...T, SANDBOX: "on", PUBLIC_URL: "https://sila-trading.com" })).toThrow(/SANDBOX.*refused on Production/);
@@ -95,6 +97,14 @@ describe("the sandbox and the test routes on Production (final audit FB-02)", ()
   for (const sw of TEST_ONLY) it(`${Object.entries(sw).map(([k, v]) => `${k}=${v}`).join(" ")}: on Test, never on Production`, () => {
     expect(() => loadConfig({ ...T, NODE_ENV: "development", ...sw })).not.toThrow();
     for (const prod of [{ PUBLIC_URL: "https://sila-trading.com" }, { PUBLIC_URL: "https://sila-production.onrender.com" }, { DB_NAME: "sila_production" }])
-      expect(() => loadConfig({ ...T, NODE_ENV: "development", ...sw, ...prod }), JSON.stringify(prod)).toThrow(/refused on Production/);
+      expect(() => loadConfig({ ...T, NODE_ENV: "development", ...sw, ...prod }), JSON.stringify(prod)).toThrow(new RegExp(`(${Object.keys(sw).join("|")}).*refused on Production`));
+  });
+  // what Production never runs without, on each of the marks it is known by, and what Test may
+  const PROD_NEEDS: [Record<string, string>, RegExp][] = [[{ IDLE_AFTER_MINUTES: "10" }, /IDLE_AFTER_MINUTES is refused/], [{ MAIL_TRANSPORT: "log" }, /MAIL_TRANSPORT=log is refused/], [{ FILES_KEY: "" }, /FILES_KEY is needed/]];
+  for (const [sw, says] of PROD_NEEDS) it(`${Object.entries(sw).map(([k, v]) => `${k}=${v}`).join(" ")}: on Test, never on Production`, () => {
+    const set = (x: Record<string, string>) => Object.fromEntries(Object.entries({ ...T, NODE_ENV: "development", ...x }).filter(([, v]) => v !== ""));
+    expect(() => loadConfig(set(sw))).not.toThrow();
+    for (const prod of [{ PUBLIC_URL: "https://sila-trading.com" }, { PUBLIC_URL: "https://sila-production.onrender.com" }, { DB_NAME: "sila_production" }] as Record<string, string>[])
+      expect(() => loadConfig(set({ ...sw, ...prod })), JSON.stringify(prod)).toThrow(says);
   });
 });
