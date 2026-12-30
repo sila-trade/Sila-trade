@@ -3,7 +3,7 @@ import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
 import { waitingForKuwait } from "../regulation/watch";
-import { fatfLists } from "../../../web/src/lib/sila/diligence";
+import { FATF_BEHIND_DAYS, fatfAge, fatfLists } from "../../../web/src/lib/sila/diligence";
 import { latestCountryRisk } from "../reference/country-risk";
 import { benchmarksWaiting } from "../reference/comtrade";
 import { arN } from "../../../web/src/lib/i18n";
@@ -43,7 +43,7 @@ const minsAr = (m: number | null) => (m === null ? "لم يحدث بعد" : m < 
  * than that and a fortnight are behind a plenary; a daily read that hasn't succeeded for three days is stuck.
  */
 export function countryRiskCheck(lists: { asOf: string; source: { en: string; ar: string } }, readAt: string | undefined, reading: boolean, now = Date.now(), upSeconds = process.uptime()): Check {
-  const age = Math.floor((now - Date.parse(`${lists.asOf}T00:00:00Z`)) / 86_400_000), behind = age > 140;
+  const age = fatfAge(lists.asOf, now), behind = age > FATF_BEHIND_DAYS;
   const since = readAt ? Math.round((now - Date.parse(readAt)) / 60_000) : null;
   const stuck = reading && (since === null ? upSeconds > 3600 : since > 3 * 1440);
   return { name: "reference:country-risk", ok: !behind && !stuck,

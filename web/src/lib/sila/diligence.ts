@@ -5,6 +5,7 @@ import { COUNTRY, DOC } from "./catalog";
 import { alertsOf, usListsSaid, usListsOnly } from "./kyb";
 import { DD_KEYS, type DdCheck, type DdKey, type Org, type PaperFinding, type DocType } from "./types";
 import { catalogued } from "./catalogued";
+import { clock } from "./env";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -89,11 +90,20 @@ export type FatfLists = {
   monitored: readonly string[];
 };
 const SHIPPED: FatfLists = {
-  asOf: "2026-06-19",
+  // (FATF's plenary of 28-30 October 2026: Bulgaria, Côte d'Ivoire, the DR Congo and Monaco off the list under
+  // increased monitoring, none added, the call for action unchanged; audit 228 KRC-06)
+  asOf: "2026-10-30",
   source: catalogued("diligence.t1"),
   callForAction: ["KP", "IR", "MM"],
-  monitored: ["AO", "BO", "BA", "BG", "CM", "CI", "CD", "HT", "IQ", "KE", "KW", "LA", "LB", "MC", "NP", "PG", "SS", "SY", "VE", "VN", "VG", "YE"],
+  monitored: ["AO", "BO", "BA", "CM", "HT", "IQ", "KE", "KW", "LA", "LB", "NP", "PG", "SS", "SY", "VE", "VN", "VG", "YE"],
 };
+/**
+ * Lists a plenary has passed by: FATF meets in February, June and October, at most about four and a half months apart
+ * (June to October), and HM Treasury republishes within days; older than 140 days, FATF has met since and the lists Sila
+ * weighs by may be out of date (the status page says so in red, ops/status.ts, and every risk said by them; KRC-06).
+ */
+export const FATF_BEHIND_DAYS = 140;
+export const fatfAge = (asOf: string, now: number) => Math.floor((now - Date.parse(`${asOf}T00:00:00Z`)) / 86_400_000);
 /**
  * Under a comprehensive embargo of the US Treasury's (OFAC) country programmes. It binds US persons, not a buyer in
  * Kuwait (audit LWC-03): said as the US's, a risk the bank weighs. Where FATF also calls on every jurisdiction to apply
@@ -123,8 +133,15 @@ const RISK_TEXT: Record<CountryRisk, Msg> = {
   callForAction: msg("diligence.t3"),
   monitored: msg("diligence.t4"),
 };
-/** A country's risk as said: FATF's call for action where it and a US embargo both stand, the stronger for a buyer in Kuwait. */
-const riskText = (c: string, r: CountryRisk): Msg => (r === "embargo" && fatf.callForAction.includes(c) ? RISK_TEXT.callForAction : RISK_TEXT[r]);
+/**
+ * A country's risk as said: FATF's call for action where it and a US embargo both stand, the stronger for a buyer in
+ * Kuwait. FATF's with the day of the lists it is on, and where a plenary has passed them by, that they may be out of date.
+ */
+const riskText = (c: string, r: CountryRisk): Msg => {
+  const said = r === "embargo" && fatf.callForAction.includes(c) ? "callForAction" : r;
+  if (said === "embargo") return RISK_TEXT.embargo;
+  return msg("diligence.fatfOf", { risk: { msg: RISK_TEXT[said] }, day: { date: fatf.asOf }, old: { key: fatfAge(fatf.asOf, clock()) > FATF_BEHIND_DAYS ? "yes" : "no" } });
+};
 
 /** IBAN lengths by country (SWIFT's IBAN registry), for the countries Sila's parties bank in most. */
 const IBAN_LENGTH: Record<string, number> = {

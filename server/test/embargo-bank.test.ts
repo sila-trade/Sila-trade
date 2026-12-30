@@ -28,7 +28,9 @@ describe("a supplier's bank account in an embargoed country", () => {
 
   it("in Iran, where FATF calls for countermeasures: fails, said as FATF's", () => {
     const o = banking("Bank Melli Iran, MELIIRTH");
-    expect(givenProblems(o).bank?.en).toBe("The bank account is in Iran, on FATF's list of high-risk jurisdictions");
-    expect(verdict(o).fail.map((x) => x.en)).toContain("The bank account is in Iran, on FATF's list of high-risk jurisdictions");
+    // (said with the day of FATF's lists it is on: audit 228 KRC-06)
+    const said = /^The bank account is in Iran, on FATF's list of high-risk jurisdictions \(FATF, [^)]+\)$/;
+    expect(givenProblems(o).bank?.en).toMatch(said);
+    expect(verdict(o).fail.map((x) => x.en).some((x) => said.test(x))).toBe(true);
   });
 });
