@@ -2,6 +2,9 @@ import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import type { FileFee } from "./billing";
 import type { Charge, State } from "./types";
+import type { Seller } from "./env";
+import { A_BILLING_UI } from "./billing-ui";
+import { fmtDate } from "../format";
 
 // What the billing card and the new file's last step say about the company's account: each a catalogue message, its
 // amounts in dinars to the fils (amounts are kept in fils: billing.ts).
@@ -41,3 +44,25 @@ export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amou
 export const amountWords = (fils: number): Bi => renderBi(msg("billing.amount", { amount: kwd(fils) }));
 /** A file a broker opens for its client on Sila: the client pays, from its own account (never its numbers to the broker). */
 export const clientPaysWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("billing.clientPays", { org: { org } }), { st });
+
+/**
+ * The receipt for a payment to the company's balance (audit 228 KBS-04): who received it (the seller, from the server's
+ * settings), from whom, when, how much, how it was paid and its reference. None for a test payment, where no money moved.
+ */
+export function receiptOf(st: Pick<State, "orgs">, c: Charge, seller: Seller): { title: Bi; fields: { label: Bi; value: Bi; mono?: boolean }[] } | null {
+  if (c.kind !== "topup" || !c.pay || c.pay.gateway === "sim") return null;
+  const o = st.orgs[c.org], same = (s: string): Bi => ({ en: s, ar: s });
+  return { title: A_BILLING_UI.receipt, fields: [
+    { label: A_BILLING_UI.receiptNumber, value: same(c.pay.ref), mono: true },
+    { label: A_BILLING_UI.receiptDate, value: { en: fmtDate(c.at, "en"), ar: fmtDate(c.at, "ar") } },
+    { label: A_BILLING_UI.receivedBy, value: seller.name },
+    { label: A_BILLING_UI.sellerAddress, value: seller.address },
+    { label: A_BILLING_UI.sellerRegistration, value: same(seller.registration), mono: true },
+    ...(seller.tax ? [{ label: A_BILLING_UI.sellerTax, value: same(seller.tax), mono: true }] : []),
+    { label: A_BILLING_UI.receivedFrom, value: o?.name ?? same(c.org) },
+    ...(o?.ids.cr ? [{ label: A_BILLING_UI.buyerRegistration, value: same(o.ids.cr), mono: true }] : []),
+    { label: A_BILLING_UI.receiptAmount, value: amountWords(c.amount) },
+    { label: A_BILLING_UI.payBy, value: c.pay.method === "knet" ? A_BILLING_UI.knet : A_BILLING_UI.card },
+    { label: A_BILLING_UI.receiptFor, value: A_BILLING_UI.receiptForBalance },
+  ] };
+}

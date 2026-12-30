@@ -1,12 +1,15 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { CreditCard } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { accountOf, billing, freeLeft, PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, paymentsOff, refundAsked } from "@/lib/sila/billing";
-import { balanceWords, chargeWords, feeWords, payWords, refundAskedWords } from "@/lib/sila/billing-words";
+import { balanceWords, chargeWords, feeWords, payWords, receiptOf, refundAskedWords } from "@/lib/sila/billing-words";
+import { sellerSet } from "@/lib/sila/env";
+import type { Charge } from "@/lib/sila/types";
+import { PrintDocs } from "./paper";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
 import { canAskRefund, canTopUp, paysForFiles } from "@/lib/sila/policy";
 import { askBalanceRefund } from "@/lib/sila/store";
@@ -60,15 +63,18 @@ export function PayButton({ amount, back, className }: { amount: number; back: P
 }
 
 export function BillingCard({ me }: { me: Me }) {
-  const { lang } = useT();
+  const { lang, L } = useT();
   const say = useSay();
   const back = usePaymentReturn();
   const b = billing();
   const [kd, setKd] = useState(() => String((b?.fee ?? 0) / 1000));
+  const [receipt, setReceipt] = useState<Charge | null>(null);
   if (!b || !paysForFiles(me.st, me.actor)) return null;
   const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = paysForFiles(me.st, me.actor), may = canTopUp(me.st, me.actor) && !paymentsOff(me.org);
   const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= PAY_LEAST && fils <= PAY_MOST;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
+  // (a payment's receipt, printed on its own page: audit 228 KBS-04)
+  const seller = sellerSet(), shown = receipt && seller ? receiptOf(me.st, receipt, seller) : null;
   return (
     <Card id="billing">
       <CardHeader title={say(A_BILLING_UI.title)} sub={say(paymentsOff(me.org) ? A_BILLING_UI.off : feeWords(b.fee, left))} />
@@ -90,12 +96,18 @@ export function BillingCard({ me }: { me: Me }) {
           <ul className="divide-y divide-line">
             {lines.map((c) => <li key={c.id} className="grid grid-cols-[6rem_minmax(0,1fr)_auto] gap-3 py-2">
               <span className="text-muted">{fmtDate(c.at, lang)}</span>
-              <span className="min-w-0 break-words">{say(chargeWords(me.st, c))}</span>
+              <span className="min-w-0 break-words">{say(chargeWords(me.st, c))}{seller && receiptOf(me.st, c, seller) && <button type="button" onClick={() => setReceipt(c)} className="ms-2 text-[12.5px] font-medium text-accent-text hover:underline">{say(A_BILLING_UI.printReceipt)}</button>}</span>
               <bdi className={cx("tabular-nums whitespace-nowrap", c.amount > 0 ? "text-sea-600" : "")}>{c.amount ? fmtFils(c.amount / 1000, lang) : "—"}</bdi>
             </li>)}
           </ul>
         </div>}
       </div>
+      {shown && <PrintDocs ids={[]} st={me.st} onDone={() => setReceipt(null)} cover={<div className="p-10 text-[13px]">
+        <h1 className="text-[20px] font-semibold">{say(shown.title)}</h1>
+        <dl className="mt-6 grid grid-cols-[12rem_minmax(0,1fr)] gap-x-6 gap-y-2">
+          {shown.fields.map((f) => <Fragment key={L(f.label)}><dt className="text-muted">{say(f.label)}</dt><dd className={f.mono ? "ltr text-start font-mono" : ""}>{say(f.value)}</dd></Fragment>)}
+        </dl>
+      </div>} />}
     </Card>
   );
 }

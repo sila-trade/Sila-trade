@@ -27,6 +27,20 @@ export const A_BILLING_UI = {
   knet: b("KNET", "كي نت"),
   card: b("Card", "بطاقة"),
   statement: b("Statement", "كشف الحساب"),
+  // (the receipt for a payment to the balance: the seller from the server's settings; audit 228 KBS-04)
+  receipt: b("Receipt", "إيصال استلام"),
+  receiptNumber: b("Receipt number", "رقم الإيصال"),
+  receiptDate: b("Date", "التاريخ"),
+  receivedBy: b("Received by", "المستلم"),
+  sellerAddress: b("Address", "العنوان"),
+  sellerRegistration: b("Commercial registration", "السجل التجاري"),
+  sellerTax: b("Tax registration number", "رقم التسجيل الضريبي"),
+  receivedFrom: b("Received from", "مستلم من"),
+  buyerRegistration: b("Its commercial registration", "سجله التجاري"),
+  receiptAmount: b("Amount received", "المبلغ المستلم"),
+  receiptFor: b("For", "مقابل"),
+  receiptForBalance: b("Credit to the company's balance with Sila, for its shipment files", "رصيد لحساب الشركة لدى صلة، لملفات شحناتها"),
+  printReceipt: b("Receipt", "الإيصال"),
   // (what is left of the balance given back on the company's ask: audit 228 KBS-05)
   askRefund: b("Ask for the balance back", "اطلبوا رد الرصيد"),
   // (payments switched off for the company by Sila: said on its own Billing, never a fee asked; SIM-S1-208)

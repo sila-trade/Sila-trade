@@ -16,6 +16,11 @@ export const gateway = () => current;
 export const simulated = () => (current?.name === "sim" ? (current as SimGateway) : null);
 
 export function usePayments(config: Config) {
+  // (who receipts name as receiving the money: the server's settings, all of them or none; audit 228 KBS-04)
+  const c = config;
+  if (c.SELLER_NAME && c.SELLER_NAME_AR && c.SELLER_ADDRESS && c.SELLER_ADDRESS_AR && c.SELLER_REGISTRATION) {
+    setEnv({ seller: { name: { en: c.SELLER_NAME, ar: c.SELLER_NAME_AR }, address: { en: c.SELLER_ADDRESS, ar: c.SELLER_ADDRESS_AR }, registration: c.SELLER_REGISTRATION, ...(c.SELLER_TAX_NUMBER ? { tax: c.SELLER_TAX_NUMBER } : {}) } });
+  }
   if (config.PAYMENTS === "sim") current = simGateway();
   else if (config.PAYMENTS === "tap" && config.TAP_SECRET_KEY) current = tapGateway({ key: config.TAP_SECRET_KEY, api: config.TAP_API, merchant: config.TAP_MERCHANT_ID });
   else return;

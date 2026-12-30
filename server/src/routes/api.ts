@@ -13,7 +13,7 @@ import type { Config } from "../config";
 import { execute, HttpError, parseArgs, type Outcome } from "../core/execute";
 import { deleteAccount } from "../auth/account-deletion";
 import { COMMAND_BODY_LIMIT, isSigned, REGISTRY } from "../core/registry";
-import { agencyDesksSet, agencyPreview, billingSet, inSandbox, nowIso } from "@core/env";
+import { agencyDesksSet, agencyPreview, billingSet, inSandbox, nowIso, sellerSet } from "@core/env";
 import { awaitsVerification, joinLinkOpen, mustRegister } from "@core/policy";
 import { companyAt, foundOf } from "@core/actions";
 import { joinToken } from "../auth/join";
@@ -203,6 +203,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       ...(agencyDesksSet() ? { agencyDesks: agencyDesksSet() } : {}),
       // (what a file costs, where Sila charges: billing.ts)
       ...(billingSet() ? { billing: billingSet() } : {}),
+      // (who receipts name as receiving the money, where it is set: audit 228 KBS-04)
+      ...(sellerSet() ? { seller: sellerSet() } : {}),
       // a customs or agency desk: the posts read ("all": every one), and the open files at each, for its location picker
       ...(!only && w.viewer.kind === "seat" && (w.viewer.ws === "customs" || w.viewer.ws === "agency")
         ? { posts: deskPosts(w.viewer, { posts }) ?? "all", postCounts: await postCounts(pool, w.viewer) } : {}),
