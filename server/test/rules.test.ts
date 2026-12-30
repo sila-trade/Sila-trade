@@ -164,7 +164,8 @@ describe("a duty-free origin through a free zone", () => {
     expect(signalsOf(st, s).find((x) => x.key === "check-origin")).toMatchObject({ level: "high", stake: expect.any(Number) });
     // the duty at stake is each line's duty at the tariff's rate
     const claim = originClaim(st, s)!;
-    expect(claim.stake).toBe(Math.round(claim.goods.reduce((a, g) => a + g.kwd, 0)));
+    // (to the fils: audit 228 KDL-10)
+    expect(claim.stake).toBeCloseTo(claim.goods.reduce((a, g) => a + g.kwd, 0), 3);
   });
   it("the declaration sheet shows the duty a failing claim leaves, as the file does, not none", () => {
     const { st, s } = desks();

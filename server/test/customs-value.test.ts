@@ -105,7 +105,7 @@ describe("the duty at stake, as the file pays duty", () => {
 
   it("a duty-free origin claim the certificate doesn't back: the tariff's duty at stake, none under the file's exemption", () => {
     const id = open({ country: "SA" }); invoice(id, { origin: "SA" }); packing(id, 1000, "SA");
-    expect(originClaim(st, file(id))!.stake).toBe(154);
+    expect(originClaim(st, file(id))!.stake).toBe(153.5);
     COMMANDS.setIndustry(st, imp, { ref: "PAI-IE-1", on: AT, codes: ["841451"] });
     COMMANDS.addDocument(st, imp, id, "EXEMPTION", { name: "letter.pdf", size: 4096, mime: "application/pdf" }, { number: "B9-1" });
     COMMANDS.recordDutyExempt(st, imp, id, "industry", "B9-1");

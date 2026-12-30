@@ -21,6 +21,19 @@ export const HOME: { country: string; city: Bi; timeZone: string; locale: Record
  * is not in the ICC's ATA carnet chain, so goods enter temporarily on a declaration for temporary admission with a
  * guarantee (GCC Common Customs Law Arts. 89-94). Said on the file, never refusing the upload.
  */
+/**
+ * Excise (box 48B): Kuwait approved the GCC Unified Agreement on Excise Tax and has announced neither when it is levied,
+ * on which goods nor at what rates, so the box says it isn't levied yet, with its source and the day Sila checked, and
+ * the lines of the goods the agreement names say it is expected. Other Gulf states' rates are never put in its place
+ * (the owner's decision on audit 228 KDL-06). `expected`: the tariff headings, tobacco (chapter 24) and soft and energy
+ * drinks (2202), the agreement's goods as Sila reads them, not announced by Kuwait.
+ */
+export const EXCISE = {
+  levied: false as const,
+  source: { by: "Decree-Law 140/2026 approving the GCC Unified Agreement on Excise Tax (Kuwait Al-Youm No. 1819, 29 November 2026): its start, goods and rates not announced by Kuwait (the owner's decision on audit 228 KDL-06)", at: "2026-12-30" },
+  expected: ["24", "2202"],
+};
+
 export const NOT_ACCEPTED: { type: "ATA"; source: { by: string; at: string } }[] = [
   { type: "ATA", source: { by: "ICC World Chambers Federation, the ATA carnet countries (the owner's decision on audit 228 KCF-04)", at: "2026-12-30" } },
 ];

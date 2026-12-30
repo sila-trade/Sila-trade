@@ -58,7 +58,7 @@ The declaration sheet names the box of every value by the form's own label (`web
 
 - **Header:** 3 type, 4 post, 5 delivery order, 6 importer, 7/10/16 net, gross, packages, 8 the truck's plate (land), 11 the vessel or road carrier, 12 commercial registration, 14 voyage or flight, 17 transport document, 18 port of loading, 19 marks, 20 port of discharge, 24 origin, 25 invoice value, 26/27 currency and rate (with its source and day), 28 CIF in dinars, 38/39 broker and licence, 43 the importer's customs code, 45 Sila's reference.
 - **Items:** 22 code, 23 description, 24 origin, 25 value, 28 CIF in dinars, 29 rate, 31 customs duty, 32/33 packages and kind, 34/35 quantity in the tariff's unit, 36/37 net and gross, 37A the anti-dumping measure's TSAIP bulletin (where Sila holds it, the applying instruction always named), 37B the anti-dumping duty.
-- **Totals:** 48 customs duty, 48C anti-dumping duty, 48A VAT and 48B excise empty (Kuwait levies neither; Sila never computes them). Every figure is Sila's estimate; customs assesses the duty.
+- **Totals:** 48 customs duty, 48C anti-dumping duty, 48A VAT empty (Kuwait levies none) and 48B excise "not levied until announced" with its source (Decree-Law 140/2026 approved the GCC agreement; audit 228 KDL-06; Sila never computes them). Every figure is Sila's estimate; customs assesses the duty.
 - **Not on the sheet:** 1, 2 (MicroClear's numbers), 40, 41 (the agencies' releases, after filing), 47, 49-59 (charges, totals and payment: customs' and eServices'); 9, 21, 30, 42 (content or codes not published); 12A, 13, 44 (Sila holds no value); 15, 46 (export or transit only).
 
 ## Sources

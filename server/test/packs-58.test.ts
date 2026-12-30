@@ -51,7 +51,7 @@ describe("pack 58 through Sila's rules", () => {
     COMMANDS.shareWithBank(st, imp, id, "qibla", [item(id, "PROFORMA").doc!], [item(id, "LC").key]);
     send(id, qibla, "LC", { number: c.number, date: c.date, currency: f.currency, total: f.total, latestShipment: c.latest, validUntil: c.expiry,
       availableWith: "Any bank", presentationDays: c.days, calls: ["INV", "PL", "BL", "COO", "HEALTH", "PHYTO"], consigneeAsked: "order_issuing_bank" });
-    send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: "CFR", total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: c.number });
+    send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm, total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: c.number });
     send(id, sup, "PL", { number: f.plNo, date: f.dates.inv, lines: lines(f) });
     send(id, sup, "HEALTH", { number: f.health.number, date: f.health.date, verifyRef: f.health.verify, issuingBody: f.health.body, produced: f.lines[0].produced, covers: { batches: f.lines.map((l: F) => l.batch) } });
     send(id, sup, "PHYTO", { number: f.phyto.number, date: f.phyto.date, issuingBody: f.phyto.body });

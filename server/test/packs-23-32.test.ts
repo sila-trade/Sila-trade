@@ -50,7 +50,7 @@ const pay = { payBank: SUP.bank.name, payBic: SUP.bank.bic, payAccount: SUP.bank
 const rule = (f: F) => f.incoterm.split(" ")[0];
 const proforma = (id: string, f: F, withBank = true) => send(id, sup, "PROFORMA", { number: f.proformaNo, date: f.dates.pi, currency: f.currency, incoterm: rule(f), total: f.total, lines: lines(f), ...(withBank ? pay : {}) });
 const invoice = (id: string, f: F, o: Parameters<typeof lines>[1] & { tag?: string; incoterm?: string; total?: number; credit?: boolean; producer?: boolean } = {}) =>
-  send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: o.incoterm ?? rule(f), total: o.total ?? f.total, marks: f.marks, lines: lines(f, o), ...pay,
+  send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: o.incoterm ?? f.incoterm, total: o.total ?? f.total, marks: f.marks, lines: lines(f, o), ...pay,
     // (a medical or cosmetic invoice names the maker and the local agent or distributor, MOH 340/2025 Art. 3(1): the
     // importer, the distributor these goods are sold to; audit DOC-009)
     ...(o.producer ? { producerName: f.producer.ar, agentName: "Nour Trading Co" } : {}) }, o.tag ?? "INV");
@@ -191,7 +191,7 @@ describe("packs 23 to 32 through Sila's rules", () => {
     const id = open(f, { mode: "land", post: "nuwaiseeb", payment: "open" });
     COMMANDS.answerOrder(st, sup, id, true);
     proforma(id, f, false);
-    const inv = (year: number, tag: string) => send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: f.total, marks: f.marks, lines: lines(f, { year: true }).map((l: F, i: number) => (i === 1 ? { ...l, year } : l)), ...pay }, tag);
+    const inv = (year: number, tag: string) => send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm, total: f.total, marks: f.marks, lines: lines(f, { year: true }).map((l: F, i: number) => (i === 1 ? { ...l, year } : l)), ...pay }, tag);
     inv(f.badYear, "inv-v1");
     const v1 = check(id, "vehicle-age"); log(`28 v1 ${v1}`);
     // (past the age: a warning, the Ministry's vehicles committee approves it; audit 228 KRG-07)
@@ -312,11 +312,11 @@ describe("packs 23 to 32 through Sila's rules", () => {
     send(id, actorOf(bank), "LC", { number: f.credit.number, date: f.dates.lc, currency: f.currency, total: f.total, latestShipment: f.credit.latest, validUntil: f.credit.expiry,
       availableWith: "Any bank", presentationDays: f.credit.days, calls: ["INV", "PL", "BL"], consigneeAsked: "order_issuing_bank" }, "LC");
     const ref = () => againstTerms(st, file(id)).find((r) => r.label.en === "Credit number on the invoice");
-    send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: f.credit.badRef }, "inv-v1");
+    send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm, total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: f.credit.badRef }, "inv-v1");
     log(`32 asked: ${asked(id)}`);
     const v1 = ref(); log(`32 v1 ${v1?.ok} ${v1?.detail.en} | credit ${check(id, "credit")}`);
     expect(v1?.ok).toBe(false);
-    send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: rule(f), total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: f.credit.number }, "inv-v2");
+    send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm, total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: f.credit.number }, "inv-v2");
     expect(ref()?.ok).toBe(true);
     send(id, sup, "PL", { number: f.plNo, date: f.dates.inv, lines: lines(f) });
     send(id, sup, "ENTRYDECL", { number: f.entry.number, date: f.entry.date, issuedIn: "SA", issuingBody: f.entry.office, entitlement: f.entry.entitlement, dutyPaid: true });

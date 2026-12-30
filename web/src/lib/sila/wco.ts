@@ -61,7 +61,8 @@ export function wcoDataset(st: State, s: Shipment) {
   const exported = exportDeclOf(st, s);
   // the duties as the declaration sheet estimates them, box by box (declaration-form.ts): each item's value in dinars
   // (box 28), its customs duty (29, 31) and its anti-dumping duty apart (37A, 37B), the totals (48, 48C). Never VAT or
-  // excise (48A, 48B): Kuwait levies neither. Sila's estimates: customs assesses the duty.
+  // excise (48A, 48B): Kuwait levies no VAT and its excise isn't announced yet (home.ts EXCISE). Sila's estimates: customs
+  // assesses the duty.
   const est = inv?.lines?.length ? sheetDuty(st, s) : undefined, home = HOME.currency.code;
   const cur = inv?.currency?.trim().toUpperCase() || s.currency;
   // (each line in its own invoice's currency, where the file's invoices are in more than one: audit CR6-003)

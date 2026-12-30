@@ -63,7 +63,8 @@ export function levels(orders: Order[]): string[][] {
 
 /** The reviewed table: the orders, then each configuration's chronology (configurations with the same orders together). */
 export function table(): string {
-  const rows = ORDERS.map((o) => `| ${o.step} | ${eventWords(o.does)} | ${o.after.map(eventWords).join("; ")} | ${when(o)} | ${o.rule} |`);
+  // (an order Sila recommends and flags, letting the step go ahead, says so: audit 228 KWF-07)
+  const rows = ORDERS.map((o) => `| ${o.step} | ${eventWords(o.does)} | ${o.recommended ? "recommended (Sila flags it, and the step can go ahead): " : ""}${o.after.map(eventWords).join("; ")} | ${when(o)} | ${o.rule} |`);
   const groups = new Map<string, { names: string[]; orders: Order[] }>();
   for (const x of configurations()) {
     const key = x.orders.map((o) => o.id).join(",");
@@ -79,8 +80,9 @@ export function table(): string {
     "# Workflow table: the order an import runs in",
     "",
     "Generated from `web/src/lib/sila/workflow/flows.ts` by `server/test/workflow.test.ts`; do not edit by hand. Each order",
-    "says what never happens before what; every walk of every configuration in `server/test/journeys.test.ts` is checked",
-    "against them. Sources: docs/build/TRADE-FLOWS.md.",
+    "says what never happens before what, or, marked recommended, the order Sila recommends: it flags a step taken earlier",
+    "and lets it go ahead. Every walk of every configuration in `server/test/journeys.test.ts` takes the recommended order",
+    "and is checked against them all. Sources: docs/build/TRADE-FLOWS.md.",
     "",
     "## The orders",
     "",

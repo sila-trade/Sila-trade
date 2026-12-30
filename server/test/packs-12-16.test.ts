@@ -37,7 +37,7 @@ const open = (f: Record<string, any>, more: Partial<NewShipment>) => COMMANDS.cr
   value: Math.round(f.total), share: true, broker: "mirqab", autoRelease: true, ...more } as NewShipment) as string;
 const bank = { payBank: P.SUPPLIER.bank.name, payBic: P.SUPPLIER.bank.bic, payAccount: P.SUPPLIER.bank.account };
 const proforma = (id: string, f: Record<string, any>, n: string, withBank = true) => send(id, sup, "PROFORMA", { number: n, date: f.dates.pi, currency: f.currency, incoterm: f.incoterm.split(" ")[0], total: f.total, lines: lines(f), ...(withBank ? bank : {}) });
-const invoice = (id: string, f: Record<string, any>, keep: string[] = [], open = false) => send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm.split(" ")[0], total: f.total, marks: f.marks, lines: lines(f, keep), ...(open ? bank : {}) });
+const invoice = (id: string, f: Record<string, any>, keep: string[] = [], open = false) => send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm, total: f.total, marks: f.marks, lines: lines(f, keep), ...(open ? bank : {}) });
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => {

@@ -22,6 +22,13 @@ export function hasArrived(s: Pick<Shipment, "eta" | "checklist">, now: number |
   const order = s.checklist.find((i) => i.type === "DO");
   return !!order && (order.state === "checked" || order.state === "in_review");
 }
+/**
+ * The goods are in by the carrier's own word, not by their expected day: the delivery order, or the carrier's arrival
+ * notice, is on the file (checked or with its checker). From then the arrival is a day past, and moves only earlier
+ * (the owner's decision on audit 228 KWF-06: a declaration approved, then the arrival moved ahead, read "not arrived").
+ */
+export const arrivedInFact = (s: Pick<Shipment, "checklist">) =>
+  s.checklist.some((i) => (i.type === "DO" || i.type === "ARRIVAL") && (i.state === "checked" || i.state === "in_review"));
 /** Two dates of a file run in order: the later one is not before the earlier (arrival after departure, after loading). */
 export const datesInOrder = (first?: string, then?: string) => !first || !then || kwDay(first) <= kwDay(then);
 /** Days from today to the expected arrival in Kuwait (negative once it is past); none while no date is known. */

@@ -29,7 +29,8 @@ export type FormBox = (typeof FORM_BOXES)[number];
  *   unknown    its content or its code list is not published
  *   notHeld    Sila holds no value for it
  *   notImport  it is for an export or a transit, not for an import for home use
- *   notLevied  Kuwait levies no such tax today: Sila never computes it, and the sheet shows the box empty
+ *   notLevied  Kuwait levies no such tax today: Sila never computes it (VAT none; excise approved, not announced:
+ *              the sheet says so, home.ts EXCISE)
  */
 export type NotFilled = "customs" | "unknown" | "notHeld" | "notImport" | "notLevied";
 export const NOT_ON_SHEET: Partial<Record<FormBox, NotFilled>> = {

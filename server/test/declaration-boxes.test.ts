@@ -145,10 +145,11 @@ describe("the duties box by box", () => {
     expect(row(id, "Currency")!.v).toMatch(/1 USD = 0\.307 KWD \(Central Bank of Kuwait \(CBK\), 1 Oct 2026\)/);
   });
 
-  it("VAT and excise (48A, 48B): empty, never computed", () => {
+  // (excise approved, not announced: said so on 48B, never computed; audit 228 KDL-06, excise-box.test.ts)
+  it("VAT and excise (48A, 48B): never computed, VAT empty, excise not levied until announced", () => {
     const id = open("853650900001");
     expect(row(id, "VAT")!.v).toBe("—");
-    expect(row(id, "Excise tax")!.v).toBe("—");
+    expect(row(id, "Excise tax")!.v).toMatch(/^Not levied until Kuwait announces it/);
     const d = wcoDataset(st, file(id));
     for (const g of d.Declaration.GoodsShipment.GovernmentAgencyGoodsItem) expect(g.DutyTaxFee.map((x) => x.TypeCode).filter((c) => c === "VAT" || c === "EXC")).toEqual([]);
     expect(d.sila.declarationBoxes).toMatchObject({ "48A": null, "48B": null });

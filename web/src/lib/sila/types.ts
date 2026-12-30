@@ -1135,6 +1135,8 @@ export type Shipment = {
   freeUntil?: string;
   /** the warning that the free time ends, last sent: the day it was for and the days that were left (actions.ts remindDue) */
   freeWarned?: string;
+  /** the land filing's window, as reminded: its day and band (actions.ts remindDue; audit 228 KWF-09) */
+  lapseWarned?: string;
   payment?: Payment;
   /** a documentary collection's terms (URC 522): documents against payment, or against acceptance of the draft */
   collection?: Collection;
@@ -1275,7 +1277,7 @@ export type Shipment = {
   /** each correction of a record another body's decision stands on, by whoever recorded it, with its reason (the
    * owner, 24 December 2026): the filing number, customs' release, the originals' courier, the advance's confirmation,
    * a cancellation undone, the port of discharge after loading */
-  corrections?: { what: "filing" | "release" | "courier" | "advance" | "restore" | "discharge"; from?: string; to?: string; at: string; by: string; why: string }[];
+  corrections?: { what: "filing" | "release" | "courier" | "advance" | "restore" | "discharge" | "lapsed"; from?: string; to?: string; at: string; by: string; why: string }[];
   /**
    * The file's credit cancelled by agreement, as the file's cancellation asks while the credit stands (UCP 600 Art.
    * 10(a)): the importer asks its bank, the bank sends the cancellation to the beneficiary under its reference, the

@@ -2,6 +2,7 @@ import { termOf } from "../mode-words";
 import { type Bi, listIn } from "../../i18n";
 import { counted, fragment, isMessage, type Msg, msg, type RefOf, renderBi, type Words } from "../msg";
 import type { MailKind } from "../mail";
+import { PERIODS } from "../periods";
 import { CUSTOMS, OPERATOR } from "../gov";
 import type { BankActKind, BankSet, DdKey, Disposal, ChecklistItem, DocType, Mandate, Org, Person, Question, Shipment, State, Ws } from "../types";
 import { docOn, itemsNamed, billType } from "../catalog";
@@ -115,6 +116,10 @@ export const EVENTS = {
   /** ...and the bank on the day it may return them (URC 522 Art. 26(c)(iii)). */
   "reminder.unpaidReturn": (_st: unknown, x: { s: Shipment; set: BankSet & { to: string } }): EventNotice[] =>
     [{ to: x.set.to, title: msg("notice.remindDue.7", { file: { code: x.s.id } }), body: msg("notice.remindDue.8", { exporter: { org: x.s.exporter } }), href: "", file: x.s.id, set: x.set.id, mail: "bank_act" }],
+  /** A land declaration filed ahead of goods not in: its window ends in a few days, or has passed (audit 228 KWF-09). */
+  "reminder.landLapse": (_st: unknown, x: { s: Shipment; on: string; past: boolean }): EventNotice[] =>
+    [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to, title: msg("notice.landLapse.1", { past: { key: x.past ? "yes" : "no" }, days: { code: String(PERIODS.landFilingLapseDays) }, on: { date: x.on }, file: { code: x.s.id } }),
+      body: msg("notice.landLapse.2"), href: "", file: x.s.id, mail: "reminder" as const })),
   /** The carrier's free time ends in three days, or tomorrow, on goods not released: the importer and its broker. */
   "reminder.freeTime": (_st: unknown, x: { s: Shipment; until: string }): EventNotice[] =>
     [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to, title: msg("notice.freeTime.1", { on: { date: x.until }, file: { code: x.s.id } }),

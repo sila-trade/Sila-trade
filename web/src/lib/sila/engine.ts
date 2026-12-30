@@ -3110,6 +3110,10 @@ function termsCheck(s: Shipment, inv?: Doc, number?: string): Check {
     detail: renderBi(msg("engine.incoterm.opened", { ...which, said: { text: termsWords({ incoterm: inv.incoterm?.trim() ?? "" }) }, file: { text: termsWords(s) } })) };
   if (f.place && i.place && !invoiceNamesPlace(s, i.place) && !samePlace(f.place, i.place)) return { key: "terms", label, state: "fail", docs: [inv.id],
     detail: renderBi(msg("engine.incoterm.names", { ...which, said: { text: termsWords({ incoterm: inv.incoterm?.trim() ?? "" }) }, file: { text: termsWords(s) } })) };
+  // (every Incoterms 2020 rule is named with its place, "FOB Ningbo": a rule alone is a flag, never a hold, and the
+  // declaration sheet states the file's place under it; audit 228 KDL-12)
+  if (!i.place) return { key: "terms", label, state: "warn", docs: [inv.id],
+    detail: renderBi(msg("engine.incoterm.noPlace", { ...which, rule: { code: i.rule }, file: { text: termsWords(s) }, has: { key: f.place && f.rule === i.rule ? "yes" : "no" } })) };
   return { key: "terms", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [{ text: termsWords(s) }] } })) };
 }
 
@@ -3569,7 +3573,8 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   // once their documents are in, value.ts valueUplift; run C2, 14 December: the stake was the invoice's alone)
   const cv = customsValue(st, s), uplift = cv.complete && cv.rated ? valueUplift(cv) : 1;
   const goods = lines.map((l) => { const rate = rateOf({ ...l, origin: "" }), c = l.currency ?? cur.currency, kwd = toKwd(l.value, c) * uplift; return { l, rate, kwd: roundTo(HOME.currency.code, kwd * rate / 100), value: roundTo(HOME.currency.code, toKwd(l.value, c)) }; });
-  const stake = Math.round(goods.reduce((a, g) => a + g.kwd, 0));
+  // (to the fils, as every duty figure is said: rounded to the dinar it printed as exact, "KWD 744.000"; audit 228 KDL-10)
+  const stake = roundTo(HOME.currency.code, goods.reduce((a, g) => a + g.kwd, 0));
   const producer = coo?.producer ? st.orgs[coo.producer] : undefined;
   const exp = st.orgs[s.exporter];
   const zone = producer?.freeZone ?? (exp?.id === producer?.id || !producer ? exp?.freeZone : undefined);

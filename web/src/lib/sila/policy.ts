@@ -967,6 +967,11 @@ export const canAnswerReturn = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && kwGoodsIn(s) && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);
 export const canCorrectFiling = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && a.org === s.broker && isDeclaredState(s) && !!filedNumber(s) && !!person(st, a);
+/** A land declaration filed ahead of the goods that the customs system cancelled, the goods not in within its window
+ * (Customs Instruction 24/2026): its broker records it, and the declaration goes back to preparation, the broker kept
+ * (the owner's decision on audit 228 KWF-09). */
+export const canRecordLapse = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && s.mode === "land" && a.org === s.broker && filedInCustoms(s) && !releaseOf(s) && !!filedNumber(s) && !!person(st, a);
 /** Customs' release recorded with the wrong reference or day, or by mistake: the company that recorded it. */
 export const canCorrectRelease = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && releaseOf(s)?.org === a.org && !!person(st, a);
@@ -986,10 +991,10 @@ export const canRestoreFile = (st: St, s: Shipment, a: Actor) =>
 export const canChangeDischarge = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && actsForImporter(st, s, a) && shipped(s) && !isDeclaredState(s) && !!person(st, a);
 /** The records a company may correct on a file now, in the order the file made them. */
-export type CorrectionKind = "filing" | "release" | "courier" | "advance" | "restore" | "discharge";
+export type CorrectionKind = "filing" | "lapsed" | "release" | "courier" | "advance" | "restore" | "discharge";
 export const correctionsFor = (st: St, s: Shipment, a: Actor): CorrectionKind[] => ([
   ["advance", canWithdrawAdvance], ["courier", canCorrectCourier], ["discharge", canChangeDischarge], ["filing", canCorrectFiling],
-  ["release", canCorrectRelease], ["restore", canRestoreFile],
+  ["lapsed", canRecordLapse], ["release", canCorrectRelease], ["restore", canRestoreFile],
 ] as const).filter(([, can]) => can(st, s, a)).map(([k]) => k);
 /** The ports the goods may be discharged at instead, by the file's mode and where they come from. */
 export const dischargePosts = (s: Shipment) => Object.entries(POSTS).filter(([id, p]) => id !== s.post && p.mode === s.mode && postTakes(p, s.origin.from ?? s.origin.country)).map(([id]) => id);

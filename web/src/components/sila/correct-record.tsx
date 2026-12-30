@@ -8,7 +8,7 @@ import { TEXT_MAX } from "@/lib/sila/types";
 import { POSTS } from "@/lib/sila/catalog";
 import { modeTerms } from "@/lib/sila/mode-words";
 import { correctionsFor, dischargePosts, type CorrectionKind } from "@/lib/sila/policy";
-import { changeDischarge, correctCourier, correctFiling, correctRelease, restoreCancelled, withdrawAdvance } from "@/lib/sila/store";
+import { changeDischarge, correctCourier, correctFiling, correctRelease, recordLapse, restoreCancelled, withdrawAdvance } from "@/lib/sila/store";
 import { CORRECT_UI } from "@/lib/sila/correct-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { useSay } from "@/components/sila/bits";
@@ -34,6 +34,7 @@ export function CorrectRecord({ s, me, open, onClose }: { s: Shipment; me: Me; o
   const go = async () => {
     const r = why.trim(), id = s.id, a = me.actor;
     const ok = kind === "filing" ? await correctFiling(a, id, no.trim(), r)
+      : kind === "lapsed" ? await recordLapse(a, id, r)
       : kind === "release" ? await correctRelease(a, id, off ? { off: true } : { ...(ref.trim() ? { ref: ref.trim() } : {}), ...(on ? { on } : {}) }, r)
       : kind === "courier" ? await correctCourier(a, id, courier.trim(), ref.trim(), r)
       : kind === "advance" ? await withdrawAdvance(a, id, r)

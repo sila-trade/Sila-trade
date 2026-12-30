@@ -1,7 +1,7 @@
 import { type Bi, arFem, listIn } from "../i18n";
 import { fmtDate } from "../format";
 import { APPROVED_BODIES } from "./agency";
-import { eblBill, originGroup } from "./catalog";
+import { eblBill, originGroup, RULES } from "./catalog";
 import { appointStage } from "./checklist-words";
 import { importerSeat, agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, deliveredAgainstSaid, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
@@ -58,7 +58,9 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const day = (iso: string | undefined) => b(fmtDate(iso, "en"), fmtDate(iso, "ar"));
 
   // how whoever owes it gets it, before it reaches the file: as "you" (the reader owes it) and as a third person
-  const group = originGroup(s.origin.country);
+  // (the certificate's own agreement, from its rule, GCC or GAFTA: a file of Egyptian goods shipped from a GCC state
+  // named the GCC certificate from the file's country; audit 228 KDL-10)
+  const form = RULES.find((r) => r.id === it.rule)?.form, group = form === "gcc" || form === "arab" ? form : originGroup(s.origin.country);
   // (each as the catalogue says it, to the reader that owes it and of another: `sheet.gets.*`)
   // (the ids are this table's own, `sheet.gets.*`, each taking `who` and the values it names)
   const said = msg as unknown as (id: MsgId, p: Record<string, Ref>) => Msg;

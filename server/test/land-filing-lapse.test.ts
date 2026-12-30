@@ -31,9 +31,10 @@ describe("a land declaration filed before arrival says the day customs cancels i
   it("the file's declaration line names the day, in both languages", () => {
     const s = filed({ eta: "2099-01-01T08:00:00.000Z" }), w = overviewWords(st, s).declaration!;
     const day = landFilingLapse(s)!;
-    expect(w.en).toMatch(/Customs cancels it on .+ if the goods haven't arrived by then \(Customs Instruction 24\/2026\)/);
+    // (the customs system may cancel it, never said as certain: audit 228 KWF-09)
+    expect(w.en).toMatch(/Filed ahead of the goods \(Customs Instruction 24\/2026\): the customs system may cancel it if they haven't arrived by .+, so check its status there/);
     expect(w.ar).toContain("التعليمات الجمركية 24/2026");
     expect(day.slice(0, 10)).toBe("2026-10-31");
-    expect(overviewWords(st, { ...s, mode: "sea" }).declaration!.en).not.toMatch(/cancels/);
+    expect(overviewWords(st, { ...s, mode: "sea" }).declaration!.en).not.toMatch(/cancel/);
   });
 });

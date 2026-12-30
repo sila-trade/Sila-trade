@@ -24,7 +24,9 @@ export type When = { payment?: Payment[]; collection?: ("dp" | "da")[]; mode?: M
  * One order: `does` (a trace event, trace.ts) never happens before every event in `after` has. An event written
  * "a|b" is whichever of them happens first.
  */
-export type Order = { id: string; step: string; does: string; after: string[]; when?: When; why: string; rule: string };
+/** `recommended`: Sila recommends the order and flags a step taken earlier, never holds it (the owner's decision on audit
+ * 228 KWF-07: Sila recommends, it doesn't force); the walks still take it. */
+export type Order = { id: string; step: string; does: string; after: string[]; when?: When; why: string; rule: string; recommended?: true };
 
 /** The payments that go through the banks (types.ts throughBanks). */
 const BANKS: Payment[] = PAYMENT_KINDS.filter((p) => throughBanks({ payment: p }));
@@ -117,6 +119,10 @@ export const ORDERS: Order[] = [
     why: "Documents against payment: released only once paid.", rule: "URC 522 Art. 7(c); TRADE-FLOWS P3.8" },
   { id: "collection-release-da", step: "P3.8", does: "bank:accepted", after: ["importer:honoured"], when: { payment: ["cad"], collection: ["da"] },
     why: "Documents against acceptance: the bank releases them once the importer has accepted the draft.", rule: "URC 522 Art. 7; TRADE-FLOWS P3.8" },
+  // (the accepted draft paid at its maturity, after the documents went against its acceptance: the remittance follows it;
+  // audit 228 KWF-07, the D/A chronology had the proceeds remitted before the documents went)
+  { id: "collection-paid-da", step: "P3.9", does: "bank:paid", after: ["bank:accepted"], when: { payment: ["cad"], collection: ["da"] },
+    why: "Documents against acceptance: the importer pays the draft it accepted at its maturity, after the documents were released against the acceptance.", rule: "URC 522 Art. 7; TRADE-FLOWS P3.7, P3.9" },
   { id: "collection-remit", step: "P3.9", does: "bank:remitted", after: ["bank:released|bank:paid|bank:delivered"], when: { payment: ["cad"] },
     why: "The collecting bank remits the proceeds once paid: by the importer, or by the party the seller had the documents released to against payment.", rule: "URC 522 Art. 16(a); TRADE-FLOWS P3.9" },
 
@@ -166,7 +172,7 @@ export const ORDERS: Order[] = [
   { id: "original-after-bill", step: "P1.4", does: "bill:in", after: ["in:transport"], when: { payment: OUTSIDE_BANKS, mode: ["sea"], bill: ["paper"] },
     why: "The carrier issues the original bills of lading to the shipper, which sends them on to the importer by courier, or has them released by telex.",
     rule: "Maritime Law Art. 178; TRADE-FLOWS P1.4" },
-  { id: "do-original", step: "P1.5", does: "in:DO", after: ["bill:in|guarantee"], when: { payment: OUTSIDE_BANKS, mode: ["sea"], bill: ["paper"] },
+  { id: "do-original", step: "P1.5", does: "in:DO", after: ["bill:in|guarantee"], when: { payment: OUTSIDE_BANKS, mode: ["sea"], bill: ["paper"] }, recommended: true,
     why: "The shipping agent issues the delivery order against an original bill of lading handed in, endorsed by the importer (or against the bank's shipping guarantee): it reaches the importer by courier, unless the bill was released by telex.",
     rule: "Maritime Law Art. 178, 185; TRADE-FLOWS P1.4–P1.5, P2.2" },
 
@@ -176,7 +182,8 @@ export const ORDERS: Order[] = [
     rule: "CCL Art. 27(1), 48; URC 522 Art. 7(c); UCP 600; TRADE-FLOWS S11, S14" },
   { id: "ready-after-docs", step: "S14", does: "told:ready", after: ["in:seller-docs"],
     why: "The broker declares from the checked documents: it is told the file is ready once they are in.", rule: "CCL Art. 47–49; TRADE-FLOWS S14" },
-  { id: "approve-after-release", step: "S14", does: "decl:approved", after: [RELEASED], when: { payment: BANKS, guarantee: false },
+  // (the originals still at the bank flag only: customs may take the declaration on the copies, procedure.ts docsAtBank)
+  { id: "approve-after-release", step: "S14", does: "decl:approved", after: [RELEASED], when: { payment: BANKS, guarantee: false }, recommended: true,
     why: "Paid through the banks, the declaration is filed from the originals the bank releases.", rule: "CCL Art. 27(1); TRADE-FLOWS S11, S14" },
   { id: "approve-after-guarantee", step: "S14", does: "decl:approved", after: ["guarantee"], when: { payment: BANKS, guarantee: true },
     why: "Taken against the bank's shipping guarantee, the declaration is filed from copies, against the importer's undertaking to produce the originals.", rule: "CCL Art. 27(1), 48; TRADE-FLOWS S14, P4.x" },

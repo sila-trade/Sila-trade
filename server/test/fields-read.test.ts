@@ -12,6 +12,7 @@ const MARKERS: Record<string, string> = {
   creditAskedAt: "the credit is asked once: a second ask joins the first",
   digestAt: "the day's e-mail goes once a day",
   freeWarned: "each free-time warning goes once",
+  lapseWarned: "each land filing's window reminder goes once",
   presentConsent: "the seller's consent to present through the banks, said in the file's history when given",
   mailed: "a notice e-mailed when it happened is left out of the day's e-mail",
   corrections: "each correction kept as its record (who, when, from, to, why); its history line says it to everyone on the file",

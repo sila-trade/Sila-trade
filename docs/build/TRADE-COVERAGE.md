@@ -46,7 +46,7 @@ is the yardstick: whether a CargoX customer can do it.
 ## 3. The 36 key trade documents (UN/CEFACT KTDDE)
 
 All 36 are in Sila's library except the organic-products certificate, the advance ruling, the excise documents (Kuwait
-levies no excise) and the transit document (transit is out). What matters is whether each can be asked of the party that
+levies no excise yet: approved, not announced) and the transit document (transit is out). What matters is whether each can be asked of the party that
 has it, which the "Ask for a document" exit (step 3) gives for every one.
 
 | Area | Documents | Status |

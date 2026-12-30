@@ -1,9 +1,9 @@
 import { counted, dottedIn, fragment, msg, renderBi, inLang } from "./msg";
 import { fmtAmount, fmtDate, fmtFils, fmtNum, roundTo } from "../format";
-import { HOME, isHome } from "./home";
+import { EXCISE, HOME, isHome } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
-import { CARRIAGE_TYPES, COUNTRY, GCC, docNamed, docOn, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
+import { CARRIAGE_TYPES, COUNTRY, GCC, docNamed, docOn, incotermOf, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
 import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, goodsOrigins, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
@@ -124,7 +124,8 @@ function sheetDutyNow(st: State, s: Shipment, unshown: ClaimGroup[] = []) {
   // each item as the customs declaration states it (declaration-form.ts): its value in dinars with the freight and
   // insurance its terms leave out (box 28, at the rate of the currency row, boxes 26 and 27), the anti-dumping duty on
   // its own (box 37B, under its bulletin, 37A) and the customs duty (box 31), the two adding up to the line's estimate
-  // (audit DEC-05, DEC-07). No VAT or excise: Kuwait levies neither, and Sila never computes them (boxes 48A, 48B).
+  // (audit DEC-05, DEC-07). No VAT, which Kuwait doesn't levy, and no excise, approved but not announced yet (home.ts
+  // EXCISE): Sila never computes them (boxes 48A, 48B).
   const each = est.each.map((x, i) => {
     const kwd = entry ? 0 : x.kwd, value = toKwd(lines[i].value, lines[i].currency ?? cur);
     // (each duty from the item's value in dinars, as box 28 states it, rounded half up: audit DT-06)
@@ -340,7 +341,8 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: inLang(tx, msg("filing.x27")), v: inv?.number ?? "—", from: inv, id: true },
       { k: inLang(tx, msg("filing.x28")), v: inv ? fmtDate(inv.date, lang) : "—", from: inv },
       // (the invoice that doesn't state its terms isn't their source: the file's apply, and the check says so)
-      { k: inLang(tx, msg("filing.x29")), v: termsWords({ incoterm: inv?.incoterm ?? s.incoterm ?? "—" })[lang], from: inv?.incoterm ? inv : undefined },
+      // (the invoice's rule and named place; a rule it states alone, the file's place under the same rule: audit 228 KDL-12)
+      { k: inLang(tx, msg("filing.x29")), v: termsWords(((i, f) => i.rule && !i.place && f.place && f.rule === i.rule ? s : { incoterm: inv?.incoterm ?? s.incoterm ?? "—" })(incotermOf(inv?.incoterm), incotermOf(s.incoterm)))[lang], from: inv?.incoterm ? inv : undefined },
       // how the importer pays the supplier, by the term's name alone: the credit and the banks are the sale's, not customs'
       ...(s.payment ? [{ k: inLang(tx, msg("filing.x30")), v: L(paymentOf(s)!.name) }] : []),
       // (invoices in more than one currency: each with its own rate)
@@ -357,10 +359,12 @@ function sheetRowsNow(st: State, s: Shipment, broker: Org, { L, tx, lang }: Word
       { k: inLang(tx, msg("filing.x35")), v: v.invoice && v.rated ? inLang(tx, msg("filing.cif", { value: { money: v.kwd, fils: true }, freight: { key: valueWithoutKey(v) }, after: { key: v.afterImport ? "apart" : v.dutyInPrice ? "ddp" : "none" },
         apart: { money: v.afterImport?.amount ?? 0, currency: v.afterImport?.currency } })) : "—", box: ["28"] },
       // the customs duty (box 48), and the anti-dumping duty apart from it (48C) where a measure in force covers an item;
-      // VAT and excise (48A, 48B) empty: Kuwait levies neither, and Sila never computes them
+      // VAT (48A) empty: Kuwait levies none. Excise (48B): not levied until Kuwait announces it, said with its source and
+      // the day Sila checked, and the lines of the goods it is expected on (home.ts EXCISE; audit 228 KDL-06)
       { k: inLang(tx, msg("filing.x36")), v: dutySaid(st, s, { L, tx, lang }, "customs") ?? "—", from: gcc ? coo : undefined, box: ["48"] },
       { k: L(boxLabel("48A")), v: "—", box: ["48A"] },
-      { k: L(boxLabel("48B")), v: "—", box: ["48B"] },
+      { k: L(boxLabel("48B")), v: ((at) => inLang(tx, at.length ? msg("filing.excise.expected", { on: { date: EXCISE.source.at }, n: { n: at.length }, lines: { list: at.map((x) => ({ code: String(x) })) } }) : msg("filing.excise.notYet", { on: { date: EXCISE.source.at } })))(
+        goodsLines(st, s).flatMap((l, i) => (EXCISE.expected.some((h) => l.hs.replace(/\D/g, "").startsWith(h)) ? [i + 1] : []))), box: ["48B"] },
       ...(est.antiDumpingKwd > 0 ? [{ k: inLang(tx, msg("declForm.antiDumpingRow")), v: est.rated ? fmtFils(est.antiDumpingKwd, lang) : "—", box: ["48C"] as const }] : []),
     ],
     [
