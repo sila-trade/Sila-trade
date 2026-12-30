@@ -10,7 +10,7 @@ const L0 = ENTERED_LIMITS, AMOUNT: Range = [0, L0.amountMax], PACKAGES: Range = 
 export const FIGURES: { top: Record<string, Range>; covers: Record<string, Range>; line: Record<string, Range> } = {
   top: { total: AMOUNT, grossKg: AMOUNT, netKg: AMOUNT, premium: AMOUNT, afterImport: AMOUNT, packages: PACKAGES, usanceDays: [L0.usanceMin, L0.usanceMax], toleranceLess: [0, L0.toleranceMax] },
   covers: { qty: AMOUNT, netKg: AMOUNT, grossKg: AMOUNT, packages: PACKAGES },
-  line: { qty: AMOUNT, unitPrice: AMOUNT, value: AMOUNT, netKg: AMOUNT, grossKg: AMOUNT, packages: PACKAGES, year: [L0.yearMin, L0.yearMax] },
+  line: { qty: AMOUNT, unitPrice: AMOUNT, value: AMOUNT, netKg: AMOUNT, grossKg: AMOUNT, packages: PACKAGES, year: [L0.yearMin, L0.yearMax], duty: AMOUNT },
 };
 const outside = (v: unknown, [min, max]: Range) => typeof v === "number" && (v < min || v > max);
 /** The first figure past its range: its field, its line (where it is a line's), and the range. */
