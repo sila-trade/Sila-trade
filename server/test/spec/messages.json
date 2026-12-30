@@ -6361,6 +6361,28 @@
    "mail": [
     "update"
    ]
+  },
+  {
+   "en": "The filing's window ended on {date}: {file}",
+   "ar": "انتهت مهلة البيان في {date}: {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "The filing's window ends on {date}: {file}",
+   "ar": "تنتهي مهلة البيان في {date}: {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "reminder"
+   ]
   }
  ]
 }
