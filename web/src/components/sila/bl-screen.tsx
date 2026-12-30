@@ -240,12 +240,12 @@ function Editor({ s, st, org, person }: { s: Shipment; st: State; org: string; p
         <div className="min-w-0 space-y-5">{drawn("main")}</div>
         <div className="xl:sticky xl:top-6 xl:self-start">{drawn("side")}</div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", subject: s.id }}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="company" act={{ name: "issueBl", args: [s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending ? boarded : undefined] }}
         signer={{ name: person.name, role: person.role, org: st.orgs[org].name, unnamed: person.unnamed }}
         title={say(bw.signTitle(kind))}
         fields={[{ label: say(T_BL_SCREEN_UI.number), value: bl.number, mono: true }, { label: say(T_BL_SCREEN_UI.shipment), value: s.id, mono: true }, { label: say(T_BL_SCREEN_UI.issuedAs), value: kindOf(amending ? bl.kind ?? kind : kind).name }, ...(!amending && stage !== "approved" ? [{ label: say(T_BL_SCREEN_UI.draft), value: say(bw.notApproved) }] : []), { label: say(T_BL_SCREEN_UI.to), value: L(st.orgs[bl.shipper]?.name ?? { en: "", ar: "" }) }, { label: say(SEA_BILL_FIELDS.vessel), value: `${f.vessel} · ${f.voyage}` }, ...(!amending && boarded ? [{ label: say(T_BL_SCREEN_UI.shippedOnBoard), value: tx(fmtDate(boarded, "en"), fmtDate(boarded, "ar")) }] : []), ...(kind === "ebl" ? rulebookField : [])]}
         confirmLabel={amending ? say(T_BL_SCREEN_UI.reissue) : say(T_BL_SCREEN_UI.issue)}
-        onSigned={() => issueBl(actor, s.id, amending ? bl.kind ?? kind : kind, needsRulebook, asksAgent ? agent : undefined, !amending ? boarded : undefined)} />
+        onSigned={(a) => issueBl(actor, ...a)} />
     </>
   );
 }

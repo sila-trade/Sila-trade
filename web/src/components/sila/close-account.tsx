@@ -38,7 +38,7 @@ export function CloseCompanyCard({ me }: { me: Me }) {
       {open.length
         ? <p className="mt-3 text-[13px]">{say(T_CLOSE_ACCOUNT_UI.finishOrCancelTheseFiles)} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && say(T_CLOSE_ACCOUNT_UI.text)}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && say(andMoreWords(open.length - 5))}</p>
         : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}</button>}
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany" }}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany", args: [] }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
         title={say(closeTitleWords(me.st, me.org.id))}
         fields={[{ label: say(UI.company), value: L(me.org.name) },

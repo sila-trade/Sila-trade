@@ -49,7 +49,7 @@ export function CreditCancel({ s, me, card }: { s: Shipment; me: Me; card?: unkn
         {stand && <Btn wait={needOf([[!ref.trim(), T_CREDIT_CANCEL_UI.yourReference]])} ask onClick={() => setAct({ kind: "record", cancelled: false })} className={cancelAccepted(s) === false ? btn.primary : btn.secondary}>{say(T_CREDIT_CANCEL_UI.recordItStanding)}</Btn>}
       </div>
       <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company" signer={signer(me)}
-        act={{ name: act?.kind === "send" ? "sendCreditCancel" : act?.kind === "answer" ? "answerCreditCancel" : "recordCreditCancel", subject: s.id }}
+        act={act?.kind === "send" ? { name: "sendCreditCancel", args: [s.id, ref.trim()] } : act?.kind === "answer" ? { name: "answerCreditCancel", args: [s.id, act.accept, act.accept ? "" : why.trim()] } : { name: "recordCreditCancel", args: [s.id, !!act?.cancelled, ref.trim()] }}
         title={act ? say(cw.act(act)) : ""}
         fields={[
           { label: say(DOC.LC.name), value: k.ref, mono: true },

@@ -83,6 +83,8 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
   // offered, never asked: one quiet line under the party's own work, not a card with a call to act (the owner: a GCC
   // producer, or any supplier nothing requires it of, is asked for its documents, not its company's details)
   const offer = c.data.offer;
+  // a paper as it is signed and sent: its uploaded file
+  const asDoc = (x: File | null) => (x ? { name: x.name, size: x.size ?? 48_000, ...(x.sha256 ? { sha256: x.sha256, mime: x.mime } : {}) } : undefined);
   return (
     <>
       {offer ? (
@@ -180,16 +182,15 @@ export function VerifyCompany({ me, className, onLink, footer, card }: { me: Me;
           </fieldset>
         </div>
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "giveKyb" }} title={ta(VERIFY_ADDRESSED.verifyYourCompany)}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={{ name: "giveKyb", args: [{ registryNo: f.registryNo.trim(), authority: f.authority.trim(), issued: f.issued ? new Date(f.issued).toISOString() : undefined, signatory: f.signatory.trim(), title: f.title.trim() || undefined, iban: f.iban.trim() || undefined, bank: (f.iban.trim() && f.bank.trim()) || undefined }, asDoc(file), f.iban.trim() ? asDoc(letter) : undefined, asDoc(auth)] }} title={ta(VERIFY_ADDRESSED.verifyYourCompany)}
         fields={[
           { label: say(UI.company), value: L(o.name) },
           { label: say(VERIFY_UI.registry), value: `${f.authority} · ${f.registryNo}` },
           { label: say(VERIFY_UI.signsForIt), value: f.title ? `${f.signatory}, ${f.title}` : f.signatory },
           ...(f.iban.trim() ? [{ label: say(VERIFY_UI.account), value: f.bank ? `${f.iban} · ${f.bank}` : f.iban }] : []),
         ]}
-        onSigned={async () => {
-          const asDoc = (x: File | null) => (x ? { name: x.name, size: x.size ?? 48_000, ...(x.sha256 ? { sha256: x.sha256, mime: x.mime } : {}) } : undefined);
-          const ok = await giveKyb(me.actor, { registryNo: f.registryNo.trim(), authority: f.authority.trim(), issued: f.issued ? new Date(f.issued).toISOString() : undefined, signatory: f.signatory.trim(), title: f.title.trim() || undefined, iban: f.iban.trim() || undefined, bank: (f.iban.trim() && f.bank.trim()) || undefined }, asDoc(file), f.iban.trim() ? asDoc(letter) : undefined, asDoc(auth));
+        onSigned={async (a) => {
+          const ok = await giveKyb(me.actor, ...a);
           // (the form stays as typed on a refusal: audit CR10-004)
           setSign(false); if (ok) setOpen(false);
         }} />

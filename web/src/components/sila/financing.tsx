@@ -6,7 +6,7 @@ import { useSay } from "./bits";
 import { financingWords } from "@/lib/sila/acts-words";
 import { murabahaContractRef } from "@/lib/sila/bank";
 import { anotherBankFor, canAnswerFinancing, canAskFinancing, canRecordSale } from "@/lib/sila/policy";
-import { addDocument, answerFinancing, askFinancing, recordMurabahaSale } from "@/lib/sila/store";
+import { askFinancing, recordMurabahaSale, sendSigned } from "@/lib/sila/store";
 import { AddDocument } from "./add-document";
 import { AnotherBank, NameBank } from "./bank-space";
 import type { Me } from "@/lib/sila/me";
@@ -110,7 +110,7 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
         )}
       </div>
       {/* the bank's decision on the financing, or the importer's record of it from the bank's letter: signed (audit t4-11) */}
-      <SignDrawer open={signing && !!deciding} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerFinancing", subject: s.id }}
+      <SignDrawer open={signing && !!deciding} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerFinancing", args: deciding === "grant" ? [s.id, true, ref, due || undefined] : [s.id, false, ref, undefined, why] }}
         title={say(deciding === "grant" ? FINANCING_UI.financingGranted : FINANCING_UI.financingDeclined)}
         fields={[
           { label: say(FINANCING_UI.shipment), value: s.id, mono: true },
@@ -120,14 +120,13 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
           ...(deciding === "decline" ? [{ label: say(FINANCING_UI.reason), value: why.trim() }] : []),
         ]}
         confirmLabel={say(FINANCING_UI.signAndRecord)}
-        onSigned={async () => {
-          const ok = deciding === "grant" ? await answerFinancing(me.actor, s.id, true, ref, due || undefined) : await answerFinancing(me.actor, s.id, false, ref, undefined, why);
-          if (ok) { setSigning(false); setDeciding(""); }
+        onSigned={async (_, act) => {
+          if (await sendSigned(me.actor, act)) { setSigning(false); setDeciding(""); }
         }} />
       {letter && <AddDocument s={s} me={me} open={letter} onClose={() => setLetter(false)} send={{
-        type: "FINLETTER", act: "addDocument", title: say(fw.letterTitle),
+        type: "FINLETTER", title: say(fw.letterTitle),
         fields: [{ label: say(FINANCING_UI.shipment), value: s.id, mono: true }, { label: say(FINANCING_UI.from), value: bank }],
-        run: (file, entered) => addDocument(me.actor, s.id, "FINLETTER", file, entered) }} />}
+        act: (file, entered) => ({ name: "addDocument", args: [s.id, "FINLETTER", file, entered] }) }} />}
       <NameBank s={s} me={me} open={naming} onClose={() => setNaming(false)} />
       {asking && <AnotherBank s={s} me={me} onClose={() => setAsking(false)} />}
     </Card>

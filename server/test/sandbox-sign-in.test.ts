@@ -68,7 +68,7 @@ describe("the sandbox's own sign-in", () => {
     expect(r.json().home).toMatch(/^\/(trade|workspaces)\/$/);
     expect((await b.me()).statusCode).toBe(200);
     // (no Keycloak session behind it: the statement signs at once, recorded as the sandbox's)
-    const begun = await b.begin("A test statement");
+    const begun = await b.begin("A test statement", [], { name: "addDocument", args: ["SF-26-0412", "NOTE", { name: "document.pdf", size: 1, sha256: "0".repeat(64) }, { number: "N-SANDBOX" }] });
     expect(begun.confirmed).toBeTruthy();
     const done = await b.finish(begun.id, { method: "idp" });
     expect(done.statusCode).toBe(200);

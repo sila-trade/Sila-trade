@@ -296,7 +296,7 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
       {me && ship && surrenderAsk(doc)?.to === me.org.id && <div className="border-t border-line px-4 py-3"><SurrenderAnswer s={ship} me={me} doc={doc} /></div>}
       {me && ship && (
         <SignDrawer open={!!act} onClose={() => setAct(null)} tone="company"
-          act={{ name: reach ? "surrenderElsewhere" : e.dcsa?.api ? "askSurrender" : act === "surrender" ? "surrenderEbl" : "eblToPaper", subject: ship.id }}
+          act={reach ? { name: "surrenderElsewhere", args: [ship.id, doc.id] } : e.dcsa?.api ? { name: "askSurrender", args: [ship.id, doc.id, act === "paper" ? "paper" : "delivery"] } : { name: act === "surrender" ? "surrenderEbl" : "eblToPaper", args: [ship.id, doc.id] }}
           title={say(hw!.signTitle(act === "surrender" ? "surrender" : "paper"))}
           fields={[{ label: say(PAPER_UI.ebl), value: doc.number, mono: true }, { label: say(PAPER_UI.carrier), value: reach ? `${reach.name} (${reach.platform})` : name(e.carrier) },
             ...(act === "surrender" && !reach && !e.dcsa?.api ? [{ label: say(PAPER_UI.surrenderTo), value: name(agent ?? "") }] : [])]}

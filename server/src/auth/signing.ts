@@ -31,23 +31,27 @@ export type Statement = { title: string; fields: { label: string; value: string 
  * password (each still shown and confirmed, its evidence naming the sign-in it rests on), as GitHub's sudo mode does.
  */
 export const SIGNING_WINDOW = 15;
-/** The act a signature is for: the signed command, and what it acts on (its file, the broker, the paper, the post). */
-export type Act = { name: string; subject?: string };
+/** The act a signature is for: the signed command, what it acts on (its file, the broker, the paper, the post), and the
+ * arguments it runs with, as the server validated them: a signature is for that data alone, and a change to any of it
+ * after signing is detected (Law 20/2014, Art. 19; audit 228 KSEC-02). */
+export type Act = { name: string; subject?: string; args: unknown[] };
 export type Method = "idp" | "name" | "code";
 /** The cookie a code-signed signature on a link names (its keyed hash): the same browser's next statements on that link sign on it. */
 export const SITTING = "sila_sitting";
 /** What a signed command acts on, from its arguments: the first, when it names something. */
 export const subjectOf = (args: unknown[]) => (typeof args[0] === "string" ? args[0] : undefined);
-/** The act bound to a signature: the command, its subject, and the company signing; one act's signature is no other's. */
-export const actDigest = (act: Act, org: string) => createHash("sha256").update(`sila/act/v1\n${canonical({ name: act.name, subject: act.subject ?? null, org })}`).digest("hex");
+/** The act bound to a signature: the command, its subject, its arguments, and the company signing; one act's signature
+ * is no other's, nor the same act's with other data. */
+export const actDigest = (act: Act, org: string) => createHash("sha256").update(`sila/act/v2\n${canonical({ name: act.name, subject: act.subject ?? null, org, args: act.args })}`).digest("hex");
 /** Acts on an eBL's title: each takes its own signature, never one a recent sign-in covers. */
 const TITLE = new Set(["issueBl", "transferEbl", "surrenderEbl", "eblToPaper", "answerSurrender", "sendEblAway", "surrenderElsewhere", "askSurrender"]);
 const b64u = (b: Uint8Array) => Buffer.from(b).toString("base64url");
-const TAG = "sila/sign/v1\n";
+const TAG = "sila/sign/v2\n";
 
-/** The statement's digest: what the signer saw, the act it is for, who they are and when, in canonical JSON. */
+/** The statement's digest: what the signer saw, the act it is for and the data it runs with, who they are and when, in
+ * canonical JSON: the fingerprint the ledger event of the act keeps. */
 export const statementDigest = (s: Statement, signer: { org: string; person: string | null }, at: string, act: Act) =>
-  createHash("sha256").update(TAG + canonical({ title: s.title, fields: s.fields, act: act.name, subject: act.subject ?? null, org: signer.org, person: signer.person, at })).digest("hex");
+  createHash("sha256").update(TAG + canonical({ title: s.title, fields: s.fields, act: act.name, subject: act.subject ?? null, args: act.args, org: signer.org, person: signer.person, at })).digest("hex");
 
 type Row = { id: string; user_id: string | null; session_id: string | null; request: string | null; person: string | null; org: string; digest: string; nonce: string; state: string; method: string | null; evidence: (Pending & { codeOf?: string }) | null; created_at: string };
 /** a signature waiting for the code Sila e-mailed: the code's keyed hash, where it went, and the tries at it */
@@ -204,7 +208,8 @@ export async function finishSigning(pool: Pool, config: Config, w: Who, id: stri
 
 /**
  * Use a signature for the command it was made for (in the command's transaction): once, by its signer, while fresh,
- * and only for the act it was begun for (the same command, on the same file or subject, for the same company).
+ * and only for the act it was begun for (the same command, on the same file or subject, with the same arguments, for
+ * the same company): its digest is computed again from what is about to run, and anything else is refused.
  */
 export async function useSignature(q: Q, id: string, by: { userId: string | null; request: string | null; org: string }, command: string, act: Act) {
   const r = (await q.query<{ id: string; digest: string; method: string }>(

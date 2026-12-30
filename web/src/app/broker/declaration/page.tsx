@@ -369,7 +369,7 @@ function Inner() {
           </Scroll>
         )}
       </Card>
-      <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", subject: s.id }} title={say(approveTitle(s))}
+      <SignDrawer open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", args: [s.id] }} title={say(approveTitle(s))}
         fields={[{ label: say(DECLARATION_UI.file), value: s.id, mono: true }, { label: say(DECLARATION_UI.importer), value: L(imp.name) }, { label: say(DECLARATION_UI.lines), value: String(lines.length) }, { label: say(DECLARATION_UI.hsCodes), value: listIn([...new Set(lines.map((l) => l.hs))], "en", { and: false }), mono: true }, { label: say(DECLARATION_UI.invoiceTotal), value: totalSaid }]}
         confirmLabel={say(DECLARATION_UI.approveDeclaration)} onSigned={() => void (async () => { if (declStage(s) === "not_ready") await prepareDeclaration(me.actor, s.id); await approveDeclaration(me.actor, s.id); })()} />
     </>

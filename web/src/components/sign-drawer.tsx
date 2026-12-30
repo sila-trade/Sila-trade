@@ -4,6 +4,7 @@ import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine,
 import { type Bi, initialsOf } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
+import type { SignedAct } from "@/lib/sila/store";
 import { currentMe, signInHere } from "@/lib/live/session";
 import { LIVE } from "@/lib/mode";
 import { hash as fakeHash } from "@/lib/sila/engine";
@@ -22,20 +23,23 @@ import { TEXT_MAX } from "@/lib/sila/types";
 import { retryWords } from "@/lib/sila/live-ui";
 
 export type SignField = { label: string; value: string; mono?: boolean };
+
 export type SignTone = "company" | "broker" | "gov" | "admin" | "danger";
 
-type Props = {
+type Props<A extends SignedAct = SignedAct> = {
   open: boolean;
   onClose: () => void;
-  onSigned: () => void;
+  /** the act, sent with the arguments signed (held from the moment the panel opened) */
+  onSigned: (args: A["args"], act: A) => unknown;
   title: string;
   fields: SignField[];
   tone?: SignTone;
   confirmLabel?: string;
   /** who signs; defaults to the signed-in person (the request link has no session) */
   signer?: { name: Bi; role: Bi; org: Bi; unnamed?: boolean };
-  /** the act signed: its command and what it acts on (the file, the broker, the paper, the post); the signature is for it alone */
-  act: { name: string; subject?: string };
+  /** the act signed: its command and the arguments it is sent with, the same ones `onSigned` sends; the signature is for
+   * that act with that data alone (audit 228 KSEC-02) */
+  act: A;
   /** a document signed and sent: the signer certifies what it states is accurate, in the statement it signs */
   certify?: boolean;
   /** a choice the signer makes before signing, shown above what is signed (its value is among the fields): the importer's
@@ -56,16 +60,19 @@ const LIVE_METHODS: Record<Method, [typeof Fingerprint, Bi, Bi]> = {
  * product the statement is fixed and hashed on the server as the panel opens, the signer proves it is them, and the
  * signature goes with the act; the demo walks through the same steps without a server.
  */
-export function SignDrawer(props: Props) {
-  return props.open ? <Layer><Panel {...props} /></Layer> : null;
+export function SignDrawer<A extends SignedAct>(props: Props<A>) {
+  return props.open ? <Layer><Panel {...(props as unknown as Props)} /></Layer> : null;
 }
 
-function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act, certify, choice }: Props) {
+function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabel, signer, act: opened, certify, choice }: Props) {
+
   const say = useSay();
   const { t, L, lang } = useT();
   const me = useMe();
   const [method, setMethod] = useState<"passkey" | "mobileid" | Method>("passkey");
-  const [begun, setBegun] = useState<Begun | null>(null);
+  // the statement Sila fixed, for what the panel showed when it was fixed: one fixed for anything else is no longer it
+  const [made, setMade] = useState<{ b: Begun; for: string; act: SignedAct } | null>(null);
+  const setBegun = (b: Begun | null) => setMade(b ? { b, for: shown, act: opened } : null);
   const [secret, setSecret] = useState("");
   const [mailed, setMailed] = useState("");
   const [error, setError] = useState("");
@@ -75,12 +82,21 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
   // (a document's sender certifies, by signing, that what it states is accurate: its origin, its goods, its figures)
   const certified = say(SIGN_UI.iCertifyThatWhatThis);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
+  // live: the statement is fixed (and hashed on the server) when the panel opens, and fixed again whenever what it shows
+  // changes before it is signed (a choice made in the panel: the consent to send files to customs), so what is signed is
+  // what was shown, and the act goes with the data signed
+  const statement = { title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act: opened };
+  const shown = JSON.stringify(statement);
+  // live, the statement is the one fixed for what is shown, kept once signing has started; the act goes with the data
+  // signed (audit 228 KSEC-02)
+  const begun = made && (made.for === shown || phase !== "idle") ? made.b : null;
+  const act = LIVE ? made?.act ?? opened : opened;
   // signed: "Signed" shows a moment, then the panel eases out before the act goes on
   const [leaving, setLeaving] = useState(false);
   // the act goes on (the form behind stays hidden until it has), then the panel is gone
   const finish = (hold: number) => setTimeout(() => {
     setLeaving(true);
-    setTimeout(() => { Promise.resolve(onSigned() as unknown).finally(onClose); }, 320);
+    setTimeout(() => { Promise.resolve(onSigned(act.args, act)).finally(onClose); }, 320);
   }, hold);
   const [signedAt, setSignedAt] = useState("");
   const panel = useRef<HTMLDivElement>(null);
@@ -123,17 +139,17 @@ function Panel({ onClose, onSigned, title, fields, tone = "company", confirmLabe
     return say(SIGN_UI.couldNotSign);
   };
 
-  // live: the statement is fixed (and hashed on the server) when the panel opens
-  const begin = (on: () => boolean = () => true) => beginSigning({ title, fields: [...fields.map(({ label, value }) => ({ label, value })), ...(certify ? [{ label: say(SIGN_UI.certified), value: certified }] : [])], act })
+  const begin = (on: () => boolean = () => true) => beginSigning(statement)
     .then((b) => { if (on()) { setBegun(b); setMethod(b.methods[0]); } })
     .catch((e) => { if (on()) setError(message(e)); });
   useEffect(() => {
-    if (!LIVE) return;
+    // (once signing has started, what it started on stands)
+    if (phase !== "idle" || !LIVE) return;
     let on = true;
     void begin(() => on);
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [shown]);
   // back in the same seat, the statement made afresh under the new session
   const signIn = async () => {
     const was = currentMe();

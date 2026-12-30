@@ -133,6 +133,12 @@ function Wizard({ client }: { client: string }) {
     try { await opened(appointing); } finally { opening.current = false; setBusy(false); }
   };
   const opened = async (appointing?: { broker?: string; email?: string; share: boolean }) => {
+    // the broker appointed as signed (the broker and the consent, an appointment that covers every shipment given to it),
+    // before the file opens: the file then opens with its broker, or waiting for it, as under an appointment already
+    // made (audit 228 KSEC-02: a signature is for the data signed, and the file has no id until it opens)
+    const appointed = appointing?.email ? await appointBrokerByEmail(me.actor, appointing.email, appointing.share)
+      : appointing?.broker ? await appointBroker(me.actor, appointing.broker, appointing.share).then((state) => state && { broker: appointing.broker!, state }) : undefined;
+    if (appointing && !appointed) return;
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // further suppliers: a new one invited by its e-mail, as the first
@@ -140,8 +146,8 @@ function Wizard({ client }: { client: string }) {
     for (const o of others) more.push({ exporter: o.exporter === "__new" ? await inviteOrg(me.actor, o.newName.trim(), o.newCountry, o.newEmail.trim()) : o.exporter, codes: o.codes, ...(o.origin ? { origin: o.origin } : {}), ...(o.from ? { from: o.from } : {}) });
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
-    const waiting = appointing ? undefined : awaited || undefined;
-    const to = appointing ? undefined : broker || (mailedYours ? onSila : "") || undefined;
+    const waiting = appointed ? (appointed.state === "requested" ? appointed.broker : undefined) : awaited || undefined;
+    const to = appointed ? (appointed.state === "active" ? appointed.broker : undefined) : broker || (mailedYours ? onSila : "") || undefined;
     // the goods' lines stand in for the invoice's until the supplier sends it; their name and kind come from the tariff
     clearDraft(draftKey);
     const id = await createShipment(me.actor, {
@@ -154,7 +160,7 @@ function Wizard({ client }: { client: string }) {
       // (a broker invited now: its appointment, signed once it registers, carries the consent)
       // (the clearance left to another party: the importer's own answer, for the broker it names)
       // (a client off Sila: its broker holds its seat, and its choice stands, as the importer's does for its own file)
-      share: forClient ? f.share && (clientOffSila(st, importer) || !!st.mandates.find((m) => m.importer === importer && m.broker === me.org.id && m.state === "active")?.shareWithCustoms) : arranging ? f.share : (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
+      share: forClient ? f.share && (clientOffSila(st, importer) || !!st.mandates.find((m) => m.importer === importer && m.broker === me.org.id && m.state === "active")?.shareWithCustoms) : appointing ? appointing.share : arranging ? f.share : (!!to || !!waiting) && f.share && (pick === "invite" || !!mandate?.shareWithCustoms), payment: (f.payment || undefined) as Payment | undefined,
       ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       ...(telex ? { telex: true } : {}),
@@ -171,8 +177,6 @@ function Wizard({ client }: { client: string }) {
     });
     // (not opened: the draft is kept, to try again)
     if (!id) { saveDraft(draftKey, { f, step }); return; }
-    if (appointing?.email) await appointBrokerByEmail(me.actor, appointing.email, appointing.share, id);
-    else if (appointing?.broker) await appointBroker(me.actor, appointing.broker, appointing.share, id);
     clearDraft(draftKey);
     router.push(forClient ? `/broker/file/?id=${id}` : `/trade/shipment/?id=${id}`);
   };
@@ -780,11 +784,11 @@ function Wizard({ client }: { client: string }) {
           </Card>
         </div>
       </div>
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: mail } : { name: "appointBroker", subject: signs }} title={say(WIZARD_UI.customsBrokerAppointment)}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", args: [mail, f.shareNew] } : { name: "appointBroker", args: [signs, signing ? f.shareNew : willShare] }} title={say(WIZARD_UI.customsBrokerAppointment)}
         fields={[{ label: say(WIZARD_UI.customsBroker), value: signing || signs ? L(st.orgs[signing || signs]?.name ?? atMail?.name ?? { en: "", ar: "" }) : mail },
           { label: say(WIZARD_UI.licence), value: st.orgs[signing || signs]?.ids.brokerLicence ?? (atMail && atMail.id === (signing || signs) ? atMail.licence : undefined) ?? (byEmail ? say(WIZARD_UI.checkedBySilaAsIt) : "") },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(WIZARD_UI.thisShipment), value: `${L(draft.goods)}${supplierName ? ` · ${supplierName}` : ""}` }, { label: say(WIZARD_UI.sendToCustomsBeforeArrival), value: (signing || byEmail ? f.shareNew : willShare) ? say(WIZARD_UI.yes) : say(WIZARD_UI.no) }]}
-        confirmLabel={say(WIZARD_UI.signAppointment)} onSigned={() => open(byEmail ? { email: mail, share: f.shareNew } : { broker: signs, share: (signing ? f.shareNew : willShare) })} />
+        confirmLabel={say(WIZARD_UI.signAppointment)} onSigned={(a) => open(byEmail ? { email: a[0], share: a[1] } : { broker: a[0], share: a[1] })} />
     </>
   );
 }

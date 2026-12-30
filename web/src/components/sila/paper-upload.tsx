@@ -16,7 +16,7 @@ import { DOC } from "@/lib/sila/catalog";
 import { NAMES_SIGNERS, paperBasis, PAPER_ISSUER, paperIssuer, validBic, validCarrierCode, validLei } from "@/lib/sila/parties";
 import { Cites } from "./law";
 import type { Me } from "@/lib/sila/me";
-import { addPaper, renewPaper, takePaperNumber } from "@/lib/sila/store";
+import { addPaper, renewPaper, takePaperNumber, type Args } from "@/lib/sila/store";
 import type { CarrierProvider, DocType } from "@/lib/sila/types";
 import { newPaperWords, pagesWords } from "@/lib/sila/upload-words";
 import { paperReplacesWords } from "@/lib/sila/account-words";
@@ -69,6 +69,9 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const cur = st.papers.find((p) => p.org === me.org.id && p.type === type);
   // a paper registered by its number only is waiting for the paper itself
   const isNew = !cur || !st.docs[cur.doc]?.file;
+  // live: the paper as it is signed and sent, with its uploaded file and what was read of it
+  const out = entered ? entryOut(entered) : undefined;
+  const sending: Args<"addPaper"> | undefined = LIVE && file?.sha256 && out ? (Object.keys(changed).length ? [type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out, changed] : [type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out]) : undefined;
   const name = L(DOC[type].name);
   const entryWrong = LIVE && file ? (entered ? entryProblem(type, entered, tx) : null) : null;
   // (the number typed or read against the one registered: said before it is added, the reviewer's same check; t1-02)
@@ -148,12 +151,11 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
           </div>
         )}
       </Modal>
-      <SignDrawer open={sign} onClose={() => setSign(false)} title={title} act={{ name: "addPaper", subject: type }}
+      <SignDrawer open={sign} onClose={() => setSign(false)} title={title} act={{ name: "addPaper", args: sending ?? [type, undefined, out] }}
         fields={[{ label: say(T_PAPER_UPLOAD_UI.document), value: name }, { label: say(T_PAPER_UPLOAD_UI.file), value: file?.name ?? "" }, ...(entered?.number ? [{ label: say(T_PAPER_UPLOAD_UI.number), value: entered.number }] : []), ...(changed.name ? [{ label: say(T_PAPER_UPLOAD_UI.legalName), value: changed.name }] : []), ...(changed.address ? [{ label: say(T_PAPER_UPLOAD_UI.registeredAddress), value: changed.address }] : []), ...(changed.bic ? [{ label: "BIC", value: changed.bic, mono: true }] : []), ...(changed.lei ? [{ label: "LEI", value: changed.lei, mono: true }] : []), ...(changed.code ? [{ label: say(T_PAPER_UPLOAD_UI.carrierCode), value: changed.code, mono: true }] : []), ...(changed.signatories?.length ? [{ label: say(T_PAPER_UPLOAD_UI.authorisedToSign), value: listIn(changed.signatories, "en", { and: false }) }] : []), { label: say(UI.company), value: L(me.org.name) }]}
-        onSigned={async () => {
-          const out = entered ? entryOut(entered) : undefined;
+        onSigned={async (a) => {
           // (closed only once Sila took it: a refusal keeps the paper and what was read of it; audit DEF-007)
-          const ok = LIVE && file?.sha256 && out ? await addPaper(me.actor, type, { name: file.name, size: file.size ?? 0, sha256: file.sha256, mime: file.mime }, out, ...(Object.keys(changed).length ? [changed] : []))
+          const ok = LIVE && sending ? await addPaper(me.actor, ...a)
             // the demo's paper: its file's name, kept with it (the demo holds no bytes)
             : !LIVE && !isNew ? await renewPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : []))
             : !LIVE ? await addPaper(me.actor, type, file ? { name: file.name, size: file.size ?? 48_000 } : undefined, out, ...(Object.keys(changed).length ? [changed] : [])) : true;

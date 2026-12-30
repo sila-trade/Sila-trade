@@ -1,10 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { beginSigning, finishSigning, SIGNING_WINDOW, SITTING, type Proof } from "../auth/signing";
+import { beginSigning, finishSigning, SIGNING_WINDOW, SITTING, subjectOf, type Proof } from "../auth/signing";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
-import { HttpError } from "../core/execute";
+import { HttpError, parseArgs } from "../core/execute";
 import { isSigned } from "../core/registry";
 import { LIMITS, take } from "../auth/ratelimit";
 import { sendError, who } from "../http/caller";
@@ -17,8 +17,9 @@ import { sendError, who } from "../http/caller";
 const statement = z.object({
   title: z.string().trim().min(1).max(300),
   fields: z.array(z.object({ label: z.string().max(100), value: z.string().max(2000) }).strict()).max(30),
-  // the act it is for: a signed command, and the file (or broker, paper, post) it acts on
-  act: z.object({ name: z.string().refine(isSigned, "not a signed act"), subject: z.string().max(120).optional() }).strict(),
+  // the act it is for: a signed command and the arguments it will run with (what it acts on is the server's to read
+  // from them: audit 228 KSEC-02)
+  act: z.object({ name: z.string().refine(isSigned, "not a signed act"), args: z.array(z.unknown()).max(30) }).strict(),
 }).strict();
 const proof = z.discriminatedUnion("method", [
   z.object({ method: z.literal("idp") }),
@@ -40,7 +41,10 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     const w = await who(pool, config, req, { write: true });
     notByKey(w);
     await take(pool, LIMITS.signBegin(w.kind === "seat" ? `user:${w.session.userId}` : `link:${w.requestId}`));
-    const { act, ...st } = parse(statement, req);
+    const { act: asked, ...st } = parse(statement, req);
+    // (the arguments validated as the command validates them, so the data signed is the data that runs)
+    const { args } = parseArgs(asked.name, asked.args, w.caller);
+    const act = { name: asked.name, subject: subjectOf(args), args };
     const begun = await beginSigning(pool, config, w, st, act, { ip: req.ip, userAgent: req.headers["user-agent"], sitting: w.kind === "link" ? req.cookies[SITTING] : undefined });
     // a bank's code goes out now, not with the mailer's next round
     if (begun.methods.includes("code")) bus?.wakeMailer();

@@ -46,12 +46,12 @@ export function AppointButton({ me, broker, className }: { me: Me; broker: strin
         <label className="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="size-4 accent-[#0e2a4f]" />{say(T_APPOINT_UI.sendMyFilesToCustoms)}</label>
         <button onClick={() => setOpen(true)} className={className ?? cx(btn.primary, "px-3 py-1.5")}><Handshake className="size-4" />{say(T_APPOINT_UI.signTheAppointment)}</button>
       </span>
-      <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", subject: broker }} title={say(T_APPOINT_UI.customsBrokerAppointment)}
+      <SignDrawer open={open} onClose={() => setOpen(false)} act={{ name: "appointBroker", args: [broker, share] }} title={say(T_APPOINT_UI.customsBrokerAppointment)}
         fields={[{ label: say(T_APPOINT_UI.customsBroker), value: o ? L(o.name) : "" }, { label: say(T_APPOINT_UI.licence), value: o?.ids.brokerLicence ?? "" },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) },
           ...(files.length ? [{ label: files.length === 1 ? say(T_APPOINT_UI.shipment) : say(T_APPOINT_UI.shipments), value: listIn(files.map((s) => L(fileLine(s))), "en", { and: false }) }] : []),
           { label: say(T_APPOINT_UI.sendToCustomsBeforeArrival), value: share ? say(T_APPOINT_UI.yes) : say(T_APPOINT_UI.no) }]}
-        confirmLabel={say(T_APPOINT_UI.signAppointment)} onSigned={() => appointBroker(me.actor, broker, share)} />
+        confirmLabel={say(T_APPOINT_UI.signAppointment)} onSigned={(a) => appointBroker(me.actor, ...a)} />
     </>
   );
 }

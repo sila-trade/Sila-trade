@@ -1,7 +1,7 @@
 "use client";
 import { ownInitials } from "./spell";
 import { useSyncExternalStore } from "react";
-import { applyTariff, COMMANDS, type CommandName, messageAbout, Missing, type NewShipment, Refused, type Registration } from "./actions";
+import { applyTariff, COMMANDS, type CommandName, isSigned, messageAbout, type SIGNED, Missing, type NewShipment, Refused, type Registration } from "./actions";
 import { reportProblem } from "../problems";
 import { linksFile, openedSinceAsked, recheck } from "./engine";
 import { seed, VERSION } from "./seed";
@@ -143,7 +143,7 @@ function probe<R>(fn: (s: State) => R): { refused?: true } {
 const CREATES = new Set<string>(["addOrg", "addPersonAt"]);
 
 type Fn<N extends CommandName> = (typeof COMMANDS)[N];
-type Args<N extends CommandName> = Fn<N> extends (st: State, a: never, ...args: infer P) => unknown ? P : never;
+export type Args<N extends CommandName> = Fn<N> extends (st: State, a: never, ...args: infer P) => unknown ? P : never;
 type Out<N extends CommandName> = ReturnType<Fn<N>>;
 
 /**
@@ -180,10 +180,13 @@ function tryOnce<N extends CommandName>(name: N, a: Actor | null, ...args: Args<
     if (!QUIET.has(name)) reportProblem(catalogued("store.t1"));
     return notDone();
   }
+  // (a signed act goes as it was signed: its arguments as they are now, before this browser's run of it, which may change
+  // what they hold; audit 228 KSEC-02)
+  const wire = LIVE && isSigned(name) ? JSON.parse(JSON.stringify(args)) as unknown[] : args as unknown[];
   const run = (st: State) => (COMMANDS[name] as (st: State, a: Actor | null, ...args: unknown[]) => Out<N>)(st, a, ...args);
   if (LIVE && transport && CREATES.has(name)) {
     if (probe(run).refused) return notDone();
-    return sent(transport.send(name, args as unknown[]));
+    return sent(transport.send(name, wire));
   }
   const local = update(run);
   // refused here: the server would refuse it too, so it isn't sent
@@ -192,7 +195,7 @@ function tryOnce<N extends CommandName>(name: N, a: Actor | null, ...args: Args<
     // shown at once, and kept only once Sila has it: an act Sila refused or never got is taken back off the screen,
     // which shows Sila's own copy again, and the problem says why (audit t3b-02: "Filed" stayed on the sheet through a
     // restart that lost it, when the fetch after the failed send failed too)
-    const kept = sent<Out<N>>(transport.send(name, args as unknown[]).catch((e: unknown) => { unshow(); throw e; }));
+    const kept = sent<Out<N>>(transport.send(name, wire).catch((e: unknown) => { unshow(); throw e; }));
     return kept.then((r) => { if (!r.ok) unshow(); return r; });
   }
   return Promise.resolve({ ok: true, out: local.out });
@@ -212,6 +215,12 @@ function command<N extends CommandName>(name: N, a: Actor | null, ...args: Args<
 function done<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>): Promise<boolean> {
   return attempt(name, a, ...args).then((r) => r.ok);
 }
+
+type SignedName = (typeof SIGNED)[number];
+/** A signed act and the arguments it goes with: what the signer signs, and what is sent (audit 228 KSEC-02). */
+export type SignedAct = { [N in SignedName]: { name: N; args: Args<N> } }[SignedName];
+/** Send a signed act as it was signed. */
+export const sendSigned = (a: Actor, act: SignedAct) => done(act.name, a, ...(act.args as unknown as Args<typeof act.name>));
 
 /** Kuwait's tariff decides which agencies release the goods: applied to every file once the full tariff has loaded. */
 let tariffApplied = false;

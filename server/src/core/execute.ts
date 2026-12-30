@@ -151,6 +151,9 @@ async function answered(pool: Pool, cmdId: string, args: unknown[], strictKey: b
 export async function execute(pool: Pool, caller: Caller, name: CommandName, args: unknown[], key: string, opts: { publicUrl?: string; signature?: string; config?: Config; strictKey?: boolean } = {}): Promise<Outcome> {
   const spec = REGISTRY[name]!;
   const cmdId = `${caller.kind === "seat" ? caller.userId : caller.kind === "link" ? `link:${caller.requestId}` : "system"}:${key}`;
+  // (the act a signature is checked against, as it arrived: taken before the command runs, which may change what its
+  // arguments hold; audit 228 KSEC-02)
+  const signedAct = opts.signature ? { name, subject: subjectOf(args), args: JSON.parse(JSON.stringify(args)) as unknown[] } : undefined;
 
   for (let attempt = 1; ; attempt++) {
     const done = await answered(pool, cmdId, args, !!opts.strictKey);
@@ -220,7 +223,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
         await PREPARE[name]?.({ q, st: work!, caller, args, result, publicUrl: opts.publicUrl ?? "" });
         const changes = diff(pristine, work!, slice);
         // the signature the act was signed with, used once, here (docs/adr/0011)
-        const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null, org: caller.actor.org }, cmdId, { name, subject: subjectOf(args) }) : undefined;
+        const sig = opts.signature ? await useSignature(q, opts.signature, { userId: caller.kind === "seat" ? caller.userId : null, request: caller.kind === "link" ? caller.requestId : null, org: caller.actor.org }, cmdId, signedAct!) : undefined;
         const written: Written = await write(q, changes, slice, work!);
         // the evidence: each history the change touched gets its event, in the same transaction (docs/adr/0009)
         if (changes.length) await appendEvents(q, { at: new Date().toISOString(), cmd: name, by: { org: caller.actor.org, person: caller.actor.person, via: caller.kind, ...(sig ? { sig: { id: sig.id, digest: sig.digest, method: sig.method } } : {}), ...(caller.kind === "link" && caller.sandbox ? { sandbox: caller.sandbox.person } : {}), ...(caller.kind === "seat" && caller.key ? { key: caller.key.id } : {}) }, changes });

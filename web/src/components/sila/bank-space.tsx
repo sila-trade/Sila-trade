@@ -304,7 +304,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
         </div>
       </div>
     </Modal>
-    <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordBankRelease", subject: s.id }}
+    <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordBankRelease", args: [s.id, ref.trim(), on ? new Date(`${on}T12:00:00Z`).toISOString() : undefined] }}
       title={say(w.signTitle)}
       fields={[
         { label: say(BANK_SPACE_UI.shipment), value: s.id, mono: true },
@@ -313,7 +313,7 @@ export function RecordBankRelease({ s, me, open, onClose }: { s: Shipment; me: M
         { label: say(BANK_SPACE_UI.releasedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
       ]}
       confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
-      onSigned={async () => { if (await recordBankRelease(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString())) { setSigning(false); setRef(""); onClose(); } }} />
+      onSigned={async (a) => { if (await recordBankRelease(me.actor, ...a)) { setSigning(false); setRef(""); onClose(); } }} />
   </>);
 }
 
@@ -361,7 +361,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         </div>
       </div>
     </Modal>
-    <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordGuarantee", subject: s.id }}
+    <SignDrawer open={signing} onClose={() => setSigning(false)} act={{ name: "recordGuarantee", args: [s.id, ref.trim(), on ? new Date(`${on}T12:00:00Z`).toISOString() : undefined, s.bank ? "" : issuer] }}
       title={say(w.signTitle)}
       fields={[
         { label: say(BANK_SPACE_UI.shipment), value: s.id, mono: true },
@@ -370,7 +370,7 @@ export function RecordGuarantee({ s, me, open, onClose }: { s: Shipment; me: Me;
         { label: say(BANK_SPACE_UI.issuedOn), value: fmtDate(`${on}T12:00:00Z`, lang) },
       ]}
       confirmLabel={say(BANK_SPACE_UI.signAndRecord)}
-      onSigned={async () => { if (await recordGuarantee(me.actor, s.id, ref.trim(), new Date(`${on}T12:00:00Z`).toISOString(), s.bank ? "" : issuer)) { setSigning(false); setRef(""); onClose(); } }} />
+      onSigned={async (a) => { if (await recordGuarantee(me.actor, ...a)) { setSigning(false); setRef(""); onClose(); } }} />
   </>);
 }
 

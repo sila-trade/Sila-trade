@@ -614,7 +614,7 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
         )}
       </div>
       )}
-      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", subject: byEmail } : { name: "appointBroker", subject: signing }} title={say(FILE_UI.customsBrokerAppointment)}
+      <SignDrawer open={sign} onClose={() => setSign(false)} act={byEmail ? { name: "appointBrokerByEmail", args: [byEmail, share, s.id] } : { name: "appointBroker", args: [signing, share, s.id] }} title={say(FILE_UI.customsBrokerAppointment)}
         fields={[{ label: say(FILE_UI.customsBroker), value: signing ? L(st.orgs[signing].name) : at ? L(at.name) : byEmail },
           { label: say(FILE_UI.licence), value: signing ? st.orgs[signing].ids.brokerLicence ?? "" : at ? at.licence ?? "" : say(FILE_UI.checkedBySilaAsIt) },
           { label: say(APPOINTMENT.covers), value: say(APPOINTMENT.everyShipment) }, { label: say(FILE_UI.thisShipment), value: `${s.id} · ${L(s.goods)}` }, ...(sharedWithCustoms(s) ? [] : [{ label: say(FILE_UI.sendToCustomsBeforeArrival), value: share ? say(FILE_UI.yes) : say(FILE_UI.no) }])]}
@@ -1056,11 +1056,11 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         <textarea maxLength={TEXT_MAX.text} value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={field} aria-label={asking ? say(asking.field) : ""} placeholder={asking ? say(asking.field) : ""} />
       </Modal>
       {returning && asking?.kind === "amend" && (
-        <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", subject: s.id }} title={say(FILE_UI.creditAmendmentRequest)}
+        <SignDrawer open={amendSign} onClose={() => setAmendSign(false)} act={{ name: "askCreditAmendment", args: [s.id, returning.key, { en: reason.trim(), ar: reason.trim() }] }} title={say(FILE_UI.creditAmendmentRequest)}
           fields={[{ label: say(FILE_UI.thisShipment), value: s.id, mono: true }, { label: say(FILE_UI.issuingBank), value: L(me.st.orgs[returning.owner]?.name ?? { en: "", ar: "" }) },
             { label: L(DOC.LC.name), value: me.st.docs[rowDocId(returning) ?? ""]?.number ?? "", mono: true }, { label: say(FILE_UI.amendmentAsked), value: reason.trim() }]}
           confirmLabel={say(FILE_UI.signAndSendToTheBank)}
-          onSigned={async () => { const v = reason.trim(); if (await askCreditAmendment(me.actor, s.id, returning.key, { en: v, ar: v })) { setAmendSign(false); setReturnKey(null); setReason(""); } }} />
+          onSigned={async (a) => { if (await askCreditAmendment(me.actor, ...a)) { setAmendSign(false); setReturnKey(null); setReason(""); } }} />
       )}
     </>
   );

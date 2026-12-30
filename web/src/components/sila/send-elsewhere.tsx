@@ -130,11 +130,11 @@ export function SendElsewhere({ doc, ship, me }: { doc: Doc; ship: Shipment; me:
           </div>
         </div>
       )}
-      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", subject: ship.id }}
+      <SignDrawer open={signing} onClose={() => setSigning(false)} tone="company" act={{ name: "sendEblAway", args: [ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) }] }}
         title={say(sendEblTitleWords(ship.id, found ?? "", platformName))}
         fields={[{ label: say(T_SEND_ELSEWHERE_UI.ebl), value: doc.number, mono: true }, { label: say(T_SEND_ELSEWHERE_UI.to), value: found ?? "" }, { label: say(T_SEND_ELSEWHERE_UI.platform), value: `${platformName} (${platform})` }, { label: say(T_SEND_ELSEWHERE_UI.code), value: code.trim(), mono: true }]}
         confirmLabel={say(T_SEND_ELSEWHERE_UI.sendTheEbl)}
-        onSigned={async () => { if (await sendEblAway(me.actor, ship.id, doc.id, { name: found ?? "", platform, code: code.trim(), ...listOf(list, platform) })) { setOpen(false); } }} />
+        onSigned={async (a) => { if (await sendEblAway(me.actor, ...a)) { setOpen(false); } }} />
     </>
   );
 }

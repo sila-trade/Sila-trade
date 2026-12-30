@@ -6,7 +6,7 @@ import { DUTY_BASIS, RETURNED } from "@/lib/sila/exemptions";
 import { citeText } from "@/lib/sila/law";
 import type { Me } from "@/lib/sila/me";
 import { canDropDutyExempt, exemptionFrom, exemptionLetter, exemptLines } from "@/lib/sila/policy";
-import { addDocument, dropDutyExempt, recordDutyExempt } from "@/lib/sila/store";
+import { dropDutyExempt, recordDutyExempt } from "@/lib/sila/store";
 import { docOn } from "@/lib/sila/catalog";
 import { fmtDate } from "@/lib/format";
 import { AddDocument } from "./add-document";
@@ -81,8 +81,8 @@ export function RecordIndustry({ s, me, open, onClose, basis: fixed }: { s: Ship
       </div>
     </Modal>
     {uploading && <AddDocument s={s} me={me} open onClose={() => setUploading(false)} send={{
-      type: "EXEMPTION", act: "addDocument", title: L(docOn(s, "EXEMPTION")), fields: [{ label: say(A_INDUSTRY_UI.exemptAs), value: x ? L(x.row) : "" }],
-      run: (file, entered) => addDocument(me.actor, s.id, "EXEMPTION", file, entered) }} />}
+      type: "EXEMPTION", title: L(docOn(s, "EXEMPTION")), fields: [{ label: say(A_INDUSTRY_UI.exemptAs), value: x ? L(x.row) : "" }],
+      act: (file, entered) => ({ name: "addDocument", args: [s.id, "EXEMPTION", file, entered] }) }} />}
   </>);
 }
 
