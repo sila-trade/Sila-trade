@@ -54,6 +54,11 @@
   "branches": 76.8,
   "functions": 87
  },
+ "agreements.ts": {
+  "statements": 99.5,
+  "branches": 79.5,
+  "functions": 99.5
+ },
  "arrival.ts": {
   "statements": 87,
   "branches": 85.2,
