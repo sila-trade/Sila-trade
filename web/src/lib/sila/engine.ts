@@ -3548,9 +3548,11 @@ export const shippedVia = (st: Pick<State, "docs">, s: Shipment): string[] =>
   [...new Set(CARRIAGE_TYPES.map((t) => docOf(st, s, t)).filter((d): d is Doc => !!d)
     .flatMap((d) => [portCountry(d.polCode, d.pol?.en), portCountry(undefined, d.transhipAt)]).filter((c): c is string => !!c))];
 /** What the full bans read on a file: its facts, where its transport documents say the goods were loaded, and the
- * countries its suppliers are registered in. */
+ * countries its suppliers, and the producer its certificate of origin names, are registered in (the goods and the deal
+ * only: vessels, lines and forwarders are customs' to screen; audit 228 KRC-03). */
 export const banFacts = (st: Pick<State, "orgs"> & Partial<Pick<State, "docs">>, s: Shipment): FileFacts =>
-  ({ ...factsOf(s), ...(st.docs ? { via: shippedVia({ docs: st.docs }, s) } : {}), parties: partyCountries(st, [s.exporter, ...(s.suppliers ?? [])]) });
+  ({ ...factsOf(s), ...(st.docs ? { via: shippedVia({ docs: st.docs }, s) } : {}),
+    parties: partyCountries(st, [s.exporter, ...(s.suppliers ?? []), st.docs ? docOf({ docs: st.docs }, s, "COO")?.producer : undefined]) });
 /** The words a full ban is refused with: what the law bars, and where. */
 export const fullBanWords = (r: Requirement) => msg("engine.originCheck.1", { what: { text: r.what }, cite: { text: citeText(r.cite) } });
 /** A list of names in one sentence: the shared list builder (i18n.ts listBi). */
@@ -3923,7 +3925,7 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
     const unstated = (inv.lines ?? []).filter((l) => !l.origin);
     if (unstated.length) return { key: "origin", label, state: "warn", docs: [inv.id],
       detail: renderBi(msg("engine.origin.unstated", { inv: { docType: "INV", short: true }, items: { list: unstated.slice(0, 2).map((l) => ({ text: { en: l.desc?.en ? lowerFirst(noStop(l.desc.en)) : l.hs, ar: l.desc?.ar ? noStop(l.desc.ar) : l.hs } })), join: "bare" }, more: { code: unstated.length > 2 ? `${unstated.length - 2}` : "" } }), { s }) };
-    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: fragment(msg("engine.originCheck.2", { where: { list: [...new Set(file.map((l) => l.origin))].map((cc) => ({ country: cc })) } })) };
+    return originOpened(s, inv) ?? { key: "origin", label, state: "pass", docs: [inv.id], detail: withParts(fragment(msg("engine.originCheck.2", { where: { list: [...new Set(file.map((l) => l.origin))].map((cc) => ({ country: cc })) } }))) };
   }
   // (of a file with goods of both groups, the claim that falls short, else the file's own: cooIn)
   const claims = originClaims(st, s), claim = claims.find((c) => c.state === "fail") ?? claims.find((c) => c.state === "warn") ?? claims[0];
@@ -3956,8 +3958,11 @@ function originCheck(st: Pick<State, "docs" | "orgs">, s: Shipment, inv?: Doc): 
   const opened = originOpened(s, inv);
   if (opened) return { ...opened, label };
   return { key: "origin", label, state: "pass", docs: [inv.id, coo.id],
-    detail: fragment(msg("engine.originCheck.4", { where: { text: where }, ...said }), { st }) };
+    detail: withParts(fragment(msg("engine.originCheck.4", { where: { text: where }, ...said }), { st })) };
 }
+/** An origin that passes says what the boycott law leaves to customs: parts made in Israel in goods made elsewhere,
+ * which no document shows (audit 228 KRC-03). */
+const withParts = (d: Bi): Bi => fragment(msg("engine.originCheck.parts", { said: { text: d } }));
 
 /** The exporting country's export declaration on a file: answered on its checklist, or added by its sender, its latest
  * version (a new version replaces the one before: the check, customs' export card, the value signals and the WCO data

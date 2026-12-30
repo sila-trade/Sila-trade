@@ -91,7 +91,7 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
   it("isn't needed for the origin check: the invoice states the origin, and the check reads it", () => {
     const id = open();
     invoice(id, [fans()]);
-    expect(runChecks(st, file(id)).find((c) => c.key === "origin")).toMatchObject({ state: "pass", label: { en: "Origin agrees" }, detail: { en: "China on the file and the invoice" } });
+    expect(runChecks(st, file(id)).find((c) => c.key === "origin")).toMatchObject({ state: "pass", label: { en: "Origin agrees" }, detail: { en: "China on the file and the invoice. Parts made in Israel in goods made elsewhere: customs decides (Law 21/1964)" } });
     // a new version that leaves a line's origin out: the certificate of origin is asked, and the check waits for it
     invoice(id, [fans({ origin: "" })]);
     expect(runChecks(st, file(id)).find((c) => c.key === "origin")).toMatchObject({ state: "pending", detail: { en: "Waiting for the certificate of origin" } });
@@ -117,7 +117,7 @@ describe("the certificate of origin under Customs Instruction 43/2024", () => {
     COMMANDS.correctDetails(st, imp, id, { origin: "VN" });
     expect(lead()).not.toContain("origin differs");
     expect(signing()).not.toContain("Vietnam on the invoice, China when the file was opened");
-    expect(runChecks(st, file(id)).find((x) => x.key === "origin")).toMatchObject({ state: "pass", detail: { en: "Vietnam on the file and the invoice" } });
+    expect(runChecks(st, file(id)).find((x) => x.key === "origin")).toMatchObject({ state: "pass", detail: { en: "Vietnam on the file and the invoice. Parts made in Israel in goods made elsewhere: customs decides (Law 21/1964)" } });
     // goods of several origins on one invoice weren't one country's to say at opening: nothing flagged for it
     const mixed = open();
     invoice(mixed, [fans({ ...weighed }), fans({ ...weighed, desc: { en: "Desk fans", ar: "مراوح مكتب" }, origin: "VN" })]);
@@ -359,7 +359,7 @@ describe("an invoice that doesn't give each line's origin, under Customs Instruc
     // the right one passes, naming the country
     FORM.submitDocument(st, seller, id, item(id, "COO")!.key, pdf(`CO2-${id}`), "link", undefined, { number: `CO2-${id}`, issuedIn: "CN", issuingBody: "CCPIT Ningbo", lines: [fans({ qty: 0, unitPrice: 0, value: 0, origin: "CN" })] } as Entered);
     const ok = runChecks(st, file(id)).find((x) => x.key === "origin")!;
-    expect([ok.state, ok.detail?.en]).toEqual(["pass", "China on the file, the invoice and the certificate (CCPIT Ningbo)"]);
+    expect([ok.state, ok.detail?.en]).toEqual(["pass", "China on the file, the invoice and the certificate (CCPIT Ningbo). Parts made in Israel in goods made elsewhere: customs decides (Law 21/1964)"]);
   });
 
   it("a certificate a party asked for is in once received: no check reads it, nor sends it back with the file's own (owner, 9 November)", async () => {
