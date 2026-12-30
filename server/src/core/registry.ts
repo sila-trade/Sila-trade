@@ -512,7 +512,7 @@ export const TYPED = {
   deleteAccountOf: spec(t(id, text(T.note)), (a) => ({ colleaguesOf: [a[0] as string] }), { system: true }),
   // a company's admin closing its account: its files still in progress (any stops it) and its appointments
   // (the files still in hand, and those approved and still to file: each appointment's other company is told them, OD-18)
-  closeCompany: spec(t(), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and (decl_state not in ${DECLARED} or decl_state = 'approved')`, params: [actor.org] }] })),
+  closeCompany: spec(t(z.enum(["refund", "forgo"]).optional()), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and (decl_state not in ${DECLARED} or decl_state = 'approved')`, params: [actor.org] }] })),
   removePersonAt: spec(t(id, id), (a) => ({ orgs: [a[0] as string] })),
   renamePersonAt: spec(t(id, id, bi), (a) => ({ orgs: [a[0] as string] })),
   joined: spec(t(), () => ({})),
@@ -554,6 +554,7 @@ export const TYPED = {
   // (with its files not cancelled: the importer and the broker on each are told)
   // Sila's admin: payments off, or on again, for one company (the owner, 24 December 2026)
   setPayments: spec(t(id, z.boolean()), (a) => ({ orgs: [a[0] as string] })),
+  askBalanceRefund: spec(t(), (_a, actor) => ({ orgs: [actor.org] })),
   suspendOrg: spec(t(id, text(T.note).nullable()), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "parties @> $1::text[] and not cancelled", params: [[a[0] as string]] }] })),
   // the company, its appointments, and every open file it is on (its own are cancelled, the others' parties told)
   removeOrg: spec(t(id, text(T.note)), (a) => ({ orgs: [a[0] as string], mandatesOf: [a[0] as string], filesWhere: [{ where: "($1 = any(parties) or awaiting_broker = $1) and not cancelled", params: [a[0]] }] })),

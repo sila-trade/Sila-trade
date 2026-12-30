@@ -7,11 +7,12 @@ import { canCloseCompany } from "@/lib/sila/policy";
 import { isDeclared, partiesOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import { closeCompany } from "@/lib/sila/store";
+import { accountOf } from "@/lib/sila/billing";
 import { api, ApiError } from "@/lib/live/api";
 import { Problem, problemWords } from "@/components/live/auth";
 import { useT } from "../i18n-provider";
 import { SignDrawer } from "../sign-drawer";
-import { btn, Card, cx } from "../ui";
+import { Btn, btn, Card, choice, cx } from "../ui";
 import { useSay, useTx } from "./bits";
 import { closeAccountWords } from "@/lib/sila/org-words";
 import { andMoreWords } from "@/lib/sila/count-words";
@@ -27,7 +28,10 @@ export function CloseCompanyCard({ me }: { me: Me }) {
   const say = useSay();
   const router = useRouter();
   const [sign, setSign] = useState(false);
+  // (money left on the balance: given back or given up, said before signing; audit 228 KBS-05)
+  const [balance, setBalance] = useState<"refund" | "forgo" | undefined>();
   if (!canCloseCompany(me.st, me.actor)) return null;
+  const left = accountOf(me.org).balance > 0;
   const open = me.st.shipments.filter((s) => !isCancelled(s) && !isDeclared(s) && (partiesOf(s).includes(me.org.id) || s.line === me.org.id || brokerAwaited(s) === me.org.id));
   return (
     <Card className="p-5">
@@ -35,11 +39,21 @@ export function CloseCompanyCard({ me }: { me: Me }) {
       <p className="mt-1 text-[13px] text-muted">{say(closeAccountWords(me.st, me.org.id))}</p>
       {open.length
         ? <p className="mt-3 text-[13px]">{say(T_CLOSE_ACCOUNT_UI.finishOrCancelTheseFiles)} {open.slice(0, 5).map((s, i) => <span key={s.id}>{i > 0 && say(T_CLOSE_ACCOUNT_UI.text)}<bdi className="whitespace-nowrap font-mono text-[12.5px]">{s.id}</bdi></span>)}{open.length > 5 && say(andMoreWords(open.length - 5))}</p>
-        : <button onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}</button>}
-      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany", args: [] }}
+        : <>
+          {left && <div className="mt-4">
+            <h3 className="text-[13px] font-semibold">{say(T_CLOSE_ACCOUNT_UI.whatOfTheBalance)}</h3>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {([["refund", T_CLOSE_ACCOUNT_UI.balanceBack], ["forgo", T_CLOSE_ACCOUNT_UI.balanceForgo]] as const).map(([k, words]) => (
+                <button key={k} type="button" onClick={() => setBalance(k)} aria-pressed={balance === k} className={cx("min-w-0", choice(balance === k))}><span className="block font-medium text-fg">{say(words)}</span></button>
+              ))}
+            </div>
+          </div>}
+          <Btn wait={left && !balance && T_CLOSE_ACCOUNT_UI.whatOfTheBalance} onClick={() => setSign(true)} className={cx(btn.secondary, "mt-4 text-bad")}>{say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}</Btn>
+        </>}
+      <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="danger" act={{ name: "closeCompany", args: left && balance ? [balance] : [] }}
         signer={{ name: me.person.name, role: me.person.role, org: me.org.name }}
         confirmLabel={say(T_CLOSE_ACCOUNT_UI.closeTheAccount)}
-        onSigned={async () => { if (await closeCompany(me.actor)) router.replace("/workspaces/"); }} />
+        onSigned={async () => { if (await closeCompany(me.actor, left ? balance : undefined)) router.replace("/workspaces/"); }} />
     </Card>
   );
 }

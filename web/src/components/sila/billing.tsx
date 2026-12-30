@@ -5,10 +5,11 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { accountOf, billing, freeLeft, PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, paymentsOff } from "@/lib/sila/billing";
-import { balanceWords, chargeWords, feeWords, payWords } from "@/lib/sila/billing-words";
+import { accountOf, billing, freeLeft, PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, paymentsOff, refundAsked } from "@/lib/sila/billing";
+import { balanceWords, chargeWords, feeWords, payWords, refundAskedWords } from "@/lib/sila/billing-words";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
-import { canTopUp, paysForFiles } from "@/lib/sila/policy";
+import { canAskRefund, canTopUp, paysForFiles } from "@/lib/sila/policy";
+import { askBalanceRefund } from "@/lib/sila/store";
 import { api, ApiError } from "@/lib/live/api";
 import { fmtDate, fmtFils } from "@/lib/format";
 import { TEXT_MAX } from "@/lib/sila/types";
@@ -82,6 +83,8 @@ export function BillingCard({ me }: { me: Me }) {
             {ok && <PayButton amount={fils} back={me.ws === "broker" ? PAY_BACK.brokerBilling : PAY_BACK.billing} />}
           </span>
         </div>}
+        {refundAsked(me.org) ? <p className="text-muted">{say(refundAskedWords(refundAsked(me.org)!.at))}</p>
+          : canAskRefund(me.st, me.actor) && <button type="button" onClick={() => askBalanceRefund(me.actor)} className={cx(btn.secondary, "justify-self-start")}>{say(A_BILLING_UI.askRefund)}</button>}
         {lines.length > 0 && <div>
           <h3 className="mb-1 font-semibold">{say(A_BILLING_UI.statement)}</h3>
           <ul className="divide-y divide-line">

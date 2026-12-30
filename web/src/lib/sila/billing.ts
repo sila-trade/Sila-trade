@@ -1,6 +1,5 @@
 import type { Charge, Org, State } from "./types";
 import { billingCodeSet, billingSet } from "./env";
-import { opensAndPays } from "./policy";
 
 // What an importer pays Sila (OD-42; the owner, 6 December): a fee per shipment file, charged once as the file is set up,
 // however often it changes after; the first files of a company free; no refund when a file is closed or deleted. Paid
@@ -20,6 +19,23 @@ export const accountOf = (o: Pick<Org, "billing"> | undefined) => ({ files: o?.b
 export const PAY_BACK = { billing: "/trade/settings/", brokerBilling: "/broker/team/", newFile: "/trade/new/", brokerNewFile: "/broker/new/" } as const;
 export type PayBack = (typeof PAY_BACK)[keyof typeof PAY_BACK];
 export const payBackOf = (back: unknown): PayBack => (Object.values(PAY_BACK) as unknown[]).includes(back) ? back as PayBack : PAY_BACK.billing;
+/** A company that opens files and pays for them, one rule for who pays (payerOf) and who sees its billing (policy.ts
+ * paysForFiles; audit 228 KBS-06): an importer or a brokerage on Sila. */
+export const opensAndPays = (o: Pick<Org, "member" | "kind" | "profile"> | undefined) => !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer"));
+/** The company's ask to have what is left of its balance given back, while Sila hasn't yet (audit 228 KBS-05). */
+export const refundAsked = (o: Pick<Org, "billing"> | undefined) => o?.billing?.refund;
+/** The company asks for its balance back: kept until the balance is refunded to nothing. */
+export function markRefundAsked(st: State, org: string, at: string, by: string) {
+  const o = st.orgs[org], acc = accountOf(o);
+  st.orgs[org] = { ...o, billing: { ...o.billing, ...acc, refund: { at, by } } };
+}
+/** The balance given up as the company closes, by its choice (audit 228 KBS-05): a line taking it to nothing. */
+export function forgoBalance(st: State, org: string, at: string, by: string) {
+  const o = st.orgs[org], acc = accountOf(o);
+  if (acc.balance <= 0) return;
+  st.orgs[org] = { ...o, billing: { ...o.billing, ...acc, balance: 0 } };
+  addCharge(st, { id: `FORGONE-${org}`, org, at, kind: "forgone", amount: -acc.balance, balance: 0, by });
+}
 export const paymentsOff = (o: Pick<Org, "billing"> | undefined) => o?.billing?.off;
 /** Whether a code given at the last step opens the file without its fee: checked against the server's code; a browser,
  * which never holds it, lets the server decide (env.ts billingCode). */
@@ -107,7 +123,9 @@ export function reversePayment(st: State, org: string, p: { kind: "refund" | "ch
   const o = st.orgs[org], acc = accountOf(o);
   if (p.kind === "refund" && p.amount > acc.balance) return "beyond_balance" as const;
   const balance = acc.balance - p.amount;
-  st.orgs[org] = { ...o, billing: { ...o.billing, files: acc.files, balance } };
+  // (an ask for the balance back is answered once the refunds leave nothing: audit 228 KBS-05)
+  const { refund, ...kept } = o.billing ?? { files: 0, balance: 0 };
+  st.orgs[org] = { ...o, billing: { ...kept, files: acc.files, balance, ...(refund && balance > 0 ? { refund } : {}) } };
   addCharge(st, { id, org, at, kind: p.kind, amount: -p.amount, balance, of: p.payment, pay: { ...paid.pay!, ref: p.ref }, ...(p.by ? { by: p.by } : {}) });
   return "taken" as const;
 }

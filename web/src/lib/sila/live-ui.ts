@@ -2,6 +2,7 @@ import type { Bi } from "../i18n";
 import { clock } from "./env";
 import { CONTACT } from "./home";
 import { msg, renderBi } from "./msg";
+import { catalogued } from "./catalogued";
 
 // Why the server didn't take a change, or an upload, said plainly in both languages (its codes are for the logs): the
 // live layer's words, held here once with the rest of the core's words (lib/live/state.ts reads them; audit CR3-002,
@@ -10,6 +11,9 @@ import { msg, renderBi } from "./msg";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const REFUSAL_UI: Record<string, Bi> = {
+  // (the balance given back, or said for as the company closes: audit 228 KBS-05)
+  no_refund: catalogued("refuse.noRefund"),
+  balance_left: catalogued("refuse.balanceLeft"),
   // (Kuwait's national list, entered by decision: audit 228 KRC-05)
   bad_decision: b("Give the Committee's decision number, the day it was decided and at least one name.", "اذكروا رقم قرار اللجنة وتاريخه واسماً واحداً على الأقل."),
   not_listed: b("Nobody on Kuwait's national list was entered under that number.", "لا أحد على القائمة الوطنية لدولة الكويت مُدرج بهذا الرقم."),

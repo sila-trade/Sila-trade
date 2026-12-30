@@ -27,6 +27,8 @@ export const A_BILLING_UI = {
   knet: b("KNET", "كي نت"),
   card: b("Card", "بطاقة"),
   statement: b("Statement", "كشف الحساب"),
+  // (what is left of the balance given back on the company's ask: audit 228 KBS-05)
+  askRefund: b("Ask for the balance back", "اطلبوا رد الرصيد"),
   // (payments switched off for the company by Sila: said on its own Billing, never a fee asked; SIM-S1-208)
   off: b("Sila has switched payments off for your company: your files open free.", "أوقفت صلة الدفع لشركتكم: تُفتح ملفاتكم مجاناً."),
   // (no top-up before Sila verifies the company: the owner, 21 December; readiness audit ws1-12)

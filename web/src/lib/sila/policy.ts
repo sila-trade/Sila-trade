@@ -21,6 +21,7 @@ import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen,
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, filedNumber, isCancelled, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 import { catalogued } from "./catalogued";
+import { accountOf, opensAndPays, refundAsked } from "./billing";
 
 /** A party in the trade chain outside the importer's side and the government: a supplier, forwarder, line, agent or bank. */
 export const inChain = (st: Pick<State, "orgs">, org: string) => {
@@ -461,13 +462,14 @@ export function paysForFiles(st: Pick<State, "orgs" | "people">, a: Actor) {
   const p = st.people[a.person];
   return opensAndPays(st.orgs[a.org]) && !!p && p.org === a.org && !p.left;
 }
-/** A company that opens files and pays for them, one rule for who pays (billing.ts payerOf) and who sees its billing
- * (audit 228 KBS-06): an importer or a brokerage on Sila. */
-export const opensAndPays = (o: Pick<Org, "member" | "kind" | "profile"> | undefined) => !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer"));
+
 /** Adds to the company's balance: the admin of an importer or a brokerage, once Sila has verified it (the owner, 21
  * December: no top-up before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01;
  * 22 December: the broker pays for the files it opens). */
 export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => paysForFiles(st, a) && isAdmin(st.people[a.person]) && !awaitsVerification(st, a.org);
+/** Asks Sila to give back what is left of the company's balance (audit 228 KBS-05): its admin, while there is a balance
+ * and no ask of it waits; Sila refunds it through the gateway, payment by payment (paymentReversed). */
+export const canAskRefund = (st: Pick<State, "orgs" | "people">, a: Actor) => paysForFiles(st, a) && isAdmin(st.people[a.person]) && accountOf(st.orgs[a.org]).balance > 0 && !refundAsked(st.orgs[a.org]);
 /** The customs details a company holds, one predicate each, read by its settings page for the rows it shows and by the
  * commands that set them (round 2 M2: the page hid a Kuwaiti forwarder's AEO and industrial exemption, the commands took
  * them from any Kuwaiti trading company). Its customs code: a Kuwaiti trading company's. */

@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import type { FileFee } from "./billing";
-import type { State } from "./types";
+import type { Charge, State } from "./types";
 
 // What the billing card and the new file's last step say about the company's account: each a catalogue message, its
 // amounts in dinars to the fils (amounts are kept in fils: billing.ts).
@@ -23,7 +23,8 @@ export function fileFeeWords(f: FileFee): Bi | undefined {
   }
 }
 /** A line of the statement: a free file, a file's fee, a payment received, or one taken back. */
-export function chargeWords(st: Pick<State, "orgs">, c: { kind: "free" | "file" | "topup" | "code" | "refund" | "chargeback"; shipment?: string; for?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
+export function chargeWords(st: Pick<State, "orgs">, c: { kind: Charge["kind"]; shipment?: string; for?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
+  if (c.kind === "forgone") return renderBi(msg("billing.forgone"));
   if (c.kind === "refund" || c.kind === "chargeback") return renderBi(msg(c.kind === "refund" ? "billing.refunded" : "billing.chargedBack", { ref: { code: c.pay?.ref ?? "" } }));
   // (a payment made in the simulation moved no money: said so, never "Paid by KNET"; readiness audit ws2-12)
   if (c.kind === "topup" && c.pay?.gateway === "sim") return renderBi(msg("billing.paidSim", { ref: { code: c.pay.ref } }));
@@ -32,6 +33,8 @@ export function chargeWords(st: Pick<State, "orgs">, c: { kind: "free" | "file" 
   // (a broker's file for its client: whom it paid for; audit 228 KBS-06)
   return renderBi(c.for ? msg("billing.lineFor", { line: { msg: line }, client: { org: c.for } }) : line, { st });
 }
+/** The company's ask for its balance back, while Sila hasn't refunded it (audit 228 KBS-05). */
+export const refundAskedWords = (at: string): Bi => renderBi(msg("billing.refundAsked", { at: { date: at } }));
 /** The amount a top-up is for. */
 export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amount: kwd(fils) }));
 /** An amount due, alone: the fee beside what it is for. */

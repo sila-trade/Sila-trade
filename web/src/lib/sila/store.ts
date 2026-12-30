@@ -217,7 +217,9 @@ function done<N extends CommandName>(name: N, a: Actor | null, ...args: Args<N>)
 }
 
 /** Send a signed act as it was signed. */
-export const sendSigned = (a: Actor, act: SignedAct) => done(act.name, a, ...(act.args as unknown as Args<typeof act.name>));
+// (its arguments as the act carries them, checked by the server's registry: a union of every signed act's arguments
+// has no one type)
+export const sendSigned = (a: Actor, act: SignedAct) => (done as (n: CommandName, a: Actor, ...x: unknown[]) => Promise<boolean>)(act.name, a, ...(act.args as unknown[]));
 
 /** Kuwait's tariff decides which agencies release the goods: applied to every file once the full tariff has loaded. */
 let tariffApplied = false;
@@ -447,7 +449,8 @@ export const setPerms = (a: Actor, ...args: Args<"setPerms">) => done("setPerms"
 export const handOwnership = (a: Actor, ...args: Args<"handOwnership">) => done("handOwnership", a, ...args);
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => done("removeMember", a, ...args);
 export const inviteAgain = (a: Actor, ...args: Args<"inviteAgain">) => done("inviteAgain", a, ...args);
-export const closeCompany = (a: Actor) => command("closeCompany", a);
+export const closeCompany = (a: Actor, balance?: "refund" | "forgo") => command("closeCompany", a, ...(balance ? [balance] : []));
+export const askBalanceRefund = (a: Actor) => done("askBalanceRefund", a);
 export const returnItem = (a: Actor, ...args: Args<"returnItem">) => done("returnItem", a, ...args);
 export const askCreditAmendment = (a: Actor, ...args: Args<"askCreditAmendment">) => done("askCreditAmendment", a, ...args);
 export const setCreditTerms = (a: Actor, ...args: Args<"setCreditTerms">) => done("setCreditTerms", a, ...args);

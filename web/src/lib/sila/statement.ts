@@ -171,8 +171,12 @@ function built(st: State, a: Actor, act: SignedAct, now: string): SignStatement 
         ...(changed?.bic ? [code(same("BIC"), changed.bic)] : []), ...(changed?.lei ? [code(same("LEI"), changed.lei)] : []), ...(changed?.code ? [code(T_PAPER_UPLOAD_UI.carrierCode, changed.code)] : []),
         ...(changed?.signatories?.length ? [line(T_PAPER_UPLOAD_UI.authorisedToSign, listBi(changed.signatories.map(same), { and: false }))] : []), line(UI.company, full(a.org))] };
     }
-    case "closeCompany":
-      return { title: closeTitleWords(st, a.org), fields: [line(UI.company, full(a.org)), line(T_CLOSE_ACCOUNT_UI.access, T_CLOSE_ACCOUNT_UI.endsForEveryoneAtThe), line(T_CLOSE_ACCOUNT_UI.files, T_CLOSE_ACCOUNT_UI.declaredAndCancelledFilesStay)] };
+    case "closeCompany": {
+      // (money left on the balance: what the admin chose for it, given back or given up; audit 228 KBS-05)
+      const [balance] = act.args;
+      return { title: closeTitleWords(st, a.org), fields: [line(UI.company, full(a.org)), line(T_CLOSE_ACCOUNT_UI.access, T_CLOSE_ACCOUNT_UI.endsForEveryoneAtThe), line(T_CLOSE_ACCOUNT_UI.files, T_CLOSE_ACCOUNT_UI.declaredAndCancelledFilesStay),
+        ...(balance ? [line(T_CLOSE_ACCOUNT_UI.balance, balance === "refund" ? T_CLOSE_ACCOUNT_UI.balanceBack : T_CLOSE_ACCOUNT_UI.balanceForgo)] : [])] };
+    }
     case "answerFinancing": {
       const [sid, granted, ref, due, why] = act.args;
       const s = file(sid), k = financingKind(s);

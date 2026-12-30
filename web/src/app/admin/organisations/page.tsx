@@ -12,7 +12,8 @@ import { api, ApiError } from "@/lib/live/api";
 import { problemWords } from "@/components/live/auth";
 import { addOrg, addPersonAt, editOrg, removeOrg, removePersonAt, setPayments, suspendOrg } from "@/lib/sila/store";
 import { canAddOrg, canAddPersonAt, canDeleteAccount, canEditOrg, canRemoveOrg, canRemovePersonAt, canSetPayments, canSuspendOrg } from "@/lib/sila/policy";
-import { paymentsOff } from "@/lib/sila/billing";
+import { paymentsOff, refundAsked } from "@/lib/sila/billing";
+import { refundAskedWords } from "@/lib/sila/billing-words";
 import { MODES, type CarrierProvider, type Mode, type Org, type OrgKind, TEXT_MAX } from "@/lib/sila/types";
 import { usePages } from "@/components/sila/pages";
 import { useT } from "@/components/i18n-provider";
@@ -123,6 +124,8 @@ export default function Organisations() {
                 {people(o.id) > 0 && <button onClick={() => { setLeaving(""); setCrew(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.people)}</button>}</div>}
               {o.suspended && <div className="text-muted">{o.suspended.reason}</div>}
               {paymentsOff(o) && <div className="text-muted">{say(AD_ORGANISATIONS_UI.paymentsAreOff)}</div>}
+              {/* (its ask for the balance back, until Sila refunds it: audit 228 KBS-05) */}
+              {refundAsked(o) && <div className="text-muted">{say(refundAskedWords(refundAsked(o)!.at))}</div>}
               {o.kind !== "operator" && o.kind !== "customs" && <div className="mt-1 flex gap-4">
                 {canEditOrg(st, me.actor) && <button onClick={() => { setF({ name: o.name.en, email: o.email, cr: o.ids.cr ?? "", importLicence: o.ids.importLicence ?? "", brokerLicence: o.ids.brokerLicence ?? "", customsCode: o.ids.customsCode ?? "", street: o.address?.street ?? "", postCode: o.address?.postCode ?? "", carrierCode: o.carrier?.code ?? "", carrierProvider: o.carrier?.provider ?? "SMDG", terms: o.carrier?.terms ?? "", modes: o.modes ?? [] }); setEdit(o); }} className={cx(act, "text-fg hover:text-accent-text")}>{say(AD_ORGANISATIONS_UI.edit)}</button>}
                 {canSuspendOrg(st, me.actor) && (o.suspended
@@ -140,7 +143,7 @@ export default function Organisations() {
             <tbody className="divide-y divide-line">
               {list.map((o) => (
                 <tr key={o.id} data-row className="hover:bg-surface-2">
-                  <Td><OrgLine org={o} className="font-medium" /><div className="ltr text-start text-[12px] text-faint">{o.email}</div>{paymentsOff(o) && <div className="text-[12px] text-muted">{say(AD_ORGANISATIONS_UI.paymentsAreOff)}</div>}</Td>
+                  <Td><OrgLine org={o} className="font-medium" /><div className="ltr text-start text-[12px] text-faint">{o.email}</div>{paymentsOff(o) && <div className="text-[12px] text-muted">{say(AD_ORGANISATIONS_UI.paymentsAreOff)}</div>}{refundAsked(o) && <div className="text-[12px] text-muted">{say(refundAskedWords(refundAsked(o)!.at))}</div>}</Td>
                   <Td className="text-[12.5px] text-muted">{kind(o.kind)}{o.profile ? ` · ${L(PROFILE[o.profile])}` : ""}</Td>
                   <Td className="text-[12.5px]">{L(COUNTRY[o.country] ?? { en: o.country, ar: o.country })}</Td>
                   {/* (each reference whole on its line, never broken at its hyphens: audit r2 FF-114, "IL- / 2026- / 118834") */}

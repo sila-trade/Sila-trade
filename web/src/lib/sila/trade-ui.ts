@@ -217,6 +217,11 @@ export const T_SHARE_LINK_UI = {
 
 export const T_CLOSE_ACCOUNT_UI = {
   access: b("Access", "الصلاحيات"),
+  // (money left on the balance as the company closes: given back or given up, its admin's choice; audit 228 KBS-05)
+  balance: b("Balance", "الرصيد"),
+  balanceBack: b("Give it back to us", "تُرد إلينا"),
+  balanceForgo: b("We give it up", "نتنازل عنه"),
+  whatOfTheBalance: b("What happens to the money left on your balance?", "ما مصير المبلغ المتبقي في رصيدكم؟"),
   closeTheAccount: b("Close the account", "أغلقوا الحساب"),
   closeTheCompanySAccount: b("Close the company's account", "إغلاق حساب الشركة"),
   declaredAndCancelledFilesStay: b("Declared and cancelled files stay, as the record", "تبقى الملفات المقدَّم بيانها والملغاة سجلاً"),
