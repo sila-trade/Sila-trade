@@ -50,7 +50,8 @@ import { alertOps } from "./ops/alerts";
 import type { Jobs } from "./ops/status";
 import { homeClock } from "../../web/src/lib/format";
 import { PERIODS } from "@core/periods";
-import { usePayments } from "./pay/setup";
+import { gateway, usePayments } from "./pay/setup";
+import { recheckPayments } from "./pay/record";
 
 // Start: check the configuration, install the rules' server environment and Kuwait's tariff, connect and migrate,
 // then serve (ROLE=web), work the outbox (ROLE=worker), or both (ROLE=all, the default).
@@ -350,6 +351,18 @@ if (config.ROLE !== "web") {
     finally { rounding = false; }
   };
   const rounds = setInterval(() => { if (awake()) void round(); }, 600_000);
+  // a payment still pending ten minutes after it started is read again from the gateway, and one still pending after a
+  // day ends as failed (pay/record.ts; audit 228 KBS-02): a payer who closed the tab before the notice came is credited
+  let rechecking = false;
+  const recheck = async () => {
+    const g = gateway();
+    if (!g || rechecking) return;
+    rechecking = true;
+    try { const n = await recheckPayments(pool, config, bus, g); if (n) log.info({ payments: n }, "payments read again"); }
+    catch (e) { log.error({ err: (e as Error).message }, "payments sweep"); }
+    finally { rechecking = false; }
+  };
+  const rechecks = setInterval(() => { if (awake()) void recheck(); }, 120_000);
   void round();
   // a check on the monitoring page that goes red, or comes back, is told to Sila's admin (ops/alerts.ts): every ten
   // minutes while awake, and in each window
@@ -398,7 +411,7 @@ if (config.ROLE !== "web") {
   const windows = config.IDLE_AFTER_MINUTES ? setInterval(() => {
     if (!windowOpens() || awake()) return;
     wakeFor(15 * 60_000);
-    void round(); void screen(); void diligenceRun(); void rate(); void weigh(); void value(); void watch(); void work(); void alert();
+    void round(); void screen(); void diligenceRun(); void rate(); void weigh(); void value(); void watch(); void work(); void alert(); void recheck();
   }, 60_000) : undefined;
   // the evidence ledger: waiting events into a Merkle batch every few minutes
   const batchNow = () => void buildBatch(pool).then((b) => b && log.info({ batch: b.n, size: b.size, root: b.root }, "ledger batch")).catch((e) => log.error({ err: (e as Error).message }, "ledger batch"));
@@ -434,7 +447,7 @@ if (config.ROLE !== "web") {
   if (screening) log.info({ every: `${screening.everyHours} h`, from: [...new Set(Object.values(screening.urls).map((u) => new URL(u).host))] }, "sanctions screening on");
   if (regulation) log.info({ every: `${regulation.everyHours} h`, sources: regulation.sources.length }, "regulation watcher on");
   if (diligence) log.info({ every: `${diligence.everyDays} d`, from: [diligence.src.wikidata, diligence.src.gleif, diligence.src.rdap].map((u) => new URL(u).host) }, "due diligence on");
-  process.once("beforeExit", () => { clearInterval(alerts); clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(weighs); clearInterval(watches); clearInterval(rounds); clearInterval(windows); });
+  process.once("beforeExit", () => { clearInterval(alerts); clearInterval(tick); clearInterval(sweep); clearInterval(batch); clearInterval(anchor); clearInterval(chained); clearInterval(screens); clearInterval(diligences); clearInterval(values); clearInterval(rates); clearInterval(weighs); clearInterval(watches); clearInterval(rounds); clearInterval(rechecks); clearInterval(windows); });
   void work();
   void transfers();
   void asked();

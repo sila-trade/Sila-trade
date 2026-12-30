@@ -65,6 +65,8 @@ export type Need = {
   briefsOf?: string;
   /** lines of companies' statements with Sila, by id (a payment added once: billing.ts topUp) */
   charges?: string[];
+  /** the lines that take back these payments (billing.ts reversePayment: a refund or a chargeback, by the payment's ref) */
+  chargesOf?: string[];
   /** changes the regulation watcher found, by id */
   regChanges?: string[];
   /** the companies holding the same registration or broker licence as these (a registration review's duplicates) */
@@ -299,6 +301,7 @@ export class Slice {
     if (need.papersOf?.length) await this.rows("papers", "org = any($1)", [need.papersOf]);
     if (need.regChanges?.length) await this.rows("regChanges", "id = any($1)", [need.regChanges]);
     if (need.charges?.length) await this.rows("charges", "id = any($1)", [need.charges]);
+    if (need.chargesOf?.length) await this.rows("charges", "data->>'of' = any($1)", [need.chargesOf]);
     if (need.briefsOf) {
       await this.rows("briefs", "post = $1", [need.briefsOf]);
       await this.orgs((await this.q.query<{ id: string }>("select id from orgs where kind = 'customs'")).rows.map((r) => r.id));

@@ -2,21 +2,22 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Config } from "../config";
-import { execute, HttpError, systemCaller } from "../core/execute";
+import { HttpError } from "../core/execute";
 import { awaitsVerification, paysForFiles } from "@core/policy";
 import { isAdmin } from "@core/roles";
 import { billingSet } from "@core/env";
 import type { Bus } from "../http/bus";
 import { sendError, who } from "../http/caller";
-import { changeOf } from "../http/refresh";
 import { hit, LIMITS } from "../auth/ratelimit";
-import { type Payment, paymentId } from "../pay/gateway";
+import { paymentId } from "../pay/gateway";
+import { recordStart, settle } from "../pay/record";
 import { gateway, simulated } from "../pay/setup";
 
 // Importers pay through the payment gateway (audit R7; pay/gateway.ts): a payment started from the company's billing or
 // from setting up a file, the payer sent to the gateway's page, and back. Whichever comes first, the payer's return or
-// the gateway's notice, Sila reads the payment from the gateway itself and, once it is paid, adds it to the company's
-// balance (the core's toppedUp, once per payment: its row's id is the payment's). Off unless PAYMENTS is set.
+// the gateway's notice or the payments sweep, Sila reads the payment from the gateway itself and, once it is paid, adds it
+// to the company's balance (pay/record.ts settle: the core's toppedUp, once per payment; its row's id is the payment's).
+// Every payment is written down before the payer leaves for the gateway's page (audit 228 KBS-02). Off unless PAYMENTS is set.
 
 /** The largest single payment: KD 5,000. */
 // (a page of Sila's to come back to: a path on this site, never "//host", which a browser reads as another site's address)
@@ -27,18 +28,6 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const base = config.PUBLIC_URL.replace(/\/$/, "");
-
-  /** A paid payment credited once to the company it was started for; nothing for one not paid, or not in dinars. */
-  async function credit(p: Payment): Promise<boolean> {
-    if (p.state !== "paid" || p.currency !== "KWD" || !p.org || !(p.amount > 0)) return false;
-    const done = (await pool.query("select 1 from charges where id = $1", [`PAY-${p.id}`])).rowCount;
-    if (done) return true;
-    const out = await execute(pool, systemCaller(p.person ?? ""), "toppedUp",
-      [p.org, { ref: p.id, amount: p.amount, method: p.method ?? "card", ...(p.receipt ? { receipt: p.receipt.slice(0, 80) } : {}), ...(p.person ? { by: p.person } : {}) }],
-      `pay:${p.id}`, { publicUrl: config.PUBLIC_URL, config });
-    if (out.changed) bus.publish(changeOf(out));
-    return true;
-  }
 
   // a payment for the company: an amount in fils (at least the fee, at most KD 5,000), KNET or a card, and the page of
   // Sila's to come back to
@@ -57,6 +46,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
       payer: { name: w.person.name.en || w.person.name.ar, email: w.person.email ?? w.org.email }, lang: q.data.lang ?? "en",
       description: `Sila: ${w.org.name.en}`,
     }, { redirect: `${base}/api/pay/return`, notify: `${base}/api/pay/notify` });
+    await recordStart(pool, { id: started.id, gateway: g.name, org: w.org.id, person: w.person.id, amount: q.data.amount, method: q.data.method, back: q.data.back });
     req.log.info({ org: w.org.id, payment: started.id, amount: q.data.amount }, "payment started");
     return { url: started.url };
   });
@@ -68,10 +58,9 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!g) throw new HttpError(409, "payments_off");
     const id = paymentId((req.query as { tap_id?: unknown }).tap_id);
     if (!id) throw new HttpError(422, "invalid");
-    const p = await g.read(id);
-    const ok = await credit(p);
-    const back = p.back && BACK.test(p.back) ? p.back : "/trade/settings/";
-    return reply.redirect(`${back}?payment=${ok ? "paid" : p.state}`, 303);
+    const s = await settle(pool, config, bus, await g.read(id));
+    const back = s.back && BACK.test(s.back) ? s.back : "/trade/settings/";
+    return reply.redirect(`${back}?payment=${s.state}`, 303);
   });
 
   // the payment simulation's page (pay/sim.ts; web /pay/simulated): the payment its payer started, and the payer's
@@ -105,7 +94,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!g) throw new HttpError(409, "payments_off");
     const id = paymentId((req.body as { id?: unknown } | undefined)?.id);
     if (!id) throw new HttpError(422, "invalid");
-    await credit(await g.read(id));
+    await settle(pool, config, bus, await g.read(id));
     return { ok: true };
   });
 }

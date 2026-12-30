@@ -1709,10 +1709,12 @@ export type Charge = {
   id: string;
   org: string;
   at: string;
-  kind: "free" | "file" | "topup" | "code";
+  kind: "free" | "file" | "topup" | "code" | "refund" | "chargeback";
   amount: number;
   balance: number;
   shipment?: string;
+  /** a refund or a chargeback: the gateway's reference of the payment it takes back (audit 228 KBS-02) */
+  of?: string;
   /** the payment, as the gateway gave it: its reference, KNET or a card, and the receipt the payer was shown; `sim`: the
    *  payment simulation on Test, where no money moved */
   pay?: { gateway: "tap" | "sim"; ref: string; method: "knet" | "card"; receipt?: string };

@@ -22,8 +22,9 @@ export function fileFeeWords(f: FileFee): Bi | undefined {
     case "code": return renderBi(msg("billing.fileCode"));
   }
 }
-/** A line of the statement: a free file, a file's fee, or a payment received. */
-export function chargeWords(c: { kind: "free" | "file" | "topup" | "code"; shipment?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
+/** A line of the statement: a free file, a file's fee, a payment received, or one taken back. */
+export function chargeWords(c: { kind: "free" | "file" | "topup" | "code" | "refund" | "chargeback"; shipment?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
+  if (c.kind === "refund" || c.kind === "chargeback") return renderBi(msg(c.kind === "refund" ? "billing.refunded" : "billing.chargedBack", { ref: { code: c.pay?.ref ?? "" } }));
   // (a payment made in the simulation moved no money: said so, never "Paid by KNET"; readiness audit ws2-12)
   if (c.kind === "topup" && c.pay?.gateway === "sim") return renderBi(msg("billing.paidSim", { ref: { code: c.pay.ref } }));
   if (c.kind === "topup") return renderBi(msg(c.pay?.method === "knet" ? "billing.paidKnet" : "billing.paidCard", { ref: { code: c.pay?.ref ?? "" } }));

@@ -77,4 +77,24 @@ export function topUp(st: State, org: string, p: { ref: string; amount: number; 
   return true;
 }
 
+/**
+ * A payment taken back, as a line with a negative amount (audit 228 KBS-02): a refund Sila made through the gateway, or a
+ * chargeback the payer's bank made. Once per reference; together they never take back more than the payment. A refund
+ * comes from what is left of the balance; a chargeback is the bank's decision and may leave the balance below zero.
+ */
+export function reversePayment(st: State, org: string, p: { kind: "refund" | "chargeback"; payment: string; ref: string; amount: number; by?: string }, at: string) {
+  const id = `REV-${p.ref}`;
+  if ((st.charges ?? []).some((c) => c.id === id)) return "done" as const;
+  const paid = (st.charges ?? []).find((c) => c.id === `PAY-${p.payment}` && c.org === org);
+  if (!paid) return "no_payment" as const;
+  const back = (st.charges ?? []).filter((c) => c.of === p.payment).reduce((n, c) => n - c.amount, 0);
+  if (back + p.amount > paid.amount) return "too_much" as const;
+  const o = st.orgs[org], acc = accountOf(o);
+  if (p.kind === "refund" && p.amount > acc.balance) return "beyond_balance" as const;
+  const balance = acc.balance - p.amount;
+  st.orgs[org] = { ...o, billing: { ...o.billing, files: acc.files, balance } };
+  addCharge(st, { id, org, at, kind: p.kind, amount: -p.amount, balance, of: p.payment, ...(paid.pay ? { pay: { ...paid.pay, ref: p.ref } } : {}), ...(p.by ? { by: p.by } : {}) });
+  return "taken" as const;
+}
+
 function addCharge(st: State, c: Charge) { (st.charges ??= []).unshift(c); }

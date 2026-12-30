@@ -126,6 +126,28 @@ export const briefs = pgTable("briefs", { ...aggregate<Brief>(), post: text("pos
 /** What the regulation watcher found at a source, for Sila's reviewer (ADR 0016). */
 export const regChanges = pgTable("reg_changes", { ...aggregate<RegChange>(), source: text("source").notNull(), state: text("state").notNull(), at: ts("at").notNull() },
   (t) => [index("reg_changes_state").on(t.state)]);
+/**
+ * Every payment started through the gateway, written before the payer is sent to its page (audit 228 KBS-02): the
+ * company, the person, the amount in fils and the page to come back to are Sila's own, never what the gateway hands back;
+ * `state` is what the gateway last said (pending, paid, failed), `checked` when Sila last read it, `ended` when it was
+ * paid and credited, or failed. The payments sweep (pay/record.ts) reads each still pending after ten minutes, and ends
+ * as failed one still pending after a day.
+ */
+export const payments = pgTable("payments", {
+  id: text("id").primaryKey(),
+  gateway: text("gateway").notNull(),
+  org: text("org").notNull(),
+  person: text("person").notNull(),
+  amount: integer("amount").notNull(),
+  method: text("method").notNull(),
+  back: text("back").notNull(),
+  state: text("state").notNull().default("pending"),
+  receipt: text("receipt"),
+  started: ts("started").notNull().defaultNow(),
+  checked: ts("checked"),
+  ended: ts("ended"),
+}, (t) => [index("payments_pending").on(t.state, t.started), index("payments_org").on(t.org, t.started)]);
+
 /** A company's statement with Sila (core billing.ts): append-only, as the audit log is (0045_charges.sql). */
 export const charges = pgTable("charges", { ...aggregate<Charge>(), org: text("org").notNull(), at: ts("at").notNull() },
   (t) => [index("charges_org").on(t.org, t.at)]);

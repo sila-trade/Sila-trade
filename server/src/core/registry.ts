@@ -455,6 +455,9 @@ export const TYPED = {
   // (a payment the server read from the gateway as paid: routes/pay.ts; loaded with its line, if it was added already)
   toppedUp: spec(t(id, z.object({ ref: z.string().regex(/^[A-Za-z0-9_]{6,80}$/), amount: z.number().int().positive().max(5_000_000), method: z.enum(["knet", "card"]), receipt: text(T.ref).optional(), by: id.optional() }).strict()),
     (a) => ({ orgs: [a[0] as string], charges: [`PAY-${(a[1] as { ref: string }).ref}`] }), { system: true }),
+  // (a refund or a chargeback recorded by Sila's staff with the gateway's reference: scripts/payment-reversal.ts)
+  paymentReversed: spec(t(id, z.object({ kind: z.enum(["refund", "chargeback"]), payment: z.string().regex(/^[A-Za-z0-9_]{6,80}$/), ref: z.string().regex(/^[A-Za-z0-9_]{6,80}$/), amount: z.number().int().positive().max(5_000_000), by: id.optional() }).strict()),
+    (a) => { const p = a[1] as { payment: string; ref: string }; return { orgs: [a[0] as string], charges: [`PAY-${p.payment}`, `REV-${p.ref}`], chargesOf: [p.payment] }; }, { system: true }),
   setAeo: spec(t(text(T.paperNo).nullable(), z.string().regex(/^[A-Z]{2}$/).optional()), () => ({})),
   // the importer's industrial exemption certificate from PAI, with the tariff codes or headings it lists; or none
   setIndustry: spec(t(z.object({ ref: text(T.ref), on: iso, codes: z.array(z.string().regex(/^\d{4,12}$/)).min(1).max(300) }).strict().nullable()), () => ({})),

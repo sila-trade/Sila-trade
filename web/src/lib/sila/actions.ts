@@ -16,7 +16,7 @@ import { decisionsOf, type ResearchRecord } from "./regulation/research";
 import { codesLeft, codesMeet, regionsLeft, regionsMeet } from "./regulation/scope";
 import { placeBi, placeCheck, placeInArabic, placeOn } from "./places";
 import { entryProblem } from "./entry-rules";
-import { chargeFile, codeOpens, fileFee, payerOf, setPaymentsOff, topUp } from "./billing";
+import { chargeFile, codeOpens, fileFee, payerOf, reversePayment, setPaymentsOff, topUp } from "./billing";
 import { clock, deskActs, deskOpen, digest, eblOn, fabricating, fileRef, helpOn, newToken, nowIso, partialState, sideShared } from "./env";
 import { agencyOf, permitsFirst } from "./process";
 import { agencyScope, goodsFor, itemOnSila, previewDesk, agencyWhen, bodyOf, bookingKind, finalFor, forAgency, isRefusal, formRequires, measuresFor, measureText, outcomeName, outcomesOf, pathName } from "./agency";
@@ -7877,6 +7877,22 @@ export function toppedUp(st: State, _a: Actor | null, org: string, p: { ref: str
   audit(st, { org, person: p.by ?? "" }, "trade", renderBi(msg("audit.toppedUp", { amount: { money: p.amount / 1000, fils: true }, ref: { code: p.ref } })));
 }
 
+/**
+ * A payment taken back (audit 228 KBS-02): a refund Sila made through the gateway, or a chargeback the payer's bank made,
+ * recorded by Sila's staff with the gateway's reference (the server's scripts/payment-reversal.ts); a line with a negative
+ * amount on the company's statement.
+ */
+export function paymentReversed(st: State, _a: Actor | null, org: string, p: { kind: "refund" | "chargeback"; payment: string; ref: string; amount: number; by?: string }) {
+  need(st.orgs[org], "not_found", catalogued("refuse.notFound.2"));
+  need(Number.isInteger(p.amount) && p.amount > 0, "bad_amount", catalogued("refuse.badAmount.3"));
+  const r = reversePayment(st, org, p, now());
+  need(r !== "no_payment", "not_found", catalogued("refuse.reverseNoPayment.1"));
+  need(r !== "too_much", "bad_amount", catalogued("refuse.reverseTooMuch.1"));
+  need(r !== "beyond_balance", "bad_amount", catalogued("refuse.refundBeyondBalance.1"));
+  if (r !== "taken") return;
+  audit(st, { org, person: p.by ?? "" }, "trade", renderBi(msg(p.kind === "refund" ? "audit.refunded" : "audit.chargedBack", { amount: { money: p.amount / 1000, fils: true }, ref: { code: p.ref }, payment: { code: p.payment } })));
+}
+
 export function opsAlert(st: State, _a: Actor | null, name: string, ok: boolean, detail: Bi) {
   const what = checkLabel(name);
   tell(st, "ops.alert", { ok, what, detail });
@@ -10005,7 +10021,7 @@ const RAW = {
   openedLink, createShipment, answerStop, answerReturn, addCertificate, answerBankRelease, submitDocument, surrenderEbl, eblToPaper, answerSurrender, recordSurrenderAccepted, correctFiling, correctRelease, correctCourier, withdrawAdvance, restoreCancelled, changeDischarge, setPayments, sendEblAway, surrenderElsewhere, eblAnswered, askSurrender, surrenderAnswered, receiveEbl, eblIssuedByCarrier, attachEbl, askLine, askForOrder, nameForwarder, nameSupplier, startBl, saveBl, sendBlForCheck,
   answerBl, issueBl, transferEbl, nameSellerBank, askAmendment, askCreditAmendment, setCreditTerms, endBlAmendment, addDocument, confirmCodes, requestItems, updateDates, addInvoice, dropInvoice,
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
-  papersToAccounts, recheckFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
+  papersToAccounts, paymentReversed, recheckFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
   makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, dropDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, declineInsurance, takePaperNumber, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
