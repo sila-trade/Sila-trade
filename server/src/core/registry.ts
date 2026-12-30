@@ -62,7 +62,7 @@ const count = z.number().int().min(0);
 const counts = z.record(z.string().max(20), count);
 const briefFigures = z.object({
   files: count, reviewed: count, noticeDays: z.number().int(), problems: counts, caught: count, signals: counts, stake: money, staked: count,
-  origins: z.array(z.tuple([z.string().max(3), count])).max(300), products: z.array(z.tuple([z.string().regex(/^\d{2}$/), count, count])).max(10).optional(), invoices: count, signedByVerified: count, onHold: z.array(id).max(1000), stages: counts,
+  origins: z.array(z.tuple([z.string().max(3), count])).max(300), products: z.array(z.tuple([z.string().regex(/^(\d{2}|~)$/), count, count])).max(10).optional(), invoices: count, signedByVerified: count, onHold: count, stages: counts,
 }).strict();
 /** what the sender states about a document, typed from it (docs/adr/0007); the real product takes none without its number */
 const enteredFields = {
@@ -492,7 +492,7 @@ export const TYPED = {
   addPersonAt: spec(t(id, z.object({ name: text(T.name), nameAr: text(T.name).optional(), email, title: text(T.title).optional(), post: id.optional(), admin: z.boolean().optional() }).strict()), (a) => ({ orgs: [a[0] as string], eblOf: [a[0] as string] })),
   // a brokerage's admin assigns a client to people on its team (actions.ts assignClient)
   assignClient: spec(t(id, z.array(id).max(100)), (a) => ({ mandates: [a[0] as string] })),
-  setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: LICENCE.nullable().optional() }).strict()), () => ({})),
+  setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: LICENCE.nullable().optional(), journal: z.boolean().optional() }).strict()), () => ({})),
   // a seat at Sila: what it may do, set by someone holding "admins"; its ownership, handed by its owner (actions.ts)
   setPerms: spec(t(id, z.array(z.enum(PERMS)).max(PERMS.length)), () => ({})),
   handOwnership: spec(t(id), () => ({})),

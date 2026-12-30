@@ -57,20 +57,37 @@ export type BriefFigures = {
   /** duty at stake in dinars, and on how many files */
   stake: number;
   staked: number;
-  /** files by country of origin, most first */
+  /** files by country of origin, most first; the countries with fewer than FEW files folded into one OTHERS row, last */
   origins: [string, number][];
   /** files by product, the tariff's chapter of their goods (a file in each chapter it carries), most first, the ten
-   * most: [chapter, files, files a check or a signal flagged]. Absent on briefs made before (the owner, 11 December) */
+   * most: [chapter, files, files a check or a signal flagged], the chapters with fewer than FEW files and those past the
+   * ninth folded into one OTHERS row, last. Absent on briefs made before (the owner, 11 December) */
   products?: [string, number, number][];
   /** invoices on the files, and how many a verified exporter signed */
   invoices: number;
   signedByVerified: number;
-  /** exporters whose verification is on hold */
-  onHold: string[];
+  /** how many exporters' verification is on hold: a count, never who (audit 228 KGV-10; a list of them on briefs made
+   * before 30 December, read by nothing since) */
+  onHold: number;
   /** files by stage */
   // (a file held by a body's ban counts with the problems: a check it failed)
   stages: Record<Exclude<CountStage, "cancelled" | "held">, number>;
 };
+
+/** A group in the brief's breakdowns with fewer files than this is folded into OTHERS: a country or a tariff chapter
+ * that few files came from points at the companies behind them (the owner's decision on audit 228 KGV-10). */
+export const FEW = 3;
+/** The key of the folded row: no country's code and no chapter's. */
+export const OTHERS = "~";
+/** Rows sorted most first, folded: those under FEW files, and those past `keep`, summed column by column into one OTHERS
+ * row, last. */
+export function foldFew<T extends [string, number, ...number[]]>(rows: T[], keep = Infinity): T[] {
+  const kept = rows.filter((r) => r[0] !== OTHERS && r[1] >= FEW).slice(0, keep);
+  const rest = rows.filter((r) => !kept.includes(r));
+  if (!rest.length) return kept;
+  const sum = rest.slice(1).reduce<(string | number)[]>((a, r) => a.map((v, i) => (i ? (v as number) + (r[i] as number) : v)), [OTHERS, ...rest[0].slice(1)]);
+  return [...kept, sum as T];
+}
 
 /** The brief's figures over the files given (shared with the post), as they stand now. */
 export function briefOf(st: State, files: Shipment[], now: number): BriefFigures {
@@ -83,7 +100,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
   const kinds = all.map((x) => x.map((y) => y.key.replace(/-.*/, "")));
   const signals = Object.fromEntries(Object.keys(SIGNALS).map((k) => [k, kinds.filter((x) => x.includes(k)).length])) as Record<SignalKind, number>;
   // (by the goods' origins the lines state, as the declaration's box 24: engine.ts goodsOrigins)
-  const origins = Object.entries(files.reduce<Record<string, number>>((a, s) => { for (const c of goodsOrigins(s)) a[c] = (a[c] ?? 0) + 1; return a; }, {})).sort((a, c) => c[1] - a[1]);
+  const origins = foldFew(Object.entries(files.reduce<Record<string, number>>((a, s) => { for (const c of goodsOrigins(s)) a[c] = (a[c] ?? 0) + 1; return a; }, {})).sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0])));
   const invoices = files.map((s) => docOf(st, s, "INV")).filter((d) => !!d);
   const byChapter = new Map<string, [number, number]>();
   files.forEach((s, i) => {
@@ -93,7 +110,8 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
       byChapter.set(ch, [n + 1, f + (hit ? 1 : 0)]);
     }
   });
-  const products = [...byChapter].map(([ch, [n, f]]) => [ch, n, f] as [string, number, number]).sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0])).slice(0, 10);
+  const byProduct = [...byChapter].map(([ch, [n, f]]) => [ch, n, f] as [string, number, number]).sort((a, c) => c[1] - a[1] || a[0].localeCompare(c[0]));
+  const products = foldFew(byProduct, 9);
   const count = (x: CountStage) => files.filter((s) => countStage(s) === x).length;
   return {
     files: files.length,
@@ -106,7 +124,7 @@ export function briefOf(st: State, files: Shipment[], now: number): BriefFigures
     invoices: invoices.length,
     // verified now: every check made and nothing found since (an exporter on hold doesn't count)
     signedByVerified: invoices.filter((d) => kybStatus(st.orgs[d.issuer]) === "verified").length,
-    onHold: [...new Set(invoices.map((d) => d.issuer))].filter((id) => kybStatus(st.orgs[id]) === "hold"),
+    onHold: [...new Set(invoices.map((d) => d.issuer))].filter((id) => kybStatus(st.orgs[id]) === "hold").length,
     stages: { collecting: count("collecting"), problems: count("problems") + count("held"), ready: count("ready"), approved: count("approved"), declared: count("declared") },
   };
 }

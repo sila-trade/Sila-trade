@@ -1,5 +1,6 @@
 import { PDFDocument } from "pdf-lib";
-import { type BriefFigures, monthName, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "@core/brief";
+import { catalogued } from "@core/catalogued";
+import { type BriefFigures, monthName, OTHERS, PROBLEMS, type Problem, SIGNALS, type SignalKind } from "@core/brief";
 import { COUNTRY, POSTS } from "@core/catalog";
 import { HS_CHAPTERS } from "@core/hs-chapters";
 import { fmtHomeAt } from "../../../web/src/lib/format";
@@ -53,7 +54,8 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
     [w2("Problems the checks found", "مشكلات وجدتها الفحوص"), String(g.caught)],
     [w2("Duty at stake", "الرسوم المعرّضة للخطر"), g.stake ? w2(`${fmtHomeAt(g.stake, "en", 0)} on ${g.staked} file${g.staked === 1 ? "" : "s"}`, `${fmtHomeAt(g.stake, "ar", 0)} على ${filesAr(g.staked)}`) : w2("None found", "لا شيء")],
     [w2("Invoices signed by a verified exporter", "فواتير وقّعها مصدّر موثّق"), g.invoices ? w2(`${g.signedByVerified} of ${g.invoices}`, `${g.signedByVerified} من ${g.invoices}`) : w2("No invoices", "لا فواتير")],
-    ...(g.onHold.length ? [[w2("Exporters whose verification is on hold", "مصدّرون عُلّق التحقق منهم"), g.onHold.map((x) => (st.orgs[x] ? t2(st.orgs[x].short) : x)).join("\n")]] as [string, string][] : []),
+    // (a count, never who: audit 228 KGV-10)
+    ...(g.onHold ? [[w2("Exporters whose verification is on hold", "مصدّرون عُلّق التحقق منهم"), String(g.onHold)]] as [string, string][] : []),
   ];
   for (const [l, v] of facts) w.row([{ t: l, x: M, w: 200, color: MUTED }, { t: v, x: M + 210, w: A4.w - 2 * M - 210 }], 9.5);
 
@@ -70,12 +72,12 @@ export async function briefPdf(st: State, o: { id: string; post: string; month: 
   if (g.origins.length) {
     w.space(8);
     w.text(w2("Where the goods come from", "من أين تأتي البضاعة"), { size: 12, font: f.b, gap: 2 });
-    table(g.origins.map(([cc, n]) => [t2(COUNTRY[cc] ?? { en: cc, ar: cc }), w2(`${n} file${n === 1 ? "" : "s"}${pct(n, g.files)}`, `${filesAr(n)}${pct(n, g.files)}`)]));
+    table(g.origins.map(([cc, n]) => [t2(cc === OTHERS ? catalogued("brief.otherCountries") : COUNTRY[cc] ?? { en: cc, ar: cc }), w2(`${n} file${n === 1 ? "" : "s"}${pct(n, g.files)}`, `${filesAr(n)}${pct(n, g.files)}`)]));
   }
   if (g.products?.length) {
     w.space(8);
     w.text(w2("By product", "حسب المنتج"), { size: 12, font: f.b, gap: 2 });
-    table(g.products.map(([ch, n, flagged]) => [HS_CHAPTERS[ch] ? t2(HS_CHAPTERS[ch]) : ch, w2(`${n} file${n === 1 ? "" : "s"}, ${flagged} flagged`, `${filesAr(n)}، رُصد منها ${flagged}`)]));
+    table(g.products.map(([ch, n, flagged]) => [ch === OTHERS ? t2(catalogued("brief.otherChapters")) : HS_CHAPTERS[ch] ? t2(HS_CHAPTERS[ch]) : ch, w2(`${n} file${n === 1 ? "" : "s"}, ${flagged} flagged`, `${filesAr(n)}، رُصد منها ${flagged}`)]));
   }
   w.space(8);
   w.text(w2("Where the files stand now", "أين تقف الملفات الآن"), { size: 12, font: f.b, gap: 2 });

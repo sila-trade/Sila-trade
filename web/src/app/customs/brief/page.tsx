@@ -9,7 +9,8 @@ import { DailyBars, ShareRows, StackBar } from "@/components/sila/bars";
 import { ownPosts } from "@/components/sila/customs";
 import { btn, Card, CardHeader, cx, Empty, Flag, PageHeader, Stat, TabBar, useHashTab, PageEmpty } from "@/components/ui";
 import { download } from "@/lib/live/api";
-import { monthName, sharedAt } from "@/lib/sila/brief";
+import { monthName, OTHERS, sharedAt } from "@/lib/sila/brief";
+import { catalogued } from "@/lib/sila/catalogued";
 import { briefPage } from "@/lib/sila/brief-page";
 import { COUNTRY, POSTS } from "@/lib/sila/catalog";
 import { useMe } from "@/lib/sila/me";
@@ -90,11 +91,11 @@ export default function Brief() {
         </Card>
         <Card>
           <CardHeader title={say(BRIEF_UI.whereTheFilesComeFrom)} />
-          <div className="px-5 py-5"><ShareRows rows={g.origins.map(([cc, n]) => ({ key: cc, lead: <Flag cc={cc} />, label: L(COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
+          <div className="px-5 py-5"><ShareRows rows={g.origins.map(([cc, n]) => ({ key: cc, lead: cc === OTHERS ? undefined : <Flag cc={cc} />, label: L(cc === OTHERS ? catalogued("brief.otherCountries") : COUNTRY[cc] ?? { en: cc, ar: cc }), share: Math.round((n / Math.max(1, live)) * 100) }))} /></div>
         </Card>
         {!!g.products?.length && <Card>
           <CardHeader title={say(BRIEF_UI.byProduct)} sub={say(BRIEF_UI.filesInEachChapterAnd)} />
-          <div className="px-5 py-5"><ShareRows rows={g.products.map(([ch, n, flagged]) => ({ key: ch, label: L(HS_CHAPTERS[ch] ?? { en: ch, ar: ch }), share: Math.round((n / Math.max(1, g.files)) * 100), value: say(productRowWords(n, flagged)) }))} /></div>
+          <div className="px-5 py-5"><ShareRows rows={g.products.map(([ch, n, flagged]) => ({ key: ch, label: L(ch === OTHERS ? catalogued("brief.otherChapters") : HS_CHAPTERS[ch] ?? { en: ch, ar: ch }), share: Math.round((n / Math.max(1, g.files)) * 100), value: say(productRowWords(n, flagged)) }))} /></div>
         </Card>}
       </section>
       <section className={cx("grid gap-6 xl:grid-cols-2", tab !== "problems" && "hidden print:mt-6 print:grid")}>

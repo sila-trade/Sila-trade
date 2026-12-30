@@ -6,7 +6,7 @@ import { stepOrderOf } from "./process";
 import { bodyOf, forAgency, previewDesk } from "./agency";
 import { authority } from "./law";
 import { importerSeat, agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
-import { answersFor, CUSTOMS, govNeeds, govSkips, isGov } from "./gov";
+import { answersFor, CUSTOMS, govNeeds, govSkips, isGov, usesHere } from "./gov";
 import { valuationUses } from "./value";
 import { clock, deskPreview, sideShared } from "./env";
 import { actsKept, actsNow, actsOnce, actsSeenBy, actsWith, MONEY_STAGES, stepsNow } from "./workflow/acts";
@@ -125,7 +125,8 @@ export function seesDoc(st: St, s: Shipment, org: string, id: string): boolean {
   if (!d) return false;
   if (st.orgs[org]?.kind === "operator") return true;
   // an agency's desk in the preview: the files customs has that carry its goods, with the documents customs sees
-  if (st.orgs[org]?.kind === "agency" && deskPreview(authority(st.orgs[org]))) return previewDesk(st as never, s, st.orgs[org]) && seesDoc(st, s, CUSTOMS, id);
+  // (of those, what its scheme reads and the invoice and packing list alone, never all customs has: audit 228 KGV-14)
+  if (st.orgs[org]?.kind === "agency" && deskPreview(authority(st.orgs[org]))) return previewDesk(st as never, s, st.orgs[org]) && usesHere(st, s, org, d.type) && seesDoc(st, s, CUSTOMS, id);
   // a document a company on the file sent it (actions.ts sendDoc): that version, and the later ones of the same document
   if (sentTo(s, org, id)) return true;
   // a supplier of several sees nothing another supplier sent or issued, nor whoever sends that one's documents for it
@@ -788,7 +789,9 @@ function releasedTo(st: State, org: string, now = clock()): State {
       // to customs and each agency: its own questions; to an agency, its own side of the file (customs keeps the
       // agencies' status)
       ...(gov && !away ? {
-        customs: { ...s.customs, questions: s.customs.questions.filter((q) => (q.org ?? CUSTOMS) === org) },
+        // (to an agency, customs' own record stays customs': who of its officers opened the file, its notes and its review;
+        // audit 228 KGV-14)
+        customs: { ...s.customs, questions: s.customs.questions.filter((q) => (q.org ?? CUSTOMS) === org), ...(org === CUSTOMS ? {} : { views: [], notes: [], reviewed: undefined }) },
         ...(st.orgs[org]?.kind === "agency" ? {
           agencies: s.agencies?.[org] ? { [org]: s.agencies[org] } : undefined,
           // of what follows the declaration, only its own decision and hold as the broker recorded them

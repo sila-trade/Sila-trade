@@ -226,7 +226,9 @@ export type Diligence = { at: string; checks: DdCheck[] };
  */
 /** One numbered part of a PDF Sila made: its fingerprint, size and pages. */
 export type PdfPart = { sha256: string; size: number; pages: number };
-export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; licenceName?: string; licenceExpires?: string; civilId?: string; post?: string; invited?: string; checking?: string; left?: string;
+export type Person = { id: string; org: string; name: Bi; role: Bi; email: string; admin?: boolean; licence?: string; licenceName?: string; licenceExpires?: string; civilId?: string; post?: string;
+  /** at customs: reads the post's whole journal, given by its head (audit 228 KGV-06; policy.ts readsPostJournal) */
+  journal?: boolean; invited?: string; checking?: string; left?: string;
   /** invited, and the invitation e-mail never went (past its time, held or failed): as the server's outbox has it, in
    * the team's own view, never stored (audit UI-06) */
   inviteMail?: "expired" | "held" | "failed";
@@ -1695,7 +1697,8 @@ export type Message = {
 
 /** `post`: for customs, the post it concerns (the file's post, or the officer's), so each head sees their own. */
 /** `org`: the company that acted (absent on entries from before it was kept). */
-export type AuditEntry = { id?: string; at: string; who: Bi; what: Bi; ws: Ws; org?: string; post?: string };
+/** `person`: who acted, by id, where a person did (audit 228 KGV-06: an officer reads their own entries) */
+export type AuditEntry = { id?: string; at: string; who: Bi; what: Bi; ws: Ws; org?: string; post?: string; person?: string };
 
 export type State = {
   v: number;

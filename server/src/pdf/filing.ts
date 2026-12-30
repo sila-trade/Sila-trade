@@ -11,7 +11,7 @@ import { fmtAmount, fmtMoney } from "../../../web/src/lib/format";
 import { boxesSaid, boxNumbers, type FormBox, ITEM_BOXES } from "@core/declaration-form";
 import type { Line, Org, Shipment, State } from "@core/types";
 import { msg, renderBi } from "@core/msg";
-import { type Keep, A4, BAD, both, type Bytes, day, type Fonts, inParts, type Lead, M, MUTED, OK, shortHash, two, WARN, writer } from "./kit";
+import { type Keep, A4, BAD, both, type Bytes, day, type Fonts, inParts, type Lead, M, MUTED, OK, two, WARN, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // The filing package as one PDF, made by Sila on the server (ADR 0020): what the broker attaches to the declaration
@@ -71,15 +71,20 @@ function leadPages(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, broker: O
   }
   w.space(8);
   w.text(w2("Attached documents", "المستندات المرفقة"), { size: 12, font: f.b, gap: 2 });
-  const cols = [{ h: w2("Page", "الصفحة"), x: M, w: 30 }, { h: w2("Document", "المستند"), x: M + 34, w: 126 }, { h: w2("Number", "الرقم"), x: M + 164, w: 110 }, { h: w2("Issued by", "الجهة المصدرة"), x: M + 278, w: 110 }, { h: w2("Fingerprint (SHA-256)", "البصمة (SHA-256)"), x: M + 392, w: A4.w - 2 * M - 392 }];
+  const cols = [{ h: w2("Page", "الصفحة"), x: M, w: 30 }, { h: w2("Document", "المستند"), x: M + 34, w: 126 }, { h: w2("Number", "الرقم"), x: M + 164, w: 110 }, { h: w2("Issued by", "الجهة المصدرة"), x: M + 278, w: A4.w - 2 * M - 278 }];
   w.row(cols.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
-  docs.forEach((doc, i) => w.row([
-    { t: String(starts[i] ?? ""), x: cols[0].x, w: cols[0].w },
-    { t: `${t2(docNamed(s, doc))}${doc.version > 1 ? ` v${doc.version}` : ""}`, x: cols[1].x, w: cols[1].w },
-    { t: doc.number || "-", x: cols[2].x, w: cols[2].w, font: f.m },
-    { t: doc.issuingBody?.en ? t2(doc.issuingBody) : st.orgs[doc.issuer] ? t2(st.orgs[doc.issuer].short) : "-", x: cols[3].x, w: cols[3].w },
-    { t: shortHash(doc.file?.sha256 ?? doc.fingerprint), x: cols[4].x, w: cols[4].w, font: f.m, color: MUTED },
-  ], 8));
+  // (each document's fingerprint in full, on its own line under it: the officer compares it with the file's, never a
+  // shortened one; audit 228 KGV-07)
+  docs.forEach((doc, i) => {
+    w.row([
+      { t: String(starts[i] ?? ""), x: cols[0].x, w: cols[0].w },
+      { t: `${t2(docNamed(s, doc))}${doc.version > 1 ? ` v${doc.version}` : ""}`, x: cols[1].x, w: cols[1].w },
+      { t: doc.number || "-", x: cols[2].x, w: cols[2].w, font: f.m },
+      { t: doc.issuingBody?.en ? t2(doc.issuingBody) : st.orgs[doc.issuer] ? t2(st.orgs[doc.issuer].short) : "-", x: cols[3].x, w: cols[3].w },
+    ], 8);
+    const sha = doc.file?.sha256 ?? doc.fingerprint;
+    if (sha) w.row([{ t: `SHA-256 ${sha}`, x: cols[1].x, w: A4.w - M - cols[1].x, font: f.m, color: MUTED }], 7);
+  });
   w.rule(8);
   w.text(w2(`Each document is signed by the company that sent it and follows here as it was uploaded. The cross-checks compare the documents with each other; they do not certify compliance.`,
     `كل مستند موقّع من الشركة التي أرسلته ويلي هنا كما رُفع. المطابقات تقارن المستندات ببعضها، ولا تشهد بالامتثال.`), { size: 7.5, color: MUTED });

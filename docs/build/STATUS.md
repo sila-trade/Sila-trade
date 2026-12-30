@@ -212,7 +212,7 @@ Fixed in the A–Z scenario (5 Oct 2026):
   the link page has "Add a document" now.
 - Customs' look-up showed demo references under "Try:" in the live product; only the demo shows them.
 - "Scan a QR" never used a camera in the live product (a picked document stood in for a scan); it reads the camera,
-  decoded on the device, and opens the document or Sila's public verification. The server's Permissions-Policy had
+  decoded on the device, and opens the document (Sila has no public verification page: UI-05, audit 228 KGV-07). The server's Permissions-Policy had
   forbidden the camera outright; it allows it for Sila's own pages (camera=(self)).
 - A file's history in the live product showed every step "time-stamped" half an hour after it happened, the demo's
   rule, whatever the ledger held, and its check recomputed only the steps on screen. The check now verifies the

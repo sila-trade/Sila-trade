@@ -37,8 +37,8 @@ export function briefSummaryWords(st: Pick<State, "orgs">, g: BriefFigures): Bi[
   out.push(renderBi(msg("brief.caught", { problems: { text: countAfter("docProblem", g.caught) } })));
   if (g.stake > 0) out.push(renderBi(msg("brief.stake", { money: { money: g.stake, digits: 0 }, files: { text: files(g.staked) }, decl: { docType: "EXPORTDECL" } })));
   if (g.invoices > 0) out.push(renderBi(msg("brief.signedByVerified", { signed: { n: g.signedByVerified }, invoices: { n: g.invoices } })));
-  const held = g.onHold.map((id) => st.orgs[id]).filter((o) => !!o);
-  if (held.length) out.push(renderBi(msg("brief.onHold", { names: { list: held.map((o) => ({ text: o.short })), join: "bare" } })));
+  // (a count, never who: audit 228 KGV-10)
+  if (g.onHold > 0) out.push(renderBi(msg("brief.onHold", { exporters: { text: countAfter("exporter", g.onHold) } })));
   return out;
 }
 

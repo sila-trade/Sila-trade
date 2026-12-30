@@ -166,11 +166,12 @@ describe("I15-09 (corrected) the WCO dataset follows the corrected transport doc
 describe("U-09 the integrity brief counts what the files show (07 §8.2; brief.ts)", () => {
   it("the goods' origin as the confirmed invoice states it, not the country typed at opening", async () => {
     const { briefOf } = await import("@core/brief");
-    const st = fresh(), id = fileWith(st, [{ hs: HS, value: 100, origin: "TR" }, { hs: HS, value: 50, origin: "TR" }]), s = ship(st, id);
-    expect(s.origin.country).toBe("CN");
-    const b = briefOf(st, [s], Date.parse("2026-10-01T09:00:00Z"));
-    expect(b.files).toBe(1);
-    expect(b.origins).toEqual([["TR", 1]]);
+    // (three files: a country fewer files came from is folded into "others", audit 228 KGV-10)
+    const st = fresh(), files = [0, 1, 2].map(() => ship(st, fileWith(st, [{ hs: HS, value: 100, origin: "TR" }, { hs: HS, value: 50, origin: "TR" }])));
+    expect(files.map((s) => s.origin.country)).toEqual(["CN", "CN", "CN"]);
+    const b = briefOf(st, files, Date.parse("2026-10-01T09:00:00Z"));
+    expect(b.files).toBe(3);
+    expect(b.origins).toEqual([["TR", 3]]);
   });
   it("the PDF prints the figures it was given", async () => {
     const { briefOf } = await import("@core/brief");

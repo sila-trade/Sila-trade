@@ -279,6 +279,8 @@ export const A_TEAM_UI = {
   jobTitleIfYouLike: b("Job title, if you like", "المسمى الوظيفي (اختياري)"),
   licenceBeingChecked: b("Licence being checked", "الرخصة قيد التحقق"),
   licensed: b("Licensed", "مرخّص"),
+  // (at customs: the post's whole journal, given by its head; audit 228 KGV-06)
+  readsJournal: b("Reads the post's journal", "يطّلع على سجل المركز"),
   officers: b("Officers", "الموظفون"),
   remove: b("Remove", "إزالة"),
   sendForChecking: b("Send for checking", "أرسلوها للتحقق"),

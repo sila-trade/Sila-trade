@@ -1159,6 +1159,9 @@ export const MESSAGES = {
   "date.yesterday": { en: "yesterday", ar: "أمس" },
   "date.inDays": { en: "in {n, plural, one {# day} other {# days}}", ar: "خلال {n, plural, zero {# أيام} one {يوم واحد} two {يومين} few {# أيام} many {# يوماً} other {# يوم}}", p: { n: "n" } },
   "date.daysAgo": { en: "{n, plural, one {# day} other {# days}} ago", ar: "قبل {n, plural, zero {# أيام} one {يوم واحد} two {يومين} few {# أيام} many {# يوماً} other {# يوم}}", p: { n: "n" } },
+  "n.exporter": { en: "{n, plural, one {# exporter} other {# exporters}}", ar: "{n, plural, zero {# مصدّرين} one {مصدّر واحد} two {مصدّران} few {# مصدّرين} many {# مصدّراً} other {# مصدّر}}", p: { n: "n" } },
+  "n.exporter.of": { en: "{n, plural, one {# exporter} other {# exporters}}", ar: "{n, plural, zero {# مصدّرين} one {مصدّر واحد} two {مصدّرَين} few {# مصدّرين} many {# مصدّراً} other {# مصدّر}}", p: { n: "n" } },
+  "n.exporter.obj": { en: "{n, plural, one {# exporter} other {# exporters}}", ar: "{n, plural, zero {# مصدّرين} one {مصدّراً واحداً} two {مصدّرَين} few {# مصدّرين} many {# مصدّراً} other {# مصدّر}}", p: { n: "n" } },
   "n.day": { en: "{n, plural, one {# day} other {# days}}", ar: "{n, plural, zero {# أيام} one {يوم واحد} two {يومان} few {# أيام} many {# يوماً} other {# يوم}}", p: { n: "n" } },
   "n.day.of": { en: "{n, plural, one {# day} other {# days}}", ar: "{n, plural, zero {# أيام} one {يوم واحد} two {يومين} few {# أيام} many {# يوماً} other {# يوم}}", p: { n: "n" } },
   "n.day.obj": { en: "{n, plural, one {# day} other {# days}}", ar: "{n, plural, zero {# أيام} one {يوماً واحداً} two {يومين} few {# أيام} many {# يوماً} other {# يوم}}", p: { n: "n" } },
@@ -1493,6 +1496,8 @@ export const MESSAGES = {
   "audit.addOrg.1": { en: "Put {name} on Sila ({trim})", ar: "أضاف {name} إلى صلة ({trim})", p: { name: "text", trim: "code" } },
   "audit.addOrg.2": { en: "Added {name} ({trim}) to the directory", ar: "أضاف {name} ({trim}) إلى الدليل", p: { name: "text", trim: "code" } },
   "audit.setAccess.1": { en: "Made {name} an admin", ar: "جعل {name} مسؤولاً", p: { name: "text" } },
+  "audit.setAccess.journalOn": { en: "{name} can now read the post's whole journal", ar: "صار بإمكان {name} الاطلاع على سجل المركز كاملاً", p: { name: "text" } },
+  "audit.setAccess.journalOff": { en: "{name} can no longer read the post's whole journal", ar: "لم يعد بإمكان {name} الاطلاع على سجل المركز كاملاً", p: { name: "text" } },
   "audit.setAccess.2": { en: "{name} is no longer an admin", ar: "لم يعد {name} مسؤولاً", p: { name: "text" } },
   "audit.setAccess.3": { en: "{name} no longer approves declarations", ar: "انتهت صلاحية {name} لاعتماد البيانات", p: { name: "text" } },
   "history.returnItem.1": { en: "Amendment to the {credit} asked of {owner}", ar: "طُلب من {owner} تعديل {credit}", p: { owner: "org", credit: "docType" } },
@@ -3213,7 +3218,9 @@ export const MESSAGES = {
   "brief.caught": { en: "The checks found {problems} before declaration.", ar: "كشفت الفحوص قبل البيان عن {problems}.", p: { problems: "text" } },
   "brief.stake": { en: "{money} of duty rests on {files}: invoice values well under Kuwait's imports of the same goods (UN Comtrade) or under the {decl}, and duty-free origins the certificate doesn't back.", ar: "{money} من الرسوم في {files}: قيم فواتير دون واردات الكويت من السلع نفسها بكثير (UN Comtrade) أو دون {decl}، ومنشأ معفى لا تُثبته الشهادة.", p: { money: "money", files: "text", decl: "docType" } },
   "brief.signedByVerified": { en: "{signed} of {invoices, plural, one {# invoice} other {# invoices}} {signed, plural, one {was} other {were}} signed by a verified exporter.", ar: "{signed} من {invoices, plural, zero {# فواتير} one {فاتورة واحدة} two {فاتورتين} few {# فواتير} many {# فاتورة} other {# فاتورة}} وقّعها مصدّر موثّق.", p: { signed: "n", invoices: "n" } },
-  "brief.onHold": { en: "Verification on hold: {names}, after a change Sila is checking again.", ar: "التوثيق معلّق: {names}، بعد تغيير تعيد صلة التحقق منه.", p: { names: "list" } },
+  "brief.onHold": { en: "Verification on hold: {exporters}, after a change Sila is checking again.", ar: "التوثيق معلّق: {exporters}، بعد تغيير تعيد صلة التحقق منه.", p: { exporters: "text" } },
+  "brief.otherCountries": { en: "Other countries", ar: "بلدان أخرى" },
+  "brief.otherChapters": { en: "Other chapters", ar: "فصول أخرى" },
   "bankRules.partials.refused": { en: "{ref} doesn't allow partial shipments (field {field}), and is also drawn on {files}", ar: "لا يجيز {ref} الشحن الجزئي (الحقل {field})، ويُسحب منه أيضاً على {files}", p: { ref: "code", field: "code", files: "list" } },
   "bankRules.charterParty": { en: "The bill is subject to the {cp} dated {on}", ar: "سند الشحن خاضع ل{cp} المؤرخة {on}", p: { cp: "docType", on: "date" } },
   "bankRules.againstTerms.madeOut": { en: "{ref} asks for the {doc} {want}; it is made out {has}. The bank may refuse it: a corrected {doc}, or an amendment to the credit, settles it", ar: "يطلب {ref} أن يكون {doc} {want}، وهو صادر {has}. وقد يرفضه البنك، ويسوّي ذلك تصحيح {doc} أو تعديل الاعتماد", p: { ref: "code", doc: "docType", want: "text", has: "text" } },
@@ -6889,5 +6896,5 @@ export const MESSAGES = {
 
 export type MsgId = keyof typeof MESSAGES;
 /** the nouns a count message counts (`n.<noun>`, `n.<noun>.of`) */
-export const COUNTED = ["document", "file", "openFile", "pastFile", "shipment", "day", "year", "tariffLine", "tariffCode", "row", "company", "problem", "remark", "step", "item", "time", "check", "change", "job", "field", "paper", "source", "view", "review", "question", "match", "finding", "screeningResult", "package", "original", "certificate", "message", "signedDocument", "person", "docProblem", "character", "digit", "moreFile", "moreCheck", "govSource", "moreDocument", "lateDocument", "correctedDocument", "earlierFile"] as const;
+export const COUNTED = ["document", "file", "openFile", "pastFile", "shipment", "day", "year", "tariffLine", "tariffCode", "row", "company", "exporter", "problem", "remark", "step", "item", "time", "check", "change", "job", "field", "paper", "source", "view", "review", "question", "match", "finding", "screeningResult", "package", "original", "certificate", "message", "signedDocument", "person", "docProblem", "character", "digit", "moreFile", "moreCheck", "govSource", "moreDocument", "lateDocument", "correctedDocument", "earlierFile"] as const;
 export type CountNoun = (typeof COUNTED)[number];

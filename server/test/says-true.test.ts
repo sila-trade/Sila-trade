@@ -23,7 +23,7 @@ describe("a figure over nothing is no figure", () => {
     expect(shareOf(1, 4)).toBe(25);
   });
   it("the brief says no average when no file's arrival is known yet", () => {
-    const said = briefSummaryWords(st, { files: 1, noticeDays: undefined, caught: 0, stake: 0, invoices: 0, signedByVerified: 0, onHold: [] } as never);
+    const said = briefSummaryWords(st, { files: 1, noticeDays: undefined, caught: 0, stake: 0, invoices: 0, signedByVerified: 0, onHold: 0 } as never);
     expect(said.map((x) => x.en).join(" ")).not.toMatch(/on average/);
   });
 });

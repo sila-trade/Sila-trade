@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { onImporterSide } from "@core/policy";
+import { onImporterSide, readsPostJournal } from "@core/policy";
 import { brokerAsked } from "@core/stage";
 import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
 import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, strangersOn } from "@core/engine";
@@ -299,7 +299,11 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     // (Sila's staff see that a company's e-mail went, never the link in it: SEC-03)
     if (admin) st.mails = st.mails.map((m) => (m.to === v.org || !m.token ? m : { ...m, token: undefined }));
     st.audit = admin ? await recent("audit", "true", [])
-      : v.ws === "customs" ? await recent("audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null])
+      // (the post's whole journal to its head and an officer the head gave it to; any other officer, their own entries:
+      // audit 228 KGV-06)
+      : v.ws === "customs" ? (readsPostJournal((await rows<Person>(q, "people", "id = $1", [v.person]))[0])
+        ? await recent("audit", "ws = 'customs' and ($1::text is null or post = $1)", [v.post ?? null])
+        : await recent("audit", "ws = 'customs' and data->>'person' = $1", [v.person]))
         : await recent("audit", "org = $1", [v.org]);
   } else {
     st.messages = await recent("messages", "shipment = $1 and (from_org = $2 or to_org = $2)", [v.shipment, v.org]);
@@ -383,6 +387,8 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     .filter((x) => x.status === "failed" || x.status === "expired").map((x) => x.person)) : new Set<string>();
   for (const p of people) {
     if (!govSide && shared(st.orgs[p.org]) && st.orgs[p.org]?.kind !== "operator") continue;
+    // (customs' officers are customs' to know: to an agency, customs is its name alone; audit 228 KGV-14)
+    if (!admin && v.kind === "seat" && v.ws === "agency" && st.orgs[p.org]?.kind === "customs") continue;
     // (another company's person only invited, not signed in yet: no one to write to or name, and its invitation is that
     // company's own business; readiness audit ws1-26: offered as a contact in Messages)
     if (!admin && p.org !== v.org && p.invited) continue;

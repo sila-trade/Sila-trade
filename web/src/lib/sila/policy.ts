@@ -1423,6 +1423,15 @@ export const customsHead = (st: St, a: Actor) => {
   const p = person(st, a);
   return kind(st, a) === "customs" && !!p && isAdmin(p);
 };
+/** Reads the post's whole journal (audit 228 KGV-06): its head (the pre-arrival desk's head: every post's) and an officer
+ * the head gave it to; any other officer reads their own entries alone. Held by the server (projection.ts). */
+export const readsPostJournal = (p: Person | undefined) => !!p && (isAdmin(p) || !!p.journal);
+/** Gives an officer the post's journal, or takes it back: the head of the officer's post (the desk's head: any post's),
+ * for an officer who isn't a head. */
+export const givesJournal = (st: St, a: Actor, personId: string) => {
+  const me = person(st, a), p = st.people[personId];
+  return customsHead(st, a) && onTeam(st, a, personId) && personId !== a.person && !!p && !isAdmin(p) && (!me?.post || p.post === me.post);
+};
 /** The link still opens: not switched off, not past its day. */
 export const joinLinkOpen = (l: JoinLink | undefined, at = clock()) => !!l && !l.off && Date.parse(l.until) > at;
 /** Anyone at customs makes a link for colleagues to ask to join (the owner, 1 November: every officer invites, a head approves). */

@@ -6,7 +6,7 @@ import { POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import { ACCESS, isAdmin, isLicensed, titleOf } from "@/lib/sila/roles";
 import { addMember, inviteAgain, removeMember, setAccess } from "@/lib/sila/store";
-import { canInviteAgain, givesOwnLicence } from "@/lib/sila/policy";
+import { canInviteAgain, givesJournal, givesOwnLicence } from "@/lib/sila/policy";
 import type { LicenceGiven } from "@/lib/sila/actions";
 import { DateField } from "../date-field";
 import { changesAccess, isTeamAdmin } from "@/lib/sila/policy";
@@ -115,6 +115,7 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
           const edit = changesAccess(me.st, me.actor, p.id) && !customs;
           const remove = changesAccess(me.st, me.actor, p.id) && (!customs || !isAdmin(p));
           const ownLicence = you && !p.licence && licence?.id !== p.id && givesOwnLicence(me.st, me.actor, p.id);
+          const journal = customs && givesJournal(me.st, me.actor, p.id);
           return (
             <li key={p.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -134,12 +135,13 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
                   {p.inviteMail && <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-warn">{say(A_TEAM_UI.inviteNotSent)}
                     {canInviteAgain(me.st, me.actor, p.id) && <button onClick={() => void inviteAgain(me.actor, p.id)} className={cx(btn.ghost, "px-2 py-0.5 text-[12px]")}>{say(A_TEAM_UI.sendAgain)}</button>}</span>}
                 </span>
-                {(edit || remove || ownLicence) && (
+                {(edit || remove || ownLicence || journal) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {edit && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.admin} onChange={(e) => setAccess(me.actor, p.id, { admin: e.target.checked })} aria-label={say(isAdminWords(me.st, p.id))} className="size-4 accent-sea-500" />{L(access.admin.name)}</label>}
                     {/* (their own licence, given by themselves: Sila checks it, no admin grants it; audit 228 KON-03) */}
                     {ownLicence && <button onClick={() => setLicence({ id: p.id, value: none })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(A_TEAM_UI.giveYourLicence)}</button>}
                     {edit && broker && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.licence || licence?.id === p.id} onChange={(e) => e.target.checked ? setLicence({ id: p.id, value: none }) : (setLicence(null), setAccess(me.actor, p.id, { licence: null }))} aria-label={say(isLicensedWords(me.st, p.id))} className="size-4 accent-sea-500" />{say(A_TEAM_UI.licensed)}</label>}
+                    {journal && <label className="flex items-center gap-1.5 text-[12.5px]"><input type="checkbox" checked={!!p.journal} onChange={(e) => setAccess(me.actor, p.id, { journal: e.target.checked })} className="size-4 accent-sea-500" />{say(A_TEAM_UI.readsJournal)}</label>}
                     {remove && <button onClick={() => ask({ title: say(removeWho(me.st, p.id)), body: say(A_TEAM_UI.theirAccessEndsNowTheir), confirm: say(A_TEAM_UI.remove), danger: true, run: () => removeMember(me.actor, p.id) })} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(A_TEAM_UI.remove)}</button>}
                   </span>
                 )}

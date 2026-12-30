@@ -81,7 +81,10 @@ export const itemOnSila = (it: Pick<ChecklistItem, "type" | "agencies">) =>
  * is on, they are the agency's.
  */
 const forTheAgencies = (s: Shipment, org: string, type: DocType) => org === CUSTOMS && s.checklist.some((i) => i.type === type && i.layer === "goods" && !itemOnSila(i));
-const usesHere = (st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType) => govUses(st, org).includes(type) || lawAsks(st, s, org).includes(type) || forTheAgencies(s, org, type);
+/** The kinds of document this government party uses on this file: its own, what the goods' rules ask of it, and (to
+ * customs) what the agencies off Sila would check. An agency's desk reads these and nothing else of the file (audit 228
+ * KGV-14: what its scheme reads, the invoice and the packing list). */
+export const usesHere = (st: Pick<State, "orgs">, s: Shipment, org: string, type: DocType) => govUses(st, org).includes(type) || lawAsks(st, s, org).includes(type) || forTheAgencies(s, org, type);
 
 /** The kinds of document a government party uses. */
 export function govUses(st: Pick<State, "orgs">, org: string): DocType[] {
