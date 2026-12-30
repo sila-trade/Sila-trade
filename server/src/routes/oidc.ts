@@ -217,11 +217,14 @@ export function oidcRoutes(app: FastifyInstance, pool: Pool, config: Config) {
     }
 
     // the authenticator code is each person's to turn on (the account page): Keycloak asks for it from everyone who has
-    // one (realm-sila.json), and nobody is made to set one up
+    // one (realm-sila.json), and nobody is made to set one up. The session records a second factor only where Keycloak
+    // holds a code for the person, so it asked for one (audit 228 KSEC-03); a passkey, two in itself, isn't seen here
+    // and isn't claimed
     const old = await readSession(pool, req.cookies[sessionCookie()]);
     if (old) await endSession(pool, old.id);
     const seat = seats.length === 1 ? seats[0].person.id : null;
-    const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
+    const coded = await kcCredentialList(config, claims.sub).then((l) => l.some((c) => c.type === "otp"), () => false);
+    const s = await createSession(pool, user.id, { mfaDone: coded, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
     await pool.query("update sessions set kc_sid = $2, kc_refresh = $3, kc_checked_at = now() where id = $1", [s.id, claims.sid ?? null, tokens.refresh_token ? seal(config.APP_SECRET, "kc-refresh", tokens.refresh_token) : null]);
     reply.setCookie(sessionCookie(), s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });
     // one company: straight into its workspace; more, or an invitation waiting to be taken: the chooser

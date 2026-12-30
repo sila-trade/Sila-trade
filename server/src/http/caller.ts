@@ -99,7 +99,7 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
     // one device) acts through the link and is recorded as such; outside one, someone signed in at another company (the
     // importer looking at what its supplier sees) only looks
     const s = await sessionOf(pool, req);
-    const seat = s?.mfaAt && s.person && sandboxOn(config)
+    const seat = s && s.person && sandboxOn(config)
       ? await silaAdminSeat(pool, s.userId, s.person) ?? await ownSeat(pool, s.userId, s.person) : null;
     const admin = seat && seat.org.id !== r.data.to ? seat : null;
     if (!seat && opts.write && s?.person) {
@@ -111,7 +111,6 @@ export async function who(pool: Pool, config: Config, req: FastifyRequest, opts:
   }
   const session = await sessionOf(pool, req);
   if (!session) throw new HttpError(401, "signed_out");
-  if (!session.mfaAt) throw new HttpError(401, "second_factor_needed");
   if (opts.write) {
     const sent = req.headers["x-sila-csrf"];
     if (typeof sent !== "string" || !safeEqual(sent, csrfFor(config.APP_SECRET, session.id))) throw new HttpError(403, "csrf");
@@ -154,10 +153,10 @@ async function byKey(pool: Pool, req: FastifyRequest, token: string, write: bool
   const { person, org } = r;
   const ws = wsOfKind(org.kind);
   // (a key acts for a company in the trade or a brokerage: never Sila's staff, customs or an agency, whose
-  // seats act only signed in, with their second factor and idle limit; audit SEC-A002, PST-012)
+  // seats act only signed in, with their idle limit; audit SEC-A002, PST-012)
   if (!KEY_WORKSPACES.includes(ws)) throw new HttpError(403, "key_not_for_workspace");
   const actor = { org: org.id, person: person.id };
-  const session: Session = { id: `key:${k.id}`, userId: k.user_id, person: person.id, expiresAt: k.expires_at, lastSeenAt: new Date().toISOString(), idleSeconds: 0, mfaAt: k.created_at };
+  const session: Session = { id: `key:${k.id}`, userId: k.user_id, person: person.id, expiresAt: k.expires_at, lastSeenAt: new Date().toISOString(), idleSeconds: 0, mfaAt: null };
   return {
     kind: "seat", session, person, org, key: { id: k.id, name: k.name, access: k.access },
     caller: { kind: "seat", userId: k.user_id, sessionId: session.id, ws, actor, key: { id: k.id, name: k.name } },

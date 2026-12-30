@@ -52,7 +52,7 @@ export function testSignInRoutes(app: FastifyInstance, pool: Pool, config: Confi
       const old = await readSession(pool, req.cookies[sessionCookie()]);
       if (old) await endSession(pool, old.id);
       const seat = seats.length === 1 ? seats[0].person.id : null;
-      const s = await createSession(pool, user.id, { mfaDone: true, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
+      const s = await createSession(pool, user.id, { mfaDone: false, ip: req.ip, userAgent: req.headers["user-agent"], person: seat, strict });
       await pool.query("update users set last_login_at = now() where id = $1", [user.id]);
       req.log.warn({ user: user.id }, "sandbox sign-in without Keycloak");
       reply.setCookie(sessionCookie(), s.token, { httpOnly: true, secure: config.secure, sameSite: "lax", path: "/", maxAge: 12 * 3600 });

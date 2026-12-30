@@ -227,7 +227,6 @@ export const A_AUTH_UI = {
   yourAccountIsDeleted: b("Your account is deleted", "حُذف حسابكم"),
   yourEMailAddress: b("Your e-mail address", "بريدكم الإلكتروني"),
   yourSignInAndE: b("Your sign-in and e-mail address are gone from Sila.", "حُذف دخولكم وبريدكم الإلكتروني من صلة."),
-  yourWorkAtSilaNeeds: b("Your work at Sila needs a code from an authenticator app at sign-in. Sign in again to set it up.", "يتطلب عملكم في صلة رمزاً من تطبيق مصادقة عند الدخول. سجّلوا الدخول مجدداً لإعداده."),
 } as const;
 
 export const A_CHANGE_EMAIL_UI = {

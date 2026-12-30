@@ -124,7 +124,6 @@ function signInProblem(code: string): Bi {
   switch (code) {
     case "email_not_verified": return A_AUTH_UI.confirmYourEMailAddress;
     case "no_account": return A_AUTH_UI.thereSNoSilaAccount;
-    case "second_factor_needed": return A_AUTH_UI.yourWorkAtSilaNeeds;
     case "sign_in_expired": return A_AUTH_UI.thatSignInTookToo;
     case "sign_in_unavailable": return A_AUTH_UI.signInIsnTAvailable;
     default: return A_AUTH_UI.signInDidnTFinish;

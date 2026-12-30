@@ -33,7 +33,6 @@ export const REFUSAL_UI: Record<string, Bi> = {
   payments_off: b("Payments are switched off on Sila for now.", "الدفع متوقف في صلة حالياً."),
   unverified: b("Sila verifies your company before you can add to its balance.", "تتحقق صلة من شركتكم قبل أن تضيفوا إلى رصيدها."),
   signed_out: b("You were signed out. Sign in again and repeat the change.", "انتهت جلستكم. سجّلوا الدخول مجدداً وأعيدوا التغيير."),
-  second_factor_needed: b("Sign in again and repeat the change.", "سجّلوا الدخول مجدداً وأعيدوا التغيير."),
   csrf: b("This page was open too long. Reload it and repeat the change.", "بقيت الصفحة مفتوحة طويلاً. أعيدوا تحميلها وأعيدوا التغيير."),
   seat_gone: b("You no longer work in this company on Sila.", "لم تعودوا تعملون في هذه الشركة على صلة."),
   no_seat: b("You no longer work in this company on Sila.", "لم تعودوا تعملون في هذه الشركة على صلة."),

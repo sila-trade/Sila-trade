@@ -455,7 +455,6 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   /** The person's API keys: the ones in use, and those revoked or run out lately. */
   route("GET", "/api/auth/api-keys", async (req) => {
     const s = await sessionFor(req);
-    if (!s.mfaAt) throw new HttpError(401, "second_factor_needed");
     return { keys: (await listApiKeys(pool, s.userId)).map(keyView), max: MAX_KEYS, days: DAYS };
   });
 
@@ -465,7 +464,6 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
    */
   route("POST", "/api/auth/api-keys", async (req) => {
     const s = await sessionFor(req);
-    if (!s.mfaAt) throw new HttpError(401, "second_factor_needed");
     if (!s.person) throw new HttpError(403, "no_seat_chosen");
     const b = body(z.object({ name: z.string().trim().min(1).max(60), access: z.enum(["read", "act"]), days: z.union([z.literal(DAYS[0]), z.literal(DAYS[1])]) }), req);
     const seat = await ownSeatOf(s.userId, s.person);

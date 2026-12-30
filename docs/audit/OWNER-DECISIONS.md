@@ -298,6 +298,9 @@ agencies acting and after filing also have no server setting (`env.ts`), so they
     line goes (Q-OWN-9, M12-SITE-015, M12-FAQ-028). (b) Second factor: the privacy policy says staff and customs
     officers sign in with one; nobody is required to. Government-grade (a principle) settles it: require it, then the
     policy is true. Merges: WRD-003, SEC-A001.
+    **Decided (the owner, audit 228 KSEC-03):** not required. The second factor stays optional for every role; the
+    privacy policy no longer says staff and officers sign in with one, and a session records a second factor only
+    where Keycloak asked for one.
 44. **OD-44 "Every document verified at its source".** The home page keeps it (owner, 5 December, 0fc2aa6a) while
     Verify now says only "unchanged since it was uploaded": Sila checks the sender, not the issuer. Options: (a) keep
     the home page; (b) "every document traced to who sent it" until checks at source exist. Recommendation: (b).
@@ -531,5 +534,5 @@ The lead raises each as a finding; the owner need not decide.
    report reads "تقرير فحص صلة", the seller's request "Payment request"), and a test refuses one name for two documents.
    A scan of `library.ts` (107 entries, CONS script) finds no name shared in either language. The roadmap's row is
    stale; the owner may confirm the two renames.
-8. **The second factor for staff and officers** (OD-43 b): government-grade from day one.
+8. **The second factor for staff and officers** (OD-43 b): optional for every role (the owner, audit 228 KSEC-03).
 9. **The broker's register of transactions:** CCL Art. 115 (Text) binds the broker; whether Sila offers it is OD-33.
