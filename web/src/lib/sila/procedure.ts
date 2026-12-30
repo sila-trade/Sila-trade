@@ -1,6 +1,10 @@
 import { termOf } from "./mode-words";
 import { banHolding, flagsOnFile } from "./open";
-import { valuationUses } from "./value";
+import { customsValue, valuationUses } from "./value";
+import { hasRate, ratesAsOf } from "./tariff";
+import { kwDay } from "../format";
+import { workingDaysAfter } from "./ending";
+import { clock } from "./env";
 import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
 import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
@@ -386,6 +390,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     // asked for correction is said with its row above (the prices are the importer's to confirm whatever the invoice)
     for (const f of flags.filter((x) => !x.holds))
       if (f.kind === "price" || !asked.some((it) => docIn(it) && f.check.docs.includes(rowDocId(it)!))) out.push({ ...flag("flagged", f.check.detail), check: f.check.key });
+    out.push(...valueUnknowns(st, s));
   }
   // MicroClear takes a declaration against the carrier's manifest, which carries the arrival: not before it's known. The
   // arrival comes with the transport document, from whoever books the carriage under the terms
@@ -395,6 +400,25 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
     out.push(holds("no_arrival", msg("decl.noArrival", { sent: { key: rowDocId(tr) ? "yes" : "no" }, who: { org: tr?.owner ?? "", or: msg("part.sender") }, doc: tr ? { text: tr.label, noun: true } : { text: catalogued("actions.t1"), noun: true } }), { st, s }));
   }
   out.push(...beforeGoods(s), ...ownedByBank(st, s), ...docsAtBank(st, s), ...certsComing(s));
+  return out;
+}
+
+/**
+ * What the value leaves unknown, seen before signing and never silent (audit 228 KDL-07, KDL-08): an amount with no
+ * exchange rate loaded (the sheet carries no estimate), rates more than a banking day old (customs converts at the rate
+ * of the day it registers the declaration, GCC Common Customs Law Art. 13), and an insurance whose premium isn't stated
+ * or whose answer isn't given (unknown, never read as nothing). The broker approves past them, and the approval keeps that.
+ */
+function valueUnknowns(st: St, s: Shipment): Blocker[] {
+  if (fabricating()) return [];
+  const v = customsValue(st, s), out: Blocker[] = [];
+  const curs = [...new Set([v.invoice?.doc ? (v.invoice.byCurrency?.map((x) => x.currency) ?? [v.invoice.currency]) : [], v.freight.currency, v.insurance.currency].flat()
+    .filter((c): c is string => !!c && !hasRate(c)))];
+  if (!v.rated) out.push(notes("no_rate", msg("decl.noRate", { curs: { list: curs.map((c) => ({ code: c })) } })));
+  const fx = ratesAsOf();
+  if (v.rated && fx?.date && curs.length === 0 && workingDaysAfter(fx.date, 1) < kwDay(clock())) out.push(notes("rates_old", msg("decl.ratesOld", { on: { date: fx.date } })));
+  if (v.insurance.state === "owed") out.push(notes("premium_unknown", msg("decl.premiumUnknown")));
+  else if (v.insurance.unanswered) out.push(notes("insurance_unanswered", msg("decl.insuranceUnanswered")));
   return out;
 }
 

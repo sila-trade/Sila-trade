@@ -1723,7 +1723,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   const dealPending = proformaPending(s);
   // a bank sends into its exchange space while it is open
   need(st.orgs[a.org]?.kind !== "bank" || !!bankSpace(st, s, a.org), "space_closed", catalogued("refuse.spaceClosed"));
-  // the real product takes a document only with what it says: at least its own number
+  // the real product takes a document only with what it says: at least its own number (and with its file, which the
+  // server's command route asks of every call: routes/api.ts, audit 228 KDT-06)
   need(fabricating() || entered?.number?.trim(), "no_number", catalogued("refuse.noNumber"));
   formStated(formType(s, it.type), entered, codesAt(st, s, it.type, it.part), a.org === s.exporter, s.payment, !!s.bulk);
   lawStated(st, s, it.type, entered, a.org === s.exporter);
