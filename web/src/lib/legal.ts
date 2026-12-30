@@ -110,8 +110,8 @@ export const PRIVACY: LegalDoc = {
     {
       title: b("Automated reading of documents", "القراءة الآلية للمستندات"),
       blocks: [
-        { p: b("Sila may use an automated reading service to read an uploaded document into fields. The result is shown to the sender, who confirms or corrects any field read with low confidence before it is used. Content sent to the reading service is used only for that reading, not to train models.",
-          "قد تستخدم صلة خدمة قراءة آلية لقراءة المستند المرفوع إلى حقول. وتُعرض النتيجة على المرسل، فيؤكد أو يصحح أي حقل قُرئ بثقة منخفضة قبل استخدامه. ولا يُستخدم المحتوى المرسل إلى خدمة القراءة إلا لتلك القراءة، ولا يُستخدم لتدريب النماذج.") },
+        { p: b("Sila reads an uploaded document into fields by optical character recognition (OCR) on its own servers; no outside reading service receives it. The result is shown to the sender, who confirms or corrects any field read with low confidence before it is used. Nothing uploaded is used to train models.",
+          "تقرأ صلة المستند المرفوع إلى حقول بالتعرّف الضوئي على الحروف (OCR) على خوادمها، ولا تتلقاه أي خدمة قراءة خارجية. وتُعرض النتيجة على المرسل، فيؤكد أو يصحح أي حقل قُرئ بثقة منخفضة قبل استخدامه. ولا يُستخدم أي محتوى مرفوع لتدريب النماذج.") },
         { p: b("Every check, flag and suggestion in Sila is a fixed rule applied to codes and confirmed fields. Sila makes no decision about a person with legal or similarly significant effect by automated means: decisions on a shipment are made by the customs authority, government agencies, banks and carriers in their own systems.",
           "كل فحص وتنبيه واقتراح في صلة قاعدة ثابتة تُطبَّق على الرموز والحقول المؤكدة. ولا تتخذ صلة بوسائل آلية أي قرار بشأن شخص يترتب عليه أثر قانوني أو أثر مماثل في أهميته، فالقرارات المتعلقة بالشحنة تتخذها الجمارك والجهات الحكومية والبنوك والناقلون في أنظمتهم.") },
       ],
@@ -178,22 +178,31 @@ export const PRIVACY: LegalDoc = {
     {
       title: b("Service providers", "مزودو الخدمات"),
       blocks: [
-        { p: b("Sila engages service providers to deliver the Services: cloud hosting, database and file storage; e-mail delivery; automated document reading; a public blockchain network, to which only fingerprints are written; and public registries and sanctions lists, against which the names of organisations are checked. Service providers have access to data only to perform these tasks on Sila's behalf, and are obliged not to disclose or use it for any other purpose.",
-          "تستعين صلة بمزودي خدمات لتقديم الخدمات: الاستضافة السحابية وقاعدة البيانات وتخزين الملفات؛ وإرسال البريد الإلكتروني؛ والقراءة الآلية للمستندات؛ وشبكة سلسلة كتل عامة لا يُكتب عليها إلا البصمات؛ والسجلات العامة وقوائم العقوبات التي تُفحص أسماء الجهات مقابلها. ولا يصل مزودو الخدمات إلى البيانات إلا لأداء هذه المهام نيابة عن صلة، ويلتزمون بعدم الإفصاح عنها أو استخدامها لأي غرض آخر.") },
+        { p: b("Sila engages service providers to deliver the Services: cloud hosting, database and file storage; e-mail delivery; payments, through Tap Payments (below); a public blockchain network, to which only fingerprints are written; and public registries and sanctions lists, against which the names of organisations are checked. Service providers have access to data only to perform these tasks on Sila's behalf, and are obliged not to disclose or use it for any other purpose.",
+          "تستعين صلة بمزودي خدمات لتقديم الخدمات: الاستضافة السحابية وقاعدة البيانات وتخزين الملفات؛ وإرسال البريد الإلكتروني؛ والمدفوعات عبر Tap Payments (أدناه)؛ وشبكة سلسلة كتل عامة لا يُكتب عليها إلا البصمات؛ والسجلات العامة وقوائم العقوبات التي تُفحص أسماء الجهات مقابلها. ولا يصل مزودو الخدمات إلى البيانات إلا لأداء هذه المهام نيابة عن صلة، ويلتزمون بعدم الإفصاح عنها أو استخدامها لأي غرض آخر.") },
+      ],
+    },
+    {
+      title: b("Payments", "المدفوعات"),
+      blocks: [
+        { p: b("A company pays into its Sila balance by KNET or card through Tap Payments, Sila's payment provider. Tap receives the payer's name and e-mail, the identifiers Sila gives the company and the person paying, and the amount; the payer enters the card or KNET details on Tap's page, and Sila never receives them.",
+          "تدفع الشركة إلى رصيدها في صلة عبر كي نت أو البطاقة من خلال Tap Payments، مزوّد الدفع لدى صلة. وتتلقى Tap اسم الدافع وبريده الإلكتروني، والمعرّفين اللذين تمنحهما صلة للشركة وللشخص الدافع، والمبلغ؛ ويُدخل الدافع بيانات البطاقة أو كي نت في صفحة Tap، ولا تتلقاها صلة أبداً.") },
+        { p: b("Sila keeps, for each payment, its amount, the means (KNET or card), Tap's reference, the receipt number and who paid. The company's statement of charges and payments is kept for ten years, as trade records are.",
+          "وتحفظ صلة لكل دفعة مبلغها ووسيلتها (كي نت أو البطاقة) ومرجع Tap ورقم الإيصال ومن دفعها. ويُحفظ كشف رسوم الشركة ومدفوعاتها عشر سنوات، كما تُحفظ السجلات التجارية.") },
       ],
     },
     {
       title: b("Cookies and \"Do not track\"", "ملفات تعريف الارتباط وخاصية \"عدم التتبع\""),
       blocks: [
-        { p: b("Sila uses only the cookies the Services need: to keep you signed in securely and to remember your language. It uses no advertising or analytics cookies. Because Sila does not track users across other websites, it does not respond to \"Do not track\" signals.",
-          "لا تستخدم صلة إلا ملفات تعريف الارتباط التي تحتاجها الخدمات: لإبقائكم مسجّلين للدخول بأمان ولتذكّر لغتكم، ولا تستخدم ملفات إعلانية أو تحليلية. ولأن صلة لا تتتبع المستخدمين عبر المواقع الأخرى، فإنها لا تستجيب لإشارات \"عدم التتبع\".") },
+        { p: b("Sila uses only the cookies the Services need, to keep you signed in securely. Your language, your time zone and a shipment file you have started but not opened are kept in your browser's own storage on your device, not in cookies. Sila uses no advertising or analytics cookies. Because Sila does not track users across other websites, it does not respond to \"Do not track\" signals.",
+          "لا تستخدم صلة إلا ملفات تعريف الارتباط التي تحتاجها الخدمات لإبقائكم مسجّلين للدخول بأمان. وتُحفظ لغتكم ومنطقتكم الزمنية وملف الشحنة الذي بدأتموه ولم تفتحوه في مساحة التخزين الخاصة بمتصفحكم على جهازكم، لا في ملفات تعريف الارتباط. ولا تستخدم صلة ملفات إعلانية أو تحليلية. ولأن صلة لا تتتبع المستخدمين عبر المواقع الأخرى، فإنها لا تستجيب لإشارات \"عدم التتبع\".") },
       ],
     },
     {
       title: b("Security", "الأمان"),
       blocks: [
-        { p: b("Data is encrypted in transit; access follows each person's role; Sila's staff and customs officers sign in with a second factor; consequential acts are signed; and every action is recorded in the ledger. No method of transmission or storage is completely secure, and Sila cannot guarantee absolute security. [How Sila keeps records secure](/platform/security/).",
-          "تُشفَّر البيانات أثناء نقلها، ويتبع الوصول دور كل شخص، ويسجّل موظفو صلة وموظفو الجمارك دخولهم بعامل تحقق ثانٍ، وتُوقَّع الإجراءات المهمة، ويُسجَّل كل إجراء في السجل الموثّق. ولا توجد وسيلة نقل أو تخزين آمنة تماماً، ولا تستطيع صلة ضمان الأمان المطلق. [كيف تحمي صلة السجلات](/platform/security/).") },
+        { p: b("Data is encrypted in transit; access follows each person's role; Sila's staff and customs officers sign in with a second factor; consequential acts are signed; and every action is recorded in the ledger. No method of transmission or storage is completely secure, and Sila cannot guarantee absolute security. If a breach of security affects your personal data, Sila notifies you, your organisation and the authority where the law requires it, without undue delay and within 72 hours of becoming aware of it. [How Sila keeps records secure](/platform/security/).",
+          "تُشفَّر البيانات أثناء نقلها، ويتبع الوصول دور كل شخص، ويسجّل موظفو صلة وموظفو الجمارك دخولهم بعامل تحقق ثانٍ، وتُوقَّع الإجراءات المهمة، ويُسجَّل كل إجراء في السجل الموثّق. ولا توجد وسيلة نقل أو تخزين آمنة تماماً، ولا تستطيع صلة ضمان الأمان المطلق. وإذا مسّ خرقٌ أمني بياناتكم الشخصية، تُشعركم صلة وتُشعر جهتكم والسلطة المختصة حيث يقتضي القانون ذلك، دون تأخير غير مبرر وخلال 72 ساعة من علمها به. [كيف تحمي صلة السجلات](/platform/security/).") },
       ],
     },
     {
@@ -207,10 +216,10 @@ export const PRIVACY: LegalDoc = {
           b("object to, or ask us to restrict, the processing of your personal data;", "الاعتراض على معالجة بياناتكم الشخصية أو طلب تقييدها؛"),
           b("receive your personal data in a structured, commonly used, machine-readable format;", "الحصول على بياناتكم الشخصية بصيغة منظمة وشائعة الاستخدام وقابلة للقراءة آلياً؛"),
           b("withdraw your consent at any time, where processing relies on it;", "سحب موافقتكم في أي وقت، حيث تعتمد المعالجة عليها؛"),
-          b("complain to the data protection authority where you live.", "تقديم شكوى إلى جهة حماية البيانات في بلدكم."),
+          b("complain to the Communication and Information Technology Regulatory Authority (CITRA) in Kuwait, or to the data protection authority where you live.", "تقديم شكوى إلى هيئة الاتصالات وتقنية المعلومات في الكويت، أو إلى جهة حماية البيانات في بلدكم."),
         ] },
-        { p: b("Many details can be corrected in your account settings, or by your organisation's administrator. For anything else, contact us at {email}. We may ask you to verify your identity before responding.",
-          "يمكن تصحيح كثير من البيانات من إعدادات حسابكم أو عن طريق مسؤول جهتكم. ولأي طلب آخر راسلونا على {email}. وقد نطلب منكم التحقق من هويتكم قبل الرد.") },
+        { p: b("Many details can be corrected in your account settings, or by your organisation's administrator. For anything else, contact us at {email}. We may ask you to verify your identity before responding, and we answer within 30 days of the request.",
+          "يمكن تصحيح كثير من البيانات من إعدادات حسابكم أو عن طريق مسؤول جهتكم. ولأي طلب آخر راسلونا على {email}. وقد نطلب منكم التحقق من هويتكم قبل الرد، ونجيب خلال 30 يوماً من الطلب.") },
       ],
     },
     {
@@ -387,8 +396,8 @@ export const TERMS: LegalDoc = {
     {
       title: b("Third-party services", "خدمات الأطراف الأخرى"),
       blocks: [
-        { p: b("Some functions of the Services rely on third-party services, such as e-mail delivery, public registries and sanctions lists, automated document reading, a public blockchain network, other electronic bill of lading platforms and the systems of public authorities. Sila transmits to them only the data each function needs, in accordance with the Privacy policy.",
-          "تعتمد بعض وظائف الخدمات على خدمات أطراف أخرى، مثل إرسال البريد الإلكتروني والسجلات العامة وقوائم العقوبات والقراءة الآلية للمستندات وشبكة سلسلة الكتل العامة ومنصات سندات الشحن الإلكترونية الأخرى وأنظمة الجهات العامة. ولا ترسل صلة إليها إلا البيانات التي تحتاجها كل وظيفة، وفقاً لسياسة الخصوصية.") },
+        { p: b("Some functions of the Services rely on third-party services, such as e-mail delivery, payments, public registries and sanctions lists, a public blockchain network, other electronic bill of lading platforms and the systems of public authorities. Sila transmits to them only the data each function needs, in accordance with the Privacy policy.",
+          "تعتمد بعض وظائف الخدمات على خدمات أطراف أخرى، مثل إرسال البريد الإلكتروني والمدفوعات والسجلات العامة وقوائم العقوبات وشبكة سلسلة الكتل العامة ومنصات سندات الشحن الإلكترونية الأخرى وأنظمة الجهات العامة. ولا ترسل صلة إليها إلا البيانات التي تحتاجها كل وظيفة، وفقاً لسياسة الخصوصية.") },
         { p: b("Where Sila selects a third-party service, it exercises due care in that selection, but is not liable for the performance of the service or its outcomes. Where Sila is required by law or circumstance to use a particular service, Sila is not liable for its availability, performance or outcomes.",
           "حين تختار صلة خدمة لطرف آخر فإنها تبذل العناية الواجبة في اختيارها، لكنها لا تتحمل المسؤولية عن أداء تلك الخدمة أو نتائجها. وحين يُلزم القانون أو الظروف صلة باستخدام خدمة معينة، فلا تتحمل صلة المسؤولية عن توفرها أو أدائها أو نتائجها.") },
       ],
