@@ -89,6 +89,10 @@ export function checklistRowWords(st: State, s: Shipment, it: ChecklistItem, a: 
       : billStage(s) === "approved" ? renderBi(msg("checklist.row.draftApproved", { issuer: { org: bl.issuer } }), ctx)
       : renderBi(msg("checklist.checklistRowWords.12", { issuer: { org: bl.issuer } }), ctx),
     surrender: surrender && isOpen(it) ? renderBi(msg("checklist.row.issuesOnSurrender", { owner: { org: it.owner, role: true } }), ctx) : undefined,
+    // the invoice's paper original, to the importer's side and its broker: customs sees it only on request, received by
+    // the broker where it marked it (audit 228 KDT-13)
+    original: it.type === "INV" && !!doc && !isOpen(it) && !!s.broker && (isImporter || org === s.broker)
+      ? renderBi(msg("checklist.row.original", { got: { key: s.invoiceOriginal ? "yes" : "no" }, broker: { org: s.broker, role: true }, on: { date: s.invoiceOriginal?.at ?? "" } }), ctx) : undefined,
   };
 }
 

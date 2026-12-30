@@ -4,11 +4,11 @@ import { collectionDue, dealRow, instructionSaid, maturityOf, unpaidInstruction,
 import { kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
-import { importerSeat, releaseToConfirm, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
+import { importerSeat, manifestToFix, releaseToConfirm, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
-import { canAnswerBankRelease, canAnswerGaming, canAnswerReturn, canAnswerStop, canAnswerVehicleException, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
+import { canAnswerBankRelease, canAnswerGaming, canMarkManifestFix, canAnswerReturn, canAnswerStop, canAnswerVehicleException, canConfirmPriceChange, messageable, onImporterSide, partDone, collectedForBank, type Actor } from "./policy";
 import { type Bi, noStop, tidy, listIn } from "../i18n";
 import { type BankSet, type ChecklistItem, type Org, type Shipment, type State, type Me } from "./types";
 import { guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeOut, isEbl } from "./bills";
@@ -113,6 +113,8 @@ export type Action =
   | { kind: "kwReturn"; label: string }
   /** what gaming machines or casino chips on the file are for (policy.ts canAnswerGaming) */
   | { kind: "gaming"; label: string }
+  /** the manifest's correction, the forwarder's or the carrier's agent's to mark (policy.ts canMarkManifestFix) */
+  | { kind: "manifestFix"; label: string }
   /** whether a right-hand drive vehicle falls under an exception the broker confirms (policy.ts canAnswerVehicleException) */
   | { kind: "vehicleException"; label: string }
   /** the bank confirms or refuses the importer's record of its release (policy.ts canAnswerBankRelease) */
@@ -424,7 +426,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // a question on the file that is this party's to answer: with nothing else to do it leads; else it is said under the
   // lead with its own button beside the lead's, never a line the party can't act on (the broker read a right-hand drive
   // vehicle's question with no way to answer it while it had a declaration to prepare: audit 228 KRG-07)
-  const question = (title: string, detail: Bi, kind: "stop" | "kwReturn" | "vehicleException" | "gaming") => {
+  const question = (title: string, detail: Bi, kind: "stop" | "kwReturn" | "vehicleException" | "gaming" | "manifestFix") => {
     const action = { kind, label: inLang(words.tx, msg("lead.planOf.15")) } as const;
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: noStop(words.L(detail)), primary: action, also: [read(p.title), ...(p.also ?? [])] }
@@ -444,6 +446,10 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (back) question(inLang(words.tx, msg("lead.kwReturn.title"), { st: me.st, s }), back.detail, "kwReturn");
   const played = canAnswerGaming(me.st, s, me.actor) && !s.gaming ? s.checks.find((c) => c.key === CHECK.gaming) : undefined;
   if (played) question(inLang(words.tx, msg("lead.gaming.title"), { st: me.st, s }), played.detail, "gaming");
+  // a transport document back for correction once the vessel's manifest is likely filed: the manifest's correction is the
+  // forwarder's or the carrier's agent's to mark, with its number, until customs accepts it (audit 228 KDT-07)
+  const manifest = canMarkManifestFix(me.st, s, me.actor) ? manifestToFix(s) : undefined;
+  if (manifest) question(inLang(words.tx, msg("lead.manifestFix.title"), { st: me.st, s }), manifest, "manifestFix");
   // the rest of what the checks leave this party to settle, never a hold: said under its step as the prices are (manual
   // run E1: the invoice's origin sat in the checks alone, and the codes that differ from the file's still did)
   for (const f of flags) {

@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import type { Me } from "@/lib/sila/me";
-import { answerGaming, answerReturn, answerStop, answerVehicleException } from "@/lib/sila/store";
-import { GAMING_ANSWERS, RETURN_ANSWERS, STOP_ANSWERS, VEHICLE_EXCEPTION_ANSWERS, type Shipment } from "@/lib/sila/types";
-import { GAMING_UI, RETURN_UI, STOP_UI, VEHICLE_EXCEPTION_UI } from "@/lib/sila/file-ui";
+import { answerGaming, answerReturn, answerStop, answerVehicleException, markManifestFix } from "@/lib/sila/store";
+import { GAMING_ANSWERS, MANIFEST_FIX, RETURN_ANSWERS, STOP_ANSWERS, TEXT_MAX, VEHICLE_EXCEPTION_ANSWERS, type Shipment } from "@/lib/sila/types";
+import { GAMING_UI, MANIFEST_UI, RETURN_UI, STOP_UI, VEHICLE_EXCEPTION_UI } from "@/lib/sila/file-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
-import { btn, Btn, Modal } from "../ui";
+import { btn, Btn, cx, field, label, Modal } from "../ui";
 import { useSay } from "./bits";
 
 /** What the goods did at a GCC port the transport document says they were loaded at, said by the importer's side: one of
@@ -110,6 +110,34 @@ export function AnswerVehicleException({ s, me, open, onClose }: { s: Shipment; 
           </label>
         ))}
       </fieldset>
+    </Modal>
+  );
+}
+
+/** The manifest's correction, marked by the forwarder or the carrier's agent with its number: asked of the agent, or
+ * accepted by customs (audit 228 KDT-07). Sila records it; the correction is made before customs. */
+export function MarkManifestFix({ s, me, open, onClose }: { s: Shipment; me: Me; open: boolean; onClose: () => void }) {
+  const say = useSay();
+  const [state, setState] = useState<(typeof MANIFEST_FIX)[number] | "">(s.manifestFix?.state ?? "");
+  const [ref, setRef] = useState(s.manifestFix?.ref ?? "");
+  const w = MANIFEST_UI;
+  const save = () => { if (state && ref.trim()) markManifestFix(me.actor, s.id, state, ref.trim()); onClose(); };
+  return (
+    <Modal open={open} onClose={onClose} title={say(w.title)}
+      footer={<>
+        <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
+        <Btn wait={needOf([[!state, w.choose], [!ref.trim(), w.ref]])} onClick={save} className={btn.primary}>{say(w.save)}</Btn>
+      </>}>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">{say(w.title)}</legend>
+        {MANIFEST_FIX.map((k) => (
+          <label key={k} className="flex items-start gap-2 text-[13px]">
+            <input type="radio" name="manifestFix" value={k} checked={state === k} onChange={() => setState(k)} className="mt-0.5" />
+            <span>{say(MANIFEST_UI[k])}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="mt-3"><label htmlFor="manifest-ref" className={label}>{say(w.ref)}</label><input maxLength={TEXT_MAX.paperNo} id="manifest-ref" value={ref} onChange={(e) => setRef(e.target.value)} autoComplete="off" spellCheck={false} className={cx(field, "ltr py-2 font-mono")} /></div>
     </Modal>
   );
 }

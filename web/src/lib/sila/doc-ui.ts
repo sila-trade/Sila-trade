@@ -7,6 +7,8 @@ import { DOC } from "./catalog";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const CHECKLIST_UI = {
+  originalReceived: b("Original received", "استُلم الأصل"),
+  originalNotReceived: b("Not received", "لم يُستلم"),
   theCreditCallsForIt: b("The letter of credit calls for it: the supplier presents it to the bank to be paid.", "يطلبه الاعتماد المستندي: يقدّمه المورد إلى البنك ليُدفع له."),
   aNewSupplier: b("A new supplier", "مورد جديد"),
   addAnInvoice: b("Add an invoice", "أضيفوا فاتورة"),

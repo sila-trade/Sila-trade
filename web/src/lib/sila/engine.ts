@@ -4018,6 +4018,18 @@ export const plainError = (c: Check) => c.state === "fail" && !!c.ban;
 export const flaggedError = (c: Check) => c.state === "fail" && !c.ban
   && ["math", "consignee", "licence", "duplicate", "hs", "validity", "certificate-goods", "halal-dates", "analysis-batches"].includes(c.key);
 
+/** The vessel's manifest is likely filed: by sea, four days or less before arrival, or its correction marked (audit 228
+ * KDT-07). */
+export const manifestFiled = (s: Pick<Shipment, "mode" | "eta" | "manifestFix">, now: number = clock()) =>
+  s.mode === "sea" && (!!s.manifestFix || (!!s.eta && kwDays(s.eta, now) <= 4));
+
+/** The reason a transport document is back for correction once the manifest is likely filed and its correction not yet
+ * accepted: what the forwarder or the carrier's agent marks the manifest's correction against (audit 228 KDT-07). */
+export const manifestToFix = (s: Shipment, now: number = clock()): Bi | undefined => {
+  if (!manifestFiled(s, now) || s.manifestFix?.state === "accepted") return undefined;
+  return s.checklist.find((i) => CARRIAGE_TYPES.includes(i.type) && i.state === "needs_correction" && !!i.reason)?.reason;
+};
+
 /** Re-run the checks and set item states: submitted items become checked, or need correction with the reason. */
 export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment) {
   // a party's view without every document keeps the checks the server ran on all of them (docs/adr/0014)
@@ -4050,7 +4062,10 @@ export function recheck(st: Pick<State, "docs" | "orgs" | "shipments" | "papers"
     // of its kind (the owner, 9 November)
     if (isAsk(it)) { it.state = "checked"; it.reason = undefined; continue; }
     const scope = only.get(it.type);
-    const r = scope === "all" || scope?.has(it.doc) ? reasons.get(it.type) : undefined;
+    const r0 = scope === "all" || scope?.has(it.doc) ? reasons.get(it.type) : undefined;
+    // (a transport document sent back once the vessel's manifest is likely filed, four days or less before arrival or
+    // its correction marked: the reason says the manifest is the carrier's agent's to correct; audit 228 KDT-07)
+    const r = r0 && CARRIAGE_TYPES.includes(it.type) && manifestFiled(s) ? join(r0, renderBi(msg("rule.manifestFiled", { fix: { key: s.manifestFix?.state ?? "none" }, ref: { code: s.manifestFix?.ref ?? "" } }))) : r0;
     if (r) { it.state = "needs_correction"; it.reason = r; }
     else if (it.state === "needs_correction") { it.state = "checked"; if (it.addedBy !== "customs") it.reason = undefined; }
     else it.state = "checked";

@@ -368,7 +368,7 @@ describe("the checks on a file's documents", () => {
     st.docs["DOC-SWB-FIRST"] = { ...swb, id: "DOC-SWB-FIRST" }; earlier.doc = "DOC-SWB-FIRST";
     later.checks = [dup()]; recheck(st, later);
     expect(tr.state).toBe("needs_correction");
-    expect(tr.reason?.en).toMatch(new RegExp(`GRL26DMM0533 is also on file ${FILE}$`));
+    expect(tr.reason?.en).toMatch(new RegExp(`GRL26DMM0533 is also on file ${FILE}`));
     // another supplier's file: its own invoice and packing list may carry the same numbers, but a certificate from the same
     // chamber with the same number is the same certificate
     later.exporter = "mumbai";

@@ -29,3 +29,18 @@ describe("the road consignment note has one Arabic name", () => {
     expect(bad).toEqual([]);
   });
 });
+
+// A road consignment note is named "CMR" only where its sender ticked that it is on the CMR form; every other document,
+// ticked or not, keeps the library's name (audit 228 KDT-10). Over every document type, both forms of its name.
+describe("a document's name on the CMR form", () => {
+  it("is the CMR's only for a road consignment note on the form", async () => {
+    const { docNamed, docOn } = await import("@core/catalog");
+    const { CMR_FORM } = await import("@core/library");
+    const { DOC_TYPES } = await import("@core/types");
+    for (const type of DOC_TYPES)
+      for (const cmrForm of [undefined, false, true])
+        for (const form of ["name", "short"] as const)
+          expect(docNamed(undefined, { type, cmrForm }, form), `${type} ${cmrForm} ${form}`)
+            .toEqual(type === "CMR" && cmrForm ? CMR_FORM[form] : docOn(undefined, type, form));
+  });
+});

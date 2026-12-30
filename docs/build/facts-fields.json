@@ -52,6 +52,8 @@
         "origin": "recorded",
         "kwReturn": "recorded",
         "gaming": "recorded",
+        "manifestFix": "recorded",
+        "invoiceOriginal": "recorded",
         "vehicleException": "recorded",
         "postNotice": "recorded",
         "stepOrder": "recorded",

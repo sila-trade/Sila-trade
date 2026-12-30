@@ -25,6 +25,17 @@ export const VEHICLE_EXCEPTION_UI = {
   not: b("No: it falls under no exception, and may not be imported", "لا: لا تدخل ضمن أي استثناء، ولا يجوز استيرادها"),
 };
 
+/** The vessel's manifest and its correction, as the forwarder or the carrier's agent marks them (lib/sila/types.ts MANIFEST_FIX). */
+export const MANIFEST_UI = {
+  title: b("The manifest and its correction", "بيان الحمولة وتصحيحه"),
+  choose: b("where it stands", "حالته"),
+  ref: b("Its number", "رقمه"),
+  save: b("Mark it", "سجّلوه"),
+  filed: b("Manifest filed with customs", "قُدّم بيان الحمولة إلى الجمارك"),
+  requested: b("Correction asked of the carrier's agent", "طُلب التصحيح من الوكيل الملاحي"),
+  accepted: b("Correction accepted by customs", "قبلت الجمارك التصحيح"),
+};
+
 /** What gaming machines or casino chips on a file are for (lib/sila/types.ts GAMING_ANSWERS). */
 export const GAMING_UI = {
   title: b("What the gaming machines or chips are for", "الغرض من أجهزة الألعاب أو الفيش"),

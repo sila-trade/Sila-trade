@@ -348,6 +348,8 @@ export const VEHICLE_EXCEPTION_ANSWERS = ["excepted", "not"] as const;
 /** What gaming machines or casino chips on a file are for, as the importer's side says: for gambling (they pay out money,
  * or play for it), barred outright; arcade games that pay out no money, admitted (audit 228 KRG-12). */
 export const GAMING_ANSWERS = ["gambling", "arcade"] as const;
+/** Where a correction of the vessel's manifest stands, as the forwarder or the carrier's agent marks it (audit 228 KDT-07). */
+export const MANIFEST_FIX = ["filed", "requested", "accepted"] as const;
 export type GccStop = { cc: string; place: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
@@ -1185,6 +1187,12 @@ export type Shipment = {
   /** gaming machines or casino chips on the file: what they are for, as the importer's side said (policy.ts
    * canAnswerGaming; audit 228 KRG-12) */
   gaming?: { answer: (typeof GAMING_ANSWERS)[number]; at: string; by: string };
+  /** the vessel's manifest as the forwarder or the carrier's agent marks it, with its number: filed with customs, its
+   * correction asked of the carrier's agent, or that correction accepted by customs (audit 228 KDT-07) */
+  manifestFix?: { state: (typeof MANIFEST_FIX)[number]; ref: string; at: string; by: string; org: string };
+  /** the invoice's paper original, received by the broker: customs takes the invoice electronically and sees the paper
+   * only on its request (GCC Common Customs Law Art. 27(1); audit 228 KDT-13). Never asked, never reminded. */
+  invoiceOriginal?: { at: string; by: string };
   /**
    * A party asked for documents hands them, on this file, to another company that sends them for it (the supplier to
    * its forwarder at origin, a forwarder or the line to its agent): all it owes, those asked of it later too, or the

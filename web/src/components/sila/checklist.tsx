@@ -5,14 +5,14 @@ import { fmtDate } from "@/lib/format";
 import { askedAgain, BUYER_INSURANCE, DOC } from "@/lib/sila/catalog";
 import { importerSeat, dueOf, exemptible, isDueSoon, isOpen, isOverdue, askedRecently, remindedToday, ruleNote, UNNAMED_AGENT, agentRoleOf, issuerOf, owedBy, senderOf } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
-import { addCertificate, addInvoice, answerBrokerAsk, askDocument, askOptional, chooseSender, declineInsurance, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
+import { addCertificate, addInvoice, markInvoiceOriginal, answerBrokerAsk, askDocument, askOptional, chooseSender, declineInsurance, correctDetails, dropInvoice, passOn, recordExemption, shareAsk, withdrawAsk } from "@/lib/sila/store";
 import { LIBRARY } from "@/lib/sila/library";
 import { creditNote } from "@/lib/sila/doc-words";
 import { countriesBy, originGroup, PAPER_TYPES } from "@/lib/sila/catalog";
 import { otherSuppliersWords } from "@/lib/sila/goods-words";
 import { HOME } from "@/lib/sila/home";
 import { askedOnly } from "@/lib/sila/engine";
-import { askableOf, askRefusal, bankCredit, canAddCertificate, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canDeclineInsurance, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canCorrect, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
+import { askableOf, askRefusal, bankCredit, canMarkInvoiceOriginal, canAddCertificate, canAddInvoice, canAddSupplier, canAmend, canAnswerBrokerAsk, canAskDocument, canAskImporter, canAskSellerFor, canDeclineInsurance, canChooseSender, canDropInvoice, canPassOn, canRecordExemption, canCorrect, canWithdrawAsk, senderChoosable, sendersOf, shareTargets } from "@/lib/sila/policy";
 import { hasAgent } from "@/lib/sila/catalog";
 import type { NewParty } from "@/lib/sila/actions";
 import { AgentPicker, partyOk } from "./sailing";
@@ -425,6 +425,11 @@ function Row({ it, s, me, rule, onSubmit, onReturn, onView, onOpen, onBroker, re
           {rowDocId(it) && creditNote(me.st, s, it) && <div className="mt-0.5 text-[12px] text-muted">{L(creditNote(me.st, s, it)!)}</div>}
           {isOpen(it) && <AgencyNote s={s} st={me.st} it={it} />}
           {rw.surrender && <div className="mt-0.5 text-[12px] text-muted">{say(rw.surrender)}</div>}
+          {/* the invoice's paper original: customs sees it only on request; the broker marks it received (audit 228 KDT-13) */}
+          {rw.original && <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[12px] text-muted">
+            <span>{say(rw.original)}</span>
+            {!readOnly && canMarkInvoiceOriginal(me.st, s, me.actor) && <button onClick={() => markInvoiceOriginal(me.actor, s.id, !s.invoiceOriginal)} className={cx(btn.ghost, "px-2 py-0.5 text-[12px]")}>{say(s.invoiceOriginal ? CHECKLIST_UI.originalNotReceived : CHECKLIST_UI.originalReceived)}</button>}
+          </div>}
           {amendmentAsked(it) && <div className="mt-2 flex items-start gap-2 rounded-lg bg-mark-soft px-3 py-2 text-[12.5px] text-mark"><Wrench className="mt-px size-3.5 shrink-0" /><span>{L(amendmentAsked(it)!.reason)}</span></div>}
           <BrokerAsk it={it} s={s} me={me} readOnly={readOnly} />
           {rowReason(it) && (sentBack(it) || customsAsked(it)) && (

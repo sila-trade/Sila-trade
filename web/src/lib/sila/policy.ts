@@ -949,6 +949,15 @@ export const canAnswerStop = (st: St, s: Shipment, a: Actor) =>
 export const canAnswerVehicleException = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && !isDeclaredState(s) && a.org === s.broker && !!person(st, a)
   && s.docs.some((id) => st.docs[id]?.type === "VTITLE" && st.docs[id]?.drive === "right");
+/** The invoice's paper original received: the broker on the file marks it, while the invoice is in and until the goods
+ * are released (audit 228 KDT-13). */
+export const canMarkInvoiceOriginal = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && !releaseOf(s) && !!s.broker && a.org === s.broker && !!person(st, a)
+  && !!docOf(st, s, "INV");
+/** The manifest's correction: the forwarder or the carrier's agent on the file marks it, by sea, until the goods are
+ * released (audit 228 KDT-07). */
+export const canMarkManifestFix = (st: St, s: Shipment, a: Actor) =>
+  !isCancelled(s) && s.mode === "sea" && !releaseOf(s) && (a.org === s.forwarder || a.org === s.agent) && !!a.org && !!person(st, a);
 /** What gaming machines or casino chips are for: the importer's side says it, until the declaration is approved. */
 export const canAnswerGaming = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a)
