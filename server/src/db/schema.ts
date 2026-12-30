@@ -556,6 +556,10 @@ export const readings = pgTable("readings", {
   error: text("error"),
   ms: integer("ms"),
   tokens: jsonb("tokens"),
+  /** the language the file was read in, by its letters ("ar", "en", or "mixed"), and how: from the PDF's own text ("text")
+   * or by OCR ("ocr"); the reader's accuracy is counted by both (audit 228 KRD-16) */
+  language: text("language"),
+  method: text("method"),
   /** the document the sender stated from this file, and the comparison: field by field, agreed of all */
   doc: text("doc"),
   outcome: jsonb("outcome"),

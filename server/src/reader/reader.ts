@@ -54,7 +54,7 @@ export async function readFile(pool: Pool, r: ReaderCtx, sha256: string, type: D
   const id = randomUUID();
   try {
     const read = await readWithRules(type, file.bytes, r.ocr, r.fetcher);
-    await pool.query("insert into readings (id, sha256, type, reader, reading, ms) values ($1, $2, $3, $4, $5, $6) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms]);
+    await pool.query("insert into readings (id, sha256, type, reader, reading, ms, language, method) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms, read.language, read.method]);
   } catch (e) {
     // a file the reader can't take is kept as such (and not tried again); anything else is tried again later
     if (!(e instanceof Unreadable)) throw e;
@@ -78,20 +78,42 @@ export async function measure(pool: Pool, r: ReaderCtx | null, docId: string): P
   return `${o.agreed}/${o.total}`;
 }
 
-export type TypeStats = { type: string; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; slipped: number; rate: number | null; cleared: boolean };
+/** The documents of a type read in one language one way (audit 228 KRD-16): an Arabic scan apart from an English PDF. */
+export type SliceStats = { language: string | null; method: string | null; documents: number; agreed: number; total: number; slipped: number; rate: number | null };
+export type TypeStats = { type: string; mode: "shadow" | "prefill"; documents: number; agreed: number; total: number; slipped: number; rate: number | null; cleared: boolean; slices: SliceStats[] };
 
-/** How the reader performs, per document type: documents compared, fields agreed of all, and whether it cleared the bar. */
+type Counted = { type: string; language: string | null; method: string | null; documents: number; agreed: number; total: number; slipped: number };
+/** The readings compared, counted by type, language and method (since `since`, where given). */
+async function counted(pool: Pool, reader: string, since?: string): Promise<Counted[]> {
+  return (await pool.query<Counted>(
+    `select type, language, method, count(*)::int as documents, coalesce(sum(agreed), 0)::int as agreed, coalesce(sum(total), 0)::int as total,
+      coalesce(sum((select count(*) from jsonb_each_text(outcome) e where e.value = 'slipped')), 0)::int as slipped
+      from readings where reader = $1 and compared_at is not null${since ? " and compared_at > $2" : ""} group by type, language, method order by type, language, method`,
+    since ? [reader, since] : [reader])).rows;
+}
+const sum = (xs: Counted[]) => xs.reduce((a, x) => ({ documents: a.documents + x.documents, agreed: a.agreed + x.agreed, total: a.total + x.total, slipped: a.slipped + x.slipped }), { documents: 0, agreed: 0, total: 0, slipped: 0 });
+
+/** How the reader performs, per document type and, within it, per language and method: documents compared, fields agreed
+ * of all, and whether the type cleared the bar. */
 export async function stats(pool: Pool, r: ReaderCtx | null): Promise<{ on: boolean; reader: string | null; bar: number; min: number; types: TypeStats[] }> {
-  const rows = r ? (await pool.query<{ type: string; documents: number; agreed: number; total: number; slipped: number }>(
-    "select type, count(*)::int as documents, coalesce(sum(agreed), 0)::int as agreed, coalesce(sum(total), 0)::int as total, coalesce(sum((select count(*) from jsonb_each_text(outcome) e where e.value = 'slipped')), 0)::int as slipped from readings where reader = $1 and compared_at is not null group by type order by type", [r.id])).rows : [];
+  const rows = r ? await counted(pool, r.id) : [];
   const modes = new Map((await pool.query<{ type: string; mode: "shadow" | "prefill" }>("select type, mode from reader_types")).rows.map((x) => [x.type, x.mode]));
   const bar = r?.bar ?? 1, min = r?.min ?? 1;
   const types = [...new Set([...rows.map((x) => x.type), ...modes.keys()])].sort().map((type) => {
-    const s = rows.find((x) => x.type === type) ?? { documents: 0, agreed: 0, total: 0, slipped: 0 };
+    const mine = rows.filter((x) => x.type === type), s = sum(mine);
     const rate = s.total ? s.agreed / s.total : null;
-    return { type, mode: modes.get(type) ?? (r ? byDefault(r) : "shadow"), documents: s.documents, agreed: s.agreed, total: s.total, slipped: s.slipped, rate, cleared: rate !== null && rate >= bar && s.documents >= min };
+    const slices = mine.map(({ language, method, ...n }) => ({ language, method, ...n, rate: n.total ? n.agreed / n.total : null }));
+    return { type, mode: modes.get(type) ?? (r ? byDefault(r) : "shadow"), ...s, rate, cleared: rate !== null && rate >= bar && s.documents >= min, slices };
   });
   return { on: !!r, reader: r?.id ?? null, bar, min, types };
+}
+
+/** Of the last week's readings, the shares of fields read as sure and corrected by their senders, by type, language and
+ * method, over `limit` and on at least `fields` fields: the team is told (ops/status.ts), nothing is switched off (audit
+ * 228 KRD-16, the owner). */
+export async function slipping(pool: Pool, readerId: string, now: number, limit = 0.01, fields = 50): Promise<(Counted & { share: number })[]> {
+  const week = new Date(now - 7 * 86_400_000).toISOString();
+  return (await counted(pool, readerId, week)).filter((x) => x.total >= fields && x.slipped / x.total > limit).map((x) => ({ ...x, share: x.slipped / x.total }));
 }
 
 /** Sila sets a type back to measuring only, or onto senders' forms again (where every type starts). */

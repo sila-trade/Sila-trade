@@ -9,7 +9,7 @@ import { GENERAL, LIBRARY } from "@core/library";
 import { flightsIn, LINE_FIELDS, ONLY, SCALARS, scalarsOf, type ReadLine, type ReadValue, type Reading } from "./fields";
 import { engineText } from "./engine";
 import { ocrText, type OcrConfig } from "./ocr";
-import { garbled, hasText, pdfText, type TextLine } from "./text";
+import { garbled, hasText, howRead, pdfText, type TextLine } from "./text";
 
 /** A file with no text to read (a scan or a photo, without the OCR). */
 export class Unreadable extends Error {}
@@ -1076,7 +1076,7 @@ function goodsLines(t: NonNullable<ReturnType<typeof table>>, origin?: string): 
 // ---------------------------------------------------------------- the document
 
 /** Read what a PDF's text states, as the form of its type asks; throws Unreadable for a file with no text to read. */
-export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfig, fetcher?: typeof fetch): Promise<{ reading: Reading; ms: number }> {
+export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfig, fetcher?: typeof fetch): Promise<{ reading: Reading; ms: number } & ReturnType<typeof howRead>> {
   const started = Date.now();
   // a type with no form of its own (a delivery order, a release note): its number and date, as any paper prints them
   const kind = entryKind(type) ?? "paper", generic = !entryKind(type);
@@ -1180,7 +1180,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   if (foreign) doubtAll(out);
   if (parts.length > 1) out.parts = parts;
   if (title) out.title = title;
-  return { reading: out, ms: Date.now() - started };
+  return { reading: out, ms: Date.now() - started, ...howRead(lines) };
 }
 
 /**

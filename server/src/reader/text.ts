@@ -89,6 +89,18 @@ export const arabicText = (s: string) => s.replace(/[\uFB50-\uFDFF\uFE70-\uFEFF]
   .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x6F0))
   .replace(/\u066B/g, ".").replace(/[\u066C\u060C]/g, ",").replace(/\u061B/g, ";").replace(/\u0640/g, "");
 
+/**
+ * The language a reading was made in, by the share of Arabic letters among its letters (audit 228 KRD-16): "arabic" from
+ * two thirds, "latin" to a third, "mixed" between (a bilingual invoice); and how, by OCR where any word carries the OCR's
+ * score, else from the PDF's own text.
+ */
+export function howRead(lines: TextLine[]): { language: "arabic" | "latin" | "mixed"; method: "ocr" | "text" } {
+  let ar = 0, la = 0;
+  for (const l of lines) for (const ch of l.text) if (ARABIC.test(ch)) ar++; else if (LATIN.test(ch)) la++;
+  const share = ar + la ? ar / (ar + la) : 0;
+  return { language: share >= 2 / 3 ? "arabic" : share <= 1 / 3 ? "latin" : "mixed", method: lines.some((l) => l.words.some((w) => w.c !== undefined)) ? "ocr" : "text" };
+}
+
 /** A page that reads right to left: more Arabic letters on it than Latin ones. */
 export const rightToLeftPage = (lines: TextLine[]) => {
   let ar = 0, la = 0;

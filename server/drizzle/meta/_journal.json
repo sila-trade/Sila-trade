@@ -344,6 +344,13 @@
       "when": 1798593417833,
       "tag": "0048_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798647275816,
+      "tag": "0049_reading_slices",
+      "breakpoints": true
     }
   ]
 }

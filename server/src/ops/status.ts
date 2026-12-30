@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { readerFrom, slipping } from "../reader/reader";
 import { servicesStatus } from "./services";
 import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
@@ -123,6 +124,14 @@ export function diligenceCheck(d: DiligenceCounts, now = Date.now(), upSeconds =
       + (missing > 0 ? `; ${missing} waiting for their first check` : "") + (d.late ? `; ${d.late} overdue` : "") + ((d.failing ?? []).length ? `; couldn't read last time: ${d.failing!.join(", ")}` : ""),
     ar: `الأطراف المفحوصة: ${d.checked} من ${d.parties} (ذوو المناصب العامة، سجل LEI، الملكية، نطاق البريد، الأوراق)؛ آخر تشغيل ${minsAr(last)}`
       + (missing > 0 ? `؛ بانتظار فحصها الأول: ${missing}` : "") + (d.late ? `؛ متأخرة: ${d.late}` : "") + ((d.failing ?? []).length ? `؛ تعذّرت قراءتها آخر مرة: ${d.failing!.join("، ")}` : "") };
+}
+
+/** The reader's check: the slices of the last week whose fields slipped past their senders' eyes over the limit. */
+export function readerCheck(slip: Awaited<ReturnType<typeof slipping>>): Check {
+  const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+  const slices = slip.map((x) => ({ msg: msg("ops.readerSlice", { type: { code: x.type }, language: { key: x.language ?? "none" }, method: { key: x.method ?? "none" }, share: { code: pct(x.share) } }) }));
+  const w = fragment(slip.length ? msg("ops.readerSlipped", { slices: { list: slices } }) : msg("ops.readerClear"));
+  return { name: "reader:slipped", ok: !slip.length, detail: w.en, ar: w.ar };
 }
 
 export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
@@ -278,6 +287,9 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
   checks.push(refusalsCheck(refusalsIn(), signIns));
   // (the services uploads depend on, as they answer now: ops/services.ts, audit 228 KDR-12)
   checks.push(...(await servicesStatus(config)));
+  // the reader: no type, language and method with more than 1% of the last week's fields read as sure and corrected by
+  // their senders; told, never switched off (audit 228 KRD-16, the owner)
+  checks.push(readerCheck(await slipping(pool, readerFrom(config).id, Date.now())));
   return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks, settings: await launchSettings(pool, config) };
 }
 
