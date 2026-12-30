@@ -1,8 +1,8 @@
 "use client";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { CreditCard } from "lucide-react";
 import { useT } from "../i18n-provider";
-import { btn, Card, CardHeader, cx, field, Select } from "../ui";
+import { btn, Card, CardHeader, cx, field, Pair, Select, tap } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { accountOf, billing, freeLeft, PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, paymentsOff, refundAsked } from "@/lib/sila/billing";
@@ -96,7 +96,7 @@ export function BillingCard({ me }: { me: Me }) {
           <ul className="divide-y divide-line">
             {lines.map((c) => <li key={c.id} className="grid grid-cols-[6rem_minmax(0,1fr)_auto] gap-3 py-2">
               <span className="text-muted">{fmtDate(c.at, lang)}</span>
-              <span className="min-w-0 break-words">{say(chargeWords(me.st, c))}{seller && paymentReceipt(me.st, c, seller) && <button type="button" onClick={() => setReceipt(c)} className="ms-2 text-[12.5px] font-medium text-accent-text hover:underline">{say(A_BILLING_UI.printReceipt)}</button>}</span>
+              <span className="min-w-0 break-words">{say(chargeWords(me.st, c))}{seller && paymentReceipt(me.st, c, seller) && <button type="button" onClick={() => setReceipt(c)} className={cx(tap, "ms-2 text-[12.5px] font-medium text-accent-text hover:underline")}>{say(A_BILLING_UI.printReceipt)}</button>}</span>
               <bdi className={cx("tabular-nums whitespace-nowrap", c.amount > 0 ? "text-sea-600" : "")}>{c.amount ? fmtFils(c.amount / 1000, lang) : "—"}</bdi>
             </li>)}
           </ul>
@@ -104,8 +104,8 @@ export function BillingCard({ me }: { me: Me }) {
       </div>
       {shown && <PrintDocs ids={[]} st={me.st} onDone={() => setReceipt(null)} cover={<div className="p-10 text-[13px]">
         <h1 className="text-[20px] font-semibold">{say(shown.title)}</h1>
-        <dl className="mt-6 grid grid-cols-[12rem_minmax(0,1fr)] gap-x-6 gap-y-2">
-          {shown.fields.map((f) => <Fragment key={L(f.label)}><dt className="text-muted">{say(f.label)}</dt><dd className={f.mono ? "ltr text-start font-mono" : ""}>{say(f.value)}</dd></Fragment>)}
+        <dl className="mt-6 space-y-2">
+          {shown.fields.map((f) => <Pair key={L(f.label)} label={say(f.label)} valueClass={f.mono ? "ltr font-mono" : undefined}>{say(f.value)}</Pair>)}
         </dl>
       </div>} />}
     </Card>
