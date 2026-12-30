@@ -6383,6 +6383,24 @@
    "mail": [
     "reminder"
    ]
+  },
+  {
+   "en": "{name} asks for the certificate of analysis",
+   "ar": "يطلب المستورد {name} شهادة التحليل",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for the certificate of analysis · {file}",
+   "ar": "يطلب المستورد {name} شهادة التحليل · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
   }
  ]
 }
