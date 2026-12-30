@@ -7,10 +7,10 @@
 // (the C0 and C1 controls but tab, line feed and carriage return; the byte-order mark and the zero-width space; a high
 // surrogate with no low one after it, and a low one with no high one before it)
 const INVISIBLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\uFEFF\u200B]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
-export const plainText = (s: string): string => s.replace(INVISIBLE, "");
+export const keptText = (s: string): string => s.replace(INVISIBLE, "");
 /** Every string in a value as JSON carries it (a command's arguments), made plain; the rest as it was. */
-export const plainStrings = (v: unknown): unknown =>
-  typeof v === "string" ? plainText(v)
-    : Array.isArray(v) ? v.map(plainStrings)
-    : v !== null && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainStrings(x)]))
+export const keptStrings = (v: unknown): unknown =>
+  typeof v === "string" ? keptText(v)
+    : Array.isArray(v) ? v.map(keptStrings)
+    : v !== null && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, keptStrings(x)]))
     : v;

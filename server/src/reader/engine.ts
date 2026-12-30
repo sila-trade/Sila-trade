@@ -237,11 +237,12 @@ async function readImage(file: string): Promise<{ ar: Seen[]; en: Seen[] }> {
 
 /**
  * The text of a file by OCR: a PDF's pages (only these, when given), or an image. A PDF's own text (`own`: its pieces
- * per page and its pages' sizes, from pdfText) checks what the OCR reads. Null when the engine isn't here or can't read
- * the file; OcrFailed when it failed for now (text.ts).
+ * per page and its pages' sizes, from pdfText) checks what the OCR reads. Null when the engine can't read the file;
+ * OcrFailed when it failed for now (text.ts), and when it isn't on this machine: the file is read once it is, never kept
+ * as one with no text (audit 228 KDR-02).
  */
 export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: Word[][]; sizes: { w: number; h: number }[] }): Promise<PdfText | null> {
-  if (!(await engineHere())) return null;
+  if (!(await engineHere())) throw new OcrFailed("Sila's OCR isn't on this machine");
   return oneAtATime(async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "sila-ocr-"));
     try {
