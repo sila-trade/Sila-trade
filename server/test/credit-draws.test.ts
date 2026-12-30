@@ -47,7 +47,7 @@ beforeEach(fresh);
 describe("one letter of credit over several shipments", () => {
   it("a further shipment opens under the credit: no proforma of its own, the credit's copy in, the supplier asked at once", () => {
     const a = first();
-    expect(creditsToDraw(st, "gulf", "ningbo")).toEqual([{ file: a, ref: "ILC-26-9" }]);
+    expect(creditsToDraw(st, "gulf", "ningbo")).toMatchObject([{ file: a, ref: "ILC-26-9" }]);
     // another supplier's files can't draw on it
     expect(creditsToDraw(st, "gulf", "everbright")).toEqual([]);
     const b = open({ credit: a });

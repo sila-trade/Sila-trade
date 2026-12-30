@@ -10,7 +10,7 @@ import { importerSeat, landFilingLapse, registeredAt, agentPartOf, customsSide, 
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
-import { atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, sellerEnds, type Actor } from "./policy";
+import { type CreditDraw, atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, sellerEnds, type Actor } from "./policy";
 import { FILE_UI } from "./file-ui";
 import { brokerAskWords } from "./checklist-words";
 import { partyLabel } from "./plan";
@@ -208,7 +208,8 @@ export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { plac
     agentStays: s.mode === "land" ? undefined : renderBi(msg("fileWords.amendWords.4", { agentOf: { msg: agentPartOf(st, s) }, agent: { org: s.agent ?? "" } }), { st }) };
 }
 /** A credit the importer already drew under on another file, offered for this one. */
-export const creditDrawWords = (k: { ref: string; file: string }): Bi => renderBi(msg("fileWords.amendWords.5", { ref: { code: `${k.ref}` }, file: { code: `${k.file}` } }));
+export const creditDrawWords = (k: CreditDraw): Bi => renderBi(msg("fileWords.amendWords.5", { ref: { code: `${k.ref}` }, file: { code: `${k.file}` },
+  state: { key: k.state }, left: { money: k.left, currency: k.currency }, day: { date: k.latestShipment } }));
 
 /**
  * Closing a file (file-view.tsx CloseModal): deleted when nobody else worked on it, else cancelled with a reason. It stays

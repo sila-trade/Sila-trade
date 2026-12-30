@@ -1252,17 +1252,29 @@ export const billsOnTheWay = (s: Shipment) => billsOut(s);
 /**
  * The letters of credit a new file to this supplier may be drawn under, as a further shipment: on the importer's other
  * live files, in, allowing partial shipments (field 43P; unstated, they are allowed: UCP 600 Art. 31 a) and not expired
- * (Art. 6 d). One per credit, from its first file.
+ * (Art. 6 d). One per credit, from its first file, with what is left to draw and the latest shipment date (field 44C):
+ * every drawing together stays within the credit's amount and its tolerance (Art. 30 a, 31 a), and the goods ship by
+ * that date, never carried to the next banking day (Art. 29 c). Drawn in full or past it, the credit is still offered,
+ * saying an amendment is needed: the bank decides it (audit 228 KTF-01).
  */
-export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: string, exporter: string): { file: string; ref: string }[] {
-  const out: { file: string; ref: string }[] = [], today = kwDay(new Date(clock()).toISOString());
+/** `state`: drawn in full or past its latest shipment date (an amendment is needed), what is left, or no amount stated */
+export type CreditDraw = { file: string; ref: string; currency: string; most: number; left: number; latestShipment?: string; state: "amount" | "shipment" | "left" | "none" };
+export function creditsToDraw(st: Pick<State, "docs" | "shipments">, importer: string, exporter: string): CreditDraw[] {
+  const out: CreditDraw[] = [], today = kwDay(new Date(clock()).toISOString());
   for (const o of [...st.shipments].sort((x, y) => x.createdAt.localeCompare(y.createdAt))) {
     if (o.importer !== importer || o.exporter !== exporter || o.payment !== "lc" || isCancelled(o)) continue;
     const k = creditOf(st, o), d = k ? st.docs[k.doc] : undefined;
     // (to the day its expiry is carried to where that day the bank is closed, UCP 600 Art. 29(a), bank.ts lastDayOf:
     // audit R3-5-003, a credit expiring on a Friday was no longer offered on it)
     if (!k?.ref || !d || !k.partials || (k.expiry && kwDay(lastDayOf(k, k.expiry)) < today) || out.some((x) => x.ref === k.ref)) continue;
-    out.push({ file: o.id, ref: k.ref });
+    // (what the invoices in on its files have drawn, in its currency: a file without its invoice yet has drawn nothing)
+    const drawn = st.shipments.filter((x) => !isCancelled(x) && x.importer === importer && (x.id === o.id || x.drawnUnder?.file === o.id))
+      .reduce((n, x) => { const inv = docOf(st, x, "INV"); return n + (inv?.total && (inv.currency?.trim().toUpperCase() || x.currency) === k.currency ? inv.total : 0); }, 0);
+    const most = k.amount !== undefined ? Math.round(k.amount * (100 + (k.tolerance ?? 0))) / 100 : undefined;
+    const left = most !== undefined ? Math.max(0, Math.round((most - drawn) * 100) / 100) : undefined;
+    const late = !!k.latestShipment && kwDay(k.latestShipment) < today;
+    out.push({ file: o.id, ref: k.ref, currency: k.currency, most: most ?? 0, left: left ?? 0, latestShipment: k.latestShipment,
+      state: left === 0 ? "amount" : late ? "shipment" : left !== undefined ? "left" : "none" });
   }
   return out;
 }

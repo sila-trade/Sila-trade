@@ -409,7 +409,7 @@ function Wizard({ client }: { client: string }) {
                     </button>
                     {credits.map((k) => (
                       <button key={k.file} onClick={() => set({ credit: k.file })} aria-pressed={drawing?.file === k.file} className={cx(choiceCard(drawing?.file === k.file), "flex-1 basis-56")}>
-                        <span className="block font-medium text-fg">{say(wizardWords.underCredit(k.ref))}</span><span className="mt-0.5 block text-[12px] text-muted">{say(wizardWords.creditDrawn(k.file))}</span>
+                        <span className="block font-medium text-fg">{say(wizardWords.underCredit(k.ref))}</span><span className="mt-0.5 block text-[12px] text-muted">{say(wizardWords.creditDrawn(k))}</span>
                       </button>
                     ))}
                   </div>}
