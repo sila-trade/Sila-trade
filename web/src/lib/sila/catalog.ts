@@ -312,7 +312,7 @@ export const PROFILE: Record<Profile, Bi> = {
   forwarder: b("Forwarder", "وكيل شحن"),
 };
 
-export { BUYER_CARRIES, BUYER_INSURANCE, chargesAfterImport, seaRule, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, insuranceUnanswered, insuresAtChoice, offeredIncoterms, sellerCarries, termsOf } from "./incoterms";
+export { ANY_MODE_RULE, BUYER_CARRIES, BUYER_INSURANCE, chargesAfterImport, seaRule, INCOTERM_RULES, INCOTERMS, incotermOf, insuranceInPrice, insuranceUnanswered, insuresAtChoice, offeredIncoterms, sellerCarries, termsOf } from "./incoterms";
 import { BUYER_CARRIES, INCOTERM_RULES, INCOTERMS, incotermOf } from "./incoterms";
 import { fromQuestion, questionAnswer, questionThread } from "./rows";
 import { declStage, filedInCustoms, releaseByCustoms, releaseOf } from "./declared";

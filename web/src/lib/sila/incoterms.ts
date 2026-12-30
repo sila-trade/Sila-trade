@@ -30,7 +30,12 @@ export const INCOTERM_RULES: Record<(typeof INCOTERMS)[number], { carriage: Side
  */
 /** Whether a rule is one of the four for carriage by sea and inland waterway only (FAS, FOB, CFR, CIF). */
 export const seaRule = (rule?: string) => !!rule && !!INCOTERM_RULES[rule as (typeof INCOTERMS)[number]]?.seaOnly;
-export const offeredIncoterms = (mode?: string, current?: string) => INCOTERMS.filter((r) => mode === "sea" || !INCOTERM_RULES[r].seaOnly || r === current);
+/** The rule for any transport that stands for each sea rule (Incoterms 2020, introduction): said where a file by air or
+ *  road is on a sea rule (engine.ts "terms-carriage"), never forced (audit 228 KRL-07). */
+export const ANY_MODE_RULE = { FAS: "FCA", FOB: "FCA", CFR: "CPT", CIF: "CIP" } as const;
+/** The rules a file may be on: every one, in the table's order, whatever its carriage (a sea rule by air or road is said,
+ *  never refused: ANY_MODE_RULE). */
+export const offeredIncoterms = () => [...INCOTERMS];
 /** What a file's or a document's incoterm makes each side do (undefined for a term that isn't an Incoterms 2020 rule). */
 export const termsOf = (x?: string) => INCOTERM_RULES[incotermOf(x).rule as (typeof INCOTERMS)[number]] as (typeof INCOTERM_RULES)[keyof typeof INCOTERM_RULES] | undefined;
 /** The seller contracts the main carriage (C and D rules): the freight is in its price, and it names the forwarder. */

@@ -199,6 +199,7 @@ export const FILE_UI = {
   whatNeedsCorrecting: b("What needs correcting", "ما المطلوب تصحيحه"),
   whoSOnThisFile: b("Who's on this file", "أطراف الملف"),
   why: b("Why", "السبب"),
+  whyOffTheBill: b("Why the ship date differs from the transport document's", "سبب اختلاف تاريخ الشحن عن تاريخ مستند النقل"),
   anotherReason: b("Another reason", "سبب آخر"),
   chooseReason: b("Choose the reason", "اختر السبب"),
   withdrawTheChange: b("Withdraw the change", "اسحبوا التغيير"),

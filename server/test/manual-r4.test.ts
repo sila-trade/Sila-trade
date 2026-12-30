@@ -218,7 +218,9 @@ describe("air, the importer's forwarder booking", () => {
     expect(fw?.secondary).toBeUndefined();
     const p = planOf(ready(open({ forwarder: undefined, country: "TR", codes: ["630260000000"] })), "gulf");
     expect(p?.title).toMatch(/^Book the carriage/);
-    expect(p?.secondary?.label).toBe("Name your forwarder");
+    // (none named yet, naming the forwarder leads, the booking's dates after it: audit 228 KRL-07)
+    expect(p?.primary?.label).toBe("Name your forwarder");
+    expect(p?.secondary?.label).toBe("Add the dates of the booking");
   });
 
   it("M309: the importer waiting on its broker reads what the acceptance brings, not the title again", () => {

@@ -43,7 +43,7 @@ describe("AG-02 the Ministry of Health's desk after its release to the licensed 
     expect(file(id).customs.agencies).toContain(org);
     COMMANDS.markAgencyChecked(st, moh, id);
     COMMANDS.planAgency(st, moh, id, "sample", { on: "2026-09-30T09:00:00.000Z", place: { en: "Licensed warehouse", ar: "المستودع المرخص" } });
-    COMMANDS.updateDates(st, imp, id, "2026-09-20T09:00:00.000Z", "2026-09-30T09:00:00.000Z");
+    COMMANDS.updateDates(st, imp, id, "2026-09-20T09:00:00.000Z", "2026-09-30T09:00:00.000Z", undefined, "the bill shows the day it was issued, not the day on board");
     const steps = () => Object.fromEntries(agencyStepList(st, file(id), st.orgs[org], Date.parse(AT)).map((x) => [x.key, x]));
     expect(steps().samples.state).toBe("current");
     // the release to the licensed warehouse, as the Ministry's own system gave it

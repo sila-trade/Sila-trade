@@ -49,7 +49,8 @@ describe("the rules of sale offered on opening", () => {
   it("say each rule's split, to the importer and to a broker opening for its client, by each transport", () => {
     for (const m of ["sea", "air", "land"] as const) for (const client of [false, true]) {
       const xs = incotermChoices(m, false, client);
-      expect(xs.map((x) => x.k)).toEqual(m === "sea" ? ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"] : ["EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP"]);
+      // (every rule in every carriage: a sea rule off the sea is warned of, not refused; audit 228 KRL-07)
+      expect(xs.map((x) => x.k)).toEqual(["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"]);
       for (const x of xs) { expect(x.hint.en.length, `${m} ${x.k}`).toBeGreaterThan(10); expect(x.hint.ar, `${m} ${x.k}`).toMatch(/[\u0600-\u06ff]/); }
       // (a broker opening for its client reads of its client, never of itself as the buyer)
       if (client) expect(xs.find((x) => x.k === "EXW")!.hint.en).not.toBe(incotermChoices(m, false, false).find((x) => x.k === "EXW")!.hint.en);

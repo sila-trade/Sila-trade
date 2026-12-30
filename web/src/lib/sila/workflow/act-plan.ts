@@ -192,8 +192,12 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
       // (booked, the seller's own transport document to come: the booking given to the seller, run C14)
       if (s.etd && s.checklist.some((i) => i.owner === s.exporter && TRANSPORT_ITEMS.includes(i.type) && !docIn(i))) return { primary: message(s.exporter) };
       // (naming a forwarder is the importer's, booking it itself: the forwarder booking for it isn't asked to name one;
-      // manual run of 1 December, air)
-      return { primary: { kind: "dates", label: label(msg("lead.bookCarriage.dates", { booking: termOf(s, "booking") })) }, ...(me.org.id !== s.forwarder ? { secondary: { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" } } : {}) }; }
+      // manual run of 1 December, air; with none named yet, naming one leads, its own booking's dates after: audit 228
+      // KRL-07, the owner; a vessel chartered is fixed with its owners, no forwarder named: its dates lead)
+      const dates: Action = { kind: "dates", label: label(msg("lead.bookCarriage.dates", { booking: termOf(s, "booking") })) };
+      if (me.org.id === s.forwarder) return { primary: dates };
+      const name: Action = { kind: "details", label: label(msg("lead.planOf.643")), only: "forwarder" };
+      return s.forwarder || s.bulk ? { primary: dates, secondary: name } : { primary: name, secondary: dates }; }
     case "order.accept": return { primary: { kind: "link", href: "#order", label: label(msg("lead.planOf.653")) } };
     // (the link to a bank not on Sila: the importer sends it as it reaches that bank)
     case "bank.link": { const bank = bankToLink(st, s), r = bank ? st.requests.filter((x) => x.shipment === s.id && x.to === bank && requestOpen(x) && !!x.token).pop() : undefined;

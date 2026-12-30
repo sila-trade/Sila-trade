@@ -248,12 +248,12 @@ describe("a party on a link with nothing left to send", () => {
     const mailsTo = () => st.mails.filter((m) => m.to === "jebel" && /^New dates/.test(m.subject.en)).length;
     // everything it owes is in: the change shows on its link, with no e-mail
     expect(s.checklist.filter((i) => i.owner === "jebel").every((i) => !isOpen(i))).toBe(true);
-    COMMANDS.updateDates(st, imp, FILE, "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z");
+    COMMANDS.updateDates(st, imp, FILE, "2026-10-06T06:00:00.000Z", "2026-10-26T06:00:00.000Z", undefined, "the vessel sailed a day late");
     expect(mailsTo()).toBe(0);
     // a document sent back for correction: it owes one again, and the next change reaches its mailbox
     // (sent back by the importer, so the checks the date change runs again keep it back: audit HRD-08)
     Object.assign(s.checklist.find((i) => i.owner === "jebel")!, { state: "needs_correction", returnedBy: "gulf" });
-    COMMANDS.updateDates(st, imp, FILE, "2026-10-07T06:00:00.000Z", "2026-10-27T06:00:00.000Z");
+    COMMANDS.updateDates(st, imp, FILE, "2026-10-07T06:00:00.000Z", "2026-10-27T06:00:00.000Z", undefined, "the vessel sailed two days late");
     expect(mailsTo()).toBe(1);
   });
 });

@@ -117,8 +117,8 @@ describe("the forms that change the dates", () => {
     const read = (f: string) => fs.readFileSync(new URL(`../../web/src/components/sila/${f}`, import.meta.url), "utf8");
     const modal = read("file-view.tsx"), link = read("party-screen.tsx");
     expect(modal).toMatch(/const \[seen, setSeen\] = useState<[^>]+>\(\(\) => \(\{ etd: s\.etd, eta: s\.eta \}\)\);/);
-    expect(modal).toMatch(/const from = seen \?\? \{ etd: s\.etd, eta: s\.eta \}; if \(await updateDates\(me\.actor, s\.id, shift\(from\.etd, etd\), shift\(from\.eta, eta\), from\)\) onClose\(\); else setSeen\(null\);/);
+    expect(modal).toMatch(/const from = seen \?\? \{ etd: s\.etd, eta: s\.eta \}; if \(await updateDates\(me\.actor, s\.id, shift\(from\.etd, etd\), shift\(from\.eta, eta\), from, offBill \? why\.trim\(\) : undefined\)\) onClose\(\); else setSeen\(null\);/);
     expect(link).toMatch(/const \[seen, setSeen\] = useState<[^>]+>\(\(\) => \(\{ etd: s\.etd, eta: s\.eta \}\)\);/);
-    expect(link).toMatch(/if \(await updateDates\(me\.actor, s\.id, sent\.etd, sent\.eta, from\)\) \{[^}]*setSeen\(\{ etd: sent\.etd \?\? from\.etd, eta: sent\.eta \?\? from\.eta \}\); \} else setSeen\(null\);/);
+    expect(link).toMatch(/if \(await updateDates\(me\.actor, s\.id, sent\.etd, sent\.eta, from, offBill \? why\.trim\(\) : undefined\)\) \{[^}]*setSeen\(\{ etd: sent\.etd \?\? from\.etd, eta: sent\.eta \?\? from\.eta \}\); \} else setSeen\(null\);/);
   });
 });

@@ -9,7 +9,7 @@ import type { Bi } from "../i18n";
 import { HOME, NOT_ACCEPTED } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId, shelfMargin } from "./env";
 import { antiDumping } from "./regulation/antidumping";
-import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
+import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, ANY_MODE_RULE, seaRule, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
 import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
@@ -207,12 +207,15 @@ export function goodsCallFor(r: Rule, s: Pick<Shipment, "mode" | "origin">, line
   return !!kw && tariffMatch(r, kw, s).hit;
 }
 
-export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & { incoterm?: string }) {
+export function ownerOf(owner: Rule["owner"], s: Pick<Shipment, "importer" | "exporter" | "forwarder" | "agent" | "broker"> & { incoterm?: string; payment?: string; mode?: string }) {
   if (owner === "importer") return s.importer;
   if (owner === "exporter") return s.exporter;
   // the transport document: the forwarder's that issues it; without one, the seller's, which the carrier hands it as
-  // shipper; but under EXW the buyer's own carrier issues it to the buyer (Incoterms 2020 EXW A6/B6)
-  if (owner === "forwarder") return s.forwarder ?? (incotermOf(s.incoterm ?? "").rule === "EXW" ? s.importer : s.exporter);
+  // shipper (a bill of lading under F terms too: run C14); but under EXW the buyer's own carrier issues it to the buyer
+  // (Incoterms 2020 EXW A6/B6), and so by air under F terms, the air waybill from the buyer's carrier, its step to name
+  // the forwarder leading (act-plan.ts carriage.book; audit 228 KRL-07, the owner). Under a credit or a collection the
+  // seller has the air waybill to present to the bank (UCP 600 Art. 23, URC 522 Art. 2)
+  if (owner === "forwarder") return s.forwarder ?? (incotermOf(s.incoterm ?? "").rule === "EXW" || (s.mode === "air" && !sellerCarries(s.incoterm) && !throughBanks(s)) ? s.importer : s.exporter);
   // the freight invoice: the importer's forwarder bills it, so it sends it with the bill of lading; without one, the importer
   if (owner === "freight") return s.forwarder ?? s.importer;
   // the shipping agent issues the delivery order into the file; until one is known, the broker collects it
@@ -2435,6 +2438,10 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (sure && !same) checks.push({ key: "named-port", label: checkLabel("named-port"), state: "warn", docs: [tr.id],
       detail: renderBi(msg("check.namedPort", { doc: { docType: tr.type }, has: { text: tr.pol?.en ? placeInArabic(tr.pol, tr.polCode) : placeBi(tr.polCode ?? "", tr.polCode) }, terms: { code: named.rule }, want: { text: placeBi(named.place, s.termsCode) } }), { s }) });
   }
+  // 3b''. a rule for carriage by sea on a file by air or road: said, never refused; Incoterms 2020 give the rule for any
+  //      transport that stands for it, FCA for FAS and FOB, CPT for CFR, CIP for CIF (introduction; audit 228 KRL-07)
+  if (s.mode !== "sea" && seaRule(named.rule)) checks.push({ key: "terms-carriage", label: checkLabel("terms-carriage"), state: "warn", docs: [],
+    detail: renderBi(msg("check.termsCarriage", { terms: { code: named.rule }, instead: { code: ANY_MODE_RULE[named.rule as keyof typeof ANY_MODE_RULE] } }), { s }) });
   // 3c'. an invoice standing for the certificate of origin (each line's origin stated, the supplier's own, goods a
   //     certificate is asked of otherwise) whose sender didn't confirm the exporter's signature, stamp and statement of
   //     origin on it: said, never barred; customs takes the origin from it only so (Customs Instruction 43/2024; audit
@@ -2601,7 +2608,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     issued by the day the goods left, and for meat, after it was produced; one dated wrong is a ground for seizure
   //     at the border, so it goes back to its sender now (audit DOC-006)
   {
-    const halal = docOf(st, s, "HALAL"), left = s.etd ?? tr?.date;
+    const halal = docOf(st, s, "HALAL"), left = leftOn(s, tr);
     if (halal?.date) {
       const goods = goodsLines(st, s), answers = batched.lines.length ? lotsAnswering(goods, batched.lines) : [];
       const meat = batched.lines.filter((l, i) => { const g = answers[i] !== undefined ? goods[answers[i]!] : undefined; const hs = g?.hs || l.hs; return !!hs && onList(MEAT_HS, hs); });
@@ -2623,7 +2630,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (hc) {
       const named = hc.covers?.batches ?? [], packed = [...new Set(batched.lines.map((l) => l.batch?.trim()).filter(Boolean) as string[])];
       const other = packed.length ? named.filter((x) => !packed.includes(x.trim())) : [];
-      const left = s.etd ?? tr?.date;
+      const left = leftOn(s, tr);
       const late = issuedAfterShipping(st, hc, left);
       // issued after the goods were made: the latest production it says it covers, or the packing list's (or invoice's)
       const made = hc.produced ?? batched.lines.map((l) => l.produced).filter((x): x is string => !!x).sort().pop();
@@ -2798,7 +2805,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         ...(r.gcc ? [] : !r.ter ? [catalogued("engine.t17")]
           : !valid ? [fragment(msg("engine.runChecks.15", { number: { code: `${r.ter.number}` }, tested: { date: tested } }))] : []),
       ];
-      const after = !!r.inspectedAt && !!s.etd && kwDay(r.inspectedAt) > kwDay(s.etd);
+      const after = !!r.inspectedAt && !!leftOn(s, tr) && kwDay(r.inspectedAt) > kwDay(leftOn(s, tr)!);
       checks.push({ key: "inspection-report", label: checkLabel("inspection-report"), state: bad.length ? "fail" : after ? "warn" : "pass",
         detail: bad.length ? renderBi(msg("engine.inspection.bad", { name: { docType: "KTIR", short: true }, number: { code: r.number ?? "" }, bad: { list: bad.map((x) => ({ text: x })), join: "semi" } }), { st, s })
           : after ? fragment(msg("engine.runChecks.12", { number: { docType: "KTIR", short: true, number: r.number?.trim() }, inspectedAt: { date: r.inspectedAt! }, etd: { date: s.etd! } }), { s })
@@ -4267,6 +4274,15 @@ export const suggestKind = (s: Pick<Shipment, "billKind" | "payment" | "bank" | 
 /** The date of shipment a transport document gives: its on-board notation where it has one (an eBL issued in Sila, one
  * from another platform), else its date (UCP 600 Art. 19–23: the date of issuance, unless a notation states another). */
 export const shippedOn = (d: Pick<Doc, "date" | "onBoard" | "ebl">) => d.onBoard ?? d.ebl?.dcsa?.onBoard ?? d.date;
+/** The day the goods left, as the checks compare certificates with it: the transport document's, once it is in (UCP 600
+ * Art. 20, its on-board notation; audit 228 KRL-09), whatever the file's ship date says; before it, the file's. */
+export const leftOn = (s: Pick<Shipment, "etd">, tr?: Pick<Doc, "date" | "onBoard" | "ebl">) => (tr ? shippedOn(tr) : undefined) ?? s.etd;
+/** The ship date asked moves off the day the transport document in shows the goods shipped (UCP 600 Art. 20), and the
+ * one moving it is not the carrier who issued it: a reason is given, and the history keeps it (audit 228 KRL-09). */
+export const offTheBill = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, org: string, etd?: string) => {
+  const tr = transportDoc(st, s), on = tr ? shippedOn(tr) : undefined;
+  return !!etd && !!on && kwDay(etd) !== kwDay(on) && ![transportRow(s)?.owner, s.line, s.agent].includes(org);
+};
 
 /** A new bill of lading, pre-filled from the file: the parties, ports, goods from the invoice, containers, freight. */
 export function blDraft(st: Pick<State, "orgs" | "docs">, s: Shipment, issuer: string, source: BlForm["source"] = "form"): BlForm {

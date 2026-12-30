@@ -7,8 +7,8 @@ import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
-import { GCC, BUYER_INSURANCE, seaRule, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { landFilingLapse, releaseByCustoms, linksFile, namesFile, importerSeat, importerHand, datesInReach, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { GCC, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
+import { landFilingLapse, releaseByCustoms, linksFile, namesFile, importerSeat, importerHand, datesInReach, offTheBill, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { bannedAs, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -1322,9 +1322,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // (a post Sila doesn't have is refused, as setCarriage refuses it: a file at no post reaches no desk; audit CR8-006)
   need(!d.post || (!!post && post.mode === d.mode), "post_mode", catalogued("refuse.postMode"));
   need(!post || postTakes(post, from), "post_border", catalogued("refuse.postBorder"));
-  // FAS, FOB, CFR and CIF are for carriage by sea: a file by air or road is opened on FCA, CPT or CIP (Incoterms 2020,
-  // each rule's guidance note; the owner, 24 December 2026, audit R3-1-011). A document naming one is read as written.
-  need(d.mode === "sea" || !seaRule(incotermOf(d.incoterm).rule), "sea_rule", catalogued("refuse.seaRule"));
+  // (FAS, FOB, CFR and CIF by air or road: said by the file's checks, never refused, engine.ts "terms-carriage"; audit
+  // 228 KRL-07, the owner)
   // the customs clearance left to another party, which names the brokerage (its appointment stays the importer's to
   // sign): the importer's forwarder, whatever the delivery terms; the shipping line or its agent selling door delivery,
   // by sea; or the supplier delivering under D terms through its forwarder's agent here
@@ -2659,6 +2658,9 @@ export function takeBack(st: State, a: Actor, shipId: string) {
  */
 export function nameForwarder(st: State, a: Actor, shipId: string, fwd: string | NewParty) {
   const s = ship(st, shipId);
+  // (under E and F terms the buyer contracts the carriage and names its forwarder: said so, with who, to the supplier
+  // asking; Incoterms 2020 B4, audit 228 KRL-07)
+  needSaid(a.org !== s.exporter || sellerCarries(s.incoterm), "buyer_carries", msg("refuse.buyerNamesForwarder", { terms: { text: termsWords(s) }, buyer: { org: s.importer } }), { st, s });
   need(canNameForwarder(s, a), "not_yours", catalogued("refuse.notYours.6"));
   const id = typeof fwd === "string" ? (nameable(st, fwd, "forwarder") ? fwd : undefined)
     : fwd.name.trim() && fwd.email.trim() ? inviteOrg(st, a, fwd.name.trim(), fwd.country, fwd.email.trim(), "forwarder") : undefined;
@@ -3371,7 +3373,7 @@ function agenciesOnArrival(st: State, s: Shipment, was?: string) {
  *  before arrival leaves the truck, flight or ship to come early or late). A date left out stays as it is. */
 /** `seen`: the dates the form showed when it opened; another party's change made meanwhile is said, never written over
  *  in silence (audit t2-11). Left out, the new dates are taken as they come. */
-export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string, setEta?: string, seen?: { etd?: string; eta?: string }) {
+export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string, setEta?: string, seen?: { etd?: string; eta?: string }, why?: string) {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", catalogued("refuse.cancelled"));
   need(isParty(s, a.org), "not_on_file", catalogued("refuse.notOnFile.4"));
@@ -3397,6 +3399,9 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   needSaid(!far(setEtd) && !far(setEta), "dates_far_back", msg("refuse.datesFarBack", { opened: { date: s.createdAt } }), { st, s });
   need(datesInReach([setEtd !== s.etd ? setEtd : undefined, setEta !== s.eta ? setEta : undefined]), "dates_far_ahead", catalogued("refuse.datesFarAhead"));
   need(datesInOrder(etd, eta), "dates_order", catalogued("refuse.datesOrder"));
+  // (a ship date other than the transport document's is given with its reason, kept in the history; audit 228 KRL-09)
+  const offBill = movesShip && offTheBill(st, s, a.org, etd);
+  need(!offBill || !!why?.trim(), "reason_needed", catalogued("refuse.shipDateOffBill"));
   // (the goods in by the carrier's own document: their arrival moves earlier, never to a later day; audit 228 KWF-06)
   needSaid(!(arrivedInFact(s) && setEta && s.eta && kwDay(setEta) > kwDay(s.eta)), "arrived", msg("refuse.arrivedAlready", { do: { docType: "DO" }, an: { docType: "ARRIVAL" }, on: { date: s.eta } }), { st, s });
   if (s.etd === etd && s.eta === eta) return;
@@ -3419,7 +3424,7 @@ export function updateDates(st: State, a: Actor, shipId: string, setEtd?: string
   const moved = (which: "ship" | "arrive", to: string | undefined, from: string | undefined): Ref[] => (to && from !== to
     ? [{ msg: msg("dates.moved", { which: { key: which }, tense: { key: arrivalCome(to, now()) ? "past" : "future" }, to: { date: to, ...(kwDay(to).slice(0, 4) === kwDay(from ?? to).slice(0, 4) ? { year: false as const } : {}) }, from: { date: from, ...(kwDay(to).slice(0, 4) === kwDay(from ?? to).slice(0, 4) ? { year: false as const } : {}) } }) }] : []);
   const changes = { list: [...moved("ship", etd, was.etd), ...moved("arrive", eta, was.eta)], join: "bare" as const };
-  addEvent(s, now(), renderBi(msg("dates.history", { first: { key: was.etd || was.eta ? "no" : "yes" }, changes }), { st, s }), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("dates.history", { first: { key: was.etd || was.eta ? "no" : "yes" }, changes, why: { code: offBill ? why!.trim() : "" } }), { st, s }), nameOf(st, a));
   // (the parties hear who moved them, as the file's history says: "By Formosa Pacific Container Line: arrived 15 Nov, not 5 Dec")
   // (every supplier hears of new shipping dates: its goods are loaded with the others')
   tellParties(st, s, a.org, msg("dates.new.title", { file: { code: s.id } }), msg("dates.new.body", { by: { org: a.org }, changes }), "update", false, undefined, true);
@@ -3859,9 +3864,6 @@ function codesNamed(st: State, s: Shipment, codes: string[]) {
 function termsNamed(s: Shipment, t: NonNullable<Correction["terms"]>) {
   const rule = incotermOf(t.rule).rule;
   need(!!rule, "incoterm_rule", catalogued("refuse.incotermRule"));
-  // (a file by air or road is never corrected onto a sea rule: audit R3-1-011; a document naming one is still read as
-  // written, as FCA, CPT and CIP for who carries and insures, INT-001)
-  need(s.mode === "sea" || !seaRule(rule), "sea_rule", catalogued("refuse.seaRule"));
   need(!t.code || placeCheck(t.code) !== null, "place_from_list", catalogued("refuse.placeFromList.2"));
   const arrival = !t.code && /^C/.test(rule) ? POSTS[s.post] : undefined;
   const code = t.code ?? arrival?.locode;
@@ -4271,8 +4273,6 @@ export function setCarriage(st: State, a: Actor, shipId: string, c: Carriage) {
   need(s.payment !== "lc" || !creditOf(st, s), "credit_in", renderBi(msg("refuse.creditIn", { lc: { docType: "LC" } })));
   const mode = c.mode ?? s.mode, post = c.post ?? (mode === s.mode ? s.post : ""), at = POSTS[post], from = s.origin.from ?? s.origin.country;
   need(!!at && at.mode === mode, "post_mode", catalogued("refuse.postMode"));
-  // (a file on a sea rule moves to air or road only once its delivery terms are corrected: audit R3-1-011)
-  need(mode === "sea" || !seaRule(incotermOf(s.incoterm).rule), "sea_rule_move", catalogued("refuse.seaRuleMove"));
   need(postTakes(at, from), "post_border", catalogued("refuse.postBorder"));
   const bulk = c.bulk ?? (mode === "sea" && !!s.bulk), multimodal = c.multimodal ?? (mode === s.mode && !!s.multimodal);
   // (a line arranges it as its door delivery, by sea in containers: a chartered vessel has no line, run C18)

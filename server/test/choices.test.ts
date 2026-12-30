@@ -121,11 +121,11 @@ describe("how the goods travel, after opening", () => {
     expect(asked(id, "ningbo")).toContain(keyOf(id, "AWB"));
     expect(asked(id, "ningbo")).not.toContain("BL");
     expect(item(id, "DO")).toBeDefined();
-    // the post fits the mode; a file on a sea rule moves to the air only once its terms are corrected (audit R3-1-011);
+    // the post fits the mode; a file on a sea rule moves to the air too, its checks saying so (audit 228 KRL-07);
     // the supplier doesn't change the mode
     expect(refusal(() => COMMANDS.setCarriage(st, imp, id, { mode: "sea", post: "airport" }))).toBe("post_mode");
     const cif = open({ incoterm: "CIF Shuwaikh" });
-    expect(refusal(() => COMMANDS.setCarriage(structuredClone(st), imp, cif, { mode: "air", post: "airport" }))).toBe("sea_rule_move");
+    expect(refusal(() => COMMANDS.setCarriage(structuredClone(st), imp, cif, { mode: "air", post: "airport" }))).toBeNull();
     const cip = open({ incoterm: "CIP Shuwaikh" });
     expect(refusal(() => COMMANDS.setCarriage(structuredClone(st), imp, cip, { mode: "air", post: "airport" }))).toBeNull();
     expect(refusal(() => COMMANDS.setCarriage(st, sup, id, { mode: "sea", post: "shuwaikh" }))).toBe("not_yours");
@@ -567,10 +567,10 @@ describe("documents beyond the law's", () => {
     FORM.submitDocument(st, sup, ncv, keyOf(ncv, "INV"), pdf("ncv-inv"), "link", undefined, { number: "NCV-1", currency: "USD", total: 0 });
     expect(paymentFixed(st, file(ncv))?.en).toMatch(/no commercial value/);
     expect(refusal(() => COMMANDS.correctDetails(st, imp, ncv, { payment: "open" }))).toBe("ncv_sent");
-    // FAS, FOB, CFR and CIF are for carriage by sea: an air file is never corrected onto one (the owner, 24 December
-    // 2026; audit R3-1-011), though a document naming one is still read as written (INT-001)
+    // FAS, FOB, CFR and CIF are for carriage by sea: an air file corrected onto one is said, never refused (audit 228
+    // KRL-07, the owner; audit-r3-1/incoterms.test.ts), and a document naming one is read as written (INT-001)
     const air = open({ mode: "air", post: "airport", incoterm: "CPT Kuwait", billKind: undefined });
-    for (const rule of ["FAS", "FOB", "CFR", "CIF"]) expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule } }))).toBe("sea_rule");
+    for (const rule of ["FAS", "FOB", "CFR", "CIF"]) expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule } }))).toBeNull();
     expect(refusal(() => COMMANDS.correctDetails(structuredClone(st), imp, air, { terms: { rule: "CIP" } }))).toBeNull();
   });
 

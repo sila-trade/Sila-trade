@@ -3,7 +3,7 @@ import { approvedBody } from "@core/agency";
 import { againstTerms } from "@core/bank";
 import { RULES } from "@core/catalog";
 import { sheetRows } from "@core/filing";
-import { blComplete, originClaim, recheck, ruleApplies, itemFor } from "@core/engine";
+import { blComplete, originClaim, recheck, ruleApplies, itemFor, transportDoc } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { currencies, dutyEstimate, hasRate, lineOf, setRates, tariffLines, toKwd } from "@core/tariff";
 import { valuationOf } from "@core/valuation";
@@ -218,7 +218,10 @@ describe("a duty-free origin through a free zone", () => {
     const row = s.checklist.find((i) => i.type === "HEALTH");
     if (row) Object.assign(row, { state: "submitted", doc: "D-HC-T" });
     else s.checklist.push({ id: "it-hc", type: "HEALTH", owner: "exporter", state: "submitted", doc: "D-HC-T" } as never);
+    // (the goods left on the day the transport document shows them shipped: engine.ts leftOn, audit 228 KRL-09)
     s.etd = "2026-10-18";
+    const tr = transportDoc(st, s);
+    if (tr) Object.assign(tr, { onBoard: "2026-10-18" });
     recheck(st, s);
     const c = s.checks.find((x) => x.key === "certificate-goods")!;
     expect(c.state).toBe("fail");

@@ -44,7 +44,8 @@ describe("naming the forwarder", () => {
   it("under E and F terms it is the importer's to name, not the supplier's", () => {
     const s = fileUnder("FOB Ningbo");
     const sup = { org: s.exporter, person: personAt(s.exporter) };
-    expect(() => COMMANDS.nameForwarder(st, sup, s.id, { name: "Ocean Link", email: "ops@oceanlink.example", country: "CN" })).toThrow(/supplier names its forwarder/);
+    // (told who does, under the file's terms: audit 228 KRL-07)
+    expect(() => COMMANDS.nameForwarder(st, sup, s.id, { name: "Ocean Link", email: "ops@oceanlink.example", country: "CN" })).toThrow(/^Under FOB Ningbo the buyer books the carriage and names the forwarder/);
   });
 
   it("not once the transport document is in", () => {

@@ -3148,7 +3148,8 @@ function moveOnce(): boolean {
   // the importer books the carriage under E and F terms, and names the forwarder it booked with on the file: as its step
   // offers, or of its own accord where it gave the dates at opening (its booking made)
   if (how.books === "later" && !sellerCarries(s.incoterm) && !s.forwarder && proformaIn && s.checklist.some((i) => TRANSPORT.includes(i.type) && isOpen(i) && !i.doc)) {
-    const p = planOf(imp), offered = p?.title === "Book the carriage" && p.secondary?.kind === "details";
+    // (naming the forwarder leads the step while none is named, the booking's dates after it: audit 228 KRL-07)
+    const p = planOf(imp), offered = p?.title === "Book the carriage" && [p.primary, p.secondary].some((x) => x?.kind === "details");
     if (offered || s.etd) { (offered ? doing : ofItsOwn)(imp, "names the forwarder it booked with", () => COMMANDS.correctDetails(st, actor(imp), id, { forwarder: "wafra" })); return true; }
   }
   // whoever is told to book the carriage under E and F terms (the importer, or its forwarder) books it, and gives the
@@ -3156,8 +3157,9 @@ function moveOnce(): boolean {
   for (const org of [s.forwarder, imp]) {
     if (!org || s.etd || (org === imp && how.books === "later" && !s.forwarder) || planOf(org)?.title !== "Book the carriage") continue;
     const etd = Math.max(ETD, now + 5 * DAY);
-    // (its step offers the booking's dates, the act it is told to take: manual run 11, M143)
-    if (org === imp && planOf(imp)?.primary?.kind !== "dates") problems.push(`step ${step}: ${nm(imp)} books the carriage itself, but its step offers no dates: "${toldLine(imp)}"`);
+    // (its step offers the booking's dates, the act it is told to take: manual run 11, M143; after naming a forwarder
+    // while none is named, audit 228 KRL-07)
+    if (org === imp && ![planOf(imp)?.primary, planOf(imp)?.secondary].some((x) => x?.kind === "dates")) problems.push(`step ${step}: ${nm(imp)} books the carriage itself, but its step offers no dates: "${toldLine(imp)}"`);
     doing(org, "books the carriage and adds its dates", () => COMMANDS.updateDates(st, actor(org), id, field(etd), field(etd + 20 * DAY))); return true;
   }
   // under C and D terms the supplier books: it names its forwarder, or by sea the shipping line, for its transport document

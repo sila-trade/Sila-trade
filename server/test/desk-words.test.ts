@@ -10,7 +10,7 @@ import { incotermChoices, incotermTitle } from "@core/incoterm-words";
 import { questionTag } from "@core/item-words";
 import { originalsRoute } from "@core/originals";
 import { nthOf } from "@core/catalog";
-import { buyerCarries, INCOTERMS, offeredIncoterms } from "@core/incoterms";
+import { ANY_MODE_RULE, buyerCarries, INCOTERMS, offeredIncoterms } from "@core/incoterms";
 import { seatWords } from "@core/org-words";
 import { bankCredit, fromBank, openFor } from "@core/policy";
 import { seed } from "@core/seed";
@@ -100,13 +100,13 @@ describe("the broker's desk", () => {
 });
 
 describe("the Incoterms 2020 rules on the new-shipment form", () => {
-  // FAS, FOB, CFR and CIF are for sea and inland waterway transport only: by air or road they aren't offered, FCA, CPT
-  // and CIP stand for them (Incoterms 2020; audit t5-06)
-  it("offers every rule by sea, and by air or road leaves the sea rules out", () => {
-    expect(incotermChoices("sea").map((x) => x.k)).toEqual([...INCOTERMS]);
-    for (const m of ["air", "land"] as const) expect(incotermChoices(m).map((x) => x.k), m).toEqual(["EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP"]);
-    // (a file by air already on a sea rule keeps it among the choices when it is corrected)
-    expect(offeredIncoterms("air", "FOB")).toEqual(["EXW", "FCA", "FOB", "CPT", "CIP", "DAP", "DPU", "DDP"]);
+  // FAS, FOB, CFR and CIF are for sea and inland waterway transport: by air or road they are offered too, the parties'
+  // contract, each with the rule Incoterms 2020 give instead (FCA, CPT, CIP; audit 228 KRL-07, the owner)
+  it("offers every rule by any carriage, a sea rule by air or road with the rule that stands for it", () => {
+    for (const m of ["sea", "air", "land"] as const) expect(incotermChoices(m).map((x) => x.k), m).toEqual([...INCOTERMS]);
+    expect(offeredIncoterms()).toEqual([...INCOTERMS]);
+    for (const m of ["air", "land"] as const) for (const [k, instead] of Object.entries(ANY_MODE_RULE))
+      expect(incotermChoices(m).find((x) => x.k === k)!.hint.en, `${k} by ${m}`).toBe(`A rule for carriage by sea: for this carriage, Incoterms 2020 give ${instead}`);
     const air = Object.fromEntries(incotermChoices("air").map((x) => [x.k, x.hint]));
     expect(air.CIP.en).toBe("The supplier pays the air freight and the insurance to Kuwait");
     const sea = Object.fromEntries(incotermChoices("sea").map((x) => [x.k, x.hint]));

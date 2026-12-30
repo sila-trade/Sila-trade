@@ -30,7 +30,7 @@ import { docOn, isBill } from "@/lib/sila/catalog";
 import { travelsBy } from "@/lib/sila/mode-words";
 import { useTariff } from "@/components/sila/tariff-codes";
 import { NewCompanyFields, newCompany, newCompanyOk } from "@/components/sila/new-company";
-import { askingOf, isOpen, openedSinceAsked, issuerOf } from "@/lib/sila/engine";
+import { offTheBill, askingOf, isOpen, openedSinceAsked, issuerOf } from "@/lib/sila/engine";
 import { HandOver } from "@/components/sila/hand-over";
 import { FinancingCard } from "@/components/sila/financing";
 import { type Sheet } from "@/lib/sila/guide";
@@ -73,6 +73,7 @@ import { openedShipped, turnedDownOf } from "@/lib/sila/stage";
 import { collectingAnswer } from "@/lib/sila/money";
 import { DateField } from "@/components/date-field";
 import { TEXT_MAX } from "@/lib/sila/types";
+import { FILE_UI } from "@/lib/sila/file-ui";
 
 /**
  * What a party is asked for on one file, and everything it does there: a supplier, a forwarder, a shipping agent or a
@@ -795,6 +796,9 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
   const [etaSet, setEtaSet] = useState(false);
   const changed = etd !== kwDayOf(s.etd) || eta !== kwDayOf(s.eta);
   const sent = datesToSend(s, etd, eta, !!arrive);
+  // (a ship date off the transport document's is sent with its reason: audit 228 KRL-09)
+  const st = useSila(), [why, setWhy] = useState("");
+  const offBill = !!ship && etd !== kwDayOf(s.etd) && offTheBill(st, s, me.actor.org, sent.etd);
   // the dates the file has, as they stand (none said while none is known): a day passed reads as done, as the header says it
   const today = kwDay(useNow()), say = useSay();
   return (
@@ -807,9 +811,10 @@ function DatesUpdate({ s, me, dates, block }: { s: Shipment; me: Me; dates: NonN
         {ship && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-ship">{etd && etd <= today ? say(PARTY_UI.dates.shipped) : say(PARTY_UI.dates.ships)}</label><DateField id="d-ship" value={etd} onChange={(v) => { setEtd(v); if (arrive && !etaSet) setEta(movedArrival(s, v)); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newShip)} /></div>}
         {arrive && <div className="w-44"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-arrive">{eta && eta <= today ? say(PARTY_UI.dates.arrived) : say(PARTY_UI.dates.arrives)}</label><DateField id="d-arrive" min={etd} value={eta} onChange={(v) => { setEta(v); setEtaSet(true); setSaved(false); }} className={field} aria-label={say(PARTY_UI.dates.newArrival)} /></div>}
         {/* (the arrival tested is the one the click sends: a later sailing moves it by the same days; audit CR7-001) */}
-        <Btn wait={needOf([[!changed, UI.nothingChanged, "said"], [!sent.ok, SUBMIT_UI.theArrivalCanTBe, "said"]])} onClick={async () => {
+        {offBill && <div className="w-60"><label className="mb-1 block text-[12px] text-muted" htmlFor="d-why">{say(FILE_UI.whyOffTheBill)}</label><input id="d-why" maxLength={TEXT_MAX.reason} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
+        <Btn wait={needOf([[!changed, UI.nothingChanged, "said"], [!sent.ok, SUBMIT_UI.theArrivalCanTBe, "said"], [offBill && !why.trim(), FILE_UI.whyOffTheBill]])} onClick={async () => {
           const from = seen ?? { etd: s.etd, eta: s.eta };
-          if (await updateDates(me.actor, s.id, sent.etd, sent.eta, from)) { setSaved(true); setSeen({ etd: sent.etd ?? from.etd, eta: sent.eta ?? from.eta }); } else setSeen(null);
+          if (await updateDates(me.actor, s.id, sent.etd, sent.eta, from, offBill ? why.trim() : undefined)) { setSaved(true); setSeen({ etd: sent.etd ?? from.etd, eta: sent.eta ?? from.eta }); } else setSeen(null);
         }} className={btn.secondary}>{say(UI.update)}</Btn>
       </div>
     </div>

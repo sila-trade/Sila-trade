@@ -398,7 +398,7 @@ describe("a supplier's address mistyped when the file was opened: the importer t
 });
 
 describe("the importer booking its own carriage is offered the booking's dates (manual run 11, M143)", () => {
-  it("EXW by air, no forwarder: its step adds the dates, and names a forwarder on its own", () => {
+  it("EXW by air, no forwarder: its step names the forwarder, then adds the dates", () => {
     const id = COMMANDS.createShipment(st, imp, { mode: "air", country: "CN", post: "airport", exporter: "ningbo", currency: "USD", incoterm: "EXW Ningbo",
       codes: ["851610100002"], share: true, broker: "mirqab", payment: "open" } as never) as string;
     COMMANDS.answerOrder(st, sup, id, true);
@@ -407,10 +407,10 @@ describe("the importer booking its own carriage is offered the booking's dates (
     const me = { ws: "trade", org: v.orgs.gulf, person: v.people["p-fatima"], actor: imp, admin: true, licensed: true, st: v };
     const p = planFor(s, me as never, Date.parse(AT), { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never);
     expect(p.title).toBe("Book the carriage");
-    expect(p.body).toMatch(/Add the dates once booked/);
-    // the act its body names is its button: the booking's dates; a forwarder it booked with is named on its own
-    expect(p.primary).toEqual({ kind: "dates", label: "Add the dates of the booking" });
-    expect(p.secondary).toEqual({ kind: "details", label: "Name your forwarder", only: "forwarder" });
+    expect(p.body).toMatch(/Name the forwarder you book with, then add the dates once booked/);
+    // the acts its body names are its buttons, in its order: the forwarder, then the booking's dates (audit 228 KRL-07)
+    expect(p.primary).toEqual({ kind: "details", label: "Name your forwarder", only: "forwarder" });
+    expect(p.secondary).toEqual({ kind: "dates", label: "Add the dates of the booking" });
   });
 });
 

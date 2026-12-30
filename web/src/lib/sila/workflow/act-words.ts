@@ -221,9 +221,9 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   },
   // (its own carriage to book under E and F terms: with a carrier or a forwarder, the seller told when and where to hand
   // the goods over, and the dates added once booked; Incoterms 2020 B4, B10; manual run 11, M143)
-  "carriage.book": (_st, s) => s.etd ? undefined : collectsAtSeller(s) ? msg("lead.planOf.641", { name: { org: s.exporter }, incoterm: { text: termsWords(s) } })
+  "carriage.book": (_st, s) => s.etd ? undefined : collectsAtSeller(s) ? msg("lead.planOf.641", { name: { org: s.exporter }, incoterm: { text: termsWords(s) }, forwarder: { code: s.forwarder ?? "" } })
     : s.bulk ? msg("lead.planOf.642bulk", { incoterm: { text: termsWords(s) }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, at: termOf(s, "loadedAt"), vessel: termOf(s, "booked") })
-    : msg("lead.planOf.642", { incoterm: { text: termsWords(s) }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: termOf(s, "booked") }),
+    : msg("lead.planOf.642", { incoterm: { text: termsWords(s) }, sellers: { list: suppliersOf(s).map((o) => ({ org: o })) }, part2: termOf(s, "booked"), forwarder: { code: s.forwarder ?? "" } }),
   // (what each agency decided on the goods from its own system, with its reference; a re-test keeps them held until the
   // results; agency-paths)
   // (and where the declaration stands first: approved, the broker files it in the customs system; CI release run 399, road)

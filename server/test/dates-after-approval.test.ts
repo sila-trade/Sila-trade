@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
-import { recheck } from "@core/engine";
+import { recheck, transportDoc } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -20,7 +20,13 @@ const told = (org: string) => st.notices.filter((n) => n.org === org && /Dates m
 
 describe("the shipping date moved after the declaration was approved", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
-  beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); setEnv({ fabricate: false, now: () => Date.parse(AT) }); });
+  // (the transport document still to come: once it is in, the certificates are compared with the day it shows the goods
+  // shipped, whatever the file's ship date says, so only its own correction moves them; engine.ts leftOn, audit 228 KRL-09)
+  beforeEach(() => {
+    resetEnv(); installServerEnv(); st = seed(AT); setEnv({ fabricate: false, now: () => Date.parse(AT) });
+    const tr = transportDoc(st, file()), row = file().checklist.find((i) => i.doc === tr?.id);
+    if (row) Object.assign(row, { doc: undefined, state: "to_submit" });
+  });
 
   it("before the health certificate's date: the stored checks show it, and the broker is told", () => {
     file().declaration.state = "approved";

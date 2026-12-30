@@ -28,7 +28,7 @@ import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { useCompanyAt } from "./company-at";
-import { appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { useSila, appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemWords } from "@/components/live/auth";
 import { correctionsFor, customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
@@ -41,7 +41,7 @@ import { EmailLine } from "./change-email";
 import { PartyModal } from "./party";
 import { DocIcon, Journey, OrgLine, Parties, RouteLine, StageBadge,  useNow, useSay, useTx } from "./bits";
 import { WentAheadCard } from "./went-ahead";
-import { importerSeat, addDays, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped, issuerOf, owedBy } from "@/lib/sila/engine";
+import { importerSeat, offTheBill, addDays, customsQuestions, customsReview, DAY, declarationOf, docOf, hasArrived, houseBillExpected, inParts, isOpen, partDocs, partnersOf, sharedWithCustoms, shipped, issuerOf, owedBy } from "@/lib/sila/engine";
 import { approvalsOf, lineOf, tariffLines, tariffReady } from "@/lib/sila/tariff";
 import { dotted, GoodsPicker, useTariff } from "./tariff-codes";
 import { BankSetCard } from "./bank-set";
@@ -479,17 +479,21 @@ function DatesModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
   const left = shipped(s);
   // (the ship date fixed for this party: the importer records the arrival after the filing, never the ship date)
   const shipFixed = !!s.etd && !!datesClosedTo(s, me.actor.org);
+  // (a ship date off the transport document's is sent with its reason: audit 228 KRL-09)
+  const st = useSila(), [why, setWhy] = useState("");
+  const offBill = !shipFixed && !!etd && etd !== kwDayOf(s.etd) && offTheBill(st, s, me.actor.org, kwStart(etd));
   return (
     <Modal open onClose={onClose} title={s.etd || s.eta ? say(FILE_UI.changeDates) : say(FILE_UI.addDates)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <Btn wait={datesWait({ etd, eta, left, etdProblem: bad.etd, etaProblem: bad.eta })} onClick={async () => { const from = seen ?? { etd: s.etd, eta: s.eta }; if (await updateDates(me.actor, s.id, shift(from.etd, etd), shift(from.eta, eta), from)) onClose(); else setSeen(null); }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</Btn>
+        <Btn wait={datesWait({ etd, eta, left, etdProblem: bad.etd, etaProblem: bad.eta, whyNeeded: offBill && !why.trim() })} onClick={async () => { const from = seen ?? { etd: s.etd, eta: s.eta }; if (await updateDates(me.actor, s.id, shift(from.etd, etd), shift(from.eta, eta), from, offBill ? why.trim() : undefined)) onClose(); else setSeen(null); }} className={btn.primary}>{say(FILE_UI.saveTheNewDates)}</Btn>
       </>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div><label className={label}>{left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)}</label>{shipFixed ? <p className="py-2 text-[14px]">{fmtDate(s.etd!, lang)}</p> : <DateField aria-label={left ? say(FILE_UI.leftOn) : say(FILE_UI.leavesAround)} value={etd} onChange={(v) => setEtd(v)} onProblem={(w) => setBad((x) => (x.etd === w ? x : { ...x, etd: w }))} className={field} />}</div>
           <div><label className={label}>{say(FILE_UI.arrivesAround)}</label><DateField aria-label={say(FILE_UI.arrivesAround)} min={etd} value={eta} onChange={(v) => setEta(v)} onProblem={(w) => setBad((x) => (x.eta === w ? x : { ...x, eta: w }))} className={field} /></div>
         </div>
+        {offBill && <div><label className={label} htmlFor="d-why">{say(FILE_UI.whyOffTheBill)}</label><input id="d-why" maxLength={TEXT_MAX.reason} value={why} onChange={(e) => setWhy(e.target.value)} className={field} /></div>}
         <p className="text-[13px] leading-relaxed text-muted">{say(FILE_UI.theDeadlinesForEachDocument)}</p>
       </div>
     </Modal>
@@ -755,7 +759,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
           : <GoodsPicker codes={f.codes} origin={s.origin.country} onChange={(codes) => setF({ ...f, codes })} label={say(FILE_UI.addGoods)} />}
         {!codesOnly && <>
         <div className="grid gap-4 sm:grid-cols-2">
-          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), offeredIncoterms(way.mode, incotermOf(s.incoterm).rule).map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
+          {sel("cd-terms", say(FILE_UI.deliveryTerms), terms.rule, (v) => setTerms({ rule: v, place: null }), offeredIncoterms().map((t) => ({ v: t, l: t })), termsFix ? L(termsFix) : undefined)}
           {/* (the place goes with the terms: fixed with them under an issued credit) */}
           {!termsFix && <PlacePicker id="cd-place" country={placeIn} mode={s.mode} value={terms.place} onChange={(p) => setTerms({ ...terms, place: p })}
             label={say(aw.place)} />}
