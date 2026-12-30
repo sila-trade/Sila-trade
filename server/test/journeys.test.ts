@@ -33,7 +33,8 @@ import { lookupPage } from "@core/lookup";
 import { blForms, blIssuePage } from "@core/bl-page";
 import { requestsPage } from "@core/requests-card";
 import { brokerQuestions, customsQuestions, documentsPage, fileList, rowBadge } from "@core/list-page";
-import { checklistRowWords } from "@core/checklist-words";
+import { addCertificateWords, checklistRowWords, dropCertificateWords } from "@core/checklist-words";
+import { docFields } from "@core/doc-fields";
 import { brokerFiles } from "@core/broker-words";
 import { agencyDesk, customsDesk } from "@core/desk-groups";
 import { ALL_POSTS, packRowCard } from "@core/customs-card";
@@ -2328,7 +2329,10 @@ function entered(type: string, part?: number, also?: number): Entered {
     if (flaw && !packedIn) once.add("flaw-HEALTH-batch");
     // (the turn: a mixed food consignment's certificates, each from its own body: the first for every food line but the
     // last, the further one for the last; audit 228 KRL-01)
-    const food = s.lines.map((l, i) => ({ l, i })).filter(({ l }) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? [])).map(({ i }) => i + 1);
+    // (picked as the form offers them: its goods lines, where the file has more than one)
+    const row = docFields("HEALTH").find((r) => r.key === "covers.lines")!, c = { type: "HEALTH" as const, value: {} as Entered, s, st };
+    const offered = row.show?.(c) ? (row.options?.(c) ?? []).map((o) => Number(o.value)) : [];
+    const food = offered.filter((i) => { const hs = s.lines[i - 1]?.hs; return !!hs && isFoodBy(lineOf(hs)?.agencies ?? []); });
     const lines = pace === "two-certificates" && food.length ? (also ? [food[food.length - 1]] : food.length > 1 ? food.slice(0, -1) : food) : undefined;
     // (and they name no batches, so PAFN can't match them to the packing list: their sender is told in its step, KRL-08)
     const batches = pace === "two-certificates" ? undefined : [flaw ? planted("B-9") : "B-1"];
@@ -2794,7 +2798,16 @@ function moveOnce(): boolean {
       problems.push(`${org}'s step doesn't say what an agency's rules found on the document it sent`);
   }
   if (pace === "two-certificates" && !turned && s.lines.some((l) => !!l.hs && isFoodBy(lineOf(l.hs)?.agencies ?? [])) && s.checklist.some((i) => i.type === "HEALTH" && !i.doc) && rules.canAddCertificate(st, actor(imp), s)) {
-    taking(imp, "asks a further health certificate for goods the first doesn't cover", () => COMMANDS.addCertificate(st, actor(imp), id)); turned = true; return true;
+    taking(imp, addCertificateWords().en, () => COMMANDS.addCertificate(st, actor(imp), id)); turned = true; return true;
+  }
+  // (and one asked by mistake, taken back before its sender sends it: the button on its row)
+  if (pace === "two-certificates" && turned && !once.has("dropped") && rules.canAddCertificate(st, actor(imp), s)) {
+    once.add("dropped");
+    taking(imp, addCertificateWords().en, () => COMMANDS.addCertificate(st, actor(imp), id));
+    const extra = s.checklist.find((i) => i.type === "HEALTH" && (i.also ?? 0) > 2)!;
+    taking(imp, dropCertificateWords(extra.label).en, () => COMMANDS.addCertificate(st, actor(imp), id, extra.also));
+    if (s.checklist.some((i) => i === extra)) problems.push("the further health certificate taken back is still asked for");
+    return true;
   }
   if (pace === "kw-returned" && !turned && s.declaration.state === "not_ready" && !s.checklist.some((i) => (i.type === "INV" || i.type === "COO") && !!i.doc)) {
     taking(imp, "corrects the country of origin (KW)", () => COMMANDS.correctDetails(st, actor(imp), id, { origin: "KW" })); return true;
@@ -3981,6 +3994,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
     else if (hcs.every((i) => !!i.doc) && s.checks.some((c) => c.key === "certificate-lines")) problems.push("both health certificates are in, and a food line still reads as covered by none");
     if (food > 1 && hcs[0]?.doc && !once.has("lines-said")) problems.push("the food line the first health certificate leaves out was never said to want its own");
     if (!once.has("found")) problems.push("PAFN's finding on the health certificates was never said to their sender");
+    if (!once.has("dropped")) problems.push("a further health certificate asked by mistake was never taken back");
   }
   if (pace === "kw-returned" && turned && !s.cancelled && s.origin.country === "KW" && (!s.kwReturn || s.checklist.some((i) => i.rule === "O-COO-GCC") || !s.checklist.some((i) => i.type === "EXPORTDECL")))
     problems.push("goods of Kuwait's own origin, said to be coming back, still owe a GCC certificate or no export declaration");
