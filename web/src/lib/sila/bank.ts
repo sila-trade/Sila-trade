@@ -3,7 +3,7 @@ import { counted, msg, renderBi, fragment, type Msg, type RefOf } from "./msg";
 import { type Bi, lowerFirst, listIn } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS, DOC } from "./catalog";
 import { bareName, placeInArabic } from "./places";
-import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
+import { addDays, amendmentWaiting, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
 import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtAmount, fmtMoney, halfUnit, kwDay, kwDays } from "../format";
 import { nowIso } from "./env";
@@ -49,9 +49,10 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
   usance?: { days: number; from: "sight" | "bl" };
   /** the ports it names (fields 44E, 44F), as it words them, where it does */
   pol?: string; pod?: string };
-export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment): Credit | undefined {
+export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment, amended?: Doc): Credit | undefined {
   if (s.payment !== "lc") return undefined;
-  const d = creditDoc(st, s);
+  // (`amended`: the credit as an amendment waiting for the beneficiary's answer would make it; againstTerms)
+  const d = amended ?? creditDoc(st, s);
   if (!d) return undefined;
   // (issued by the file's own bank, which sent it in: named as that bank is everywhere else, never as the credit happened
   // to print it, a page listing "Sila Test Bank" as issuer over "بنك صلة التجريبي" as the bank presented to; review after
@@ -462,7 +463,25 @@ export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[
    * correcting a document */
   credit?: true };
 export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
-  const k = creditOf(st, s);
+  const rows = termsAgainst(st, s, set, creditOf(st, s));
+  // an amendment waiting for the beneficiary's answer: the documents are read against the credit as it stands and as
+  // the amendment would make it. Until the beneficiary answers, the credit's terms hold; a presentation complying with
+  // the amendment accepts it, one complying with the credit only refuses it (UCP 600 Art. 10(c); the owner, audit 228
+  // KTF-11). Each row says where the two differ; whether it passes is the credit's as it stands.
+  const w = s.payment === "lc" ? amendmentWaiting(st, s) : undefined;
+  if (!w) return rows;
+  const alt = termsAgainst(st, s, set, creditOf(st, s, w)), no = { code: w.amendment?.no ?? "" };
+  const seen = new Map<string, number>();
+  return rows.map((r) => {
+    const n = seen.get(r.label.en) ?? 0;
+    seen.set(r.label.en, n + 1);
+    const a = alt.filter((x) => x.label.en === r.label.en)[n];
+    if (!a || a.ok === null || r.ok === null || a.ok === r.ok) return r;
+    return { ...r, docs: [...new Set([...r.docs, w.id])],
+      detail: renderBi(msg(r.ok ? "bankRules.amendment.refuses" : "bankRules.amendment.accepts", { was: { text: r.detail }, no })) };
+  });
+}
+function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set: { docs: string[]; at: string } | undefined, k: Credit | undefined): TermRow[] {
   if (!k && !set) return [];
   const fmt = (n: number) => fmtAmount(n, k?.currency ?? s.currency ?? "", "en");
   const pick = (t: DocType) => (set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === t) : docOf(st, s, t));
