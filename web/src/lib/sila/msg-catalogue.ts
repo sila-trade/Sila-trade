@@ -2605,6 +2605,8 @@ export const MESSAGES = {
   "audit.balanceForgone": { en: "Gave up the balance as the company closed", ar: "تنازل عن الرصيد عند إغلاق الشركة" },
   "refuse.noRefund": { en: "There is no balance to give back, or its refund is already asked.", ar: "لا يوجد رصيد يُرد، أو طُلب رده من قبل." },
   "refuse.balanceLeft": { en: "Say what happens to the balance before closing: given back, or given up.", ar: "حدّدوا مصير الرصيد قبل الإغلاق: يُرد إليكم، أو تتنازلون عنه." },
+  "billing.amountRange": { en: "Enter an amount from {least} to {most}, in digits 0 to 9.", ar: "أدخل مبلغًا من {least} إلى {most}، بالأرقام 0 إلى 9.", p: { least: "money", most: "money" }, note: "Under the amount to pay into the balance, where what is entered isn't an amount Sila takes: in place of the pay button (audit 228 KBS-13)." },
+  "billing.payDescription": { en: "Sila: {company}", ar: "صلة: {company}", p: { company: "org" }, note: "What the payment gateway's page and the payer's bank statement say a payment to the company's balance is for, in the payer's language (audit 228 KBS-13)." },
   "billing.lineFor": { en: "{line}, for {client}", ar: "{line}، لصالح {client}", p: { line: "msg", client: "org" }, note: "A file's line on a broker's statement, opened for its client: whom the broker paid for (audit 228 KBS-06)" },
   "billing.refunded": { en: "Refunded ({ref})", ar: "مبلغ مردود ({ref})", p: { ref: "code" } },
   "billing.chargedBack": { en: "Taken back by the payer's bank ({ref})", ar: "استرده بنك الدافع ({ref})", p: { ref: "code" } },

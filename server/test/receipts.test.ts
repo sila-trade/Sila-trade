@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { receiptOf } from "@core/billing-words";
+import { paymentReceipt } from "@core/billing-words";
 import { resetEnv, sellerSet } from "@core/env";
 import type { Charge } from "@core/types";
 import { loadConfig } from "../src/config";
 import { usePayments } from "../src/pay/setup";
 
-// The receipt for a payment to a company's balance (billing-words.ts receiptOf; audit 228 KBS-04): the company that
+// The receipt for a payment to a company's balance (billing-words.ts paymentReceipt; audit 228 KBS-04): the company that
 // received it, from the server's settings and never the code, all of its details or none; a receipt for every payment
 // that moved money, and none for a test payment or any other line of the statement.
 
@@ -31,7 +31,7 @@ describe("a receipt", () => {
     const kinds: Charge["kind"][] = ["free", "file", "topup", "code", "refund", "chargeback", "forgone"];
     for (const kind of kinds) for (const gateway of ["tap", "sim"] as const) {
       const c: Charge = { id: "X", org: "o", at: "2026-10-01T09:00:00.000Z", kind, amount: 5000, balance: 5000, pay: { gateway, ref: "chg_1", method: "knet" } };
-      const r = receiptOf(st, c, seller);
+      const r = paymentReceipt(st, c, seller);
       expect(!!r, `${kind}/${gateway}`).toBe(kind === "topup" && gateway === "tap");
       if (r) expect(r.fields.map((f) => f.value.en)).toEqual(expect.arrayContaining(["Seller Co", "Somewhere 1", "R-1", "Buyer", "chg_1"]));
     }

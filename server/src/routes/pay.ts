@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { payDescription } from "@core/billing-words";
 import type { Pool } from "pg";
 import { z } from "zod";
 import type { Config } from "../config";
@@ -11,7 +12,7 @@ import type { Bus } from "../http/bus";
 import { sendError, who } from "../http/caller";
 import { LIMITS, take } from "../auth/ratelimit";
 import { paymentId } from "../pay/gateway";
-import { recordStart, settle } from "../pay/record";
+import { recordStart, settle, startedHere } from "../pay/record";
 import { gateway, simulated } from "../pay/setup";
 
 // Importers pay through the payment gateway (audit R7; pay/gateway.ts): a payment started from the company's billing or
@@ -41,7 +42,8 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const started = await g.start({
       amount: q.data.amount, org: w.org.id, person: w.person.id, back: q.data.back, method: q.data.method,
       payer: { name: w.person.name.en || w.person.name.ar, email: w.person.email ?? w.org.email }, lang: q.data.lang ?? "en",
-      description: `Sila: ${w.org.name.en}`,
+      // (in the payer's language, as its page is: audit 228 KBS-13)
+      description: payDescription({ orgs: { [w.org.id]: w.org } }, w.org.id)[q.data.lang ?? "en"],
     }, { redirect: `${base}/api/pay/return`, notify: `${base}/api/pay/notify` });
     await recordStart(pool, { id: started.id, gateway: g.name, org: w.org.id, person: w.person.id, amount: q.data.amount, method: q.data.method, back: q.data.back });
     req.log.info({ org: w.org.id, payment: started.id, amount: q.data.amount }, "payment started");
@@ -53,9 +55,12 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   route("GET", "/api/pay/return", async (req, reply) => {
     const g = gateway();
     if (!g) throw new HttpError(409, "payments_off");
+    await take(pool, LIMITS.payBack(req.ip));
     const id = paymentId((req.query as { tap_id?: unknown }).tap_id);
     if (!id) throw new HttpError(422, "invalid");
-    const s = await settle(pool, config, bus, await g.read(id));
+    // (a payment Sila didn't start, or one already paid, is never asked of the gateway: audit 228 KBS-14)
+    const here = await startedHere(pool, id);
+    const s = !here ? { state: "failed" as const, back: undefined } : here.state === "paid" ? { state: "paid" as const, back: here.back } : await settle(pool, config, bus, await g.read(id));
     // (only one of Sila's own pages, from its fixed list, whatever the payment carries: audit 228 KBS-01)
     return reply.redirect(`${payBackOf(s.back)}?payment=${s.state}`, 303);
   });
@@ -89,9 +94,12 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
   route("POST", "/api/pay/notify", async (req) => {
     const g = gateway();
     if (!g) throw new HttpError(409, "payments_off");
+    await take(pool, LIMITS.payBack(req.ip));
     const id = paymentId((req.body as { id?: unknown } | undefined)?.id);
     if (!id) throw new HttpError(422, "invalid");
-    await settle(pool, config, bus, await g.read(id));
+    // (only a payment Sila started and hasn't settled is read from the gateway: audit 228 KBS-14)
+    const here = await startedHere(pool, id);
+    if (here && here.state !== "paid") await settle(pool, config, bus, await g.read(id));
     return { ok: true };
   });
 }

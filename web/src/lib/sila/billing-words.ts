@@ -49,7 +49,7 @@ export const clientPaysWords = (st: Pick<State, "orgs">, org: string): Bi => ren
  * The receipt for a payment to the company's balance (audit 228 KBS-04): who received it (the seller, from the server's
  * settings), from whom, when, how much, how it was paid and its reference. None for a test payment, where no money moved.
  */
-export function receiptOf(st: Pick<State, "orgs">, c: Charge, seller: Seller): { title: Bi; fields: { label: Bi; value: Bi; mono?: boolean }[] } | null {
+export function paymentReceipt(st: Pick<State, "orgs">, c: Charge, seller: Seller): { title: Bi; fields: { label: Bi; value: Bi; mono?: boolean }[] } | null {
   if (c.kind !== "topup" || !c.pay || c.pay.gateway === "sim") return null;
   const o = st.orgs[c.org], same = (s: string): Bi => ({ en: s, ar: s });
   return { title: A_BILLING_UI.receipt, fields: [
@@ -66,3 +66,9 @@ export function receiptOf(st: Pick<State, "orgs">, c: Charge, seller: Seller): {
     { label: A_BILLING_UI.receiptFor, value: A_BILLING_UI.receiptForBalance },
   ] };
 }
+
+/** What the payment gateway shows a payment to the company's balance as, in the payer's language (audit 228 KBS-13). */
+export const payDescription = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("billing.payDescription", { company: { org } }), { st });
+
+/** The amounts a payment into the balance may be, said where what is entered isn't one (audit 228 KBS-13). */
+export const amountRangeWords = (least: number, most: number): Bi => renderBi(msg("billing.amountRange", { least: kwd(least), most: kwd(most) }));

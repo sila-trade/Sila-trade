@@ -6,7 +6,7 @@ import { btn, Card, CardHeader, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { accountOf, billing, freeLeft, PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, paymentsOff, refundAsked } from "@/lib/sila/billing";
-import { balanceWords, chargeWords, feeWords, payWords, receiptOf, refundAskedWords } from "@/lib/sila/billing-words";
+import { amountRangeWords, balanceWords, chargeWords, feeWords, payWords, paymentReceipt, refundAskedWords } from "@/lib/sila/billing-words";
 import { sellerSet } from "@/lib/sila/env";
 import type { Charge } from "@/lib/sila/types";
 import { PrintDocs } from "./paper";
@@ -74,7 +74,7 @@ export function BillingCard({ me }: { me: Me }) {
   const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= PAY_LEAST && fils <= PAY_MOST;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
   // (a payment's receipt, printed on its own page: audit 228 KBS-04)
-  const seller = sellerSet(), shown = receipt && seller ? receiptOf(me.st, receipt, seller) : null;
+  const seller = sellerSet(), shown = receipt && seller ? paymentReceipt(me.st, receipt, seller) : null;
   return (
     <Card id="billing">
       <CardHeader title={say(A_BILLING_UI.title)} sub={say(paymentsOff(me.org) ? A_BILLING_UI.off : feeWords(b.fee, left))} />
@@ -86,7 +86,7 @@ export function BillingCard({ me }: { me: Me }) {
           <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
           <span className="flex flex-wrap items-center gap-2">
             <input maxLength={TEXT_MAX.amount} id="pay-amount" inputMode="decimal" value={kd} onChange={(e) => setKd(e.target.value)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
-            {ok && <PayButton amount={fils} back={me.ws === "broker" ? PAY_BACK.brokerBilling : PAY_BACK.billing} />}
+            {ok ? <PayButton amount={fils} back={me.ws === "broker" ? PAY_BACK.brokerBilling : PAY_BACK.billing} /> : <span role="status" className="text-[12.5px] text-muted">{say(amountRangeWords(PAY_LEAST, PAY_MOST))}</span>}
           </span>
         </div>}
         {refundAsked(me.org) ? <p className="text-muted">{say(refundAskedWords(refundAsked(me.org)!.at))}</p>
@@ -96,7 +96,7 @@ export function BillingCard({ me }: { me: Me }) {
           <ul className="divide-y divide-line">
             {lines.map((c) => <li key={c.id} className="grid grid-cols-[6rem_minmax(0,1fr)_auto] gap-3 py-2">
               <span className="text-muted">{fmtDate(c.at, lang)}</span>
-              <span className="min-w-0 break-words">{say(chargeWords(me.st, c))}{seller && receiptOf(me.st, c, seller) && <button type="button" onClick={() => setReceipt(c)} className="ms-2 text-[12.5px] font-medium text-accent-text hover:underline">{say(A_BILLING_UI.printReceipt)}</button>}</span>
+              <span className="min-w-0 break-words">{say(chargeWords(me.st, c))}{seller && paymentReceipt(me.st, c, seller) && <button type="button" onClick={() => setReceipt(c)} className="ms-2 text-[12.5px] font-medium text-accent-text hover:underline">{say(A_BILLING_UI.printReceipt)}</button>}</span>
               <bdi className={cx("tabular-nums whitespace-nowrap", c.amount > 0 ? "text-sea-600" : "")}>{c.amount ? fmtFils(c.amount / 1000, lang) : "—"}</bdi>
             </li>)}
           </ul>

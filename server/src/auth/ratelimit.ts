@@ -122,6 +122,8 @@ export const LIMITS = {
   link: (ip: string): Limit => ({ key: `link:${ip}`, max: 100, windowSeconds: 900 }),
   /** API keys that aren't good, per address */
   apiKey: (ip: string): Limit => ({ key: `apikey:${ip}`, max: 30, windowSeconds: 900 }),
+  /** the gateway's notices and payers' returns, per address, a minute (routes/pay.ts; audit 228 KBS-14) */
+  payBack: (ip: string): Limit => ({ key: `payback:${ip}`, max: 60, windowSeconds: 60 }),
   /** payments started, per person, an hour (routes/pay.ts) */
   pay: (person: string): Limit => ({ key: `pay:${person}`, max: 20, windowSeconds: 3600 }),
   /** API keys made, per person */

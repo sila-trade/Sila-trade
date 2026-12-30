@@ -29,6 +29,12 @@ type Row = { id: string; org: string; person: string; amount: number; method: Me
  * says it is paid, in dinars, for the row's amount; the row ended as failed when the gateway says so, or when it is still
  * pending a day after it started. "paid" only once the balance has it.
  */
+/** Where a payment Sila started stands, before the gateway is asked about it: none for an id Sila never started, which
+ * is never read from the gateway, so notices for made-up payments can't use up Sila's requests to it (audit 228 KBS-14). */
+export async function startedHere(pool: Pool, id: string): Promise<{ state: string; back: string } | undefined> {
+  return (await pool.query<{ state: string; back: string }>("select state, back from payments where id = $1", [id])).rows[0];
+}
+
 export async function settle(pool: Pool, config: Config, bus: Bus, read: Payment): Promise<{ state: "paid" | "pending" | "failed"; back?: string }> {
   const row = (await pool.query<Row>("select id, org, person, amount, method, back, state, started from payments where id = $1", [read.id])).rows[0];
   if (!row) return { state: "failed" };
