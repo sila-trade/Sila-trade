@@ -58,6 +58,9 @@ export type WizardForm = {
   /** under one multimodal bill from origin (by road: by sea to a GCC port, then by truck; by sea or air: every leg to the
    * Kuwaiti port or the airport), not the carrier's own bill, air waybill or road consignment note */
   multimodal?: boolean;
+  /** the goods go on, or are stored or used for a time, not imported for home use: said to declare in MicroClear, and
+   * nothing else changes (audit 228 KCF-06) */
+  regime?: "other";
   /** where the goods ship from, asked when the supplier's country isn't where they are made: any country */
   leaves?: string;
   /** foreign goods shipping from a GCC country: from its local market (imported there, the duty paid) or a free zone */
@@ -80,7 +83,10 @@ export type WizardForm = {
   others?: Other[];
 };
 /** A further supplier on the form: one the importer knows ("<id>") or a new one ("__new"), and its goods. */
-export type Other = { exporter: string; newName: string; newEmail: string; newCountry: string; codes: string[]; origin?: string };
+export type Other = { exporter: string; newName: string; newEmail: string; newCountry: string; codes: string[]; origin?: string;
+  /** where its goods leave from, asked when its country isn't the file's (audit 228 KCF-14): with the file's goods, or
+   * from its own country, which usually means a transport document of their own; never required */
+  from?: string };
 export const emptyForm = (): WizardForm => ({
   exporter: "", newName: "", newEmail: "", newCountry: "", origin: "", forwarder: "", fwdName: "", fwdEmail: "", fwdCountry: "", payment: "", bill: "",
   codes: [], value: "", currency: "USD", mode: "", post: "", incoterm: "",

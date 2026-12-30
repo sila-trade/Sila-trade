@@ -106,6 +106,11 @@ export function otherSuppliersWords(first: string) {
     // (its own country unless that is a GCC or Arab one: that origin is a duty-free claim, stated, never assumed)
     madeIn: catalogued("goodsWords.t15"),
     madeInOwn: catalogued("goodsWords.t16"),
+    // (where its goods leave from, where its country isn't the file's: audit 228 KCF-14)
+    shipsFrom: catalogued("goodsWords.shipsFrom"),
+    withFirst: (country: string) => renderBi(msg("goodsWords.shipsWithFirst", { country: { country } })),
+    fromOwn: (country: string) => renderBi(msg("goodsWords.shipsFromOwn", { country: { country } })),
+    ownTransport: catalogued("goodsWords.ownTransport"),
     moreGoods: catalogued("goodsWords.t17"),
     // (the form's preview: each further supplier owes its own invoice, asked as the file opens, on its own link; D248)
     owner: (name: string) => renderBi(msg("goods.supplier.owner", { name: { code: name } })),

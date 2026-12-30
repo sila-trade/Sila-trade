@@ -83,6 +83,7 @@
         "multimodal": "recorded",
         "transit": "recorded",
         "suppliers": "recorded",
+        "shipsFrom": "recorded",
         "checklist": "recorded",
         "docs": "recorded",
         "checks": "recorded",

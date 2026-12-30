@@ -1113,7 +1113,8 @@ export type NewShipment = {
   importer?: string;
   /** further suppliers whose goods share the shipment, each with its goods' lines in Kuwait's tariff (the owner, 6
    * November): each sends its own invoice, asked at once. Not under a credit or a collection (one beneficiary, one drawer) */
-  others?: { exporter: string; codes: string[]; origin?: string }[];
+  /** each further supplier: its goods, where they are made, and where they leave from where the importer said (KCF-14) */
+  others?: { exporter: string; codes: string[]; origin?: string; from?: string }[];
   /** a brokerage the importer invited, not on Sila yet: the file goes to it once the importer signs its appointment */
   awaitingBroker?: string;
   /** the importer asks its bank to finance the goods (types.ts FINANCING), on a file paid through a credit or a
@@ -1377,6 +1378,8 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(d.financing && importer === a.org && financeable(d) ? { financing: { kind: d.financing, at: now(), by: a.person } } : {}),
     ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
     ...(d.multimodal ? { multimodal: true as const } : {}),
+    // (where a further supplier's goods leave from, as the importer said: audit 228 KCF-14)
+    ...(others.some((o) => o.from) ? { shipsFrom: Object.fromEntries(others.filter((o) => o.from).map((o) => [o.exporter, o.from!])) } : {}),
     // only documents that are optional and apply to these goods stay asked for
     ...(asked.length ? { asked } : {}),
     ...(buyerInsures && d.insured !== undefined ? { insured: d.insured } : {}),

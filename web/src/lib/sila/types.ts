@@ -1223,6 +1223,9 @@ export type Shipment = {
    * has one supplier (the credit's beneficiary, the collection's drawer).
    */
   suppliers?: string[];
+  /** where a further supplier's goods leave from, by supplier, as the importer said opening the file (audit 228 KCF-14):
+   * the country it named, the file's own or the supplier's */
+  shipsFrom?: Record<string, string>;
   originals?: Originals;
   /** the originals sent on paper by whoever holds them (the bill's full set, the certificates an agency takes as
    * originals): by courier with its tracking number, through the banks, or with the truck */

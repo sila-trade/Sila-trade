@@ -21,6 +21,12 @@ export const WIZARD_UI = {
   approximateValueIfYouKnow: b("Approximate value, if you know it", "القيمة التقريبية، إن كنتم تعرفونها"),
   approximateValueAllIfYouKnow: b("Approximate value of the whole shipment, if you know it", "القيمة التقريبية للشحنة كلها، إن كنتم تعرفونها"),
   arrivingAt: b("Arriving at", "مكان الوصول"),
+  // (whether the goods are imported for home use, the one customs regime Sila files; any other is declared in MicroClear:
+  // audit 228 KCF-06)
+  doTheGoodsStay: b("Do the goods stay in Kuwait?", "هل تبقى البضاعة في الكويت؟"),
+  staysHomeUse: b("Yes, import for home use", "نعم، استيراد للاستهلاك المحلي"),
+  staysOther: b("No: transit, a customs warehouse, a free zone, temporary admission or re-export", "لا: عبور أو مستودع جمركي أو منطقة حرة أو إدخال مؤقت أو إعادة تصدير"),
+  staysOtherWarn: b("Sila files only import for home use for now. Declare this regime in MicroClear directly.", "تتولى صلة حالياً الاستيراد للاستهلاك المحلي فقط. صرّحوا بهذا النظام في MicroClear مباشرة."),
   asAgreedWithTheSupplier: b("As agreed with the supplier. You ask the carrier or your forwarder for it when booking.", "كما اتُّفق مع المورد، وتطلبونها من الناقل أو وكيل شحنكم عند الحجز."),
   asOnTheSupplierS: b("As on the supplier's proforma or your contract (Incoterms 2020). They decide who books and pays the transport.", "كما في فاتورة المورد المبدئية أو عقدكم (إنكوترمز 2020)، وتحدد من يحجز النقل ويدفعه."),
   askedTheFileGoesTo: b("Asked: the file goes to it once it accepts", "طُلب: يصله الملف عند قبوله"),

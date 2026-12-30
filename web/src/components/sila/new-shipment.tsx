@@ -136,8 +136,8 @@ function Wizard({ client }: { client: string }) {
     const exporter = f.exporter === "__new" ? await inviteOrg(me.actor, f.newName.trim(), f.newCountry, f.newEmail.trim()) : f.exporter;
     const forwarder = fwdPick === "__new" ? await inviteOrg(me.actor, f.fwdName.trim(), f.fwdCountry, f.fwdEmail.trim(), "forwarder") : fwdPick || undefined;
     // further suppliers: a new one invited by its e-mail, as the first
-    const more: { exporter: string; codes: string[]; origin?: string }[] = [];
-    for (const o of others) more.push({ exporter: o.exporter === "__new" ? await inviteOrg(me.actor, o.newName.trim(), o.newCountry, o.newEmail.trim()) : o.exporter, codes: o.codes, ...(o.origin ? { origin: o.origin } : {}) });
+    const more: { exporter: string; codes: string[]; origin?: string; from?: string }[] = [];
+    for (const o of others) more.push({ exporter: o.exporter === "__new" ? await inviteOrg(me.actor, o.newName.trim(), o.newCountry, o.newEmail.trim()) : o.exporter, codes: o.codes, ...(o.origin ? { origin: o.origin } : {}), ...(o.from ? { from: o.from } : {}) });
     // the broker invited: Sila e-mails it, and the file waits for it: it goes to it once it has registered and the
     // importer signed its appointment
     const waiting = appointing ? undefined : awaited || undefined;
@@ -364,6 +364,18 @@ function Wizard({ client }: { client: string }) {
                         {countriesBy(L, [HOME.country]).map(([c, n]) => <option key={c} value={c}>{L(n)}</option>)}
                       </Select>
                     </div>
+                    {/* where its goods leave from, where its country isn't the file's: asked, never required (audit 228 KCF-14) */}
+                    {!!otherHome(o) && !!(leaves || country) && otherHome(o) !== (leaves || country) && <div className="mt-3">
+                      <h4 className="text-[13px] font-semibold text-fg">{say(ow.shipsFrom)}</h4>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {([[leaves || country, ow.withFirst], [otherHome(o), ow.fromOwn]] as const).map(([c, words]) => (
+                          <button key={c} onClick={() => setOther(k, { from: o.from === c ? undefined : c })} aria-pressed={o.from === c} className={choiceCard(o.from === c)}>
+                            <span className="block font-medium text-fg">{say(words(c))}</span>
+                          </button>
+                        ))}
+                      </div>
+                      {o.from === otherHome(o) && <p className="mt-2 text-[12.5px] text-warn">{say(ow.ownTransport)}</p>}
+                    </div>}
                     <div className="mt-3"><GoodsPicker id={`goods-search-${k + 2}`} codes={o.codes} origin={o.origin || undefined} onChange={(codes) => setOther(k, { codes })} label={say(o.codes.length ? ow.moreGoods : ow.goods)} /></div>
                   </div>
                 ))}
@@ -516,6 +528,15 @@ function Wizard({ client }: { client: string }) {
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whereTheGoodsArrive)}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{say(WIZARD_UI.arrivingAt)}</label><Select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{say(UI.choose)}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
                 <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder, { mode, bulk }))}</p>
+              </div>
+              {/* import for home use, the one regime Sila files; another is declared in MicroClear, never refused here (audit 228 KCF-06) */}
+              <div>
+                <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.doTheGoodsStay)}</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <button onClick={() => set({ regime: undefined })} aria-pressed={f.regime !== "other"} className={choiceCard(f.regime !== "other")}><span className="block font-medium text-fg">{say(WIZARD_UI.staysHomeUse)}</span></button>
+                  <button onClick={() => set({ regime: "other" })} aria-pressed={f.regime === "other"} className={choiceCard(f.regime === "other")}><span className="block font-medium text-fg">{say(WIZARD_UI.staysOther)}</span></button>
+                </div>
+                {f.regime === "other" && <p className="mt-2 text-[12.5px] text-warn">{say(WIZARD_UI.staysOtherWarn)}</p>}
               </div>
               {buyerCarries(incoterm) && <div className="max-w-sm">
                 <label className={label} htmlFor="forwarder">{say(WIZARD_UI.yourForwarderIfYouVe)}</label>
