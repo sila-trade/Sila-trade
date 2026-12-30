@@ -2243,6 +2243,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         const half = 0.5 * 10 ** -minorUnits(d.currency ?? s.currency) + 1e-9;
         const lineBad = lines.filter((l) => !lineAdds(l, d.currency ?? s.currency));
         const sum = lines.reduce((a, l) => a + l.value, 0);
+        // (lines in more than one currency add up by currency, each on its own: no one total adds them; audit 228 KDL-11)
+        const byCur = new Map<string, number>();
+        for (const l of lines) { const c = l.currency?.trim().toUpperCase() || (d.currency ?? s.currency); byCur.set(c, (byCur.get(c) ?? 0) + l.value); }
+        if (byCur.size > 1) {
+          const ok = !lineBad.length;
+          const said = ok ? renderBi(msg("engine.linesByCurrency", { sums: { list: [...byCur].map(([c, n]) => ({ code: `${c} ${fmt(n)}` })) } }))
+            : renderBi(msg("check.validity.pass", { certs: { list: lineBad.map((l) => ({ text: fragment(msg("engine.lineProduct", { n: { code: `${lines.indexOf(l) + 1}` },
+              qty: { code: fmt(l.qty) }, price: { code: fmt(l.unitPrice) }, product: { code: fmt(l.qty * l.unitPrice) }, value: { code: fmt(l.value) } })) })), join: "semi" } }));
+          return { d, ok, said: many ? renderBi(msg("engine.runChecks.2", { number: { code: `${d.number}` }, said: { text: said, noun: true } })) : said };
+        }
         // (a D-rule invoice that shows apart what it includes after import, value.ts shownAfterImport, is written either way:
         // its goods' lines priced with it, making the total, or without it, the charge its own line beside them; audit t3b-01)
         const total = d.total ?? 0, extra = shownAfterImport(d, s);

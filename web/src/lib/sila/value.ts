@@ -96,9 +96,10 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
     return round3(k);
   };
   const amount = inv ? inv.total ?? (inv.lines ?? []).reduce((n, l) => n + (l.value || 0), 0) : 0;
-  // invoices in more than one currency (each line keeps its own: docOf), each currency's sum converted at its own rate
+  // invoices in more than one currency (each line keeps its own: docOf), each currency's sum converted at its own rate,
+  // whatever total the invoice prints: a total in one currency can't add lines in two (audit 228 KDL-11)
   const sums = new Map<string, number>();
-  if (inv && inv.total === undefined) for (const l of inv.lines ?? []) { const c = l.currency?.trim().toUpperCase() || cur(inv); sums.set(c, (sums.get(c) ?? 0) + (l.value || 0)); }
+  if (inv) for (const l of inv.lines ?? []) { const c = l.currency?.trim().toUpperCase() || cur(inv); sums.set(c, (sums.get(c) ?? 0) + (l.value || 0)); }
   // (each sum to its currency's own smallest unit: the fils of a dinar line are kept, audit DAT-14)
   const byCurrency = sums.size > 1 ? [...sums].map(([currency, sum]) => ({ currency, amount: Math.round(sum * 10 ** minorUnits(currency)) / 10 ** minorUnits(currency) })) : undefined;
   const invoice = !inv ? undefined : byCurrency ? { kwd: round3(byCurrency.reduce((n, x) => n + kwdOf(x.amount, x.currency), 0)), amount, currency: cur(inv), doc: inv, byCurrency }
