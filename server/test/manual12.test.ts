@@ -563,7 +563,7 @@ describe("a supplier's order shows its own goods, and the whole shipment's appro
 describe("a second supplier's documents are its own commercial invoice and packing list, never \"Commercial invoice 2\" (D539, M8 F76)", () => {
   it("on the file and in the new-file form's list, by their plain names; the form lists each supplier's packing list alike", () => {
     const id = open({ codes: ["940542000000"], others: [{ exporter: "jebel", codes: ["950300100001"], origin: "CN" }] });
-    const theirs = file(id).checklist.filter((i) => i.owner === "jebel");
+    const theirs = file(id).checklist.filter((i) => i.owner === "jebel" && ["INV", "PL"].includes(i.type));
     expect(theirs.map((i) => i.label.en)).toEqual(["Commercial invoice"]);
     // its invoice gives no packages: its packing list is asked, by its name
     send(id, "INV", { number: "NB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", lines: [line({ hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 10, value: 100, origin: "CN" })] });

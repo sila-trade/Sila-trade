@@ -9616,7 +9616,7 @@ export function answerStop(st: State, a: Actor, shipId: string, answer: (typeof 
   need(STOP_ANSWERS.includes(answer), "bad_answer", catalogued("refuse.badAnswer"));
   if (s.origin.stop!.answer === answer) return;
   s.origin = { ...s.origin, stop: { ...s.origin.stop!, answer, at: now(), by: a.person } };
-  addEvent(s, now(), renderBi(msg("history.answerStop", { place: { text: s.origin.stop!.place ?? b(s.origin.stop!.cc, s.origin.stop!.cc) }, answer: { key: answer } })), nameOf(st, a));
+  addEvent(s, now(), renderBi(msg("history.answerStop", { place: { text: s.origin.stop!.place }, answer: { key: answer } })), nameOf(st, a));
   const moved = recarry(st, s);
   for (const it of moved.added) addEvent(s, now(), renderBi(msg("history.loadedAt.2", { label: { name: it.label } })), SILA);
   for (const it of moved.dropped) addEvent(s, now(), renderBi(msg("history.loadedAt.3", { label: { name: it.label } })), SILA);

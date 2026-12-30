@@ -4,7 +4,7 @@ import { collectionDue, dealRow, instructionSaid, maturityOf, unpaidInstruction,
 import { kwDay } from "../format";
 import { customsAt } from "./catalog";
 import { tenorOff } from "./bank-words";
-import { importerSeat, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
+import { importerSeat, releaseToConfirm, isAsk, askedOnly, askersOf, CHECK, cmpDate, collectingOf, fileParties, isDeclared, isOpen, isReleased, orderOf } from "./engine";
 import { addsFor, flags, refusals, sendsFor, submitBlockers } from "./procedure";
 import type { Blocker } from "./refuse";
 import { bankSpace, CUSTOMS } from "./view";
@@ -410,8 +410,10 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   }
   // the importer's record of the bank's release, the bank's to confirm or refuse where it works on Sila (audit KWF-03)
   if (canAnswerBankRelease(me.st, s, me.actor)) {
-    const said = s.checks.find((c) => c.key === CHECK.releaseUnconfirmed);
-    p = { tone: "do", title: inLang(words.tx, msg("lead.releaseConfirm.title", { imp: { org: s.importer } }), { st: me.st, s }), body: said ? noStop(words.L(said.detail)) : "",
+    // (said from the record itself: the bank's view of the file holds no checks of the importer's side)
+    const rel = releaseToConfirm(s)!;
+    const said = inLang(words.tx, msg("check.releaseUnconfirmed", { imp: { org: s.importer }, bank: { org: rel.bank }, day: { date: rel.on } }), { st: me.st, s });
+    p = { tone: "do", title: inLang(words.tx, msg("lead.releaseConfirm.title", { imp: { org: s.importer } }), { st: me.st, s }), body: noStop(said),
       primary: { kind: "releaseConfirm", label: inLang(words.tx, msg("lead.releaseConfirm.yes")) }, secondary: { kind: "releaseRefuse", label: inLang(words.tx, msg("lead.releaseConfirm.no")) },
       also: [read(p.title), ...(p.also ?? [])] };
   }
@@ -419,7 +421,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (cleared there, that port's declaration is asked of it; audit KRC-07, KDT-04). With nothing else to do it leads
   const asked = canAnswerStop(me.st, s, me.actor) && !s.origin.stop?.answer ? s.checks.find((c) => c.key === CHECK.stop) : undefined;
   if (asked) {
-    const title = inLang(words.tx, msg("lead.stop.title", { place: { text: s.origin.stop!.place ?? { en: s.origin.stop!.cc, ar: s.origin.stop!.cc } } }), { st: me.st, s });
+    const title = inLang(words.tx, msg("lead.stop.title", { place: { text: s.origin.stop!.place } }), { st: me.st, s });
     p = p.tone === "wait" && !p.hold
       ? { tone: "do", title, body: noStop(words.L(asked.detail)), primary: { kind: "stop", label: inLang(words.tx, msg("lead.planOf.15")) }, also: [read(p.title), ...(p.also ?? [])] }
       : { ...p, also: [...(p.also ?? []), read(`${title}: ${noStop(words.L(asked.detail))}`)] };

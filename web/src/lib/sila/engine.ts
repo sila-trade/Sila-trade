@@ -253,11 +253,11 @@ export function entryBalance(st: Pick<State, "docs" | "shipments"> & Partial<Pic
   const d = docOf(st, s, "ENTRYDECL"), no = d?.number ? paperNumber(d.number) : "";
   if (!d || !no || !d.lines?.length) return undefined;
   const under = st.shipments.filter((x) => !x.cancelled && paperNumber(docOf(st, x, "ENTRYDECL")?.number ?? "") === no);
-  const key = (l: { hs?: string; unit?: string }) => `${(l.hs ?? "").slice(0, 8)}|${(l.unit ?? "").trim().toLowerCase()}`;
+  const key = (l: Line) => `${l.hs.slice(0, 8)}|${l.unit.trim().toLowerCase()}`;
   const taken = new Map<string, number>();
-  for (const x of under) for (const l of docOf(st, x, "INV")?.lines ?? []) taken.set(key(l), (taken.get(key(l)) ?? 0) + (l.qty || 0));
+  for (const x of under) for (const l of docOf(st, x, "INV")?.lines ?? []) taken.set(key(l), (taken.get(key(l)) ?? 0) + l.qty);
   const declared = new Map<string, number>();
-  for (const l of d.lines) declared.set(key(l), (declared.get(key(l)) ?? 0) + (l.qty || 0));
+  for (const l of d.lines) declared.set(key(l), (declared.get(key(l)) ?? 0) + l.qty);
   const line = d.lines.find((l) => (declared.get(key(l)) ?? 0) > 0 && (taken.get(key(l)) ?? 0) > declared.get(key(l))!);
   const over = line ? { line, unit: line.unit, declared: declared.get(key(line))!, taken: taken.get(key(line)) ?? 0 } : undefined;
   if (!over && under.length < 2) return undefined;
@@ -1604,7 +1604,7 @@ function together(ds: Doc[]): Doc {
   const marks = listBi([...new Set(ds.map((d) => d.marks?.trim()).filter((m): m is string => !!m))].map((m) => ({ en: m, ar: m })), { and: false }).en || undefined;
   // (certificates for the same consignment cover it together: what each covers, added up; audit 228 KRL-01, the first's
   // alone was read, so the second's goods read as not covered)
-  const covered = (k: "packages" | "netKg" | "grossKg" | "qty") => ds.every((d) => d.covers?.[k] !== undefined) ? Math.round(ds.reduce((n, d) => n + (d.covers?.[k] ?? 0), 0) * 1000) / 1000 : undefined;
+  const covered = (k: "packages" | "netKg" | "grossKg" | "qty") => ds.every((d) => d.covers?.[k] !== undefined) ? Math.round(ds.reduce((n, d) => n + d.covers![k]!, 0) * 1000) / 1000 : undefined;
   const all = <K extends "batches" | "models">(k: K) => (ds.some((d) => d.covers?.[k]?.length) ? [...new Set(ds.flatMap((d) => d.covers?.[k] ?? []))] : undefined);
   const covers = ds.some((d) => d.covers) ? { packages: covered("packages"), netKg: covered("netKg"), grossKg: covered("grossKg"), qty: covered("qty"), batches: all("batches"), models: all("models"),
     lines: ds.every((d) => d.covers?.lines?.length) ? [...new Set(ds.flatMap((d) => d.covers!.lines!))].sort((a, b) => a - b) : undefined } : undefined;
@@ -1954,7 +1954,7 @@ export function weightMismatch(s: Pick<Shipment, "mode" | "billKind">, all: Doc[
 /** The day Sila's list of bans was last checked against the publishers' own lists: its newest measure's check (audit 228
  * KRC-08); none recorded, never. */
 export const banListChecked = (st: Partial<Pick<State, "measures">>): string | undefined =>
-  (st.measures ?? []).map((m) => m.checked ?? "").filter(Boolean).sort().at(-1);
+  (st.measures ?? []).map((m) => m.checked).filter((d): d is string => !!d).sort().at(-1);
 
 export function measuresOn(st: Pick<State, "docs"> & Partial<Pick<State, "measures">>, s: Shipment): Measure[] {
   return (st.measures ?? []).filter((m) => inForceOn(m, s) && measureCovers(st, s, m));
@@ -2088,7 +2088,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   if (foodOnFile(st, s)) {
     const on = banListChecked(st), stale = !on || kwDays(clock(), on) > PERIODS.banListDays;
     out.push({ key: CHECK.banList, label: checkLabel(CHECK.banList), state: stale ? "warn" : "pass", docs: [],
-      detail: renderBi(stale ? msg("check.banList.stale", { never: { key: on ? "no" : "yes" }, day: { date: on }, list: { code: PAFN_BAN_LIST } }) : msg("check.banList.checked", { day: { date: on } }), { s }) });
+      detail: renderBi(stale ? msg("check.banList.stale", { day: { date: on }, list: { code: PAFN_BAN_LIST } }) : msg("check.banList.checked", { day: { date: on } }), { s }) });
   }
   if (conditions.length || partial.length) out.push({ key: "conditions", label: checkLabel("conditions"), state: "warn", docs: [],
     detail: { en: [...conditions.map((r) => `${r.what.en.replace(/[.\s]+$/, "")} (${citeText(r.cite).en}).`), ...new Set(partial.map((x) => x.en))].join(" "), ar: [...conditions.map((r) => `${r.what.ar.replace(/[.\s]+$/, "")} (${citeText(r.cite).ar}).`), ...new Set(partial.map((x) => x.ar))].join(" ") } });
@@ -2344,7 +2344,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   //     from: what they did there is the importer's side's to say (cleared there, its declaration is asked; audit
   //     KRC-07, KDT-04), shown once said
   if (s.origin.stop) {
-    const stop = s.origin.stop, doc = { docType: tr?.type ?? transportDocType(s) }, place = { text: stop.place ?? b(stop.cc, stop.cc) };
+    const stop = s.origin.stop, doc = { docType: tr?.type ?? transportDocType(s) }, place = { text: stop.place };
     checks.push(stop.answer
       ? { key: CHECK.stop, label: checkLabel("stop"), state: "pass", detail: renderBi(msg("check.stop.said", { doc, place, answer: { key: stop.answer } }), { s }), docs: tr ? [tr.id] : [] }
       : { key: CHECK.stop, label: checkLabel("stop"), state: "warn", detail: renderBi(msg("check.stop.ask", { doc, place }), { s }), docs: tr ? [tr.id] : [] });

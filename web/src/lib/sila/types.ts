@@ -340,7 +340,7 @@ export const STOP_ANSWERS = ["cleared", "zone", "tranship"] as const;
 /** Whether goods of Kuwait's own origin, coming in from abroad, are goods Kuwait exported coming back (GCC Common
  * Customs Law, Art. 105: returned without duty against their Kuwaiti export declaration): the importer's side says it. */
 export const RETURN_ANSWERS = ["returned", "not"] as const;
-export type GccStop = { cc: string; place?: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
+export type GccStop = { cc: string; place: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */
 export const GOODS_KINDS = ["general", "food", "meat", "agri", "medical", "regulated", "radio", "chemicals"] as const;

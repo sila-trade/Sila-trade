@@ -90,7 +90,7 @@ describe("the monitoring page, every job on", () => {
     const line = async () => (await opsStatus(pool, config, ALL)).checks.find((c) => c.name === "regulation:measures")!;
     expect(await line()).toMatchObject({ ok: true, detail: expect.stringMatching(inForce ? new RegExp(`^${inForce} in force \\(PAFN \\d+`) : /^none in force/) });
     await pool.query("insert into reg_changes (id, data, source, state, at) values ('RC-R-x', '{}', 'research', 'open', now() - interval '8 days')");
-    expect(await line()).toMatchObject({ ok: false, detail: expect.stringMatching(/; 1 decision from research waiting for the reviewer, the oldest loaded 8 days ago$/) });
+    expect(await line()).toMatchObject({ ok: false, detail: expect.stringMatching(/; 1 decision from research waiting for the reviewer, the oldest loaded 8 days ago; checked against the publishers' own lists on \d{4}-\d{2}-\d{2}$/) });
     await pool.query("delete from reg_changes where id = 'RC-R-x'");
   });
 });
