@@ -69,6 +69,29 @@ def squared(png: bytes) -> bytes:
     return cv2.imencode(".png", cv2.divide(g, bg, scale=255))[1].tobytes()
 
 
+TURN_SURE = 2.0
+
+
+def upright(png: bytes) -> tuple[bytes, int | None]:
+    """A scan's page set upright where it is turned a quarter or a half (audit 228 KRD-07): the clockwise turn Tesseract's
+    orientation detection (--psm 0) reads off it, where it is sure (about 10 on a page of print; under 2, a guess). The
+    page and its turn; None for the turn where the detection reads one it isn't sure of: the sender is asked to turn it."""
+    with tempfile.NamedTemporaryFile(suffix=".png") as f:
+        f.write(png)
+        f.flush()
+        osd = subprocess.run(["tesseract", f.name, "stdout", "--psm", "0"], capture_output=True, text=True, timeout=30,
+                             env={**os.environ, "OMP_THREAD_LIMIT": "1"}).stdout
+    r, c = re.search(r"Rotate:\s*(\d+)", osd), re.search(r"Orientation confidence:\s*([\d.]+)", osd)
+    turn = int(r.group(1)) if r else 0
+    if not r or not c or turn not in (90, 180, 270):
+        return png, 0
+    if float(c.group(1)) < TURN_SURE:
+        return png, None
+    img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)
+    code = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}[turn]
+    return cv2.imencode(".png", cv2.rotate(img, code))[1].tobytes(), turn
+
+
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
 # the marks Tesseract puts round a run of the other direction: they print nothing
 MARKS = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
@@ -165,14 +188,16 @@ def read(data: bytes, pages: list[int] | None):
         if w * h > 4 * MAX_PIXELS:
             raise ValueError("image too large")
         doc = pymupdf.open("pdf", doc.convert_to_pdf())
-    words, n = [], doc.page_count
+    words, turned, n = [], [], doc.page_count
     for no in range(1, min(n, MAX_PAGES) + 1):
         if pages and no not in pages:
             continue
         page = doc[no - 1]
         r = page.rect
         zoom = min(DPI / 72, math.sqrt(MAX_PIXELS / max(1.0, r.width * r.height)))
-        png = squared(page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).tobytes("png"))
+        png, turn = upright(squared(page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).tobytes("png")))
+        if turn is None:
+            turned.append(no)
         pw, ph = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE).shape[::-1]
         # (Tesseract reads the page while PaddleOCR does)
         tess, t = [], threading.Thread(target=lambda: tess.extend(tesseract(png)))
@@ -191,13 +216,15 @@ def read(data: bytes, pages: list[int] | None):
         paddle = [box(b, t, s) for b, t, s in zip(out.boxes, out.txts, out.scores)] if out.boxes is not None else []
         tess = [box([(w[0], w[1]), (w[2], w[1]), (w[2], w[3]), (w[0], w[3])], w[4], w[5]) for w in tess]
         # a photo's page is as wide as an A4 page (595 points), so its words measure as a PDF's do
-        k = 595 / page.rect.width if image else 1
-        height = page.rect.height * k
-        sx, sy = page.rect.width * k / pw, height / ph
+        # (a page turned a quarter is read across its other side)
+        rw, rh = (page.rect.height, page.rect.width) if turn in (90, 270) else (page.rect.width, page.rect.height)
+        k = 595 / rw if image else 1
+        height = rh * k
+        sx, sy = rw * k / pw, height / ph
         for x0, y0, x1, y1, s, c in crosschecked([b for b in paddle if b[4]], [w for w in tess if w[4]]):
             words.append({"page": no, "s": s, "x": round(x0 * sx, 2), "y": round(height - y1 * sy, 2), "w": round((x1 - x0) * sx, 2),
                           "h": round(max(1.0, (y1 - y0) * sy), 2), "c": round(c, 3)})
-    return {"pages": n, "words": words}
+    return {"pages": n, "words": words, **({"turned": turned} if turned else {})}
 
 
 class Handler(BaseHTTPRequestHandler):

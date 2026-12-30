@@ -13,6 +13,9 @@ import { garbled, hasText, pdfText, type TextLine } from "./text";
 
 /** A file with no text to read (a scan or a photo, without the OCR). */
 export class Unreadable extends Error {}
+/** Why a file is unreadable where the OCR found a page turned and couldn't tell its way up: the sender turns the scan
+ * (audit 228 KRD-07). */
+export const TURNED = "a page is turned and its way up couldn't be told";
 
 // Sila's own reader: nothing leaves Sila's machines (research/21). It reads the text a PDF carries (reader/text.ts), or
 // that Sila's OCR reads off a scan or a photo (reader/ocr.ts), by fixed rules: a field is the value printed beside or under its label ("Invoice no.", "Port of loading"…), a goods
@@ -1050,13 +1053,14 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   // pages whose own text has figures among Arabic words: a word processor can store those other than as they print
   // ("2018م" kept as "8112م"), so the OCR reads them off the page too, and only the figures it sees there are read
   const mixed = pages.filter((p) => !bare!.includes(p) && own(p).some((l) => ARABIC.test(l.text) && /\d/.test(l.text)));
-  let shown: Set<string> | undefined;
+  let shown: Set<string> | undefined, turned = false;
   if (ocr && "local" in ocr) {
     // Sila's own OCR (reader/engine.ts) reads a page with Arabic on it in both scripts, the PDF's own text checking it,
     // and takes the page's place: a PDF's Arabic is stored in as many ways as there are programs that make PDFs
     const arabic = pages.filter((p) => !bare!.includes(p) && own(p).some((l) => ARABIC.test(l.text)));
     if (!t || bare!.length || arabic.length) {
       const o = await engineText(bytes, t ? [...bare!, ...arabic].sort((a, b) => a - b) : undefined, t?.raw && t.sizes ? { raw: t.raw, sizes: t.sizes } : undefined);
+      if (o?.turned) turned = true;
       if (o) {
         lines = [...lines.filter((l) => !o.lines.some((x) => x.page === l.page)), ...o.lines].sort((a, b) => a.page - b.page || b.y - a.y);
         // (a page the OCR could not read keeps its own text, its figures as below)
@@ -1065,6 +1069,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     }
   } else if (ocr && (!t || bare!.length || mixed.length)) {
     const o = await ocrText(ocr, bytes, t ? [...bare!, ...mixed].sort((a, b) => a - b) : undefined, fetcher);
+    if (o?.turned) turned = true;
     if (o) {
       const read = o.lines.filter((l) => !mixed.includes(l.page));
       lines = [...lines.filter((l) => !read.some((x) => x.page === l.page)), ...read].sort((a, b) => a.page - b.page || b.y - a.y);
@@ -1072,7 +1077,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
     }
   }
   if (mixed.length) lines = lines.map((l) => (mixed.includes(l.page) ? asShown(l, shown) : l));
-  if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(ocr ? "no text could be read" : "no text to read (a scan or a photo)");
+  if (!hasText({ pages: 0, lines, text: lines.map((l) => l.text).join("\n") })) throw new Unreadable(turned ? TURNED : ocr ? "no text could be read" : "no text to read (a scan or a photo)");
   // one file holding several documents (an invoice, its packing list, the bill of lading): only the pages of the one this
   // row is for are read; where none of them is, every value is for the sender to check, as it may be another document's
   // (audit 228 KRD-01)

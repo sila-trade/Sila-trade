@@ -10,11 +10,14 @@ import { keptText } from "@core/plain-text";
 
 /** a word where it stands; `c` is how sure the text is when an OCR read it from an image (a PDF's own text is sure) */
 /** (`word`: one word as Sila's own OCR reads it, where an OCR service's box is a phrase) */
-export type Word = { s: string; x: number; y: number; w: number; h: number; c?: number; word?: true };
+/** `run`: from a PDF's own text, the stored piece the word was split from, which holds its words in their order: one
+ * run however wide its spaces (audit 228 KRD-02) */
+export type Word = { s: string; x: number; y: number; w: number; h: number; c?: number; word?: true; run?: number };
 export type TextLine = { page: number; y: number; words: Word[]; text: string };
 /** (and, from a PDF, each page's pieces of text where they stand, before they are read into lines, and its size in
  * points: what Sila's OCR checks its reading against, reader/engine.ts) */
-export type PdfText = { pages: number; lines: TextLine[]; text: string; raw?: Word[][]; sizes?: { w: number; h: number }[] };
+/** `turned`: pages the OCR found turned on their side or upside down whose way up it couldn't tell (audit 228 KRD-07) */
+export type PdfText = { pages: number; lines: TextLine[]; text: string; raw?: Word[][]; sizes?: { w: number; h: number }[]; turned?: number[] };
 
 /**
  * The OCR couldn't read the file just now: its process stopped by its time limit or by the kernel short of memory, one
@@ -135,21 +138,32 @@ export function readingOrder(l: TextLine, width: number, rtl: boolean): TextLine
   const apartCells = (a: { ps: Word[] }, b: { ps: Word[] }) => { const p = a.ps[a.ps.length - 1], q = b.ps[0]; return q.x - (p.x + p.w) > Math.max(4, q.h * 0.6); };
   const box = (ps: Word[]) => { const x0 = Math.min(...ps.map((p) => p.x)), x1 = Math.max(...ps.map((p) => p.x + p.w)); return { x0, x1 }; };
   const text = (w: { s: string }) => w.s;
+  // (words split from one piece of the PDF's own text are one run, in its order: their spaces measured by their letters'
+  // share can be as wide as a cell's gap; audit 228 KRD-02, "DHOW / KWT" read "KWT / DHOW")
+  const oneRun = (a: { ps: Word[] }, b: { ps: Word[] }) => { const p = a.ps[a.ps.length - 1].run; return p !== undefined && p === b.ps[0].run; };
   const out: Word[] = [];
   if (rtl) {
     // numbers read left to right with the Latin words beside them ("Model AC 18000", "IBAN … 4158 7022 0016"), a cell's
     // gap apart from them (a table's cells: "31.25", "12,500.00"); a mark between two of them is theirs, any other goes
     // with the Arabic
     words.forEach((w) => { if (w.k === "E") w.k = "L"; });
-    words.forEach((w, i) => { if (w.k === "N") { w.k = words[i - 1]?.k === "L" && words[i + 1]?.k === "L" ? "L" : "R"; if (w.k === "R") w.s = arabicText([...w.ps].reverse().map((p) => p.s).join("")); } });
+    words.forEach((w, i) => { if (w.k === "N") { w.k = (words[i - 1]?.k === "L" && words[i + 1]?.k === "L") || (words[i - 1]?.k === "L" && oneRun(words[i - 1], w)) || (words[i + 1]?.k === "L" && oneRun(w, words[i + 1])) ? "L" : "R"; if (w.k === "R") w.s = arabicText([...w.ps].reverse().map((p) => p.s).join("")); } });
+    // (on a scan, two Latin words a space or a cell apart (a gap between a cell's and a word and a half's height) stand
+    // in an order the page doesn't settle: marked for the sender to check, where a PDF's own text would say; KRD-02)
+    const unsure = new Set<number>();
+    for (let i = 0; i + 1 < words.length; i++) {
+      const a = words[i], b = words[i + 1], p = a.ps[a.ps.length - 1], q = b.ps[0];
+      if (a.k === "L" && b.k === "L" && p.c !== undefined && p.run === undefined && apartCells(a, b) && q.x - (p.x + p.w) <= q.h * 1.5) { unsure.add(i); unsure.add(i + 1); }
+    }
+    const doubt = (w: Word, i: number): Word => (unsure.has(i) ? { ...w, c: Math.min(w.c ?? 1, 0.85) } : w);
     for (let i = 0; i < words.length;) {
       if (words[i].k === "L") {
         // a left-to-right run: placed as a whole from the right edge, its words in their own order
         // (a run stops at a cell's gap: a table's cells each stand under their own heading, "DAP | 30/10/2026 | NTS-…")
         let j = i;
-        while (j + 1 < words.length && words[j + 1].k === "L" && !apartCells(words[j], words[j + 1])) j++;
+        while (j + 1 < words.length && words[j + 1].k === "L" && (oneRun(words[j], words[j + 1]) || !apartCells(words[j], words[j + 1]))) j++;
         const run = words.slice(i, j + 1), r = box(run.flatMap((w) => w.ps));
-        for (const w of run) { const b = box(w.ps); out.push({ ...w.ps[0], s: text(w), x: width - r.x1 + (b.x0 - r.x0), w: b.x1 - b.x0 }); }
+        run.forEach((w, n) => { const b = box(w.ps); out.push(doubt({ ...w.ps[0], s: text(w), x: width - r.x1 + (b.x0 - r.x0), w: b.x1 - b.x0 }, i + n)); });
         i = j + 1;
       } else {
         // an Arabic word, its pieces right to left; a number alone as it is written

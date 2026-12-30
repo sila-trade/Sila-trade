@@ -11,7 +11,7 @@ import { readBlob } from "../core/blobs";
 import { compare, prefill, scalarsOf, type Reading } from "./fields";
 import type { OcrConfig } from "./ocr";
 import { readerSourcesHash } from "../../scripts/reader-sources.mjs";
-import { readWithRules, titleIn, Unreadable } from "./rules";
+import { readWithRules, titleIn, TURNED, Unreadable } from "./rules";
 import { LEASE, whileLeased } from "../ops/lease";
 
 // The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text, or a scan's through Sila's
@@ -113,7 +113,7 @@ export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, t
   const mode = await formMode(pool, r, type);
   if (mode !== "prefill" || !r) return { mode: mode === "off" ? "off" as const : "shadow" as const };
   const row = await readFile(pool, r, sha256, type);
-  if (!row.reading) return { mode: "prefill" as const, unreadable: true };
+  if (!row.reading) return { mode: "prefill" as const, unreadable: true, ...(row.error === TURNED ? { turned: true } : {}) };
   // (the document's own title, for the form to say when the file names another document: rules.ts titleOf)
   const blob = await readBlob(pool, sha256).catch(() => null);
   const title = blob ? await titleIn(blob.bytes).catch(() => undefined) : undefined;

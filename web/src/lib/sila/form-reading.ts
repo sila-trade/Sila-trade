@@ -12,7 +12,7 @@ import { nameKeyWords, namesCompany } from "./legal-forms";
 /** One document of a file that holds several, by its pages: its type as its title names it; none, pages with no title. */
 export type FilePart = { type?: DocType; from: number; to: number };
 
-export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; notifyName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean;
+export type ReadForForm = { mode: "off" | "shadow" | "prefill"; entered?: Entered & { consigneeName?: string; notifyName?: string; producerName?: string }; doubt?: string[]; unreadable?: boolean; /** a page turned whose way up Sila couldn't tell (audit 228 KRD-07) */ turned?: boolean;
   /** the reading didn't come: Sila's OCR was down longer than its tries (audit 228 KDR-02), never the file's fault */
   later?: boolean;
   /** the document's own title, where Sila read one (server reader/rules.ts titleOf) */

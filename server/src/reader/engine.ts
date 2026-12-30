@@ -70,7 +70,8 @@ let queue: Promise<unknown> = Promise.resolve();
 const oneAtATime = <T>(f: () => Promise<T>): Promise<T> => { const p = queue.then(f, f); queue = p.catch(() => {}); return p; };
 
 /** A word as Tesseract gives it (a TSV row of level 5): its box in the image's pixels, from the top left. */
-export type Seen = { s: string; x0: number; y0: number; x1: number; y1: number; c: number };
+/** `run`: the PDF's own piece of text the word was split from (ownWords), its words one run in their order */
+export type Seen = { s: string; x0: number; y0: number; x1: number; y1: number; c: number; run?: number };
 export function tsvWords(tsv: string): Seen[] {
   const out: Seen[] = [];
   for (const row of tsv.split("\n").slice(1)) {
@@ -168,7 +169,9 @@ export function checked(ar: Seen[], en: Seen[], own: Seen[]): Seen[] {
  */
 export function ownWords(raw: Word[], pageH: number, k: number): Seen[] {
   const out: Seen[] = [];
+  let run = 0;
   for (const l of linesOf(0, raw)) for (const w of wordsOf(l)) {
+    run++;
     const x0 = Math.min(...w.ps.map((p) => p.x)), x1 = Math.max(...w.ps.map((p) => p.x + p.w)), y = Math.min(...w.ps.map((p) => p.y)), h = Math.max(...w.ps.map((p) => p.h));
     const parts = w.s.split(/(\s+)/), n = w.s.length || 1, rtl = AR.test(w.s);
     let at = 0;
@@ -176,7 +179,7 @@ export function ownWords(raw: Word[], pageH: number, k: number): Seen[] {
       if (part.trim()) {
         const a = (x1 - x0) * (at / n), b = (x1 - x0) * ((at + part.length) / n);
         const [px0, px1] = rtl ? [x1 - b, x1 - a] : [x0 + a, x0 + b];
-        out.push({ s: part, x0: px0 * k, x1: px1 * k, y0: (pageH - y - h * 0.8) * k, y1: (pageH - y + h * 0.25) * k, c: 1 });
+        out.push({ s: part, x0: px0 * k, x1: px1 * k, y0: (pageH - y - h * 0.8) * k, y1: (pageH - y + h * 0.25) * k, c: 1, run });
       }
       at += part.length;
     }
@@ -185,8 +188,8 @@ export function ownWords(raw: Word[], pageH: number, k: number): Seen[] {
 }
 
 /** A page's words back in points from the bottom left, as a PDF's own text gives them, read into lines. */
-function asLines(page: number, words: Seen[], k: number, heightPx: number, widthPx: number): TextLine[] {
-  const ws: Word[] = words.map((w) => ({ s: w.s, x: w.x0 / k, y: (heightPx - w.y1) / k, w: (w.x1 - w.x0) / k, h: (w.y1 - w.y0) / k, c: w.c, word: true }));
+export function asLines(page: number, words: Seen[], k: number, heightPx: number, widthPx: number): TextLine[] {
+  const ws: Word[] = words.map((w) => ({ s: w.s, x: w.x0 / k, y: (heightPx - w.y1) / k, w: (w.x1 - w.x0) / k, h: (w.y1 - w.y0) / k, c: w.c, word: true, ...(w.run !== undefined ? { run: w.run } : {}) }));
   const ls = linesOf(page, ws), rtl = rightToLeftPage(ls);
   return ls.map((l) => readingOrder(l, widthPx / k, rtl));
 }
@@ -211,6 +214,39 @@ export async function skewOf(file: string): Promise<number> {
   for (let d = -4; d <= 4.001; d += 0.25) { const v = score(d); if (v > top) { top = v; best = d; } }
   for (let d = best - 0.25; d <= best + 0.25; d += 0.05) { const v = score(d); if (v > top) { top = v; best = d; } }
   return Math.round(best * 100) / 100;
+}
+
+/** How sure Tesseract's orientation detection is of a turn it reads off a page of print: about 10; under 2, a guess. */
+const TURN_SURE = 2;
+
+/** A page's turn as Tesseract's orientation detection (OSD, --psm 0) gives it: the clockwise turn that sets it upright,
+ * and how sure it is. Nothing where it found too few letters to say. */
+export function turnOf(osd: string): { turn: 0 | 90 | 180 | 270; sure: number } | undefined {
+  const r = /Rotate:\s*(\d+)/.exec(osd), c = /Orientation confidence:\s*([\d.]+)/.exec(osd), turn = Number(r?.[1]);
+  return r && c && [0, 90, 180, 270].includes(turn) ? { turn: turn as 0 | 90 | 180 | 270, sure: Number(c[1]) } : undefined;
+}
+
+/** The words of a page image both models read surely (at 0.8 or more). */
+const sureWords = async (file: string) => { const { ar, en } = await readImage(file); return [...ar, ...en].filter((w) => w.c >= 0.8).length; };
+
+/**
+ * A scan's page set upright where it is turned a quarter or a half (audit 228 KRD-07): by Tesseract's
+ * orientation detection where it is sure; where it guesses, the way up that reads more words surely, the page as it is
+ * or turned. False where the detection reads a turn and neither way reads: the sender is asked to turn the scan.
+ */
+async function upright(file: string): Promise<boolean> {
+  const osd = await run("tesseract", [file, "stdout", "--psm", "0"], 20_000).catch((e) => { if (e instanceof OcrFailed) throw e; return ""; });
+  const t = turnOf(osd);
+  if (!t?.turn) return true;
+  const { default: sharp } = await import("sharp");
+  const turned = `${file}.turned.png`;
+  await sharp(file).rotate(t.turn).png().toFile(turned);
+  if (t.sure < TURN_SURE) {
+    const as = await sureWords(file), to = await sureWords(turned);
+    if (Math.max(as, to) < 5 || as >= to) { await fs.rm(turned, { force: true }); return Math.max(as, to) >= 5; }
+  }
+  await fs.rename(turned, file);
+  return true;
 }
 
 /** A scan's page made level (skewOf) where it is turned enough to split a table's rows. */
@@ -247,7 +283,7 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "sila-ocr-"));
     try {
       const isPdf = bytes.subarray(0, 5).toString("latin1") === "%PDF-";
-      const lines: TextLine[] = [];
+      const lines: TextLine[] = [], turned: number[] = [];
       if (isPdf) {
         await fs.writeFile(path.join(dir, "in.pdf"), bytes);
         const want = (pages?.length ? pages : Array.from({ length: own?.sizes.length ?? MAX_PAGES }, (_, i) => i + 1)).slice(0, MAX_PAGES);
@@ -257,18 +293,22 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
           // whatever the page, as a 2,000-point page at 300 dpi took the server's memory; audit CR2-004)
           const pt = own?.sizes[p - 1] ?? await pageSize(path.join(dir, "in.pdf"), p);
           try { await run("pdftoppm", [...(pt ? drawSize(pt) : ["-scale-to", String(MAX_SIDE)]), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch (e) { if (failedForNow(e)) throw e; if (!own) break; continue; }
-          const png = await fs.readFile(`${out}.png`).catch(() => null), size = png && pngSize(png);
+          const drawn = await fs.readFile(`${out}.png`).catch(() => null);
+          if (!drawn || !pngSize(drawn)) continue;
+          // (a page with no text of its own is a scan, perhaps turned on its side or upside down, perhaps a little)
+          const scan = !(pt && own?.raw[p - 1]?.length);
+          if (scan) { if (!(await upright(`${out}.png`))) turned.push(p); await level(`${out}.png`); }
+          const size = pngSize(await fs.readFile(`${out}.png`));
           if (!size) continue;
-          // (a page drawn without its size known is taken as an A4 page: its long side 842 points)
-          const k = pt ? size.w / pt.w : Math.max(size.w, size.h) / 842;
-          const stored = pt && own?.raw[p - 1] ? ownWords(own.raw[p - 1], pt.h, k) : [];
-          // (a page with no text of its own is a scan, perhaps turned a little)
-          if (!stored.length) await level(`${out}.png`);
+          // (a page drawn without its size known is taken as an A4 page: its long side 842 points; a page turned a
+          // quarter measured along its long side)
+          const k = pt ? Math.max(size.w, size.h) / Math.max(pt.w, pt.h) : Math.max(size.w, size.h) / 842;
+          const stored = !scan && pt ? ownWords(own!.raw[p - 1], pt.h, k) : [];
           const { ar, en } = await readImage(`${out}.png`);
           lines.push(...asLines(p, stored.length ? checked(ar, en, stored) : merged(ar, en), k, size.h, size.w));
           await fs.rm(`${out}.png`, { force: true });
         }
-        return { pages: own?.sizes.length ?? want.length, lines, text: lines.map((l) => l.text).join("\n") };
+        return { pages: own?.sizes.length ?? want.length, lines, text: lines.map((l) => l.text).join("\n"), ...(turned.length ? { turned } : {}) };
       }
       // an image: upright as the camera held it, in grey, at a size to read (fitImage); a TIFF page by page (audit DR-08)
       const { default: sharp } = await import("sharp");
@@ -280,6 +320,7 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
         const file = path.join(dir, `img${page}.png`);
         // (its contrast left as it is: stretched, a page with little ink turns the paper's specks into ink)
         await img.resize(fitImage(w, h)).grayscale().png().toFile(file);
+        if (!(await upright(file))) turned.push(page + 1);
         await level(file);
         const size = pngSize(await fs.readFile(file));
         if (!size) continue;
@@ -287,8 +328,8 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
         lines.push(...asLines(page + 1, merged(ar, en), DPI / 72, size.h, size.w));
         await fs.rm(file, { force: true });
       }
-      if (!lines.length) return null;
-      return { pages: count, lines, text: lines.map((l) => l.text).join("\n") };
+      if (!lines.length && !turned.length) return null;
+      return { pages: count, lines, text: lines.map((l) => l.text).join("\n"), ...(turned.length ? { turned } : {}) };
     } catch (e) {
       // (the engine failing for now is no answer about the file: passed on, the read tried again; audit FH-107)
       if (failedForNow(e)) throw e instanceof OcrFailed ? e : new OcrFailed(String((e as Error)?.message ?? e));

@@ -7,7 +7,7 @@ import { keptText } from "@core/plain-text";
 /** Sila's OCR: its own engine on this server (reader/engine.ts), or the service at an address (infra/ocr) */
 export type OcrConfig = { local: true } | OcrService;
 type OcrService = { url: string; token?: string; timeoutMs?: number };
-type Answer = { pages: number; words: (Word & { page: number })[] };
+type Answer = { pages: number; words: (Word & { page: number })[]; turned?: number[] };
 
 /** the service's answers that refuse the file itself (infra/ocr/server.py) */
 const ABOUT_THE_FILE = new Set([413, 415, 422]);
@@ -38,7 +38,7 @@ export async function ocrText(cfg: OcrService, bytes: Buffer, pages?: number[], 
       const rtl = rightToLeftPage(ls);
       return ls.map((l) => readingOrder(l, width, rtl));
     });
-    return { pages: a.pages, lines, text: lines.map((l) => l.text).join("\n") };
+    return { pages: a.pages, lines, text: lines.map((l) => l.text).join("\n"), ...(Array.isArray(a.turned) && a.turned.length ? { turned: a.turned.filter((n) => Number.isInteger(n)) } : {}) };
   } catch (e) {
     // (an answer Sila can't take is the service's fault, not the file's: read again later, never kept as one with no
     // text; audit 228 KDR-02)

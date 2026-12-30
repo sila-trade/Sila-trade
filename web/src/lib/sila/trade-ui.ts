@@ -294,6 +294,8 @@ export const T_AUTOFILL_UI = {
   showTheDocument: b("Show the document", "اعرضوا المستند"),
   silaCouldnTReadThis: b("Sila couldn't read this file. Type its details from it.", "تعذّر على صلة قراءة هذا الملف. اكتبوا بياناته منه."),
   // (the reading service down longer than its tries: the file is fine; audit 228 KDR-02)
+  // (a scan turned on its side or upside down whose way up Sila couldn't tell: audit 228 KRD-07)
+  pageTurned: b("A page of this file is turned on its side or upside down. Turn the scan upright and upload it again, or type its details from it.", "إحدى صفحات هذا الملف مقلوبة أو على جانبها. أديروا المسح ليكون مستقيماً وارفعوه من جديد، أو اكتبوا بياناته منه."),
   silaCanTReadFilesNow: b("Sila can't read files just now. Type the details from the file; it is kept as it is.", "لا تستطيع صلة قراءة الملفات الآن. اكتبوا البيانات من الملف؛ يُحفظ الملف كما هو."),
   silaDoesnTReadThis: b("Sila doesn't read this kind of document. Type its details.", "لا تقرأ صلة هذا النوع من المستندات. اكتبوا بياناته."),
   silaFoundNothingToFill: b("Sila found nothing to fill on this document. Type its details.", "لم تجد صلة ما تملؤه من هذا المستند. اكتبوا بياناته."),
