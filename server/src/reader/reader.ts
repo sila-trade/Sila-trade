@@ -11,7 +11,8 @@ import { readBlob } from "../core/blobs";
 import { compare, prefill, scalarsOf, type Reading } from "./fields";
 import type { OcrConfig } from "./ocr";
 import { readerSourcesHash } from "../../scripts/reader-sources.mjs";
-import { readWithRules, titleIn, TURNED, Unreadable } from "./rules";
+import { readWithRules, titleIn, TURNED, Unreadable, type Scanning } from "./rules";
+import type { PdfText } from "./text";
 import { LEASE, whileLeased } from "../ops/lease";
 
 // The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text, or a scan's through Sila's
@@ -30,13 +31,30 @@ import { LEASE, whileLeased } from "../ops/lease";
 declare const __SILA_READER_SOURCES__: string | undefined;
 const sources = typeof __SILA_READER_SOURCES__ === "string" ? __SILA_READER_SOURCES__ : readerSourcesHash(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."));
 export const READER_VERSION = createHash("sha256").update(sources).update(JSON.stringify(DOC_TYPES.map((t) => [t, scalarsOf(t)]))).digest("hex").slice(0, 10);
-export type ReaderCtx = { engine: "rules"; ocr?: OcrConfig; id: string; bar: number; min: number; checkBelow: number; fetcher?: typeof fetch };
+export type ReaderCtx = { engine: "rules"; ocr?: OcrConfig; id: string; bar: number; min: number; checkBelow: number; pagesPerDay?: number; fetcher?: typeof fetch };
 
 export function readerFrom(c: Config): ReaderCtx {
   // with the OCR, a scan read before as unreadable is read again: the reader's name says it reads scans
   const ocr: OcrConfig | undefined = c.READER_OCR_URL ? { url: c.READER_OCR_URL, token: c.READER_OCR_TOKEN } : c.READER_OCR === "local" ? { local: true } : undefined;
-  return { engine: "rules", ocr, id: rulesId(ocr), bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW };
+  return { engine: "rules", ocr, id: rulesId(ocr), bar: c.READER_BAR, min: c.READER_MIN, checkBelow: c.READER_CHECK_BELOW, pagesPerDay: c.READER_PAGES_PER_DAY };
 }
+
+/**
+ * A file's OCR, once (audit 228 KRD-17): kept by file and reader, whatever type it is read as next and whoever asks.
+ * A scan for a sender counts its pages in the sender's last day; past `pagesPerDay` the sender's further scans wait for
+ * tomorrow (the form says the file couldn't be read just now, and the sender types). Sila's own measuring counts for no one.
+ */
+export const scanOnce = (pool: Pool, r: ReaderCtx, sha256: string, by?: string): Scanning => async (pages, run) => {
+  const kept = (await pool.query<{ text: PdfText }>("select text from scans where sha256 = $1 and reader = $2", [sha256, r.id])).rows[0];
+  if (kept) return kept.text;
+  if (by && r.pagesPerDay) {
+    const used = Number((await pool.query<{ n: string }>("select coalesce(sum(pages), 0) as n from scans where by = $1 and created_at > now() - interval '1 day'", [by])).rows[0].n);
+    if (used + pages > r.pagesPerDay) throw new HttpError(429, "pages_today", "Sila has read as many scanned pages for you as it does in a day. Type this one, or try again tomorrow.");
+  }
+  const t = await run();
+  if (t) await pool.query("insert into scans (sha256, reader, text, pages, by) values ($1, $2, $3, $4, $5) on conflict do nothing", [sha256, r.id, t, pages, by ?? null]);
+  return t;
+};
 const rulesId = (ocr?: OcrConfig) => `rules:${READER_VERSION}${ocr ? "+ocr" : ""}`;
 /** Where a type's readings go unless Sila chose: Sila's own reader onto the form, a model's to the background. */
 // Autofill is on for every document type from the first document, whatever reads it: the sender checks each field
@@ -46,14 +64,14 @@ const byDefault = (_r: ReaderCtx) => "prefill" as const;
 type Row = { id: string; reading: Reading | null; error: string | null };
 
 /** The file read as this type: from the readings already made, or read now (and kept). */
-export async function readFile(pool: Pool, r: ReaderCtx, sha256: string, type: DocType): Promise<Row> {
+export async function readFile(pool: Pool, r: ReaderCtx, sha256: string, type: DocType, by?: string): Promise<Row> {
   const kept = (await pool.query<Row>("select id, reading, error from readings where sha256 = $1 and type = $2 and reader = $3", [sha256, type, r.id])).rows[0];
   if (kept) return kept;
   const file = await readBlob(pool, sha256);
   if (!file) throw new HttpError(404, "not_found");
   const id = randomUUID();
   try {
-    const read = await readWithRules(type, file.bytes, r.ocr, r.fetcher);
+    const read = await readWithRules(type, file.bytes, r.ocr, r.fetcher, scanOnce(pool, r, sha256, by));
     await pool.query("insert into readings (id, sha256, type, reader, reading, ms, language, method) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing", [id, sha256, type, r.id, read.reading, read.ms, read.language, read.method]);
   } catch (e) {
     // a file the reader can't take is kept as such (and not tried again); anything else is tried again later
@@ -131,10 +149,10 @@ export async function formMode(pool: Pool, r: ReaderCtx | null, type: DocType): 
 }
 
 /** For the sender's form: the file read as this type when the type is read onto the form; nothing otherwise. */
-export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, type: DocType) {
+export async function forForm(pool: Pool, r: ReaderCtx | null, sha256: string, type: DocType, by?: string) {
   const mode = await formMode(pool, r, type);
   if (mode !== "prefill" || !r) return { mode: mode === "off" ? "off" as const : "shadow" as const };
-  const row = await readFile(pool, r, sha256, type);
+  const row = await readFile(pool, r, sha256, type, by);
   if (!row.reading) return { mode: "prefill" as const, unreadable: true, ...(row.error === TURNED ? { turned: true } : {}) };
   // (the document's own title, for the form to say when the file names another document: rules.ts titleOf)
   // (kept with the reading since audit 228 KRD-10; a reading kept before it, from the file's own text)
@@ -153,7 +171,12 @@ export async function drainReads(pool: Pool, r: ReaderCtx | null, log: Log, max 
   let n = 0;
   // a read leased six times that never came back (it stopped the process each time) is set aside, not tried forever
   await pool.query("update outbox set status = 'failed', last_error = 'the read stopped before it finished, six times' where kind = 'reader' and status = 'working' and attempts >= 6 and next_at <= now()");
+  // (a file's kept OCR goes a week on: what it was read as stays in readings; scanOnce)
+  await pool.query("delete from scans where created_at < now() - interval '7 days'");
   for (; n < max; n++) {
+    // (Sila's own measuring waits for what a sender is waiting on: a file read for a form, a set to download; audit 228
+    // KRD-17. The worker's tick brings it back.)
+    if ((await pool.query("select 1 from outbox where kind = 'job' and status = 'pending' and next_at <= now() limit 1")).rowCount) break;
     const row = (await pool.query<{ id: number; ref: string; attempts: number }>(
       `update outbox set status = 'working', attempts = attempts + 1, next_at = ${LEASE} where id = (select id from outbox where kind = 'reader' and status in ('pending', 'working') and attempts < 6 and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts`)).rows[0];
     if (!row) break;

@@ -114,6 +114,9 @@ const Schema = z.object({
   READER_MIN: z.coerce.number().int().min(1).default(50),
   /** below this confidence, a field read onto the form is marked for the sender to check */
   READER_CHECK_BELOW: z.coerce.number().min(0).max(1).default(0.9),
+  /** the pages Sila's OCR reads for one sender in a day (a scan's pages, once each, whatever it is read as): past it, the
+   * sender types the day's further scans (audit 228 KRD-17) */
+  READER_PAGES_PER_DAY: z.coerce.number().int().min(1).default(300),
   /** Sila's OCR on its own server (reader/engine.ts: Tesseract, Arabic and English), for scans, photos and pages with
    * Arabic: their text read by the same rules; off, or where the engine isn't installed, a scan is typed */
   READER_OCR: z.enum(["local", "off"]).default("local"),

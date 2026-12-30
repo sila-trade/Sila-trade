@@ -93,9 +93,17 @@ export async function drainJobs(pool: Pool, run: (job: Job) => Promise<unknown>,
   await pool.query("delete from outbox where kind = 'job' and status in ('sent', 'failed') and sent_at < now() - interval '1 day'");
   let n = 0;
   for (; n < max && !stop(); n++) {
+    // (fair between senders, audit 228 KRD-17: each sender's waiting jobs by their turn among that sender's, the first
+    // of every sender before anyone's second, and among firsts the sender served longest ago; a job no one sent, such as
+    // a package made ahead, is its own sender)
     const row = (await pool.query<{ id: number; ref: string; payload: Job; attempts: number }>(
-      `update outbox set status = 'working', attempts = attempts + 1, next_at = ${LEASE}
-        where id = (select id from outbox where kind = 'job' and status in ('pending', 'working') and attempts < ${TRIES} and next_at <= now() order by id limit 1 for update skip locked)
+      `with turn as (select id, next_at, coalesce(payload->>'by', id::text) as s, row_number() over (partition by coalesce(payload->>'by', id::text) order by id) as k
+          from outbox where kind = 'job' and status in ('pending', 'working') and attempts < ${TRIES}),
+        served as (select coalesce(payload->>'by', id::text) as s, max(case when status = 'working' then now() else sent_at end) as at
+          from outbox where kind = 'job' and status in ('working', 'sent', 'failed') group by 1)
+      update outbox set status = 'working', attempts = attempts + 1, next_at = ${LEASE}
+        where id = (select o.id from outbox o join turn using (id) left join served using (s) where turn.next_at <= now()
+          order by turn.k, served.at nulls first, o.id limit 1 for update of o skip locked)
         returning id, ref, payload, attempts`)).rows[0];
     if (!row) break;
     const t = Date.now();

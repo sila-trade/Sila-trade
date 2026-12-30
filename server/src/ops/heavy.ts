@@ -113,7 +113,7 @@ export function heavyWork(ctx: HeavyCtx) {
         return { sha256, size: buf.length };
       }
       // a file read for the sender's form (reader/reader.ts forForm: the reading kept by its fingerprint)
-      case "read": return forForm(pool, ctx.reader, String(job.sha256), job.type as DocType);
+      case "read": return forForm(pool, ctx.reader, String(job.sha256), job.type as DocType, typeof job.by === "string" ? job.by : undefined);
       // the number on a filed declaration's printout
       case "declaration": {
         const bytes = (await blobBytes(pool, String(job.sha256))) ?? Buffer.alloc(0);

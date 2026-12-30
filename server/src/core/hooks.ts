@@ -154,6 +154,7 @@ async function deletedFile({ q, result }: HookCtx) {
     const used = await q.query("select 1 from docs where blob = $1 union all select 1 from bank_sets where data->'pdf'->>'sha256' = $1 union all select 1 from briefs where data::text like '%' || $1 || '%' limit 1", [sha]);
     if (used.rowCount) continue;
     await q.query("delete from readings where sha256 = $1", [sha]);
+    await q.query("delete from scans where sha256 = $1", [sha]);
     await q.query("delete from blob_chunks where sha256 = $1", [sha]);
     await q.query("delete from blob_uploads where sha256 = $1", [sha]);
     await q.query("delete from blobs where sha256 = $1", [sha]);

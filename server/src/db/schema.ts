@@ -545,6 +545,19 @@ export const dcsaRequests = pgTable("dcsa_requests", {
  * A reader's reading of an uploaded file as a document type (research/21): the fields with their confidence, which
  * reader read it, and, once the sender stated and signed the document, how the reading compared.
  */
+/**
+ * A file's text as Sila's OCR read it, once per file and reader, whatever it is read as next (audit 228 KRD-17): the
+ * pages it read, and the sender they count for in the day's limit (none for Sila's own measuring). Kept a week.
+ */
+export const scans = pgTable("scans", {
+  sha256: text("sha256").notNull(),
+  reader: text("reader").notNull(),
+  text: jsonb("text").notNull(),
+  pages: integer("pages").notNull(),
+  by: text("by"),
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.sha256, t.reader] }), index("scans_by").on(t.by, t.createdAt)]);
+
 export const readings = pgTable("readings", {
   id: uuid("id").primaryKey(),
   sha256: text("sha256").notNull(),

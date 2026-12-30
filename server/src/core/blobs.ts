@@ -220,6 +220,7 @@ export async function sweepBlobs(pool: Pool) {
          and not exists (select 1 from docs d where d.blob = b.sha256 or d.data->'file'->>'sha256' = b.sha256)
        limit 200),
     c as (delete from blob_chunks where sha256 in (select sha256 from gone)),
-    u as (delete from blob_uploads where sha256 in (select sha256 from gone))
+    u as (delete from blob_uploads where sha256 in (select sha256 from gone)),
+    s as (delete from scans where sha256 in (select sha256 from gone))
     delete from blobs where sha256 in (select sha256 from gone)`);
 }
