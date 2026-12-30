@@ -173,6 +173,15 @@ function dutySaidNow(st: State, s: Shipment, { tx, lang }: Words, part: "all" | 
   if (part === "customs" && all.antiDumpingKwd > 0 && est.rated && est.kwd === 0) return fmtFils(0, lang);
   // 0% on every line in the tariff (and no origin claim behind it): nothing to convert into dinars
   if (est.each.every((x) => x.tariff && !x.gcc && !x.arab && !x.specific && x.rate === 0)) return inLang(tx, msg("filing.x1"));
+  // goods under an agreement whose schedule of concessions Sila doesn't hold (agreements.ts): the general rate, and what
+  // the duty comes to where the schedule frees their lines and their proof of origin is given (audit 228 KRC-01)
+  const pref = est.each.filter((x) => x.agreement);
+  if (pref.length && est.rated && !est.each.some((x) => x.gcc || x.arab)) {
+    const under = roundTo(HOME.currency.code, est.kwd - pref.reduce((n, x) => n + x.kwd - (part === "customs" ? 0 : x.adKwd), 0));
+    const deals = [...new Set(pref.map((x) => x.agreement!))];
+    return inLang(tx, msg("filing.duty.agreement", { duty: { money: est.kwd, fils: true }, under: { money: under, fils: true },
+      deals: { list: deals.map((a) => ({ text: a.name })) }, proof: { list: deals.map((a) => ({ text: a.proof })), join: "or" } }));
+  }
   // (GCC goods, and Arab goods under GAFTA: the sheet reads either claim as the check does; OD-76)
   if (!est.each.every((x) => x.gcc || x.arab)) return !est.rated ? undefined : est.kwd === 0 && !est.each.some((x) => !x.tariff) ? inLang(tx, msg("filing.x1")) : fmtFils(est.kwd, lang);
   // GCC goods whose certificate bears the claim out owe none, whatever the invoice's currency: no rate needed to say so

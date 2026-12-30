@@ -2,7 +2,8 @@ import { type Bi, lowerFirst, noStop, listIn } from "../i18n";
 import { roundTo } from "../format";
 import { HOME } from "./home";
 import { fragment, msg, renderBi } from "./msg";
-import { GAFTA, GCC } from "./catalog";
+import { originGroup } from "./catalog";
+import { agreementOf } from "./agreements";
 import { CORE } from "./tariff-core";
 import { fabricating } from "./env";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, INSTRUMENT } from "./law";
@@ -178,7 +179,7 @@ export function lineOf(hs: string): KwLine | undefined {
  */
 /** A tariff line read with its goods' own origin (the requirements' origin triggers read it before the file's). */
 export const kwFrom = (k: KwLine | undefined, origin?: string): KwLine | undefined =>
-  k && origin ? { ...k, origin, originGroup: GCC.includes(origin) ? "gcc" : GAFTA.includes(origin) ? "arab" : "other" } : k;
+  k && origin ? { ...k, origin, originGroup: originGroup(origin) } : k;
 export function tariffLines(lines: { hs: string; origin?: string }[]): KwLine[] | undefined {
   if (!lines.length) return undefined;
   const out = lines.map((l) => kwFrom(lineOf(l.hs), l.origin));
@@ -1243,7 +1244,10 @@ const NO_CLAIM_FAILS: ReadonlySet<ClaimGroup> = new Set();
 export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false, who?: Who, unmet: ReadonlySet<ClaimGroup> = NO_CLAIM_FAILS, uplift = 1, cifKwd?: number) {
   const t = lineOf(l.hs);
   // (each line by its own group's claim: a failed Arab claim leaves a GCC line duty-free, audit 4 RL-03)
-  const gcc = GCC.includes(l.origin), arab = GAFTA.includes(l.origin), group: ClaimGroup | undefined = gcc ? "gcc" : arab ? "arab" : undefined;
+  // (each agreement as the table holds it: agreements.ts; one whose schedule Sila doesn't hold leaves the general rate,
+  // and the line says what it would owe under it, the anti-dumping duty alone: audit 228 KRC-01)
+  const under = agreementOf(l.origin), group: ClaimGroup | undefined = under?.claim, gcc = group === "gcc", arab = group === "arab";
+  const preference = under?.schedule === "not-loaded" ? under : undefined;
   const claimFails = !!group && unmet.has(group), free = !!group && !claimFails;
   // goods of GCC origin are duty-free under the customs union, and of Arab origin under GAFTA with its certificate;
   // a duty-free claim its group's certificate doesn't bear out (`unmet`, engine.ts originClaims) is estimated at the
@@ -1264,6 +1268,7 @@ export function dutyLine(l: Line, s: Pick<Shipment, "currency">, exempt = false,
   const cif = cifKwd ?? roundTo(HOME.currency.code, toKwd(l.value, l.currency ?? s.currency) * uplift);
   return {
     tariff: t, gcc, arab, free, claimFails, rate, exempt: exempt && !free, specific: !free && !exempt && !!t && t.rate === null, postponed,
+    agreement: !exempt ? preference : undefined,
     agencies: agencyNames(t?.agencies ?? []), prohibited: t ? barredBy(t) : [], antiDumping: ad, cifKwd: cif,
     uninstructed, uninstructedKwd: uninstructed ? roundTo(HOME.currency.code, cif * uninstructed.rate / 100) : 0,
     // (the anti-dumping duty apart, box 37B, on the same box 28 as the customs duty: audit R3-3-004)

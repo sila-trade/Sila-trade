@@ -14,6 +14,7 @@ import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
 import type { BlKind, CheckState, ChecklistItem, DeclState, DocType, Goods, ItemState, Layer, Milestone, Mode, Org, Payment, Profile, Question, Rule, Shipment, Stage } from "./types";
 import { financeable, GOODS_KINDS, MILESTONES, SALES } from "./types";
 import { latinDigits } from "./paper-number";
+import { agreement, agreementOf } from "./agreements";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
@@ -445,11 +446,11 @@ export const COUNTRY: Record<string, Bi> = {
 /** The countries for a picker, in the reader's alphabetical order. */
 export const countriesBy = (name: (x: Bi) => string, except: string[] = []) =>
   Object.entries(COUNTRY).filter(([k]) => !except.includes(k)).sort((x, y) => name(x[1]).localeCompare(name(y[1])));
-export const GCC = ["KW", "SA", "AE", "QA", "BH", "OM"];
-/** Greater Arab Free Trade Area members outside the GCC: goods of Arab origin enter Kuwait duty-free with an Arab certificate of origin. */
-export const GAFTA = ["EG", "JO", "LB", "MA", "TN", "DZ", "IQ", "SY", "SD", "LY", "YE", "PS"];
-/** How the goods' origin sets the certificate of origin and the duty: a GCC state, an Arab state under GAFTA, or elsewhere. */
-export const originGroup = (cc: string): "gcc" | "arab" | "other" => (GCC.includes(cc) ? "gcc" : GAFTA.includes(cc) ? "arab" : "other");
+/** The GCC states, and the Greater Arab Free Trade Area's members outside it, as the agreements table holds them (agreements.ts). */
+export const GCC = agreement("gcc").parties;
+export const GAFTA = agreement("gafta").parties;
+/** How the goods' origin sets the certificate of origin the checklist asks: its agreement's (the GCC's or the Arab one), else none. */
+export const originGroup = (cc: string | undefined): "gcc" | "arab" | "other" => agreementOf(cc)?.claim ?? "other";
 
 export const LAYER: Record<Layer, Bi> = {
   baseline: b("Baseline", "الأساس"),
