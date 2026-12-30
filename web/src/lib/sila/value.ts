@@ -115,7 +115,9 @@ function customsValueNow(st: Pick<State, "docs"> & Partial<Pick<State, "papers">
   const covers = [latest(st, s, "INSCERT"), latest(st, s, "INSPOL")].filter((d): d is Doc => !!d);
   const ins = covers.find((d) => d.premium !== undefined) ?? covers[0];
   // (to the port of entry: the forwarder's charges in Kuwait after arrival, where its invoice shows them, are no part of
-  // the customs value, GCC Valuation Rules Art. 1(5), WTO Valuation Agreement Art. 8.2; audit 228 KDL-01)
+  // the customs value, GCC Valuation Rules Art. 1(5), WTO Valuation Agreement Art. 8.2; audit 228 KDL-01. Under every
+  // term delivering inside Kuwait, CPT and CIP with the D terms, the same for its price's costs after import: the Rules of
+  // Implementation Art. 1 IV.C.1(b), incoterms.ts chargesAfterImport; KDL-09)
   const freight = part(sellerCarries(rule), fr, toThePort(fr), true);
   // (at the premium's own currency where it states one: run C14)
   const insurance = s.insured === false && !insuranceInPrice(rule) && ins?.premium === undefined ? { state: "none" as const, kwd: 0, declined: true as const }

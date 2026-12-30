@@ -475,7 +475,7 @@ export const PAYMENTS: { k: Payment; name: Bi; hint: Bi }[] = [
   { k: "lc", name: b("Letter of credit", "اعتماد مستندي"), hint: b("Your bank pays the supplier when its documents meet the credit's terms.", "يدفع بنككم للمورد عندما تطابق مستنداته شروط الاعتماد.") },
   // (no sale: samples, or goods replaced free of charge under a warranty; customs still values them, on the supplier's
   // proforma invoice stating their value for customs)
-  { k: "ncv", name: b("No commercial value", "بدون قيمة تجارية"), hint: b("Samples, or goods replaced free of charge: nothing is paid. The supplier's proforma invoice states their value for customs.", "عيّنات، أو بضاعة تُستبدل مجاناً: لا يُدفع شيء، وتذكر فاتورة المورد المبدئية قيمتها للجمارك.") },
+  { k: "ncv", name: b("No commercial value", "بدون قيمة تجارية"), hint: b("Samples, or goods replaced free of charge: nothing is paid for them. The supplier's proforma invoice states their value for customs. Customs duty is due at the tariff rate; samples for an exhibition can instead enter on temporary admission with a guarantee (GCC Common Customs Law, Art. 90).", "عيّنات، أو بضاعة تُستبدل مجاناً: لا يُدفع ثمنها، وتذكر فاتورة المورد المبدئية قيمتها للجمارك. وتُستحق الرسوم الجمركية وفق التعرفة، ويمكن إدخال عيّنات المعارض بدلاً من ذلك إدخالاً مؤقتاً مع ضمان (قانون الجمارك الموحد لدول مجلس التعاون، المادة 90).") },
 ];
 
 /** A documentary collection by its terms (URC 522): the documents against payment, or against acceptance of a draft. */
