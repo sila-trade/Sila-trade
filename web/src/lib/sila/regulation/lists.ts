@@ -78,6 +78,15 @@ export const IRAN_ARMS = ARMS;
  * found in force, December 2026).
  */
 export const IRAN_LISTED = ["28", "29", "38", "72", "73", "74", "75", "76", "81", "84", "85", "88", "90"] as const;
+/**
+ * The headings the items on S/2006/814 and S/2006/815 themselves fall in: radioactive elements and isotopes, heavy water,
+ * nuclear-grade graphite, zirconium and hafnium, beryllium, reactors and their fuel, reaction engines, machine tools, the
+ * furnaces, centrifuges and pumps of enrichment and reprocessing plants, spacecraft and launch vehicles, unmanned
+ * aircraft, navigation and guidance, and the measuring instruments both lists name. North Korea's full ban covers each
+ * (Res. 1718 (2006), para. 8(b)); Iran's condition reads their chapters, IRAN_LISTED.
+ */
+export const UN_LISTS_HEADINGS = ["2844", "2845", "3801", "8109", "8112", "8401", "8412", "8414", "8417", "8419", "8421", "8456", "8457", "8458",
+  "8459", "8460", "8461", "8462", "8463", "8464", "8465", "8514", "880260", "8806", "9014", "9022", "9026", "9031"] as const;
 
 /** Meat of all kinds, poultry and birds and their products: a halal slaughter certificate (PAFN Resolution 6/2023 Art. 18.7, 23). */
 export const MEAT_HS = ["0201", "0202", "0204", "0205", "0206", "0207", "0208", "0209", "0210", "1601", "1602"];

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { meets, REQUIREMENT, REQUIREMENTS, type FileFacts, type TariffLine, type Trigger } from "@core/regulation";
+import { UN_LISTS_HEADINGS } from "@core/regulation/lists";
 
 // Audit round 3, agent 2: a mechanical scope check (invariants.md I-32 to I-40). For each requirement whose instrument
 // names its goods by what they are (fresh or dried, chilled or frozen, a predator, smoking supplies), the goods the text
@@ -150,6 +151,7 @@ const SOURCES: Record<string, Found> = {
   "unsc-somali-charcoal": { where: "S/RES/2036 (2012) para 22; S/RES/2776 (2025) and 2806 (2025) para 14 (digitallibrary.un.org)", words: "Reaffirms its decision to ban the import and export of Somali charcoal, as set out in paragraph 22 of its resolution 2036 (2012)", result: "pass" },
   "unsc-iraq-heritage": { where: "S/RES/1483 (2003) para 7 (documents.un.org)", words: "a prohibition on trade in or transfer of ... Iraqi cultural property and other items of archaeological, historical, cultural, rare scientific, and religious importance illegally removed ... since ... 6 August 1990", result: "fail" },
   "unsc-syria-heritage": { where: "S/RES/2199 (2015) para 17 (UNESCO's reproduction)", words: "prevent the trade in Iraqi and Syrian cultural property and other items of archaeological, historical, cultural, rare scientific, and religious importance illegally removed ... from Syria since 15 March 2011", result: "fail" },
+  "pai-lamps-ban": { where: "PAI's ban on incandescent and halogen lamps, probably Ministerial Decision 60/2017 and Decision 19/2025: their texts not found online; to be obtained from PAI or Kuwait Al-Youm (audit 228 KRG-02)", words: "", result: "not found" },
   "unsc-dprk": { where: "S/RES/1718 (2006) para 8(a)(ii) and 8(b) (digitallibrary.un.org)", words: "all Member States shall prohibit the procurement of such items [the lists in S/2006/814 and S/2006/815 ...] from the DPRK ... whether or not originating in the territory of the DPRK", result: "fail" },
   "unsc-iran-arms": { where: "S/RES/1747 (2007) para 5, re-applied from 27 September 2025", words: "all States shall prohibit the procurement of such items from Iran", result: "pass" },
   "unsc-iran-listed": { where: "S/RES/1737 (2006) para 7", words: "Iran shall not export any of the items in documents S/2006/814 and S/2006/815 and ... all Member States shall prohibit the procurement of such items from Iran", result: "pass" },
@@ -218,8 +220,8 @@ describe("Third pass: every requirement whose text Sila doesn't hold was looked 
 describe("I-53: UN Security Council Resolution 1718 (2006) para 8(b): no procurement from the DPRK of the nuclear and missile lists' items", () => {
   // "(ii) All items, materials, equipment, goods and technology as set out in the lists in documents S/2006/814 and
   // S/2006/815 ... (b) ... all Member States shall prohibit the procurement of such items from the DPRK": the same lists
-  // as Resolution 1737 (2006) para 7 for Iran, whose headings Sila holds in unsc-iran-listed
-  const listed = (REQUIREMENT["unsc-iran-listed"].when as { all: [{ hs: string[] }] }).all[0].hs;
+  // as Resolution 1737 (2006) para 7 for Iran: the headings they fall in (lists.ts UN_LISTS_HEADINGS)
+  const listed = UN_LISTS_HEADINGS;
   const inside = (l: Line) => (listed.some((p) => l.code.startsWith(p)) ? true : undefined);
   it("every line of the lists' headings, from the DPRK", () => expect(parts("unsc-dprk", inside, { ...FILE, origin: "KP", from: "KP" }).missing).toEqual([]));
 });

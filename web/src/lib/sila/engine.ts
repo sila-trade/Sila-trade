@@ -3508,7 +3508,7 @@ export function originClaim(st: Pick<State, "docs" | "orgs">, s: Shipment, want?
   // doesn't take an Arab origin away by itself: goods made in one have none, and goods only stored or transhipped in one
   // under customs control keep it, shown by a through bill of lading or the zone's customs certificate; customs decides
   // (audit 228 KRC-09)
-  const arabZone = (said: Bi): { state: "open"; detail: Bi } => ({ state: "open", detail: renderBi(msg("engine.origin.arabZone", { said: { text: said } })) });
+  const arabZone = (said: Bi): { state: "open"; detail: Bi } => ({ state: "open", detail: renderBi(msg("engine.origin.arabZone", { said: { text: said }, bl: { docType: "BL" } })) });
   if (group === "arab" && (coo || s.origin.freeZone || zone)) proofs.push({ key: "zone", cite: roo,
     need: catalogued("engine.origin.arabZoneNeed"),
     ...(producer?.freeZone ? { state: "fails" as const, detail: renderBi(msg("engine.origin.freeZone", { who: { org: producer.id, or: msg("part.seller") }, zone: { text: producer.freeZone } }), { st }) }

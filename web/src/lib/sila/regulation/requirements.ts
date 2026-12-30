@@ -8,8 +8,13 @@ import type { Trigger } from "./trigger";
 
 // initials of a body spelled out the first time a text uses them (spell.ts)
 const b = (en: string, ar: string): Bi => ({ en: spellOut(en), ar });
-/** Halal-list headings a food may or may not be made with animal ingredients under: soups and broths, stuffed pasta. */
-const MAYBE_ANIMAL = ["2104", "190220"];
+/**
+ * Food headings that may or may not be made with ingredients of animal origin (gelatin, animal fat, rennet): soups and
+ * broths, stuffed pasta, cheese, sugar confectionery, chocolate, bread and biscuits, ice cream, and other food
+ * preparations. The code can't tell, so the importer answers it; made with them, the halal certificate is the file's
+ * (PAFN Resolution 6/2023, Arts. 18 and 26; audit 228 KRG-04).
+ */
+export const MAYBE_ANIMAL = ["2104", "190220", "0406", "1704", "1806", "1905", "2105", "2106"];
 
 // What the law requires of an import, as data (docs/adr/0025, regulation/README.md): the one place Sila's regulatory
 // requirements live. Each requirement says what brings it in (the trigger: the agencies Kuwait's tariff names on a goods
@@ -262,7 +267,9 @@ export const REQUIREMENTS: Requirement[] = [
   R("pafn-halal-animal", "pafn", { all: [{ kgac: [2] }, { hs: MAYBE_ANIMAL }] }, "document", b("An original halal certificate from an Islamic body Kuwait accredits (accredited by the GCC Accreditation Center and one other Gulf state), where the food is made with meat, fats or other ingredients of animal origin", "شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت (معتمدة من مركز الاعتماد الخليجي ودولة خليجية أخرى)، إن دخل في تصنيع الغذاء لحوم أو دهون أو مكونات حيوانية"),
     "with-documents", [...pafn("18", "26"), ...cite("pafn-arrival-docs", "13"), ...cite("pafn-halal-guide", "7.20")], "text", { doc: "HALAL", by: "exporter",
       ask: { rule: "G-HALAL-ANIMAL", owner: "exporter", due: "before_shipping", goods: ["meat"], note: b("From an approved halal certifier", "من جهة اعتماد حلال معترف بها"),
-        optional: b("If the food is made with meat, fats or other ingredients of animal origin: an original halal certificate from an Islamic body Kuwait accredits", "إن دخل في تصنيع الغذاء لحوم أو دهون أو مكونات حيوانية: شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت") } }),
+        optional: b("If the food is made with meat, fats or other ingredients of animal origin (gelatin, animal fat, rennet): an original halal certificate from an Islamic body Kuwait accredits", "إن دخل في تصنيع الغذاء لحوم أو دهون أو مكونات حيوانية (جيلاتين أو دهون حيوانية أو منفحة): شهادة حلال أصلية من جهة إسلامية معتمدة لدى الكويت") },
+      // (without it, PAFN holds the consignment: said as a warning, the file goes on; KRG-04)
+      unmet: { what: b("PAFN holds the consignment", "تحجز الهيئة العامة للغذاء والتغذية الإرسالية"), cite: pafn("18") } }),
   R("pafn-temperature", "pafn", { all: [{ kgac: [2] }, { hs: COLD_CHAIN }] }, "document", b("Records of the temperature the chilled or frozen food travelled at, paper or electronic, for the whole journey", "سجلات قراءة درجات الحرارة أثناء النقل للأغذية المبردة والمجمدة، ورقية أو إلكترونية، طيلة فترة النقل"),
     "with-documents", pafn("1", "18"), "text", { doc: "TEMP", by: "carrier",
       ask: { rule: "G-TEMP", owner: "agent", due: "before_declaration", goods: ["meat"], modes: ["sea", "air"], note: b("The logger's record of the temperature in the container or hold for the whole journey, from the carrier", "سجل جهاز تسجيل الحرارة في الحاوية أو العنبر طيلة الرحلة، من الناقل") } }),

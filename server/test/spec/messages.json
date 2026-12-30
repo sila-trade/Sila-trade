@@ -343,6 +343,24 @@
    ]
   },
   {
+   "en": "{name} asks for the halal certificate",
+   "ar": "{name} تطلب شهادة الحلال",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for the halal certificate · {file}",
+   "ar": "{name} تطلب شهادة الحلال · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
+   ]
+  },
+  {
    "en": "{name} asks for the technical inspection report (KUCAS)",
    "ar": "{name} تطلب تقرير الفحص الفني (KUCAS)",
    "to": [

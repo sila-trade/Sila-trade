@@ -7,6 +7,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { BODY_BY_KGAC, bodyShort, citeText } from "@core/law";
 import { askedBy, fileMeets, GOODS_RULE_ORDER, GROUPS, meets, readsLines, REQUIREMENTS, type FileFacts, type TariffLine } from "@core/regulation";
 import { CHEMICAL_PRODUCTS, COLD_CHAIN, FISH_SHRIMP, LIVE_ANIMALS, NATURAL_FERTILISERS, onList } from "@core/regulation/lists";
+import { MAYBE_ANIMAL } from "@core/regulation/requirements";
 import { stepDetail, stepTitle } from "@core/process";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -132,12 +133,12 @@ describe("across the whole tariff, each rule asks on the goods its law covers", 
     expect(hits("G-CHEM").some((l) => l.code === "720410000000")).toBe(true);
   });
 
-  it("halal: required on meat; on soups and stuffed pasta, asked as a question at opening (audit t6-15)", () => {
+  it("halal: required on meat; on food that may or may not be made with animal ingredients, asked as a question at opening (audit t6-15, 228 KRG-04)", () => {
     const halal = hits("G-HALAL"), maybe = hits("G-HALAL-ANIMAL");
     expect(halal.some((l) => l.code === "020130000000")).toBe(true);
-    expect(halal.some((l) => l.code.startsWith("2104") || l.code.startsWith("190220"))).toBe(false);
+    expect(halal.some((l) => onList(MAYBE_ANIMAL, l.code))).toBe(false);
     expect(maybe.length).toBeGreaterThan(0);
-    expect(maybe.every((l) => l.code.startsWith("2104") || l.code.startsWith("190220"))).toBe(true);
+    expect(maybe.every((l) => onList(MAYBE_ANIMAL, l.code))).toBe(true);
     expect(goods.find((r) => r.id === "G-HALAL-ANIMAL")?.optional?.en).toMatch(/meat, fats or other ingredients of animal origin/);
   });
 
