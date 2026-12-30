@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { COMMANDS } from "@core/actions";
 import { landFilingLapse } from "@core/engine";
+import { kwDays } from "../../web/src/lib/format";
+import { PERIODS } from "@core/periods";
 import { resetEnv, setEnv } from "@core/env";
 import { overviewWords } from "@core/file-words";
 import { seed } from "@core/seed";
@@ -32,9 +35,28 @@ describe("a land declaration filed before arrival says the day customs cancels i
     const s = filed({ eta: "2099-01-01T08:00:00.000Z" }), w = overviewWords(st, s).declaration!;
     const day = landFilingLapse(s)!;
     // (the customs system may cancel it, never said as certain: audit 228 KWF-09)
-    expect(w.en).toMatch(/Filed ahead of the goods \(Customs Instruction 24\/2026\): the customs system may cancel it if they haven't arrived by .+, so check its status there/);
+    expect(w.en).toMatch(/Filed ahead of the goods \(Customs Instruction 24\/2026\): the customs system may cancel it if the goods are not in by .+, so check its status there/);
     expect(w.ar).toContain("التعليمات الجمركية 24/2026");
     expect(day.slice(0, 10)).toBe("2026-10-31");
     expect(overviewWords(st, { ...s, mode: "sea" }).declaration!.en).not.toMatch(/cancel/);
+  });
+  // every day from the filing to five days past the window: its importer and broker are reminded only within the days
+  // before it ends and once it has passed, each once, and nothing else on the file moves (audit 228 KWF-09)
+  it("the reminder goes in its days only, once before the window ends and once after", () => {
+    const s = st.shipments.find((x) => x.id === base.id)!;
+    Object.assign(s, filed({ eta: "2099-01-01T08:00:00.000Z" }));
+    const lapse = landFilingLapse(s, now)!, start = Date.parse("2026-10-01T09:00:00.000Z"), seen: string[] = [];
+    for (let d = 0; d <= 35; d++) {
+      const at = start + d * 86_400_000, before = new Set(st.notices.map((n) => n.id)), state = s.declaration.state;
+      setEnv({ fabricate: false, now: () => at }); COMMANDS.remindDue(st, null as never);
+      const sent = st.notices.filter((n) => !before.has(n.id) && /-day window/.test(n.title.en) && n.title.en.endsWith(s.id));
+      const left = kwDays(lapse, at), due = left < 0 ? "past" : left <= PERIODS.landFilingRemindDays ? "soon" : "";
+      if (sent.length) seen.push(due);
+      if (!due) expect(sent, `day ${d}`).toEqual([]);
+      expect(new Set(sent.map((n) => n.org)), `day ${d}`).toEqual(sent.length ? new Set([s.importer, s.broker].filter(Boolean)) : new Set());
+      expect(s.declaration.state).toBe(state);
+    }
+    expect(seen).toEqual(["soon", "past"]);
+    resetEnv(); setEnv({ fabricate: false });
   });
 });
