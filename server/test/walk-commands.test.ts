@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { actedOnLink, COMMANDS, type CommandName, isSigned, noteWork, type SignedAct } from "@core/actions";
 import { statementOf } from "@core/statement";
+import { GTC_EARLIER, GTC_MATERIAL, GTC_VERSION } from "@core/gtc";
 import { inReleaseOrder } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import type { Actor } from "@core/policy";
@@ -92,9 +93,12 @@ const recorded = () => fs.readdirSync(DIR).filter((f) => f.endsWith(".json")).so
 const DAY = 86_400_000;
 /** The walk's day moved to today, whole days, every date in the state with it: the server's own reads by the database's
  * clock (the newest notices for a digest, the files arriving soon) then read the walk's file as the walk had it. */
+const TERMS_VERSIONS = new Set<string>([GTC_VERSION, GTC_MATERIAL, ...GTC_EARLIER]);
 function today(text: string, from: number) {
   const days = Math.round((Date.now() - from) / DAY);
   const moved = text.replace(/"(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2}))?"/g, (all, d: string, t?: string) => {
+    // (a version of the GT&C is named by its day, but is a name, never a date to move: gtc.ts)
+    if (!t && TERMS_VERSIONS.has(d)) return all;
     const ms = Date.parse(d + (t ?? "T00:00:00Z"));
     if (Number.isNaN(ms)) return all;
     const x = new Date(ms + days * DAY).toISOString();
