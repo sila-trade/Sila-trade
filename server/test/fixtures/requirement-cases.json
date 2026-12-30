@@ -1920,5 +1920,17 @@
    ],
    "originGroup": "gcc"
   }
+ },
+ "pai-lamps-ban": {
+  "hs": "853922000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
  }
 }

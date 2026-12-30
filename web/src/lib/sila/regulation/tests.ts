@@ -188,7 +188,7 @@ export const GROUPS: Group[] = [
       { what: b("Safety and interchangeability of self-ballasted LED lamps", "سلامة مصابيح LED ذاتية التشغيل وقابليتها للتبديل"), basis: "IEC 62560" },
       { what: b("Performance: power, light output, colour and lumen maintenance, as claimed", "الأداء: القدرة وشدة الإضاءة واللون وثبات الإضاءة كما هو مُعلن"), basis: "IEC 62612" },
       { what: b("Electromagnetic disturbance", "الاضطرابات الكهرومغناطيسية"), basis: "CISPR 15" },
-    ], inspect: [b("Not an incandescent or halogen lamp for general lighting (banned since 2017 and 2019)", "ليست مصباحاً متوهجاً أو هالوجينياً للإنارة العامة (محظورة منذ 2017 و2019)"), MAINS, b("Rated power, cap type and markings as declared", "القدرة المقننة ونوع القاعدة والعلامات كما هو مُعلن"), MARKED],
+    ], inspect: [b("Not an incandescent or halogen lamp for general lighting, which PAI may ban", "ليست مصباحاً متوهجاً أو هالوجينياً للإنارة العامة، مما قد تحظره الهيئة"), MAINS, b("Rated power, cap type and markings as declared", "القدرة المقننة ونوع القاعدة والعلامات كما هو مُعلن"), MARKED],
     sources: [SRC.kucas, SRC.kucasSheet, SRC.iec62612] },
   { id: "luminaires", agency: "pai", scheme: "kucas", hs: ["9405"], goods: b("Luminaires and lamp holders", "وحدات الإنارة وحوامل المصابيح"),
     tests: [

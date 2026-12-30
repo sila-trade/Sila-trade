@@ -126,7 +126,7 @@ describe("every check Sila runs on the documents", () => {
   it("says its rule and the law it rests on (or the practice decision it applies)", () => {
     // the checks the engine makes (an origin claim's own proofs aside: they cite their agreement's articles themselves)
     const src = fs.readFileSync(new URL("../../web/src/lib/sila/engine.ts", import.meta.url), "utf8");
-    const proofs = new Set(["form", "issued", "producer", "maker", "zone"]);
+    const proofs = new Set(["form", "issued", "producer", "maker", "zone", "age"]);
     // (written as a literal, or by its name in the CHECK constant: audit DOC-003)
     const named = Object.fromEntries([...(/export const CHECK = \{([^}]*)\}/.exec(src)?.[1] ?? "").matchAll(/(\w+): "([a-z][a-z0-9-]*)"/g)].map((m) => [m[1], m[2]]));
     const keys = [...new Set([...[...src.matchAll(/key: "([a-z][a-z0-9-]*)"/g)].map((m) => m[1]), ...[...src.matchAll(/key: CHECK\.(\w+)/g)].map((m) => named[m[1]]).filter(Boolean)])].filter((k) => !proofs.has(k));

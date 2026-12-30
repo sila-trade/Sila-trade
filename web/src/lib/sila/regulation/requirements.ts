@@ -436,6 +436,9 @@ export const REQUIREMENTS: Requirement[] = [
   // PAI's notices to importers on its Tabeq page, each one rule (round 2 FG-114)
   R("pai-quality-mark", "pai-ksm", { all: [{ hs: QUALITY_MARK }, { from: "2026-06-22" }] }, "licence", b("Rebar, Portland cement, white brick and concrete block carry the Kuwait Quality Mark, under the maker's licence from PAI", "يحمل حديد التسليح والأسمنت البورتلاندي والطابوق الأبيض والطابوق الخرساني علامة الجودة الكويتية، بترخيص من الهيئة العامة للصناعة للمصنّع"),
     "before-shipment", [...cite("pai-ksm-announcements", "1"), ...cite("pai-imported-conformity", "10"), ...cite("pai-md-16-2025")], "text", { by: "exporter" }),
+  // (incandescent and halogen lamps: a warning while the ban's text isn't read, never a ban with its days; KRG-02)
+  R("pai-lamps-ban", "pai-ksm", { hs: ["853921", "853922", "853929"] }, "prohibition", b("PAI may ban incandescent and halogen lamps for general lighting at 230-240 V; the basis is being confirmed", "قد تحظر الهيئة العامة للصناعة المصابيح المتوهجة والهالوجينية للإنارة العامة بجهد 230-240 فولت؛ ويجري التحقق من سند الحظر"),
+    "before-import", cite("pai-lamps-ban"), "secondary", { by: "importer" }),
   R("pai-cement-date", "pai-ksm", { hs: PORTLAND_CEMENT }, "inspection", b("Every bag of Portland cement carries its date of manufacture, and the shipment's documents state it (KWS GSO 1914/2010)", "يُكتب تاريخ التصنيع على جميع أكياس الأسمنت البورتلاندي، ويُذكر في مستندات الشحنة (KWS GSO 1914/2010)"),
     "with-documents", cite("pai-imported-conformity", "7"), "text", { by: "exporter" }),
   R("pai-brick-invoice", "pai-ksm", { all: [{ hs: CONCRETE_BLOCKS }, { from: "2022-04-24" }] }, "inspection", b("The invoice for bricks states their density, class and dimensions", "تذكر فاتورة الطابوق كثافته وتصنيفه وأبعاده"),
