@@ -603,7 +603,9 @@ export type Doc = {
   /** the freight as the transport document states it: prepaid, or collect at destination */
   freight?: "prepaid" | "collect";
   flight?: string;
+  /** a road consignment note's lorry: its tractor's plate, and its trailer's or semi-trailer's (audit 228 KRL-06) */
   plate?: string;
+  trailer?: string;
   /** a TIR carnet: its holder, the haulier, as the carnet names it, and the customs seals on the load compartment */
   haulier?: string;
   seals?: string;

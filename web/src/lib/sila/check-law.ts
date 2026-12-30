@@ -92,6 +92,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("kw-dl-28-1980", "185") },
   "named-port": { rule: catalogued("checkLaw.namedPort"),
     cite: cite("icc-incoterms-2020") },
+  "lorries": { rule: catalogued("checkLaw.lorries"),
+    cite: cite("kw-md-81-1976", "57") },
   "terms-carriage": { rule: catalogued("checkLaw.termsCarriage"),
     cite: cite("icc-incoterms-2020") },
   notify: { rule: renderBi(msg("checkLaw.notify", { il: { docType: "IL" } })),

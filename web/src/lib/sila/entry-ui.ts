@@ -237,6 +237,7 @@ export const ENTRY_UI = {
   afterSight: b("Sight (presentation)", "الاطلاع (التقديم)"),
   toleranceLess: b("Tolerance on the amount, % less (empty if none)", "التفاوت في المبلغ، % نقصاً (اتركوه فارغاً إن لم يوجد)"),
   truckPlate: b("Truck plate", "لوحة الشاحنة"),
+  trailerPlate: b("Trailer plate", "لوحة المقطورة"),
   issuingAssociation: b("Issuing association", "الجمعية المُصدِرة"),
   carnetHolder: b("Holder (the haulier), with its TIR identification number", "صاحب الدفتر (الناقل) ورقم تعريفه في نظام TIR"),
   carnetValidUntil: b("Valid for acceptance at the office of departure until", "صالح للقبول في مكتب المغادرة حتى"),

@@ -119,6 +119,7 @@ export const askEachForWords = (st: Pick<State, "orgs">, by: string[]): Bi => {
 /** Taking an invoice not sent yet off the file. */
 /** A further health certificate for goods its first doesn't cover, and one nobody sent taken off again (KRL-01). */
 export const addCertificateWords = (): Bi => renderBi(msg("checklist.addCertificate", { cert: { docType: "HEALTH" } }));
+export const addLorryWords = (): Bi => renderBi(msg("checklist.addLorry", { note: { docType: "CMR" } }));
 export const dropCertificateWords = (label: Bi): Bi => renderBi(msg("checklist.dropCertificate", { label: { name: label } }));
 export const dropInvoiceWords = (n: string | number): Bi => renderBi(msg("checklist.dropInvoiceWords.1", { n: { code: `${n}` } }));
 /** Sharing a document received on the file with another company on it. */

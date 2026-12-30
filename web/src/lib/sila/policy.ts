@@ -109,8 +109,13 @@ export const saleBeforeRelease = (s: Shipment) => !(financingKind(s) === "muraba
  * veterinary authority, the grain's from the agriculture one; audit 228 KRL-01): by the importer's side, while the file
  * is prepared, where it asks one. One nobody sent yet can be taken off again.
  */
-export const canAddCertificate = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && beingPrepared(s)
-  && onImporterSide(s, a.org) && !!person(st, a) && s.checklist.some((i) => i.type === "HEALTH" && !i.also);
+/** a further document of its type: a health certificate for goods the first doesn't cover, or a road consignment note
+ * for the next lorry, one note per vehicle (audit 228 KRL-01, KRL-06) */
+export const canAddCertificate = (st: St, a: Actor, s: Shipment, type: AddedAgain = "HEALTH") => !isCancelled(s) && !isClosed(s) && beingPrepared(s)
+  && onImporterSide(s, a.org) && !!person(st, a) && s.checklist.some((i) => i.type === type && !i.also);
+/** the documents a file can take more of, beside the first: see canAddCertificate */
+export const ADDED_AGAIN = ["HEALTH", "CMR"] as const;
+export type AddedAgain = (typeof ADDED_AGAIN)[number];
 export const canAddSupplier = (st: St, a: Actor, s: Shipment) => !isCancelled(s) && !isClosed(s) && beingPrepared(s)
   && onImporterSide(s, a.org) && !!person(st, a) && !!s.exporter && OUTSIDE_BANKS.includes(s.payment as Payment);
 /**

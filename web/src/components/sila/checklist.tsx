@@ -31,7 +31,7 @@ import { appointStage } from "./appoint";
 import { GoodsPicker } from "./tariff-codes";
 import { versionWords } from "@/lib/sila/doc-words";
 import { brokerTurn, checklistCard } from "@/lib/sila/checklist-card";
-import { addCertificateWords, askForWords, brokerAskWords, checklistRowWords, dropCertificateWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, shareTitle } from "@/lib/sila/checklist-words";
+import { addCertificateWords, addLorryWords, askForWords, brokerAskWords, checklistRowWords, dropCertificateWords, dropInvoiceWords, exemptionLine, exemptWords, agentPickerWords, nameAgentWords, shareTitle } from "@/lib/sila/checklist-words";
 import { CHECKLIST_UI } from "@/lib/sila/doc-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { NewCompanyFields, newCompany, newCompanyOk } from "./new-company";
@@ -215,7 +215,7 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
   const ow = otherSuppliersWords("");
   const parts = [...new Set(s.checklist.filter((i) => i.part).map((i) => i.part!))];
   const unsent = parts.filter((n) => s.checklist.filter((i) => i.part === n).every((i) => !docIn(i) && toSend(i)) && canDropInvoice(me.st, me.actor, s, n));
-  const others = canAddSupplier(me.st, me.actor, s), certs = canAddCertificate(me.st, me.actor, s);
+  const others = canAddSupplier(me.st, me.actor, s), certs = canAddCertificate(me.st, me.actor, s), lorries = canAddCertificate(me.st, me.actor, s, "CMR");
   // the suppliers the importer knows, besides the file's own
   const known = Object.values(me.st.orgs).filter((o) => o.kind === "trading" && o.profile === "exporter" && !o.removed && o.id !== s.exporter);
   // (a GCC or Arab supplier's origin is a duty-free claim: stated, as for the first supplier)
@@ -230,6 +230,9 @@ export function MoreInvoices({ s, me }: { s: Shipment; me: Me }) {
         {certs && <button onClick={() => addCertificate(me.actor, s.id)} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(addCertificateWords())}</button>}
         {certs && s.checklist.filter((i) => i.type === "HEALTH" && i.also && !i.part && !docIn(i) && toSend(i)).map((i) =>
           <button key={i.key} onClick={() => addCertificate(me.actor, s.id, i.also)} className={cx(btn.ghost, "px-3 py-1.5")}>{say(dropCertificateWords(i.label))}</button>)}
+        {lorries && <button onClick={() => addCertificate(me.actor, s.id, undefined, "CMR")} className={cx(btn.secondary, "px-3 py-1.5")}><Plus className="size-4" />{say(addLorryWords())}</button>}
+        {lorries && s.checklist.filter((i) => i.type === "CMR" && i.also && !i.part && !docIn(i) && toSend(i)).map((i) =>
+          <button key={i.key} onClick={() => addCertificate(me.actor, s.id, i.also, "CMR")} className={cx(btn.ghost, "px-3 py-1.5")}>{say(dropCertificateWords(i.label))}</button>)}
       </div>
       {other && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">

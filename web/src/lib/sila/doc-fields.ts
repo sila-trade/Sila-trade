@@ -257,7 +257,9 @@ export function docFields(type: DocType): Row[] {
     // a road or rail note's date the goods were taken over (Art. 24(a)(ii)); audit DOC-005
     if (AIR.includes(type)) add(day("onBoard", ui(ACTUAL_FLIGHT_DATE), { start: () => "" }));
     if (ROAD.includes(type)) add(day("onBoard", ui(ENTRY_UI.takenOverIfNotIssue), { start: () => "" }));
-    if (ROAD.includes(type)) add(text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }));
+    if (ROAD.includes(type)) add(text("plate", ui(ENTRY_UI.truckPlate), { ltr: true, start: () => "" }), text("trailer", ui(ENTRY_UI.trailerPlate), { ltr: true, start: () => "", read: undefined }));
+    // (the trailer's plate typed by its sender: the reader reads the plate line as the note prints it, the truck's with
+    // its trailer's after it; audit 228 KRL-06)
     // (the road carrier's note on the CMR Convention's form, named so only then: audit 228 KDT-10)
     if (type === "CMR") add({ key: "cmrForm", widget: "check", label: ui(ENTRY_UI.onCmrForm), wide: true });
     // the particulars the manifest carries (Common Customs Law Art. 30(b): packages, gross weight, port of loading; audit

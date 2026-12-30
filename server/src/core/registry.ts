@@ -8,6 +8,7 @@ import { OPERATOR } from "@core/gov";
 import { researchIds, type ResearchRecord } from "@core/regulation/research";
 import { paperNumber, paperNumberSql } from "@core/paper-number";
 import { ONCE_KINDS } from "@core/engine";
+import { ADDED_AGAIN } from "@core/policy";
 
 // Every command the API accepts: its arguments (checked before the rules see them), what it reads from the database,
 // and who may send it. The rules themselves check policy.ts as they run; this is the outer wall (docs/adr/0003).
@@ -378,7 +379,7 @@ export const TYPED = {
   markManifestFix: spec(t(id, z.enum(MANIFEST_FIX), text(T.paperNo)), onFile),
   markInvoiceOriginal: spec(t(id, z.boolean()), onFile),
   answerVehicleException: spec(t(id, z.enum(VEHICLE_EXCEPTION_ANSWERS)), onFile),
-  addCertificate: spec(t(id, z.number().int().min(2).max(20).optional()), onFile),
+  addCertificate: spec(t(id, z.number().int().min(2).max(20).optional(), z.enum(ADDED_AGAIN).optional()), onFile),
   answerBankRelease: spec(t(id, z.boolean()), onFile),
   correctRelease: spec(t(id, z.object({ ref: z.string().trim().max(40).optional(), on: iso.optional(), off: z.boolean().optional() }).strict(), text(T.note)), onFile),
   correctCourier: spec(t(id, z.string().trim().max(80), z.string().trim().max(80), text(T.note)), onFile, { link: true }),

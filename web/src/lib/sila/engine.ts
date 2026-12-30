@@ -1315,6 +1315,12 @@ export const creditBank = (st: Pick<State, "docs" | "orgs">, s: Shipment): strin
 /** Documents each supplier (each invoice) sends its own of, read together: the invoice, its packing list, its certificate
  * of origin, and a certificate the goods of more than one supplier need (the owner, 6 November: each exporter obtains its
  * own for its own goods). */
+/** a document of which the file holds one per vehicle: the road consignment note, one per lorry (audit 228 KRL-06); read
+ * together as the parted ones are, once each is in */
+export const PER_VEHICLE: readonly DocType[] = ["CMR"];
+/** the most a loaded goods vehicle may weigh in all, standing (Traffic Regulations, Ministerial Decree 81/1976, Art.
+ * 57(3) as replaced by Ministerial Decree 148/2008; law.ts kw-md-81-1976) */
+export const LORRY_MAX_KG = 45_000;
 export const PARTED: readonly DocType[] = [...new Set<DocType>(["INV", "PL", "COO", "WEIGHT", ...LIBRARY.filter((e) => e.family === "certificates").map((e) => e.type)])];
 
 /**
@@ -1336,7 +1342,7 @@ export function issuedAfterShipping(st: Pick<State, "docs">, d: Pick<Doc, "date"
 }
 
 export function docOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment, type: DocType): Doc | undefined {
-  if (PARTED.includes(type)) {
+  if (PARTED.includes(type) || PER_VEHICLE.includes(type)) {
     const parts = partDocs(st, s, type);
     if (parts.length > 1) return together(parts);
   }
@@ -1616,7 +1622,9 @@ function together(ds: Doc[]): Doc {
   const all = <K extends "batches" | "models">(k: K) => (ds.some((d) => d.covers?.[k]?.length) ? [...new Set(ds.flatMap((d) => d.covers?.[k] ?? []))] : undefined);
   const covers = ds.some((d) => d.covers) ? { packages: covered("packages"), netKg: covered("netKg"), grossKg: covered("grossKg"), qty: covered("qty"), batches: all("batches"), models: all("models"),
     lines: ds.every((d) => d.covers?.lines?.length) ? [...new Set(ds.flatMap((d) => d.covers!.lines!))].sort((a, b) => a - b) : undefined } : undefined;
-  return { ...ds[0], number: listIn(ds.map((d) => d.number), "en", { and: false }), lines, total: oneCurrency ? sum("total") : undefined,
+  // (each lorry's plates, one note per lorry: audit 228 KRL-06)
+  const plates = (k: "plate" | "trailer") => (ds.some((d) => d[k]?.trim()) ? listIn([...new Set(ds.map((d) => d[k]?.trim()).filter((x): x is string => !!x))], "en", { and: false }) : undefined);
+  return { ...ds[0], number: listIn(ds.map((d) => d.number), "en", { and: false }), lines, total: oneCurrency ? sum("total") : undefined, plate: plates("plate"), trailer: plates("trailer"),
     packages: sum("packages"), grossKg: sum("grossKg"), netKg: sum("netKg"), afterImport: after, marks, parts: ds.length, ...(covers ? { covers } : {}) };
 }
 
@@ -1629,6 +1637,8 @@ function wholeDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s:
   // (in parts, every part is in, the first supplier's among them: a further supplier's alone is no whole, and was sent
   // back for the lines of goods it never sold, a walk of two suppliers named at opening)
   const items = s.checklist.filter((i) => i.type === type && !i.question), parted = items.some((i) => !!i.part);
+  // (one note per lorry: the whole load once every lorry's note is in)
+  if (PER_VEHICLE.includes(type)) return d && items.every((i) => !!i.doc) ? d : undefined;
   return d && (!PARTED.includes(type) || items.every((i) => !!i.doc || (!i.part && !parted))) ? d : undefined;
 }
 
@@ -2184,7 +2194,8 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     // (goods in bulk come in no packing list: the weight certificate weighs them, against the bill; manual run M10, 13
     // November: bulk cement's check waited on documents a bulk file never has, "1 waiting" beside "All in 8/8")
-    const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), s.bulk ? docOf(st, s, "WEIGHT") : undefined, tr].filter(Boolean) as Doc[]).filter((d) => kgOf(d) > 0 || pkOf(d) > 0);
+    const whole = tr && PER_VEHICLE.includes(tr.type) ? wholeDocOf(st, s, tr.type) : tr;
+    const ds = ([inParts(st, s) ? undefined : wholeDocOf(st, s, "INV"), wholeDocOf(st, s, "PL"), s.bulk ? docOf(st, s, "WEIGHT") : undefined, whole].filter(Boolean) as Doc[]).filter((d) => kgOf(d) > 0 || pkOf(d) > 0);
     if (ds.length < 2) checks.push({ key: "weights", label: checkLabel("weights"), state: "pending", detail: s.bulk
       ? renderBi(msg("engine.n2", { d: { docType: "WEIGHT" } }))
       : renderBi(msg("engine.n3", { d: { docType: "PL" } })), docs: [] });
@@ -2195,6 +2206,13 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       if (!ok) detail = weightMismatch(s, ds);
       checks.push({ key: "weights", label: checkLabel("weights"), state: ok ? "pass" : "fail", detail, docs: ds.map((d) => d.id) });
     }
+  }
+  // 1b. each lorry's goods within what a loaded goods vehicle may weigh in all: a note whose goods alone weigh more is over
+  // it on any lorry (Traffic Regulations Art. 57(3); audit 228 KRL-06). A warning: the decision is the traffic police's
+  {
+    const over = PER_VEHICLE.flatMap((t) => partDocs(st, s, t)).filter((d) => (d.grossKg ?? 0) > LORRY_MAX_KG);
+    if (over.length) checks.push({ key: "lorries", label: checkLabel("lorries"), state: "warn", docs: over.map((d) => d.id),
+      detail: renderBi(msg("check.lorryOver", { notes: { list: over.map((d) => ({ msg: msg("check.lorryNote", { doc: { docType: d.type, short: true, title: true }, plate: { code: [d.plate, d.trailer].filter(Boolean).join(" / ") }, kg: { code: fmt(d.grossKg!) } }) })) }, max: { code: fmt(LORRY_MAX_KG) } })) });
   }
   // 2. HS codes are lines of Kuwait's 12-digit tariff (the format alone until the tariff has loaded)
   {
