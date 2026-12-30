@@ -1,0 +1,46 @@
+{
+ "type": "PL",
+ "language": "arabic",
+ "stated": {
+  "number": "SZA-INV-88213-PL",
+  "date": "2026-12-01",
+  "lines": [
+   {
+    "desc": {
+     "en": "شواحن هواتف"
+    },
+    "hs": "8504.40",
+    "packages": 50,
+    "netKg": 410,
+    "grossKg": 455
+   },
+   {
+    "desc": {
+     "en": "كابلات شحن"
+    },
+    "hs": "8544.42",
+    "packages": 40,
+    "netKg": 320,
+    "grossKg": 352
+   },
+   {
+    "desc": {
+     "en": "بطاريات متنقلة"
+    },
+    "hs": "8507.60",
+    "packages": 60,
+    "netKg": 300,
+    "grossKg": 336
+   },
+   {
+    "desc": {
+     "en": "محولات كهرباء"
+    },
+    "hs": "8504.40",
+    "packages": 30,
+    "netKg": 240,
+    "grossKg": 264
+   }
+  ]
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "type": "PL",
+ "language": "arabic",
+ "stated": {
+  "number": "SAD-EX-26-4410-PL",
+  "date": "2026-11-14",
+  "lines": [
+   {
+    "desc": {
+     "en": "أفخاذ دجاج مجمدة"
+    },
+    "hs": "0207.14",
+    "packages": 1200,
+    "netKg": 12000,
+    "grossKg": 12600
+   },
+   {
+    "desc": {
+     "en": "صدور دجاج مجمدة"
+    },
+    "hs": "0207.14",
+    "packages": 800,
+    "netKg": 8000,
+    "grossKg": 8420
+   },
+   {
+    "desc": {
+     "en": "دجاج كامل مجمد"
+    },
+    "hs": "0207.12",
+    "packages": 1500,
+    "netKg": 15000,
+    "grossKg": 15750
+   }
+  ]
+ }
+}

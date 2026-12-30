@@ -1,0 +1,22 @@
+{
+ "arabic ocr": {
+  "agreed": 69,
+  "total": 111,
+  "share": 0.622
+ },
+ "arabic text": {
+  "agreed": 107,
+  "total": 111,
+  "share": 0.964
+ },
+ "latin ocr": {
+  "agreed": 106,
+  "total": 111,
+  "share": 0.955
+ },
+ "latin text": {
+  "agreed": 111,
+  "total": 111,
+  "share": 1
+ }
+}

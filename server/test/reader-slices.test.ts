@@ -24,8 +24,8 @@ describe("the reader's accuracy by language and method", () => {
 
   it("records each reading's language and method as one of those", () => {
     const seen = new Set<string>();
-    for (const text of ["Commercial invoice", "فاتورة تجارية", "فاتورة تجارية Commercial invoice", ""]) for (const c of [undefined, 0.9]) {
-      const h = howRead([line(text, c)]);
+    for (const text of ["Commercial invoice", "فاتورة تجارية", "فاتورة تجارية Commercial invoice", ""]) for (const scanned of [false, true]) {
+      const h = howRead([line(text, scanned ? 0.9 : undefined)], scanned);
       expect(LANGUAGES).toContain(h.language); expect(METHODS).toContain(h.method);
       seen.add(`${h.language}:${h.method}`);
     }

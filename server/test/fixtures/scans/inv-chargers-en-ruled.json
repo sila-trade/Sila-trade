@@ -1,0 +1,49 @@
+{
+ "type": "INV",
+ "language": "latin",
+ "stated": {
+  "number": "SZA-INV-88213",
+  "date": "2026-12-01",
+  "currency": "USD",
+  "incoterm": "FOB Shuwaikh",
+  "total": 41520,
+  "lines": [
+   {
+    "desc": {
+     "en": "USB-C chargers 25W"
+    },
+    "hs": "8504.40",
+    "qty": 5000,
+    "unitPrice": 3.2,
+    "value": 16000
+   },
+   {
+    "desc": {
+     "en": "Charging cables 1m"
+    },
+    "hs": "8544.42",
+    "qty": 8000,
+    "unitPrice": 0.85,
+    "value": 6800
+   },
+   {
+    "desc": {
+     "en": "Power banks 10000mAh"
+    },
+    "hs": "8507.60",
+    "qty": 1200,
+    "unitPrice": 9.6,
+    "value": 11520
+   },
+   {
+    "desc": {
+     "en": "Wall adapters 20W"
+    },
+    "hs": "8504.40",
+    "qty": 3000,
+    "unitPrice": 2.4,
+    "value": 7200
+   }
+  ]
+ }
+}

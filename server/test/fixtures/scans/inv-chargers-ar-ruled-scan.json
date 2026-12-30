@@ -1,0 +1,49 @@
+{
+ "type": "INV",
+ "language": "arabic",
+ "stated": {
+  "number": "SZA-INV-88213",
+  "date": "2026-12-01",
+  "currency": "USD",
+  "incoterm": "FOB Shuwaikh",
+  "total": 41520,
+  "lines": [
+   {
+    "desc": {
+     "en": "شواحن هواتف"
+    },
+    "hs": "8504.40",
+    "qty": 5000,
+    "unitPrice": 3.2,
+    "value": 16000
+   },
+   {
+    "desc": {
+     "en": "كابلات شحن"
+    },
+    "hs": "8544.42",
+    "qty": 8000,
+    "unitPrice": 0.85,
+    "value": 6800
+   },
+   {
+    "desc": {
+     "en": "بطاريات متنقلة"
+    },
+    "hs": "8507.60",
+    "qty": 1200,
+    "unitPrice": 9.6,
+    "value": 11520
+   },
+   {
+    "desc": {
+     "en": "محولات كهرباء"
+    },
+    "hs": "8504.40",
+    "qty": 3000,
+    "unitPrice": 2.4,
+    "value": 7200
+   }
+  ]
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "type": "PL",
+ "language": "latin",
+ "stated": {
+  "number": "SAD-EX-26-4410-PL",
+  "date": "2026-11-14",
+  "lines": [
+   {
+    "desc": {
+     "en": "Frozen chicken thighs"
+    },
+    "hs": "0207.14",
+    "packages": 1200,
+    "netKg": 12000,
+    "grossKg": 12600
+   },
+   {
+    "desc": {
+     "en": "Frozen chicken breast"
+    },
+    "hs": "0207.14",
+    "packages": 800,
+    "netKg": 8000,
+    "grossKg": 8420
+   },
+   {
+    "desc": {
+     "en": "Frozen whole chicken"
+    },
+    "hs": "0207.12",
+    "packages": 1500,
+    "netKg": 15000,
+    "grossKg": 15750
+   }
+  ]
+ }
+}

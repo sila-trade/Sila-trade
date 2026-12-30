@@ -34,9 +34,26 @@ layouts and languages vary by supplier. The reader also filled the form on its o
 - Sila's own samples: 100% of fields on all four types (they were 50 to 95%).
 - The real scanned invoice: 21 of 21 fields. The real scanned bill of lading: 8 of 11, the rest left empty.
 - Held-out documents the rules were never tuned on:
-  - 12 scanned invoices: 96% of fields right, the rest marked, none wrong without a mark;
+  - 12 scanned invoices: 96% of fields right, the rest marked, none wrong without a mark (measured once, on scans not
+    kept in the repo; replaced by the measured set below);
   - 5 real invoices with their own text, two of them in Dutch (a language the rules don't know): 29% right, the rest
     left empty for the sender, none wrong.
+
+**Measured at every build** (audit 228 KRD-06; `server/test/fixtures/scans`, made by `server/scripts/scan-set.ts`,
+read by `server/test/reader-accuracy.test.ts`): 24 invoices and packing lists, English and Arabic, goods tables ruled
+and plain, each as its PDF and as a scan of it (150 dpi grey, turned up to a degree, specked, JPEG). Fields right, by
+language and method, on 30 December 2026:
+
+| | PDF's own text | Scan, by OCR |
+|---|---|---|
+| English | 100% (111 of 111) | 95.5% (106 of 111) |
+| Arabic | 96.4% (107 of 111) | 62.2% (69 of 111) |
+
+No field was filled wrong as sure in any of them. The floor (`floor.json`) only rises: a change that reads fewer fields
+right in any cell fails the build. A ruled table's lines are taken out of the page before the OCR reads it (engine.ts
+`unrule`): before, a ruled goods table's rows and total were not read at all. Arabic scans are the weak cell: the OCR
+reads some Arabic headings with its English model, and then the table is not found; those fields are left for the sender.
+Real scans with what they state belong beside the made ones.
 
 **Costs.**
 - Fixed rules hold for the layouts and languages they know. A new one leaves fields empty for the sender to type,

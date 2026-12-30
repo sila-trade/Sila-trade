@@ -1,0 +1,46 @@
+{
+ "type": "PL",
+ "language": "latin",
+ "stated": {
+  "number": "SZA-INV-88213-PL",
+  "date": "2026-12-01",
+  "lines": [
+   {
+    "desc": {
+     "en": "USB-C chargers 25W"
+    },
+    "hs": "8504.40",
+    "packages": 50,
+    "netKg": 410,
+    "grossKg": 455
+   },
+   {
+    "desc": {
+     "en": "Charging cables 1m"
+    },
+    "hs": "8544.42",
+    "packages": 40,
+    "netKg": 320,
+    "grossKg": 352
+   },
+   {
+    "desc": {
+     "en": "Power banks 10000mAh"
+    },
+    "hs": "8507.60",
+    "packages": 60,
+    "netKg": 300,
+    "grossKg": 336
+   },
+   {
+    "desc": {
+     "en": "Wall adapters 20W"
+    },
+    "hs": "8504.40",
+    "packages": 30,
+    "netKg": 240,
+    "grossKg": 264
+   }
+  ]
+ }
+}

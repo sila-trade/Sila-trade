@@ -190,7 +190,9 @@ export function ownWords(raw: Word[], pageH: number, k: number): Seen[] {
 /** A page's words back in points from the bottom left, as a PDF's own text gives them, read into lines. */
 export function asLines(page: number, words: Seen[], k: number, heightPx: number, widthPx: number): TextLine[] {
   const ws: Word[] = words.map((w) => ({ s: w.s, x: w.x0 / k, y: (heightPx - w.y1) / k, w: (w.x1 - w.x0) / k, h: (w.y1 - w.y0) / k, c: w.c, word: true, ...(w.run !== undefined ? { run: w.run } : {}) }));
-  const ls = linesOf(page, ws), rtl = rightToLeftPage(ls);
+  // (a line with no word read even half surely is specks, a removed rule's remains or a stamp's edge, never a row of
+  // the goods table: read as one, it moved every row under it down one; audit 228 KRD-06)
+  const ls = linesOf(page, ws).filter((l) => l.words.some((w) => (w.c ?? 1) >= 0.5)), rtl = rightToLeftPage(ls);
   return ls.map((l) => readingOrder(l, widthPx / k, rtl));
 }
 
@@ -259,6 +261,53 @@ async function level(file: string) {
   await fs.rename(out, file);
 }
 
+/**
+ * A page's ruled lines taken out before it is read (audit 228 KRD-06): a table's rules, read as letters or as one block,
+ * left its rows and total unread. A run of ink along a row longer than an eighth of the page's width, or down a column
+ * longer than a twenty-fifth of its height (longer than a letter stands at any size a document prints), gaps of a
+ * few pixels bridged as a scan breaks a line, is paper again, with the grey at its edges. The words in the cells stay.
+ */
+export function unrule(data: Uint8Array, w: number, h: number): number {
+  const INK = 140, EDGE = 200, GAP = 3, across = Math.max(40, Math.round(w / 8)), down = Math.max(40, Math.round(h / 25));
+  const out = new Uint8Array(data.length);
+  const ink = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && data[y * w + x] < INK;
+  // (a run along a row or down a column; down a column, a pixel either side counted with it: a column's rule, short
+  // beside a row's, breaks within a letter's height where a scan turned a little slants it. Along a row that would join
+  // a line of words into one)
+  const runs = (len: number, inkAt: (i: number) => boolean, min: number, mark: (i: number) => void) => {
+    let start = -1, last = -1;
+    for (let i = 0; i <= len; i++) {
+      if (i < len && inkAt(i)) { if (start < 0) start = i; last = i; continue; }
+      if (start >= 0 && (i === len || i - last > GAP)) {
+        if (last - start + 1 >= min) for (let k = start; k <= last; k++) mark(k);
+        start = -1;
+      }
+    }
+  };
+  const put = (x: number, y: number) => { if (ink(x, y)) out[y * w + x] = 1; };
+  for (let y = 0; y < h; y++) runs(w, (x) => ink(x, y), across, (x) => put(x, y));
+  for (let x = 0; x < w; x++) runs(h, (y) => ink(x, y) || ink(x - 1, y) || ink(x + 1, y), down, (y) => { put(x, y); put(x - 1, y); put(x + 1, y); });
+  let n = 0;
+  for (let i = 0; i < data.length; i++) {
+    if (!out[i]) continue;
+    data[i] = 255; n++;
+    // (the grey a line's edge leaves beside it, a pixel either way)
+    const x = i % w;
+    for (const j of [i - w, i + w, x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) if (j >= 0 && j < data.length && !out[j] && data[j] < EDGE && data[j] >= INK) data[j] = 255;
+  }
+  return n;
+}
+
+/** A page image with its ruled lines taken out (unrule), written back where it was. */
+async function unruled(file: string) {
+  const { default: sharp } = await import("sharp");
+  const { data, info } = await sharp(file).greyscale().raw().toBuffer({ resolveWithObject: true });
+  if (!unrule(data, info.width, info.height)) return;
+  const out = `${file}.unruled.png`;
+  await sharp(data, { raw: { width: info.width, height: info.height, channels: 1 } }).png().toFile(out);
+  await fs.rename(out, file);
+}
+
 const pngSize = (b: Buffer) => (b.subarray(1, 4).toString("latin1") === "PNG" ? { w: b.readUInt32BE(16), h: b.readUInt32BE(20) } : null);
 
 /** A page image read by both models. */
@@ -304,6 +353,7 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
           // quarter measured along its long side)
           const k = pt ? Math.max(size.w, size.h) / Math.max(pt.w, pt.h) : Math.max(size.w, size.h) / 842;
           const stored = !scan && pt ? ownWords(own!.raw[p - 1], pt.h, k) : [];
+          await unruled(`${out}.png`);
           const { ar, en } = await readImage(`${out}.png`);
           lines.push(...asLines(p, stored.length ? checked(ar, en, stored) : merged(ar, en), k, size.h, size.w));
           await fs.rm(`${out}.png`, { force: true });
@@ -324,6 +374,7 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
         await level(file);
         const size = pngSize(await fs.readFile(file));
         if (!size) continue;
+        await unruled(file);
         const { ar, en } = await readImage(file);
         lines.push(...asLines(page + 1, merged(ar, en), DPI / 72, size.h, size.w));
         await fs.rm(file, { force: true });

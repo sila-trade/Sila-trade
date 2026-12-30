@@ -1,0 +1,31 @@
+{
+ "type": "INV",
+ "language": "arabic",
+ "stated": {
+  "number": "KFL-2026-1187",
+  "date": "2026-10-03",
+  "currency": "USD",
+  "incoterm": "CIF Shuwaikh",
+  "total": 49850,
+  "lines": [
+   {
+    "desc": {
+     "en": "أرز بسمتي سيلا"
+    },
+    "hs": "1006.30",
+    "qty": 2000,
+    "unitPrice": 18.4,
+    "value": 36800
+   },
+   {
+    "desc": {
+     "en": "أرز بسمتي مبخر"
+    },
+    "hs": "1006.30",
+    "qty": 600,
+    "unitPrice": 21.75,
+    "value": 13050
+   }
+  ]
+ }
+}

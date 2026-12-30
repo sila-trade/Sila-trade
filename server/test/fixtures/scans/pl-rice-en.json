@@ -1,0 +1,28 @@
+{
+ "type": "PL",
+ "language": "latin",
+ "stated": {
+  "number": "KFL-2026-1187-PL",
+  "date": "2026-10-03",
+  "lines": [
+   {
+    "desc": {
+     "en": "Basmati rice 1121 sella"
+    },
+    "hs": "1006.30",
+    "packages": 2000,
+    "netKg": 40000,
+    "grossKg": 40400
+   },
+   {
+    "desc": {
+     "en": "Basmati rice steam"
+    },
+    "hs": "1006.30",
+    "packages": 600,
+    "netKg": 12000,
+    "grossKg": 12120
+   }
+  ]
+ }
+}

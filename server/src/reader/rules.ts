@@ -1188,7 +1188,8 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   if (foreign) doubtAll(out);
   if (parts.length > 1) out.parts = parts;
   if (title) out.title = title;
-  return { reading: out, ms: Date.now() - started, ...howRead(lines) };
+  // (a file is a scan where any page of it had no text of its own: a PDF's text the OCR only checked is its text)
+  return { reading: out, ms: Date.now() - started, ...howRead(lines, !t || !!bare?.length) };
 }
 
 /**

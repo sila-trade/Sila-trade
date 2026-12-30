@@ -1,0 +1,40 @@
+{
+ "type": "INV",
+ "language": "arabic",
+ "stated": {
+  "number": "SAD-EX-26-4410",
+  "date": "2026-11-14",
+  "currency": "USD",
+  "incoterm": "CFR Shuwaikh",
+  "total": 15050,
+  "lines": [
+   {
+    "desc": {
+     "en": "أفخاذ دجاج مجمدة"
+    },
+    "hs": "0207.14",
+    "qty": 1200,
+    "unitPrice": 4.5,
+    "value": 5400
+   },
+   {
+    "desc": {
+     "en": "صدور دجاج مجمدة"
+    },
+    "hs": "0207.14",
+    "qty": 800,
+    "unitPrice": 6.25,
+    "value": 5000
+   },
+   {
+    "desc": {
+     "en": "دجاج كامل مجمد"
+    },
+    "hs": "0207.12",
+    "qty": 1500,
+    "unitPrice": 3.1,
+    "value": 4650
+   }
+  ]
+ }
+}
