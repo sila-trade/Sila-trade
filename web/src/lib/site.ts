@@ -18,7 +18,7 @@ export const SITE_NAV: NavMenu[] = [
       { href: "/platform/checks/", icon: FileCheck2, title: b("Document checks", "فحص المستندات", "Проверка документов"), desc: b("Each document checked against the rest of the file", "كل مستند يُفحص مقابل بقية الملف", "Каждый документ сверяется с остальными документами файла") },
       { href: "/platform/ebl/", icon: Anchor, title: b("Electronic bills of lading", "سندات الشحن الإلكترونية", "Электронные коносаменты"), desc: b("Title passed by signature, delivery order in the file", "الملكية تنتقل بالتوقيع، وإذن التسليم في الملف", "Право собственности передаётся подписью, деливери-ордер в файле") },
       { href: "/platform/security/", icon: ShieldCheck, title: b("Security and trust", "الأمان والثقة", "Безопасность и доверие"), desc: b("Signed records, each with its history", "سجلات موقّعة، لكل منها سجلّه", "Подписанные записи, у каждой своя история") },
-      { href: "/analytics/", icon: BarChart3, title: b("Analytics", "التحليلات", "Аналитика"), desc: b("Trade data for the state, customs and business", "بيانات التجارة للدولة والجمارك وقطاع الأعمال", "Данные о торговле для государства, таможни и бизнеса") },
+      { href: "/analytics/", icon: BarChart3, title: b("Analytics", "التحليلات", "Аналитика"), desc: b("Trade statistics for the state, in aggregate", "إحصاءات تجارية للدولة، مجمّعة", "Торговая статистика для государства, в сводном виде") },
     ],
   },
   {
