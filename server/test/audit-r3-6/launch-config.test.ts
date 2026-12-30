@@ -19,8 +19,11 @@ const PRODUCTION: NodeJS.ProcessEnv = {
   NODE_ENV: "production", SILA_ENV: "production", DATABASE_URL: "postgresql://u:p@ep-example.eu-central-1.aws.neon.tech/neondb?sslmode=require", DB_NAME: "sila_production",
   DB_DRIVER: "pg", DB_POOL: "5", PUBLIC_URL: "https://sila-trading.com", APP_SECRET: SECRET, CHAIN_KEY_SEED: SECRET,
   KEYCLOAK_URL: "https://sila-production-signin.onrender.com", KEYCLOAK_CLIENT_SECRET: "c".repeat(20), KEYCLOAK_ADMIN_CLIENT_SECRET: "a".repeat(20),
-  CLAMAV: "off", MAIL_TRANSPORT: "log", SCREENING: "on", DILIGENCE: "on", BENCHMARKS: "on", FX_RATES: "on", REGULATION_WATCH: "off",
-  EBL: "on", TRUST_PROXY: "2", IDLE_AFTER_MINUTES: "10",
+  CLAMAV: "off", SCREENING: "on", DILIGENCE: "on", BENCHMARKS: "on", FX_RATES: "on", REGULATION_WATCH: "off",
+  EBL: "on", TRUST_PROXY: "2",
+  // (what Production needs to start, where Test's blueprint has its own: its e-mail sent, its files' own key, its
+  // background work never resting; config.ts, audit 228 KAR-12, KAR-23)
+  MAIL_TRANSPORT: "brevo", BREVO_API_KEY: "b".repeat(32), FILES_KEY: "ab".repeat(32), IDLE_AFTER_MINUTES: "0",
 };
 const load = (extra: NodeJS.ProcessEnv = {}, base = PRODUCTION) => loadConfig({ ...base, ...extra });
 const refused = (extra: NodeJS.ProcessEnv, base = PRODUCTION) => { try { load(extra, base); return null; } catch (e) { return (e as Error).message; } };

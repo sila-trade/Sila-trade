@@ -14,6 +14,7 @@ import { checkLedger } from "../src/ledger/check";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode, linkCode } from "./db";
 import { codeAt, stepNow } from "./totp";
+import { onePagePdf } from "./sample-pdf";
 
 // The API as a browser uses it: accounts (signing in at Keycloak, docs/adr/0015), sessions, the second factor,
 // invitations, links, commands and uploads.
@@ -629,7 +630,7 @@ describe("request links", () => {
 });
 
 describe("uploads", () => {
-  const pdf = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+  const pdf = onePagePdf();
   it("a new company uploads its papers; Sila's reviewer opens each one beside the case", async () => {
     const b = new Browser();
     await b.login("owner@newco.example", "a-long-new-password-1");
@@ -755,7 +756,7 @@ describe("uploads", () => {
 
 describe("ledger", () => {
   it("proves a file to anyone holding it, no account needed; the file's history is for its parties", async () => {
-    const pdf = Buffer.from("%PDF-1.7\n% ledger api\n%%EOF\n");
+    const pdf = onePagePdf("ledger api");
     const s = new Browser();
     s.link = "t-0412";
     const { sha256 } = (await s.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).json();

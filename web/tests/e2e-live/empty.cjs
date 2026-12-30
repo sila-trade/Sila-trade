@@ -10,7 +10,8 @@ const fs = require("fs"); const path = require("path"); const { chromium } = req
 const { fillOnSign, acceptOrder, addBroker, certifyOrigin, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages, docButton } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
-const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
+// (one blank page: a PDF the upload check opens and takes, as the bank set and the filing package copy it; audit 228 KDR-03)
+const PDF = (tag) => Buffer.from(`%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
 
 const out = [];
 (async () => {

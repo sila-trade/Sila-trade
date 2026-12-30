@@ -1,6 +1,7 @@
 import net from "node:net";
+import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 import zlib from "node:zlib";
-import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import { PNG_MAX_PIXELS, pngTooBig, sniff } from "./sniff";
 
@@ -446,15 +447,34 @@ export function polyglot(bytes: Buffer, mime: string): boolean {
 /** Whether a file opens as what it says it is: a PDF with at least one page, an image whose picture reads to its end. */
 export async function fileOpens(bytes: Buffer, mime: string): Promise<boolean> {
   try {
-    // (its pages copied as the bank set and the filing package copy them, pdf/kit.ts documentPages)
-    if (mime === "application/pdf") {
-      const src = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
-      return src.getPageCount() > 0 && (await (await PDFDocument.create()).copyPages(src, src.getPageIndices())).length > 0;
-    }
+    // (its pages copied as the bank set and the filing package copy them, on a thread of its own: lib/opens-worker.ts)
+    if (mime === "application/pdf") return await pdfOpens(bytes);
     // (every pixel read, as a page of the PDF draws it: a photo cut off on its way reads its header, not its picture)
     const { info } = await sharp(bytes, { limitInputPixels: PNG_MAX_PIXELS, sequentialRead: true, failOn: "error" }).resize(64, 64, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
     return info.width > 0 && info.height > 0;
   } catch { return false; }
+}
+
+/** The thread PDFs are opened on (one, started when first needed, its heap capped), and the answers it owes. */
+const OPENS_HEAP_MB = 256;
+let opener: Worker | undefined, asked = 0;
+const owed = new Map<number, (ok: boolean) => void>();
+function pdfOpens(bytes: Buffer): Promise<boolean> {
+  if (!opener) {
+    // the bundle's own file beside the server's (dist/opens-worker.js); from the source, through tsx (dev, tests)
+    const fromSource = import.meta.url.endsWith(".ts");
+    const file = fileURLToPath(new URL(fromSource ? "./opens-worker.ts" : "./opens-worker.js", import.meta.url));
+    const w = new Worker(file, { resourceLimits: { maxOldGenerationSizeMb: OPENS_HEAP_MB }, ...(fromSource ? { execArgv: ["--import", "tsx"] } : {}) });
+    w.on("message", (m: { id: number; ok: boolean }) => { owed.get(m.id)?.(m.ok); owed.delete(m.id); });
+    // (a thread that stopped, past its memory on a file: that file doesn't open, and the next starts afresh)
+    const gone = () => { for (const [id, done] of owed) { done(false); owed.delete(id); } if (opener === w) opener = undefined; };
+    w.on("error", gone);
+    w.on("exit", gone);
+    w.unref();
+    opener = w;
+  }
+  const id = ++asked, own = new Uint8Array(bytes);
+  return new Promise<boolean>((done) => { owed.set(id, done); opener!.postMessage({ id, bytes: own }, [own.buffer as ArrayBuffer]); });
 }
 
 export async function admissible(bytes: Buffer, clamav?: string): Promise<{ ok: true; mime: string } | ({ ok: false } & Refusal)> {

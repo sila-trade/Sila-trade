@@ -221,6 +221,7 @@ describe("the bank that declined a file's collection isn't offered for it again 
 
 describe("a declined collection: the supplier hears the bank's reason, and its instruction waits for the next bank (D518, M9 F96)", () => {
   it("the reason in the supplier's notice; the instruction not said to have gone", () => {
+    // (each document signed by Sila, as operator, for the company that sent it in: audit 228 KAR-08)
     const id = open({ payment: "cad", collection: "dp", billKind: "paper", etd: "2026-09-28", eta: "2026-10-20" });
     COMMANDS.nameBank(st, imp, id, "qibla");
     file(id).collectionTerms = { account: "KW81CBKU0000000000001234560101", charges: "drawer", protest: false, onUnpaid: "hold", at: AT } as never;
@@ -292,9 +293,9 @@ describe("a set Sila sent for the seller says who signed each document (D525, M5
     const mine = Object.values(st.docs).find((d) => d.submittedBy === "ningbo") ?? Object.values(st.docs)[0];
     const theirs = Object.values(st.docs).find((d) => d.submittedBy && d.submittedBy !== "ningbo")!;
     st.bankSets = [...(st.bankSets ?? []), { id: "BS-T1", shipment: id, org: "ningbo", to: "qibla", docs: [mine.id, theirs.id], at: AT, presentedAt: AT, auto: true } as never];
-    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each signed by the company that issued it\.$/);
+    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each sent into Sila by the company that issued it and signed by Sila, as operator, on its behalf\.$/);
     st.bankSets = st.bankSets.map((x) => x.id === "BS-T1" ? { ...x, docs: Object.values(st.docs).filter((d) => d.submittedBy === "ningbo").slice(0, 2).map((d) => d.id) } : x);
-    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each signed by the seller\.$/);
+    expect(collectionStepsWords(st, file(id), "qibla")!.sentBy!.en).toMatch(/each sent into Sila by the seller and signed by Sila, as operator, on its behalf\.$/);
   });
 });
 

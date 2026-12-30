@@ -25,6 +25,7 @@ import type { Getter } from "../src/lib/get";
 import { allKcUsers, deleteKcUser } from "../src/auth/kc-admin";
 import { browsers } from "./browser";
 import { freshDb, lastSignCode } from "./db";
+import { onePagePdf } from "./sample-pdf";
 
 // Due diligence on every party, by one method (docs/adr/0021): a company that comes into play is checked automatically
 // against the public sources (Wikidata's public office holders, the Global LEI register and its parents,
@@ -392,7 +393,7 @@ describe("a company that can't be what it says", () => {
 
   it("a supplier on two files gives what verifies it from its link on one: nothing refused by itself; the reviewer's rejection is between Sila and the supplier, both files checked again", async () => {
     const sup = new Browser(); sup.link = "t-0412";
-    const upload = async (seed: string) => (await sup.call("POST", "/api/blobs", Buffer.from(`%PDF-1.4 ${seed}`), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
+    const upload = async (seed: string) => (await sup.call("POST", "/api/blobs", onePagePdf(seed), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
     // China's banks use no IBAN: an account number there is the bank's own; one written as an IBAN must pass its digits
     const given = { registryNo: "91330212MA2H000006", authority: "Ningbo Administration for Market Regulation", signatory: "Chen Wei", title: "Export manager", iban: "GB00 BARC 2000 0012 3456 78", bank: "Barclays, BARCGB22" };
     // a file Sila holds from someone else isn't this link's to give
@@ -435,7 +436,7 @@ describe("a company that can't be what it says", () => {
 
   it("another supplier gives the same extract file: it may upload and name the same bytes, and the checks weigh it high as another company's", async () => {
     const sup = new Browser(); sup.link = "izm-7f3k2";
-    const f = (await sup.call("POST", "/api/blobs", Buffer.from("%PDF-1.4 ningbo-extract"), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
+    const f = (await sup.call("POST", "/api/blobs", onePagePdf("ningbo-extract"), { "content-type": "application/pdf" })).json() as { sha256: string; size: number };
     const r = await sup.cmd("giveKyb", [{ registryNo: "MERSIS 0123456789012345", authority: "Izmir Chamber of Commerce, Trade Registry", signatory: "Mehmet Kaya", iban: "TR36 0001 0001 2345 6789 0123 45", bank: "Ziraat Bankasi, TCZBTR2A" },
       { name: "extract.pdf", size: f.size, sha256: f.sha256, mime: "application/pdf" }]);
     expect(r.statusCode).toBe(200);

@@ -18,6 +18,7 @@ import { drainTransfers } from "../src/dcsa/worker";
 import pintSpec from "../src/dcsa/spec/ebl-pint-3.0.0.json" with { type: "json" };
 import { freshDb } from "./db";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
+import { onePagePdf } from "./sample-pdf";
 
 describe("DCSA schemas", () => {
   it("compile from the published specs and tell what's wrong", () => {
@@ -79,7 +80,7 @@ const PLATFORM = "SILA", WAVE = "WAVE", TOKEN = "wave-calls-sila-with-this-key",
 const quiet = { info: () => {}, warn: () => {} };
 const seat: Caller = { kind: "seat", userId: "00000000-0000-0000-0000-000000000000", sessionId: "t", ws: "trade", actor: { org: "gulf", person: "p-fatima" } };
 const example = (pintSpec as any).paths["/v3/envelopes"].post.requestBody.content["application/json"].examples.regularSTDExample.value.transportDocument;
-const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from("the carrier's visualisation of the eBL\n")]);
+const pdf = onePagePdf("the carrier's visualisation of the eBL");
 
 async function rsaSigner(): Promise<Signer> {
   const { privateKey } = await generateKeyPair("RS256", { extractable: true, modulusLength: 2048 });

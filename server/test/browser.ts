@@ -1,6 +1,7 @@
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { isSigned } from "../src/core/registry";
 import { codeOf } from "./totp";
+import { onePagePdf } from "./sample-pdf";
 
 // A browser for the server tests: Sila's cookies (the session and a sign-in's flow cookie) and the CSRF token from /me,
 // and Keycloak's own cookies, signing in on Keycloak's form the way a person does (docs/adr/0015). A consequential act
@@ -151,7 +152,7 @@ export function browsers(app: () => FastifyInstance, defaults: { password: strin
      * no two documents share a file (audit 228 KDT-06). */
     async filed(name: string, args: unknown[], key: string) {
       if (!((name === "submitDocument" || name === "addDocument") && args.length > 2 && args[2] === null)) return args;
-      const pdf = Buffer.from(`%PDF-1.7\n% ${key}\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
+      const pdf = onePagePdf(key);
       const up = (await this.call("POST", "/api/blobs", pdf, { "content-type": "application/pdf" })).json() as { sha256?: string };
       return up.sha256 ? [args[0], args[1], { name: "document.pdf", size: pdf.length, sha256: up.sha256 }, ...args.slice(3)] : args;
     }
