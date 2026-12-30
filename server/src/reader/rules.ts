@@ -128,7 +128,7 @@ const overlap = (a: Cell, b: Cell) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0
 
 // ---------------------------------------------------------------- labels
 
-type Scalar = Exclude<keyof Reading, "lines" | "covers" | "parts">;
+type Scalar = Exclude<keyof Reading, "lines" | "covers" | "parts" | "title">;
 /** every word documents print for a kind of package (UN/ECE Rec. 21): "cases", "ctns", "bags", "pallets", "drums" */
 const KIND_WORDS = Object.entries(PACKAGE_KINDS).filter(([k]) => k !== "NE").map(([, v]) => v.words.source.replace(/^\^\(?|\)?\$$/g, "")).join("|");
 /** a label or a heading counting packages by their kind: "Cases", "Total cartons", "No. of bags", "Quantity of drums" */
@@ -1088,6 +1088,9 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   // row is for are read; where none of them is, every value is for the sender to check, as it may be another document's
   // (audit 228 KRD-01)
   const parts = documentsIn(lines, Math.max(pages.length, ...lines.map((l) => l.page))), mine = parts.filter((p) => p.type === type);
+  // (the title its first page prints, from the text read here, a scan's by the OCR: the form says when it names another
+  // document, never reading the file again; audit 228 KRD-10)
+  const title = titleOf(lines);
   const foreign = parts.length > 1 && !mine.length;
   if (parts.length > 1 && mine.length) lines = lines.filter((l) => mine.some((p) => l.page >= p.from && l.page <= p.to));
   // (what the type states beyond its kind's usual fields, read where asked: a transfer's account, a delivery order's free time)
@@ -1144,6 +1147,7 @@ export async function readWithRules(type: DocType, bytes: Buffer, ocr?: OcrConfi
   const out = unreadOutOf(kept, lines.map((l) => l.text).join("\n"));
   if (foreign) doubtAll(out);
   if (parts.length > 1) out.parts = parts;
+  if (title) out.title = title;
   return { reading: out, ms: Date.now() - started };
 }
 
