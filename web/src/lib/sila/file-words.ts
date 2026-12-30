@@ -6,7 +6,7 @@ import { relDays } from "../format";
 import { agencyWhen, forAgency } from "./agency";
 import { answersCall, bankCalls, creditConfirmed, creditOf } from "./bank";
 import { customsAt, DECL_STATE, incotermOf, itemsNamed, POSTS } from "./catalog";
-import { importerSeat, landFilingLapse, registeredAt, agentPartOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseByCustoms, releaseOf, rowSender, sharedWithCustoms, sharesOnAccept } from "./engine";
+import { importerSeat, isDeclared, landFilingLapse, registeredAt, agentPartOf, customsSide, declarationOf, declStage, hasArrived, isOpen, orderOf, postNotice, preparable, releaseByCustoms, releaseOf, rowSender, sharedWithCustoms, sharesOnAccept } from "./engine";
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
@@ -15,7 +15,7 @@ import { FILE_UI } from "./file-ui";
 import { brokerAskWords } from "./checklist-words";
 import { partyLabel } from "./plan";
 import { commercialSetSaid, seesDoc, usersOf } from "./view";
-import type { ChecklistItem, Doc, DocType, Shipment, State } from "./types";
+import { type CancelReason, type ChecklistItem, type Doc, type DocType, type Shipment, type State } from "./types";
 import { fileTitle } from "./titles";
 import { brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, namedBroker, orderAnswer, orderChange } from "./stage";
 import { amendmentOf, amendmentState, cancelOutcome, creditCancelled, holdingBank } from "./money";
@@ -226,6 +226,13 @@ export function closeOf(st: State, s: Shipment, a: Actor) {
   const credit = !deletes && !bank && !goods && creditStands(st, s) ? creditOf(st, s) : undefined;
   // (the seller ending the file, the goods on their way: it takes them elsewhere; policy.ts sellerEnds, OD-17)
   return { deletes, bank, goods, holder: eblHolderOf(live), credit, byImporter: importerSeat(s, a.org), seller: !deletes && sellerEnds(st, s, a) };
+}
+/** The reasons a party closing the file chooses from, for its situation (audit 228 KCF-10): the seller taking the goods
+ * elsewhere, goods declared and not cleared, or a file called off before; each read in every party's language. */
+export function cancelReasons(st: State, s: Shipment, a: Actor): { v: CancelReason; l: Bi }[] {
+  const c = closeOf(st, s, a);
+  const of: CancelReason[] = c.seller ? ["soldElsewhere"] : isDeclared(s) ? ["notCleared", "cannotImport"] : ["orderCancelled", "supplierWontShip", "openedTwice", "openedByMistake", "cannotImport"];
+  return of.map((v) => ({ v, l: renderBi(msg("cancel.reason", { r: { key: v } })) }));
 }
 export function closeWords(st: State, s: Shipment, a: Actor) {
   const c = closeOf(st, s, a), k = c.credit;

@@ -11,6 +11,7 @@ import { fragment, msg } from "../../../web/src/lib/sila/msg";
 import { fmtDate } from "../../../web/src/lib/format";
 import { applicationComplete } from "../../../web/src/lib/sila/policy";
 import { PERIODS } from "../../../web/src/lib/sila/periods";
+import { HOLIDAYS } from "../../../web/src/lib/sila/home";
 import type { Doc, Org, Paper, Verification } from "../../../web/src/lib/sila/types";
 import { STOP, WARN, storageUsed } from "./storage";
 import { refusalsCheck, refusalsIn, WINDOW_MIN } from "./refusals";
@@ -49,6 +50,18 @@ export function countryRiskCheck(lists: { asOf: string; source: { en: string; ar
   return { name: "reference:country-risk", ok: !behind && !stuck,
     detail: `${lists.source.en}: ${age} days old; ${since !== null ? `read ${mins(since)}` : reading ? "not read yet" : "the daily read is off"}${behind ? ". FATF has met since and HM Treasury's notice hasn't followed: check it" : ""}${stuck && since !== null ? ". The daily read has failed for three days: see the server's log" : ""}`,
     ar: `${lists.source.ar}: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}؛ ${since !== null ? `قُرئت ${minsAr(since)}` : reading ? "لم تُقرأ بعد" : "القراءة اليومية متوقفة"}${behind ? ". اجتمعت المجموعة بعدها ولم يتبعها إشعار الخزانة البريطانية: راجعوه" : ""}${stuck && since !== null ? ". تتعذّر القراءة اليومية منذ ثلاثة أيام: راجعوا سجل الخادم" : ""}` };
+}
+
+/** The bank holidays the banks expect but nobody has announced yet (home.ts HOLIDAYS, tentative): red from 60 days before
+ * the first, so the Central Bank's announcement is read in time and a credit's dates aren't counted on a guess (audit 228
+ * KTF-03). */
+export const UNCONFIRMED_DAYS = 60;
+export function calendarCheck(now = Date.now(), days = HOLIDAYS): Check {
+  const today = new Date(now).toISOString().slice(0, 10), until = new Date(now + UNCONFIRMED_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const soon = days.filter((h) => h.tentative && h.day >= today && h.day <= until).map((h) => h.day);
+  const last = days.map((h) => h.day).sort().pop() ?? "";
+  const w = fragment(soon.length ? msg("ops.calendarDue", { n: { n: UNCONFIRMED_DAYS }, days: { list: soon.map((d) => ({ code: d })) } }) : msg("ops.calendarClear", { n: { n: UNCONFIRMED_DAYS }, last: { code: last } }));
+  return { name: "reference:calendar", ok: !soon.length, detail: w.en, ar: w.ar };
 }
 
 type BenchmarkCounts = { priced: number; none: number; failing: number; failing_since: string | null; oldest: string | null; tried: string | null };
@@ -237,6 +250,7 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)}): التعريفة الجمركية الكويتية المتكاملة (12 رقماً)${t.source?.asOf ? `، قُرئت في ${fmtDate(t.source.asOf, "ar")}` : ""}${age !== null && age > 120 ? `. قُرئ منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}: حدّثوه (npm run ref:tariff)` : ""}` }
     : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing", ar: "لا إصدار فعّال: لا تجد عمليات البحث شيئاً" });
   checks.push(countryRiskCheck(fatfLists(), (await latestCountryRisk(pool))?.fetchedAt, config.COUNTRY_RISK === "on"));
+  checks.push(calendarCheck());
   // what is kept past its period: the retention sweep's last run (audit SC-02)
   checks.push(retentionCheck((await pool.query<{ value: RetentionRun }>("select value from settings where key = $1", [RETENTION_LAST])).rows[0]?.value));
   // the ledger checked by the clock (ops/ledger-check.ts, FB-112)

@@ -65,7 +65,7 @@ describe("the monitoring page, every job on", () => {
     const s = await opsStatus(pool, config, ALL);
     const by = Object.fromEntries(s.checks.map((c) => [c.name, c]));
     for (const name of ["ledger:batches", "ledger:anchors", "sanctions:un", "sanctions:ofac", "benchmarks", "reference:fx", `regulation:${read.id}`, `regulation:${failed.id}`,
-      "regulation:review", "diligence", "verification", "reference:tariff", "reference:country-risk", "reference:rules", "storage"]) expect(by[name], name).toBeDefined();
+      "regulation:review", "diligence", "verification", "reference:tariff", "reference:country-risk", "reference:calendar", "reference:rules", "storage"]) expect(by[name], name).toBeDefined();
     // (three anchor intervals and ten minutes: two hours is stuck)
     expect(by["ledger:anchors"]).toMatchObject({ ok: false });
     expect(by["ledger:anchors"].detail).toMatch(/^1 batch waiting for their anchor, oldest built 2 h ago; last anchored 3 h ago$/);

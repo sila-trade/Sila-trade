@@ -72,7 +72,7 @@ import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
 import { CreditCancel } from "./credit-cancel";
 import { brokerChoices } from "@/lib/sila/broker-window";
-import { amendWords, brokerModalWords, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
+import { amendWords, brokerModalWords, cancelReasons, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, APPOINTMENT, needOf } from "@/lib/sila/ui-words";
 import { SUBMIT_UI } from "@/lib/sila/doc-ui";
@@ -794,9 +794,12 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
  */
 function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }) {
   const router = useRouter();
-  const [why, setWhy] = useState("");
+  const say = useSay(), c = closeOf(me.st, s, me.actor), cw = closeWords(me.st, s, me.actor), reasons = cancelReasons(me.st, s, me.actor);
+  // a reason from the list (every party reads it in its language), or the person's own words (audit 228 KCF-10)
+  const [pick, setPick] = useState("");
+  const [own, setOwn] = useState("");
   const [busy, setBusy] = useState(false);
-  const say = useSay(), c = closeOf(me.st, s, me.actor), cw = closeWords(me.st, s, me.actor);
+  const why = pick === "other" ? own : pick;
   const { deletes, bank, goods, holder, credit: k, byImporter } = c;
   // (a bank at work, goods held, an eBL's holder or a standing credit keeps the file open: the body says which, and there
   // is nothing to press but keeping it)
@@ -815,8 +818,13 @@ function CloseModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => vo
       footer={<><button onClick={onClose} className={btn.secondary}>{say(FILE_UI.keepTheFile)}</button>{!blocked && <Btn busy={deletes && busy} wait={!deletes && needOf([[!why.trim(), FILE_UI.why]])} onClick={() => void go()} className={btn.danger}>{say(cw.button)}</Btn>}</>}>
       <p className={cx("text-[13px] leading-relaxed text-muted", !deletes && "mb-3")}>{say(cw.body)}</p>
       {!deletes && holder === undefined && <>
-        <label className={label} htmlFor="cx-why">{say(FILE_UI.why)}</label>
-        <input maxLength={TEXT_MAX.note} id="cx-why" value={why} onChange={(e) => setWhy(e.target.value)} className={field} placeholder={say(FILE_UI.eGOrderCancelledBy)} />
+        <label className={label} htmlFor="cx-reason">{say(FILE_UI.why)}</label>
+        <Select id="cx-reason" value={pick} onChange={(e) => setPick(e.target.value)} className={field}>
+          <option value="" disabled>{say(FILE_UI.chooseReason)}</option>
+          {reasons.map((r) => <option key={r.v} value={r.v}>{say(r.l)}</option>)}
+          <option value="other">{say(FILE_UI.anotherReason)}</option>
+        </Select>
+        {pick === "other" && <input maxLength={TEXT_MAX.note} id="cx-why" aria-label={say(FILE_UI.why)} value={own} onChange={(e) => setOwn(e.target.value)} className={cx(field, "mt-2")} placeholder={say(FILE_UI.eGOrderCancelledBy)} />}
       </>}
     </Modal>
   );

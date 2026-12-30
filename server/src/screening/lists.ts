@@ -1,5 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import { HOME } from "@core/home";
+import type { SanctionList } from "@core/types";
 import { dateFormat } from "../../../web/src/lib/format";
 
 // The sanctions and restricted-party lists Sila screens against, as each body publishes them (docs/adr/0021): the UN
@@ -7,9 +8,13 @@ import { dateFormat } from "../../../web/src/lib/format";
 // UK Sanctions List (FCDO) and the US government's Consolidated Screening List (the export-control and other US lists
 // beside the SDN list). Each is parsed into the same shape: who is listed, every name they are listed under, and where
 // they are from. Weak and low-quality aliases are left out, as the lists themselves advise (they are too broad to
-// screen on).
+// screen on). Beside them, Kuwait's national list (Ministerial Resolution 176/2025, Kuwait Al-Youm 1774): its Committee
+// publishes no file, only its decisions by mail (mofa.gov.kw, CTC mailing list), so Sila's reviewer enters each decision's
+// listings and delistings with its number and day (audit 228 KRC-05). A match is a flag for the reviewer, never a block.
 
-export type ListId = "un" | "eu" | "ofac" | "uk" | "us";
+export type ListId = SanctionList;
+/** the lists fetched from their publisher's file; Kuwait's national list is entered by hand */
+export type FetchedId = Exclude<ListId, "kw">;
 export type Listed = {
   ref: string;
   kind: "person" | "entity" | "vessel" | "aircraft";
@@ -27,9 +32,10 @@ export const LISTS: Record<ListId, { name: { en: string; ar: string }; url: stri
   ofac: { name: { en: "US Treasury SDN list", ar: "قائمة وزارة الخزانة الأمريكية للمحظورين" }, url: "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML" },
   uk: { name: { en: "UK Sanctions List", ar: "قائمة العقوبات البريطانية" }, url: "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml" },
   us: { name: { en: "US Consolidated Screening List", ar: "القائمة الأمريكية الموحدة للفحص" }, url: "https://data.trade.gov/downloadable_consolidated_screening_list/v1/consolidated.csv" },
+  kw: { name: { en: "Kuwait's national list", ar: "القائمة الوطنية لدولة الكويت" }, url: "https://www.mofa.gov.kw/en/CTC/mailing-list" },
 };
 /** each list's file type, for a mirror serving them as un.xml, eu.xml, ofac.xml, uk.xml and us.csv */
-export const EXT: Record<ListId, "xml" | "csv"> = { un: "xml", eu: "xml", ofac: "xml", uk: "xml", us: "csv" };
+export const EXT: Record<FetchedId, "xml" | "csv"> = { un: "xml", eu: "xml", ofac: "xml", uk: "xml", us: "csv" };
 
 const arr = <T>(x: T | T[] | undefined | null): T[] => (x === undefined || x === null || x === "" ? [] : Array.isArray(x) ? x : [x]);
 const str = (x: unknown) => (x === undefined || x === null ? "" : String(typeof x === "object" && "#text" in (x as object) ? (x as { "#text": unknown })["#text"] : x)).replace(/\s+/g, " ").trim();
@@ -197,4 +203,4 @@ export function parseUS(csv: string, today = dateFormat("en-CA", { timeZone: HOM
   return { published: today, entries: entries.filter((e) => e.names.length) };
 }
 
-export const PARSE: Record<ListId, (text: string) => Parsed> = { un: parseUN, eu: parseEU, ofac: parseOFAC, uk: parseUK, us: (t) => parseUS(t) };
+export const PARSE: Record<FetchedId, (text: string) => Parsed> = { un: parseUN, eu: parseEU, ofac: parseOFAC, uk: parseUK, us: (t) => parseUS(t) };

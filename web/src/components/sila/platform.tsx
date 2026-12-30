@@ -133,7 +133,7 @@ export function System() {
   const AREAS: { title: { en: string; ar: string }; of: (n: string) => boolean }[] = [
     { title: L_PLATFORM_UI.areaRules, of: (n) => n.startsWith("regulation") || n === "reference:tariff" || n === "reference:rules" },
     { title: L_PLATFORM_UI.areaKyc, of: (n) => n.startsWith("sanctions") || n === "diligence" || n === "verification" || n.startsWith("registry") || n === "reference:country-risk" },
-    { title: L_PLATFORM_UI.areaReference, of: (n) => n === "reference:fx" || n === "benchmarks" },
+    { title: L_PLATFORM_UI.areaReference, of: (n) => n === "reference:fx" || n === "reference:calendar" || n === "benchmarks" },
     { title: L_PLATFORM_UI.areaRunning, of: (n) => n.startsWith("outbox") || n.startsWith("ledger") || n === "storage" },
   ];
   const all = s?.checks ?? [];

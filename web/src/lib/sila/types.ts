@@ -138,7 +138,9 @@ export type KybAlert = {
 };
 /** A name on a sanctions list that screening found close to a company's name or its signatory's. */
 /** the lists Sila screens against (docs/adr/0021) */
-export type SanctionList = "un" | "eu" | "ofac" | "uk" | "us";
+/** The sanctions lists Sila screens against, in the order it reads them (Kuwait's own last: audit 228 KRC-05). */
+export const SANCTION_LISTS = ["un", "eu", "ofac", "uk", "us", "kw"] as const;
+export type SanctionList = (typeof SANCTION_LISTS)[number];
 /**
  * A possible match on a sanctions list, and why: the words of the two names matched one to one (`same`: the same word;
  * `spelling`: the same name in another spelling), and those left over on each side. No score: the rule is met or not.
@@ -350,6 +352,10 @@ export const VEHICLE_EXCEPTION_ANSWERS = ["excepted", "not"] as const;
 export const GAMING_ANSWERS = ["gambling", "arcade"] as const;
 /** Where a correction of the vessel's manifest stands, as the forwarder or the carrier's agent marks it (audit 228 KDT-07). */
 export const MANIFEST_FIX = ["filed", "requested", "accepted"] as const;
+/** Why a file is cancelled, as a choice every party reads in its own language; anything else is the person's own words
+ * (audit 228 KCF-10: a cancellation is final, a new file carries a shipment that goes ahead after all). */
+export const CANCEL_REASONS = ["orderCancelled", "supplierWontShip", "openedTwice", "openedByMistake", "soldElsewhere", "notCleared", "cannotImport"] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
 export type GccStop = { cc: string; place: Bi; answer?: (typeof STOP_ANSWERS)[number]; at?: string; by?: string };
 
 /** Goods types that add documents to the checklist (KGAC configures restrictions per HS code, note 13 §6.2 [K45]). */

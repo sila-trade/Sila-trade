@@ -69,6 +69,16 @@ export const AD_HELP_UI = {
 } as const;
 
 export const AD_MONITORING_UI = {
+  nationalDecision: b("Record a decision of the Committee", "سجّلوا قراراً للجنة"),
+  nationalHow: b("Kuwait's Committee publishes its decisions by mail, not as a file: enter each listing or lifting with the decision's number and day.", "تنشر اللجنة في الكويت قراراتها بالبريد لا ملفاً: أدخلوا كل إدراج أو رفع برقم القرار وتاريخه."),
+  decisionNo: b("Decision number", "رقم القرار"),
+  decidedOn: b("Decision day", "تاريخ القرار"),
+  listedNames: b("Names, one per line, as the decision writes them", "الأسماء، اسم في كل سطر، كما يكتبها القرار"),
+  listedKind: b("Listed as", "مُدرج بصفته"),
+  listedCountries: b("Countries, two-letter codes", "الدول، برموز من حرفين"),
+  listThem: b("Add to the list", "أضيفوا إلى القائمة"),
+  liftIt: b("Lift by this decision", "ارفعوه بهذا القرار"),
+  nationalNone: b("Nothing entered yet", "لم يُدخل شيء بعد"),
   ruleHigh: b("High: can't be right as given", "عالية: لا يصح كما قُدّم"),
   rulePasses: b("Passes a check", "تجتاز فحصاً"),
   ruleMedium: b("Medium: needs a look", "متوسطة: تحتاج نظرة"),

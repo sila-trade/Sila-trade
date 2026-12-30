@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, TITLE_BRANDS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { SANCTION_LISTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, TITLE_BRANDS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED, FILED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -541,7 +541,7 @@ export const TYPED = {
   // ---- sanctions screening: what the daily screening found on a company or its signatory
   screened: spec(t(id, z.object({
     person: id.optional(), signatory: z.boolean().optional(), name: text(T.short),
-    matches: z.array(z.object({ list: z.enum(["un", "eu", "ofac", "uk", "us"]), ref: text(T.label), listed: text(T.short),
+    matches: z.array(z.object({ list: z.enum(SANCTION_LISTS), ref: text(T.label), listed: text(T.short),
       words: z.array(z.object({ ours: text(T.ref), listed: text(T.ref), how: z.enum(["same", "spelling"]) }).strict()).min(1).max(20),
       unmatched: z.object({ ours: z.array(text(T.ref)).max(20), listed: z.array(text(T.ref)).max(20) }).strict(), countries: z.array(text(T.ref)).max(20).optional(), programs: z.array(text(T.ref)).max(20).optional() }).strict()).max(50),
   }).strict()), (a) => {

@@ -450,8 +450,9 @@ function pafnChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
   const cover = healthCover(st, s);
   out.push({ key: "hc-match", doc: "HEALTH", ...by(art6("19", "54.2")), label: renderBi(msg("agency.n2", { d: { docType: "HEALTH" } })),
     ...(!hc ? { state: "pending" as const, detail: waiting("HEALTH") }
-      // a certificate that names no batches can't be matched to the packing list's: nothing passes on an empty field
-      : batches.length && !hc.covers?.batches?.length ? { state: "warn" as const, detail: renderBi(msg("agency.n3", { d: { docType: "PL" } })) }
+      // a certificate that names no batches can't be matched to the packing list's: not met (Arts. 19, 54.2; audit 228
+      // KGV-15), the agency's to decide on
+      : batches.length && !hc.covers?.batches?.length ? { state: "fail" as const, detail: renderBi(msg("agency.n3", { d: { docType: "PL" } })) }
       : uncovered.length ? { state: "fail" as const, detail: renderBi(msg("agencyRules.batchesNotOnList", { batches: { list: uncovered.map((x) => ({ code: x })), join: "bare" }, list: { docType: "PL" } })) }
         // (and as much of the goods that need it as is shipped: audit DOP-02, a certificate for 7 of 100 packages passed)
         : cover?.shortSaid ? { state: "fail" as const, detail: cover.shortSaid }

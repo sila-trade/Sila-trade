@@ -249,3 +249,12 @@ export const PORT_HANDLES = {
 };
 /** A port that takes no containers, said of it beside what it takes (POSTS handles; audit 228 KDT-09). */
 export const NO_CONTAINERS = b("not containers", "لا الحاويات");
+
+/** What a sanctions list lists: a person, a company or body, a vessel or an aircraft (the lists' own kinds; audit 228
+ * KRC-05, Kuwait's national list as Sila's reviewer enters it). */
+export const LISTED_KIND = {
+  person: b("A person", "شخص"),
+  entity: b("A company or body", "شركة أو جهة"),
+  vessel: b("A vessel", "سفينة"),
+  aircraft: b("An aircraft", "طائرة"),
+} as const;

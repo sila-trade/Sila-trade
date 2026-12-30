@@ -33,6 +33,7 @@ const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2
 
   // ---- Fatima closes the file: others have worked on it, so it is cancelled, with her reason
   await fatima.getByRole("button", { name: "Close this file" }).click(); await fatima.waitForTimeout(500);
+  await fatima.selectOption("#cx-reason", "other");
   await fatima.fill("#cx-why", "The order was called off");
   await fatima.getByRole("dialog").getByRole("button", { name: "Close the file" }).click(); await fatima.waitForTimeout(2000);
   const cancelled = await file(fatima);

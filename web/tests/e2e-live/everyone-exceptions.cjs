@@ -213,7 +213,7 @@ let t;
   ok(!!second && second !== fileId && !!izTok, `the colleague opens a second file (${second}), its supplier on a link`);
   await col.getByRole("button", { name: "Close this file" }).click(); await col.waitForTimeout(400);
   const closing = await col.getByRole("dialog").innerText().catch(() => "");
-  ok(/Nobody else has worked on this file yet, so it is deleted/.test(closing) && !(await col.locator("#cx-why").count()), "closing it: nobody else has worked on it, so it is deleted, no reason asked");
+  ok(/Nobody else has worked on this file yet, so it is deleted/.test(closing) && !(await col.locator("#cx-reason").count()), "closing it: nobody else has worked on it, so it is deleted, no reason asked");
   await col.getByRole("dialog").getByRole("button", { name: /^Close the file/ }).click(); await col.waitForTimeout(1500);
   const gone = await until(col, (st) => !st.shipments.some((x) => x.id === second));
   ok(!gone.shipments.some((x) => x.id === second), "the colleague closes it: the file is deleted");

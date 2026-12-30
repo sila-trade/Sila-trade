@@ -199,6 +199,8 @@ export const FILE_UI = {
   whatNeedsCorrecting: b("What needs correcting", "ما المطلوب تصحيحه"),
   whoSOnThisFile: b("Who's on this file", "أطراف الملف"),
   why: b("Why", "السبب"),
+  anotherReason: b("Another reason", "سبب آخر"),
+  chooseReason: b("Choose the reason", "اختر السبب"),
   withdrawTheChange: b("Withdraw the change", "اسحبوا التغيير"),
   yes: b("Yes", "نعم"),
   you: b("You", "أنتم"),

@@ -95,8 +95,10 @@ export const askAgainWords = (docs: DocType[]): Bi => docs.length === 1
 
 /** The problems on a file's documents, on the agency's list. */
 export const docProblemsWords = (n: number): Bi => countOf("docProblem", n);
-/** Where the documents stand, on the documents card: the problems, what is still to come, or all in order. */
-export const docsStandWords = (sum: { fail: number; pending: number }, coming: number, checked: boolean): Bi | undefined => sum.fail ? countOf("problem", sum.fail)
+/** Where the documents stand, on the documents card: the problems, the remarks, what is still to come, or all in order;
+ * "In order" only when no check fails or warns (audit 228 KGV-15). */
+export const docsStandWords = (sum: { fail: number; warn: number; pending: number }, coming: number, checked: boolean): Bi | undefined => sum.fail ? countOf("problem", sum.fail)
+  : sum.warn ? countOf("remark", sum.warn)
   : coming ? waitingForWords(coming)
   : checked && !sum.pending ? catalogued("agencyWords.t2") : undefined;
 const waitingForWords = (n: number): Bi => renderBi(msg("lead.planOf.453", { anOriginal: counted("document", n, "of") }));

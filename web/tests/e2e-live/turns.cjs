@@ -26,6 +26,7 @@ let t;
   await at(imp).getByRole("button", { name: "Close this file" }).click(); await imp.waitForTimeout(500);
   const asked = (await imp.getByRole("dialog").innerText()).replace(/\s+/g, " ");
   ok(/stays in everyone's records as cancelled, with your reason/.test(asked), "closing a file others worked on says it stays in their records, cancelled with the reason");
+  await imp.selectOption("#cx-reason", "other");
   await imp.fill("#cx-why", "The buyer in Kuwait cancelled its order");
   await imp.getByRole("dialog").getByRole("button", { name: "Close the file" }).click();
   ok(await reads(imp, /You cancelled it: The buyer in Kuwait cancelled its order\./), "the importer reads the file cancelled, by it, with its reason");

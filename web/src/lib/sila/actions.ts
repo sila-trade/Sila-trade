@@ -37,7 +37,7 @@ import { givesOwnLicence, bankOnSila, canAddCertificate, canAnswerBankRelease, c
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
-import { financeable, OUTSIDE_BANKS, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS } from "./types";
+import { financeable, OUTSIDE_BANKS, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, CANCEL_REASONS } from "./types";
 import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
@@ -3566,7 +3566,8 @@ export function cancelShipment(st: State, a: Actor, shipId: string, reason: stri
     needSaid(!collectionInstructed(st, s), "collection_instructed", msg("refuse.collectionInstructed", { seller: { org: s.exporter, or: msg("part.supplier") } }), { st });
   }
   need(reason.trim(), "no_reason", catalogued("refuse.noReason.6"));
-  const why = { en: reason.trim(), ar: reason.trim() };
+  // (a reason from the list reads in each party's language; the person's own words stay as they wrote them)
+  const said = reason.trim(), why = (CANCEL_REASONS as readonly string[]).includes(said) ? renderBi(msg("cancel.reason", { r: { key: said } })) : { en: said, ar: said };
   // a credit its bank issued stands until it is cancelled with its beneficiary's agreement (UCP 600 Art. 10(a)): the
   // file's cancellation asks the bank to cancel it, and the file closes once the bank records it cancelled
   if (k && creditStands(st, s)) {

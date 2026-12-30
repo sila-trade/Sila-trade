@@ -7,7 +7,9 @@ import { useT } from "@/components/i18n-provider";
 import { OrgLine, useNow, useSay } from "@/components/sila/bits";
 import { Diligence } from "@/components/sila/diligence";
 import { CheckMark, Matches, Monitoring as Screened, OpenAlerts } from "@/components/sila/kyb";
-import { Badge, btn, Card, CardHeader, cx, Empty, field, Modal, PageHeader, Tabs, tap, Btn } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, Empty, field, label, Modal, PageHeader, Select, Tabs, tap, Btn } from "@/components/ui";
+import { DateField } from "@/components/date-field";
+import { LISTED_KIND } from "@/lib/sila/mode-words";
 import { fmtDate } from "@/lib/format";
 import { api } from "@/lib/live/api";
 import { LIVE } from "@/lib/mode";
@@ -213,8 +215,51 @@ export default function MonitoringPage() {
   );
 }
 
+type National = { ref: string; kind: string; names: string[]; countries: string[]; decision: string | null; listed_on: string | null };
 type ListsStatus = { on: boolean; screened: number; matched: number; hits: number;
-  lists: { id: SanctionList; published: string; entries: number; fetched_at: string | null; checked_at: string | null; error: string | null }[] };
+  lists: { id: SanctionList; published: string; entries: number; fetched_at: string | null; checked_at: string | null; error: string | null }[]; national?: National[] };
+const KINDS = ["entity", "person", "vessel", "aircraft"] as const;
+const KIND_WORD = LISTED_KIND;
+
+/** Kuwait's national list (Ministerial Resolution 176/2025): its Committee mails its decisions, so Sila's reviewer enters
+ * each listing, and lifts one, with the decision's number and day (audit 228 KRC-05). Screened like every other list: a
+ * match is the reviewer's to decide, never a block. */
+function NationalList({ s, onChange }: { s: ListsStatus; onChange: (s: ListsStatus) => void }) {
+  const { lang } = useT();
+  const say = useSay();
+  const [decision, setDecision] = useState(""), [decided, setDecided] = useState(""), [names, setNames] = useState(""), [kind, setKind] = useState<(typeof KINDS)[number]>("entity"), [countries, setCountries] = useState("");
+  const [busy, setBusy] = useState(false), [problem, setProblem] = useState<Bi | null>(null);
+  const post = (body: object) => { setBusy(true); setProblem(null); return api<ListsStatus>("POST", "/api/screening/national", body).then(() => api<ListsStatus>("GET", "/api/screening")).then(onChange).catch((e: unknown) => setProblem(refusalWords(e))).finally(() => setBusy(false)); };
+  const listed = names.split("\n").map((x) => x.trim()).filter(Boolean);
+  const codes = countries.toUpperCase().split(/[\s,]+/).filter(Boolean);
+  const add = () => post({ act: "list", decision: decision.trim(), decided, kind, names: listed, countries: codes }).then(() => { setNames(""); setCountries(""); });
+  return (
+    <div className="border-t border-line px-5 py-4">
+      <p className="text-[13px] font-semibold">{say(AD_MONITORING_UI.nationalDecision)}</p>
+      <p className="mt-0.5 text-[12px] text-muted">{say(AD_MONITORING_UI.nationalHow)}</p>
+      {problem && <p role="alert" className="mt-2 text-[12.5px] text-bad">{say(problem)}</p>}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div><label htmlFor="kw-decision" className={label}>{say(AD_MONITORING_UI.decisionNo)}</label><input id="kw-decision" maxLength={TEXT_MAX.paperNo} value={decision} onChange={(e) => setDecision(e.target.value)} autoComplete="off" className={cx(field, "ltr font-mono")} /></div>
+        <div><label htmlFor="kw-decided" className={label}>{say(AD_MONITORING_UI.decidedOn)}</label><DateField id="kw-decided" value={decided} onChange={setDecided} className={cx(field, "ltr")} /></div>
+        <div className="sm:col-span-2"><label htmlFor="kw-names" className={label}>{say(AD_MONITORING_UI.listedNames)}</label><textarea id="kw-names" rows={3} maxLength={TEXT_MAX.text} value={names} onChange={(e) => setNames(e.target.value)} className={field} /></div>
+        <div><label htmlFor="kw-kind" className={label}>{say(AD_MONITORING_UI.listedKind)}</label>
+          <Select id="kw-kind" value={kind} onChange={(e) => setKind(e.target.value as (typeof KINDS)[number])} className={field}>{KINDS.map((k) => <option key={k} value={k}>{say(KIND_WORD[k])}</option>)}</Select></div>
+        <div><label htmlFor="kw-countries" className={label}>{say(AD_MONITORING_UI.listedCountries)}</label><input id="kw-countries" maxLength={TEXT_MAX.label} value={countries} onChange={(e) => setCountries(e.target.value)} autoComplete="off" className={cx(field, "ltr font-mono")} /></div>
+      </div>
+      <div className="mt-3"><Btn wait={needOf([[!decision.trim(), AD_MONITORING_UI.decisionNo], [!decided, AD_MONITORING_UI.decidedOn], [!listed.length, AD_MONITORING_UI.listedNames]])} onClick={add} disabled={busy} className={btn.primary}>{say(AD_MONITORING_UI.listThem)}</Btn></div>
+      {!s.national?.length ? <p className="mt-3 text-[12px] text-muted">{say(AD_MONITORING_UI.nationalNone)}</p> : (
+        <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
+          {s.national.map((n) => (
+            <li key={n.ref} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12.5px]">
+              <span className="min-w-0"><span className="font-medium">{n.names.join(" · ")}</span> <span className="text-muted">· {say(KIND_WORD[n.kind as (typeof KINDS)[number]] ?? LISTED_KIND.entity)} · <span className="ltr font-mono">{n.decision ?? n.ref}</span>{n.listed_on ? <> · {fmtDate(n.listed_on, lang)}</> : null}</span></span>
+              <Btn wait={needOf([[!decision.trim(), AD_MONITORING_UI.decisionNo], [!decided, AD_MONITORING_UI.decidedOn]])} onClick={() => post({ act: "delist", decision: decision.trim(), decided, ref: n.ref })} disabled={busy} className={cx(btn.ghost, "px-2 py-0.5 text-[12px]")}>{say(AD_MONITORING_UI.liftIt)}</Btn>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 /** The sanctions lists as Sila last fetched them, when each was published and checked, and screening again now. */
 function Lists() {
@@ -244,6 +289,7 @@ function Lists() {
           ))}
         </ul>
       )}
+      {s?.on && <NationalList s={s} onChange={setS} />}
     </Card>
   );
 }

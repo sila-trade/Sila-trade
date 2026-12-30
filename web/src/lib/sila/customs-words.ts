@@ -1,4 +1,4 @@
-import { countOf, msg, renderBi, fragment, edged } from "./msg";
+import { counted, countOf, msg, renderBi, fragment, edged } from "./msg";
 import { type Bi, lowerFirst, noStop } from "../i18n";
 import { declarationOf, declStage, isDeclared, landIn, progress, releaseByCustoms, releaseOf } from "./engine";
 import type { Shipment, State } from "./types";
@@ -74,9 +74,10 @@ export const noticeDaysWords = (n: number): Bi => countOf("day", n);
 /** The duty at stake across the signals, and a signal's own beside others'. */
 export const signalsStakeWords = (n: number): Bi => renderBi(msg("customs.dutyAtStakeWords.1", { k: { money: n } }));
 export const signalStakeWords = (n: number): Bi => edged(fragment(msg("customs.signalStake", { k: { money: n, digits: 0 } })), " ", "");
-/** No signals: the checks still waiting for documents, or what they note. */
+/** No signals: the checks still waiting for documents, or the remarks they make (never "No signals" over a warning: audit
+ * 228 KGV-15). */
 export function noSignalsWords(waiting: number, checks: number, noted: Bi[]): Bi {
   if (waiting) return renderBi(msg("customs.noSignals.waiting", { waiting: { n: waiting }, checks: { n: checks } }));
-  if (noted.length) return renderBi(msg("customs.noSignals.noted", { head: { msg: msg("customs.checksNote", { n: { n: noted.length } }) }, notes: { list: noted.map((c) => ({ text: { en: lowerFirst(noStop(c.en)), ar: noStop(c.ar) } })), join: "semi" } }));
+  if (noted.length) return renderBi(msg("customs.noSignals.noted", { head: { msg: counted("remark", noted.length).msg }, notes: { list: noted.map((c) => ({ text: { en: lowerFirst(noStop(c.en)), ar: noStop(c.ar) } })), join: "semi" } }));
   return catalogued("customsWords.t8");
 }

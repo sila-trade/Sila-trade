@@ -116,10 +116,10 @@ describe("the agency's plan and its record", () => {
     const checks = [chk("before-shipping", "PHYTO"), chk("health-in", "HEALTH")];
     const s = { checklist: [{ type: "PHYTO", doc: "D-1" }, { type: "HEALTH" }] } as never;
     expect(stillToComeOf(s, byDocument(checks)).map((g) => g.doc)).toEqual(["HEALTH"]);
-    expect(docsStandWords({ fail: 0, pending: 2 }, 1, true)?.en).toBe("Waiting for 1 document");
+    expect(docsStandWords({ fail: 0, warn: 0, pending: 2 }, 1, true)?.en).toBe("Waiting for 1 document");
     // both in: nothing is "waiting for a document", and nothing reads "In order" while a check still waits
     const both = { checklist: [{ type: "PHYTO", doc: "D-1" }, { type: "HEALTH", doc: "D-2" }] } as never;
     expect(stillToComeOf(both, byDocument(checks))).toEqual([]);
-    expect(docsStandWords({ fail: 0, pending: 2 }, 0, true)).toBeUndefined();
+    expect(docsStandWords({ fail: 0, warn: 0, pending: 2 }, 0, true)).toBeUndefined();
   });
 });

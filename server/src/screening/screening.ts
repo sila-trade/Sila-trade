@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import type { Pool } from "pg";
-import type { SanctionMatch, State } from "@core/types";
+import { SANCTION_LISTS, type SanctionMatch, type State } from "@core/types";
 import type { Config } from "../config";
 import { execute, systemCaller } from "../core/execute";
 import type { Q } from "../db/q";
 import type { Change } from "../http/bus";
 import { changeOf } from "../http/refresh";
 import { get as httpGet, type Getter } from "../lib/get";
-import { EXT, LISTS, PARSE, type ListId, type Listed } from "./lists";
+import { EXT, LISTS, PARSE, type FetchedId, type ListId, type Listed } from "./lists";
 import { closer, Index, type Hit } from "./match";
 import { OPERATOR } from "@core/gov";
 
@@ -17,12 +17,13 @@ import { OPERATOR } from "@core/gov";
 // through the rules (`screened`); the reviewer decides. Nothing about a match is decided here.
 
 const SYSTEM = systemCaller();
-const ORDER: ListId[] = ["un", "eu", "ofac", "uk", "us"];
+const ORDER: ListId[] = [...SANCTION_LISTS];
+const FETCHED: FetchedId[] = ["un", "eu", "ofac", "uk", "us"];
 type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
 
 export type ScreeningCtx = {
   /** where the lists come from: each body's own address, or a mirror serving un.xml, eu.xml, ofac.xml, uk.xml and us.csv */
-  urls: Record<ListId, string>;
+  urls: Record<FetchedId, string>;
   everyHours: number;
   get: Getter;
 };
@@ -30,7 +31,7 @@ export type ScreeningCtx = {
 export function screeningFrom(config: Config, get: Getter = httpGet): ScreeningCtx | null {
   if (config.SCREENING !== "on") return null;
   const base = config.SANCTIONS_MIRROR?.replace(/\/$/, "");
-  const urls = Object.fromEntries(ORDER.map((id) => [id, base ? `${base}/${id}.${EXT[id]}` : LISTS[id].url])) as Record<ListId, string>;
+  const urls = Object.fromEntries(FETCHED.map((id) => [id, base ? `${base}/${id}.${EXT[id]}` : LISTS[id].url])) as Record<FetchedId, string>;
   return { urls, everyHours: config.SCREENING_EVERY_HOURS, get };
 }
 
@@ -53,7 +54,7 @@ export async function refreshLists(pool: Pool, ctx: ScreeningCtx, log: Log, forc
   const rows = new Map((await listRows(pool)).map((r) => [r.id, r]));
   const changed: ListId[] = [], failed: ListId[] = [];
   let checked = 0;
-  for (const id of ORDER) {
+  for (const id of FETCHED) {
     const was = rows.get(id);
     if (!force && was?.checked_at && Number(was.checked_ms) < ctx.everyHours * 3_600_000 && !was.error) continue;
     // a list whose last attempt failed waits before it is fetched again: every round (two minutes) fetched up to 128 MB
@@ -106,6 +107,35 @@ async function replace(pool: Pool, id: ListId, url: string, published: string, s
       on conflict (id) do update set url = $2, published = $3, sha256 = $4, entries = $5, fetched_at = now(), checked_at = now(), error = null, error_at = null`, [id, url, published, sha256, entries.length]);
     await c.query("commit");
     return true;
+  } catch (e) {
+    await c.query("rollback").catch(() => {});
+    throw e;
+  } finally { c.release(); }
+}
+
+/** One decision of Kuwait's Committee, as Sila's reviewer enters it from the Committee's mail: names listed (a new ref
+ * each) or a listing lifted (its ref), with the decision's number and day. The list's version moves with every decision,
+ * so everyone is screened against it again; a match is the reviewer's to decide, like any other list's. */
+export type NationalDecision = { decision: string; decided: string } & ({ act: "list"; kind: Listed["kind"]; names: string[]; countries: string[] } | { act: "delist"; ref: string });
+export async function recordNational(pool: Pool, d: NationalDecision): Promise<{ ref?: string; entries: number }> {
+  const c = await pool.connect();
+  try {
+    await c.query("begin");
+    await c.query("select pg_advisory_xact_lock(hashtext($1))", ["sanction_list:kw"]);
+    let ref: string | undefined;
+    if (d.act === "list") {
+      const n = (await c.query<{ n: number }>("select count(*)::int as n from sanction_entries where list = 'kw' and ref like $1", [`${d.decision}/%`])).rows[0].n;
+      ref = `${d.decision}/${n + 1}`;
+      await c.query("insert into sanction_entries (list, ref, kind, names, countries, programs, listed_on) values ('kw', $1, $2, $3, $4, $5, $6)",
+        [ref, d.kind, d.names, d.countries, [d.decision], d.decided]);
+    } else if (!(await c.query("delete from sanction_entries where list = 'kw' and ref = $1", [d.ref])).rowCount) throw Object.assign(new Error("not_listed"), { status: 404 });
+    const rows = (await c.query<{ ref: string; names: string[]; listed_on: string | null }>("select ref, names, listed_on from sanction_entries where list = 'kw' order by ref")).rows;
+    const sha256 = createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+    await c.query(`insert into sanction_lists (id, url, published, sha256, entries, fetched_at, checked_at, error, error_at) values ('kw', $1, $2, $3, $4, now(), now(), null, null)
+      on conflict (id) do update set url = $1, published = greatest(sanction_lists.published, $2), sha256 = $3, entries = $4, fetched_at = now(), checked_at = now()`,
+      [LISTS.kw.url, d.decided, sha256, rows.length]);
+    await c.query("commit");
+    return { ...(ref ? { ref } : {}), entries: rows.length };
   } catch (e) {
     await c.query("rollback").catch(() => {});
     throw e;

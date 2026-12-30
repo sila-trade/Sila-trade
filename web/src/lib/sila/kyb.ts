@@ -68,6 +68,7 @@ export const SANCTION_LIST: Record<SanctionMatch["list"], Bi> = {
   ofac: catalogued("kyb.t30"),
   uk: catalogued("kyb.t11"),
   us: catalogued("kyb.t12"),
+  kw: catalogued("kyb.listKw"),
 };
 
 /** The US export-control and investment lists on the Consolidated Screening List, by the code Sila keeps for each. */

@@ -23,49 +23,55 @@ export const HOME: { country: string; city: Bi; timeZone: string; locale: Record
  * as a banking day (Art. 14(b), 33). The holidays that follow the Hijri calendar are announced each year shortly before
  * they fall: they are added here as they are, with the announcement (OD-47; audit PST-001, DEF-008).
  */
-export const HOLIDAYS: { day: string; name: Bi; /** a day the banks close that the government hasn't announced (yet): counted
+export const HOLIDAY_SOURCES = {
+  cbk2026: { by: "Central Bank of Kuwait, holiday announcements (cbk.gov.kw), matching the Civil Service Commission's circulars", at: "2026-01-01" },
+  cabinet2027: { by: "the Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026", at: "2026-12-08" },
+  nbk2027: { by: "National Bank of Kuwait, 2027 List of Bank Holidays in Kuwait", at: "2026-12-15" },
+} as const;
+export const HOLIDAYS: { day: string; name: Bi; /** who announced it, and when it was read (audit 228 KTF-03) */ source: keyof typeof HOLIDAY_SOURCES;
+  /** a day the banks close that the government hasn't announced (yet): counted
   * for banking days only (final audit FA-07) */ banks?: true;
   /** a day the banks expect, not announced yet (the religious days follow the moon): confirmed or moved on the Central
-   * Bank's announcement (round 2 FA-108) */ tentative?: true }[] = [
-  { day: "2026-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" } },
-  { day: "2026-01-18", name: { en: "Isra' and Mi'raj, in lieu of Friday 16 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الجمعة 16 يناير" } },
-  { day: "2026-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
-  { day: "2026-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" } },
-  { day: "2026-03-19", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" } },
-  { day: "2026-03-22", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" } },
-  { day: "2026-03-23", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" } },
-  { day: "2026-05-26", name: { en: "Arafat Day", ar: "يوم عرفة" } },
-  { day: "2026-05-27", name: { en: "Eid al-Adha", ar: "عيد الأضحى" } },
-  { day: "2026-05-28", name: { en: "Eid al-Adha", ar: "عيد الأضحى" } },
-  { day: "2026-05-31", name: { en: "Eid al-Adha holiday", ar: "عطلة عيد الأضحى" } },
-  { day: "2026-06-16", name: { en: "Hijri New Year", ar: "رأس السنة الهجرية" } },
-  { day: "2026-08-27", name: { en: "The Prophet's Birthday", ar: "المولد النبوي الشريف" } },
-  { day: "2027-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" } },
+   * Bank's announcement (round 2 FA-108); the monitor warns 60 days before one still unconfirmed (audit 228 KTF-03) */ tentative?: true }[] = [
+  { day: "2026-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" }, source: "cbk2026" },
+  { day: "2026-01-18", name: { en: "Isra' and Mi'raj, in lieu of Friday 16 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الجمعة 16 يناير" }, source: "cbk2026" },
+  { day: "2026-02-25", name: { en: "National Day", ar: "العيد الوطني" }, source: "cbk2026" },
+  { day: "2026-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" }, source: "cbk2026" },
+  { day: "2026-03-19", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" }, source: "cbk2026" },
+  { day: "2026-03-22", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" }, source: "cbk2026" },
+  { day: "2026-03-23", name: { en: "Eid al-Fitr holiday", ar: "عطلة عيد الفطر" }, source: "cbk2026" },
+  { day: "2026-05-26", name: { en: "Arafat Day", ar: "يوم عرفة" }, source: "cbk2026" },
+  { day: "2026-05-27", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, source: "cbk2026" },
+  { day: "2026-05-28", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, source: "cbk2026" },
+  { day: "2026-05-31", name: { en: "Eid al-Adha holiday", ar: "عطلة عيد الأضحى" }, source: "cbk2026" },
+  { day: "2026-06-16", name: { en: "Hijri New Year", ar: "رأس السنة الهجرية" }, source: "cbk2026" },
+  { day: "2026-08-27", name: { en: "The Prophet's Birthday", ar: "المولد النبوي الشريف" }, source: "cbk2026" },
+  { day: "2027-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" }, source: "cabinet2027" },
   // (the Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026; NBK's 2027 bank holidays)
-  { day: "2027-01-03", name: { en: "New Year's Day, in lieu of Friday 1 January", ar: "رأس السنة الميلادية، بدلاً من الجمعة 1 يناير" } },
-  { day: "2027-01-07", name: { en: "Isra' and Mi'raj, in lieu of Tuesday 5 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الثلاثاء 5 يناير" } },
-  { day: "2027-02-25", name: { en: "National Day", ar: "العيد الوطني" } },
-  { day: "2027-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" } },
+  { day: "2027-01-03", name: { en: "New Year's Day, in lieu of Friday 1 January", ar: "رأس السنة الميلادية، بدلاً من الجمعة 1 يناير" }, source: "cabinet2027" },
+  { day: "2027-01-07", name: { en: "Isra' and Mi'raj, in lieu of Tuesday 5 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الثلاثاء 5 يناير" }, source: "cabinet2027" },
+  { day: "2027-02-25", name: { en: "National Day", ar: "العيد الوطني" }, source: "cabinet2027" },
+  { day: "2027-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" }, source: "cabinet2027" },
   // (NBK, "2027 List of Bank Holidays in Kuwait", 15 December 2026: in lieu of Friday 26 February; the Cabinet hasn't
   // announced it for the government)
-  { day: "2027-02-28", name: { en: "Liberation Day, in lieu of Friday 26 February", ar: "عيد التحرير، بدلاً من الجمعة 26 فبراير" }, banks: true },
+  { day: "2027-02-28", name: { en: "Liberation Day, in lieu of Friday 26 February", ar: "عيد التحرير، بدلاً من الجمعة 26 فبراير" }, banks: true, source: "nbk2027" },
   // (NBK, "2027 List of Bank Holidays in Kuwait", 15 December 2026: the religious days as the banks expect them, decided
   // on the moon; counted for banking days now, and confirmed or moved when the Central Bank announces each: round 2 FA-108.
   // A credit presented on Sunday 7 March 2027 counted its fifth banking day inside the Eid al-Fitr closure.)
-  { day: "2027-03-08", name: { en: "Last day of Ramadan", ar: "آخر أيام رمضان" }, banks: true, tentative: true },
-  { day: "2027-03-09", name: { en: "Eid al-Fitr", ar: "عيد الفطر" }, banks: true, tentative: true },
-  { day: "2027-03-10", name: { en: "Eid al-Fitr", ar: "عيد الفطر" }, banks: true, tentative: true },
-  { day: "2027-03-11", name: { en: "Eid al-Fitr", ar: "عيد الفطر" }, banks: true, tentative: true },
-  { day: "2027-05-15", name: { en: "Arafat Day", ar: "يوم عرفة" }, banks: true, tentative: true },
-  { day: "2027-05-16", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, banks: true, tentative: true },
-  { day: "2027-05-17", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, banks: true, tentative: true },
-  { day: "2027-05-18", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, banks: true, tentative: true },
-  { day: "2027-05-19", name: { en: "Eid al-Adha, in lieu", ar: "عيد الأضحى، بدلاً من يوم عطلة" }, banks: true, tentative: true },
-  { day: "2027-06-06", name: { en: "Hijri New Year", ar: "رأس السنة الهجرية" }, banks: true, tentative: true },
-  { day: "2027-08-14", name: { en: "The Prophet's Birthday", ar: "المولد النبوي الشريف" }, banks: true, tentative: true },
-  { day: "2027-08-15", name: { en: "The Prophet's Birthday, in lieu", ar: "المولد النبوي الشريف، بدلاً من يوم عطلة" }, banks: true, tentative: true },
-  { day: "2027-12-25", name: { en: "Isra' and Mi'raj", ar: "ذكرى الإسراء والمعراج" }, banks: true, tentative: true },
-  { day: "2027-12-26", name: { en: "Isra' and Mi'raj, in lieu", ar: "ذكرى الإسراء والمعراج، بدلاً من يوم عطلة" }, banks: true, tentative: true },
+  { day: "2027-03-08", name: { en: "Last day of Ramadan", ar: "آخر أيام رمضان" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-03-09", name: { en: "Eid al-Fitr", ar: "عيد الفطر" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-03-10", name: { en: "Eid al-Fitr", ar: "عيد الفطر" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-03-11", name: { en: "Eid al-Fitr", ar: "عيد الفطر" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-05-15", name: { en: "Arafat Day", ar: "يوم عرفة" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-05-16", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-05-17", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-05-18", name: { en: "Eid al-Adha", ar: "عيد الأضحى" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-05-19", name: { en: "Eid al-Adha, in lieu", ar: "عيد الأضحى، بدلاً من يوم عطلة" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-06-06", name: { en: "Hijri New Year", ar: "رأس السنة الهجرية" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-08-14", name: { en: "The Prophet's Birthday", ar: "المولد النبوي الشريف" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-08-15", name: { en: "The Prophet's Birthday, in lieu", ar: "المولد النبوي الشريف، بدلاً من يوم عطلة" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-12-25", name: { en: "Isra' and Mi'raj", ar: "ذكرى الإسراء والمعراج" }, banks: true, tentative: true, source: "nbk2027" },
+  { day: "2027-12-26", name: { en: "Isra' and Mi'raj, in lieu", ar: "ذكرى الإسراء والمعراج، بدلاً من يوم عطلة" }, banks: true, tentative: true, source: "nbk2027" },
 ];
 
 /** Sila's own address, for what only its team does: a bank's account, a suspended company. */

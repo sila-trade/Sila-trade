@@ -207,6 +207,31 @@ describe("screening on Sila", () => {
     expect((await admin.state()).orgs[org].kyb!.alerts.filter((a) => a.kind === "sanctions")).toHaveLength(1);
   });
 
+  // Kuwait's national list (Ministerial Resolution 176/2025): no file to fetch, its Committee's decisions entered by Sila's
+  // reviewer with their number and day; a match is the reviewer's to decide, never a hold (audit 228 KRC-05)
+  it("Kuwait's national list: the reviewer enters a decision, everyone is screened against it, a match is flagged and lifted by a later decision", async () => {
+    const day = "2026-12-01";
+    expect((await imp.call("POST", "/api/screening/national", { act: "list", decision: "CTC-12/2026", decided: day, kind: "entity", names: ["Blue Pearl Foodstuff"] })).statusCode).toBe(403);
+    expect((await admin.call("POST", "/api/screening/national", { act: "list", decision: "", decided: day, kind: "entity", names: ["X Co"] })).statusCode).toBe(400);
+    const r = await admin.call("POST", "/api/screening/national", { act: "list", decision: "CTC-12/2026", decided: day, kind: "entity", names: ["Blue Pearl Foodstuff"], countries: ["KW"] });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ ref: "CTC-12/2026/1", entries: 1 });
+    expect((await pool.query("select published, entries from sanction_lists where id = 'kw'")).rows[0]).toMatchObject({ entries: 1 });
+    expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
+    const st = await admin.state();
+    const org = Object.keys(st.orgs).find((k) => st.orgs[k].name.en === "Blue Pearl Foodstuff")!;
+    const alert = st.orgs[org].kyb!.alerts.find((a) => a.kind === "sanctions" && a.matches?.some((m) => m.list === "kw"))!;
+    expect(alert).toMatchObject({ state: "open" });
+    expect(kybStatus(st.orgs[org])).not.toBe("hold");
+    expect(st.screening?.lists.map((l) => l.id)).toContain("kw");
+    const listed = (await admin.call("GET", "/api/screening")).json().national as { ref: string; decision: string }[];
+    expect(listed).toEqual([expect.objectContaining({ ref: "CTC-12/2026/1", decision: "CTC-12/2026" })]);
+    // lifted by a later decision: off the list, and a listing that isn't there is refused
+    expect((await admin.call("POST", "/api/screening/national", { act: "delist", decision: "CTC-14/2026", decided: "2026-12-20", ref: "CTC-12/2026/1" })).json()).toMatchObject({ entries: 0 });
+    expect((await admin.call("POST", "/api/screening/national", { act: "delist", decision: "CTC-14/2026", decided: "2026-12-20", ref: "CTC-12/2026/1" })).statusCode).toBe(404);
+    expect((await pool.query("select published from sanction_lists where id = 'kw'")).rows[0].published).toMatch(/^2026-12-20/);
+  });
+
   it("a supplier on a US export-control list only: confirmed, it stays on its record and raises its risk; nothing is suspended or refused", async () => {
     const org = (await imp.cmd("inviteOrg", ["China Telecom Corp. Ltd", "CN", "trade@chinatelecom.example", "exporter"])).json().result as string;
     expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
@@ -260,9 +285,10 @@ describe("screening on Sila", () => {
 
   it("an uptime monitor sees a job that isn't keeping up, and only the stack's monitor which; Sila's admin sees each check", async () => {
     // the US list's last fetch failed (above): the stack's monitor hears which, without the details
-    // (a check on reference data kept in the code, such as the FATF lists, may be behind on the day the test runs)
+    // (a check on reference data kept in the code, such as the FATF lists or the bank holidays, may be behind on the day
+    // the test runs)
     const asMonitor = () => new Browser().call("GET", "/api/health/jobs", undefined, { authorization: `Bearer ${MONITOR}` });
-    const stuck = (j: { ok: boolean; names: string[] }) => ({ ok: j.ok, names: j.names.filter((n) => n !== "reference:country-risk") });
+    const stuck = (j: { ok: boolean; names: string[] }) => ({ ok: j.ok, names: j.names.filter((n) => n !== "reference:country-risk" && n !== "reference:calendar") });
     const h = await asMonitor();
     expect(h.statusCode).toBe(503);
     expect(stuck(h.json())).toEqual({ ok: false, names: ["sanctions:ofac"] });

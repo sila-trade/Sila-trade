@@ -122,6 +122,7 @@ let t;
   }
   await col.goto(`${B}/trade/shipment/?id=${b}`); await col.waitForTimeout(1800);
   await col.getByRole("button", { name: "Close this file" }).click(); await col.waitForTimeout(400);
+  await col.selectOption("#cx-reason", "other");
   await col.fill("#cx-why", "The order is cancelled by agreement with the seller");
   await col.getByRole("dialog").getByRole("button").last().click(); await col.waitForTimeout(800);
   ok(await wait("cancelShipment", "importer"), "the importer cancels the file, asking its bank to cancel the credit");

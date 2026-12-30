@@ -9,6 +9,9 @@ import { msg, renderBi } from "./msg";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const REFUSAL_UI: Record<string, Bi> = {
+  // (Kuwait's national list, entered by decision: audit 228 KRC-05)
+  bad_decision: b("Give the Committee's decision number, the day it was decided and at least one name.", "اذكروا رقم قرار اللجنة وتاريخه واسماً واحداً على الأقل."),
+  not_listed: b("Nobody on Kuwait's national list was entered under that number.", "لا أحد على القائمة الوطنية لدولة الكويت مُدرج بهذا الرقم."),
   // (the ten the screens met with no words, and the billing card's two: round 2 FB-108)
   same_email: b("That is already your sign-in address.", "هذا عنوان دخولكم الحالي."),
   too_many_invitations: b("Your company's invitations for today are used up. Try again tomorrow.", "استُنفدت دعوات شركتكم لهذا اليوم. حاولوا غداً."),
