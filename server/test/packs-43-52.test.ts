@@ -136,7 +136,7 @@ describe("Fawaz's packs 43 to 47 through Sila's rules", () => {
     expect(check(id, "origin")[0]).toMatch(/^pass/);
     send(id, sup, "AWB", { number: f.awb, date: f.dates.awb, flight: f.flight, packages: f.packages, grossKg: f.gross, pol: "Guangzhou", polCode: "CNCAN", pod: "Kuwait International Airport", podCode: "KWKWI", consignee: "gulf" }, "AWB", { etd: f.dates.awb, eta: f.dates.eta });
     atArrival(id);
-    send(id, imp, "DO", { number: "KACS-DO-26-31443", date: f.dates.do });
+    send(id, imp, "DO", { number: "KACS-DO-26-31443", against: "original", date: f.dates.do });
     all(id, "43 at the end"); log(`43 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
   });
@@ -253,7 +253,7 @@ describe("the owner's packs 48 to 52 through Sila's rules", () => {
     expect(check(id, "declared")[0]).toMatch(/^pass/);
     send(id, sup, "AWB", { number: f.awb, date: f.dates.awb, flight: f.flight, packages: f.packages, grossKg: f.gross, pol: "Shenzhen", polCode: "CNSZX", pod: "Kuwait International Airport", podCode: "KWKWI", consignee: "gulf" }, "AWB", { etd: f.dates.awb, eta: f.dates.eta });
     atArrival(id);
-    send(id, imp, "DO", { number: "KACS-DO-26-31448", date: f.dates.do });
+    send(id, imp, "DO", { number: "KACS-DO-26-31448", against: "original", date: f.dates.do });
     all(id, "48 at the end"); log(`48 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
   });

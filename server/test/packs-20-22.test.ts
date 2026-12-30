@@ -75,7 +75,7 @@ describe("packs 20 to 22 through Sila's rules", () => {
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
     expect(item(id, "DO").owner).toBe(LINE);
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0220", date: f.dates.do });
+    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0220", against: "original", date: f.dates.do });
     all(id, "20 at the end");
     expect(check(id, "origin")[0]).toMatch(/^pass/);
     expect(failing(id)).toEqual([]);
@@ -105,7 +105,7 @@ describe("packs 20 to 22 through Sila's rules", () => {
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
     // (the original bills wait at the bank for the payment: the delivery order comes against its shipping guarantee)
     COMMANDS.recordGuarantee(st, imp, id, "QB-SG-21");
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0221", date: f.dates.do });
+    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0221", against: "original", date: f.dates.do });
     all(id, "21 at the end");
     expect(failing(id)).toEqual([]);
   });

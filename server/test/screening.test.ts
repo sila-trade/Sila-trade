@@ -211,15 +211,16 @@ describe("screening on Sila", () => {
   // reviewer with their number and day; a match is the reviewer's to decide, never a hold (audit 228 KRC-05)
   it("Kuwait's national list: the reviewer enters a decision, everyone is screened against it, a match is flagged and lifted by a later decision", async () => {
     const day = "2026-12-01";
-    expect((await imp.call("POST", "/api/screening/national", { act: "list", decision: "CTC-12/2026", decided: day, kind: "entity", names: ["Blue Pearl Foodstuff"] })).statusCode).toBe(403);
+    expect((await imp.call("POST", "/api/screening/national", { act: "list", decision: "CTC-12/2026", decided: day, kind: "entity", names: ["Ningbo Everbright Lighting Co., Ltd."] })).statusCode).toBe(403);
     expect((await admin.call("POST", "/api/screening/national", { act: "list", decision: "", decided: day, kind: "entity", names: ["X Co"] })).statusCode).toBe(400);
-    const r = await admin.call("POST", "/api/screening/national", { act: "list", decision: "CTC-12/2026", decided: day, kind: "entity", names: ["Blue Pearl Foodstuff"], countries: ["KW"] });
+    const r = await admin.call("POST", "/api/screening/national", { act: "list", decision: "CTC-12/2026", decided: day, kind: "entity", names: ["Ningbo Everbright Lighting Co., Ltd."], countries: ["CN"] });
     expect(r.statusCode).toBe(200);
     expect(r.json()).toMatchObject({ ref: "CTC-12/2026/1", entries: 1 });
     expect((await pool.query("select published, entries from sanction_lists where id = 'kw'")).rows[0]).toMatchObject({ entries: 1 });
     expect((await screenDue(pool, quiet, heard)).raised).toBe(1);
     const st = await admin.state();
-    const org = Object.keys(st.orgs).find((k) => st.orgs[k].name.en === "Blue Pearl Foodstuff")!;
+    // (a supplier trading on Sila: a company still waiting for verification has its match on the evidence instead)
+    const org = "ningbo";
     const alert = st.orgs[org].kyb!.alerts.find((a) => a.kind === "sanctions" && a.matches?.some((m) => m.list === "kw"))!;
     expect(alert).toMatchObject({ state: "open" });
     expect(kybStatus(st.orgs[org])).not.toBe("hold");
@@ -278,8 +279,9 @@ describe("screening on Sila", () => {
     expect(asked).not.toContain(ctx.urls.ofac);
     const s = (await admin.call("GET", "/api/screening")).json();
     expect(s.lists.find((l: { id: string }) => l.id === "ofac")).toMatchObject({ entries: 7, error: "only 1 listed (was 7)" });
-    // Al Rasheed Trust (UN), Mahan Air (EU and US), China Telecom (US CMIC), Usama Bin Ladin (US)
-    expect(s).toMatchObject({ on: true, hits: 5 });
+    // Al Rasheed Trust (UN), Mahan Air (EU and US), China Telecom (US CMIC), Usama Bin Ladin (US), Ningbo Everbright
+    // (Kuwait's national list: a match raised stays the reviewer's record after the listing is lifted)
+    expect(s).toMatchObject({ on: true, hits: 6 });
     expect((await imp.call("GET", "/api/screening")).statusCode).toBe(403);
   });
 

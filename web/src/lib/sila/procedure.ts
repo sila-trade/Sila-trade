@@ -318,7 +318,7 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
   if (!inForce(st, s.importer, a.org)) return [...out, NOT_APPOINTED];
   if (!isLicensedOn(st, a, s)) out.push(blocker("not_licensed", catalogued("block.notLicensed")));
   const lapsed = licenceLapsed(st, a.org);
-  if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
+  if (lapsed) out.push(notes("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
   if (declStage(s) === "not_ready") out.push(blocker("not_prepared", catalogued("block.notPrepared")));
   else if (declStage(s) !== "draft") out.push(blocker("already_approved", catalogued("block.alreadyApproved")));
   else {
@@ -482,7 +482,7 @@ export function fileBlockers(st: St, s: Shipment, a: Actor, number: string): Blo
   if (ban) out.push({ ...flag("banned", ban.detail), check: ban.key });
   out.push(...beforeGoods(s), ...ownedByBank(st, s));
   const lapsed = licenceLapsed(st, a.org);
-  if (lapsed) out.push(holds("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
+  if (lapsed) out.push(notes("licence_lapsed", msg("decl.licenceLapsed", { org: { org: a.org }, licence: { docType: "CBL" }, number: { code: lapsed.number ?? "" }, on: { date: lapsed.validUntil! } }), { st, s }));
   if (beingPrepared(s)) out.push(blocker("not_approved", catalogued("block.notApproved")));
   else if (declStage(s) !== "approved") out.push(blocker("already_filed", catalogued("block.alreadyFiled")));
   if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{2,39}$/.test(number.trim())) out.push(blocker("bad_number", catalogued("block.badNumber")));

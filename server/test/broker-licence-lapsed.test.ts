@@ -13,7 +13,8 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
 // A brokerage whose customs broker licence has run out (audit PRC-04). The profession is exercised on a licence from
 // customs, which accepts declarations only from licensed brokers (GCC Common Customs Law Arts. 109, 110(2)): once the
-// licence on Sila has run out, its brokers approve and file no declaration until it is renewed.
+// licence on Sila has run out, the declaration says so, and the approval and filing go ahead, customs being the one to
+// refuse (audit 228 KON-08, the owner).
 
 const AT = "2026-10-01T09:00:00.000Z";
 let st: State;
@@ -36,15 +37,16 @@ describe("a brokerage's customs broker licence that has run out", () => {
     expect(codes(approveBlockers(st, draft(), broker()))).not.toContain("licence_lapsed");
   });
 
-  it("run out: approving and filing are refused, saying when it ran out", () => {
+  it("run out: approving and filing are flagged, saying when it ran out, never refused", () => {
     const cbl = paperOf(st, "mirqab", "CBL")!;
     cbl.validUntil = "2026-09-15";
     const s = draft();
-    const refused = approveBlockers(st, s, broker()).find((x) => x.code === "licence_lapsed")!;
-    expect(refused.reason.en).toMatch(/customs broker licence CB-2231 ran out on 15 Sept 2026: declarations are approved and filed once it is renewed on Sila$/);
-    expect(refused.reason.ar).toContain("انتهت رخصة التخليص الجمركي CB-2231");
+    const said = approveBlockers(st, s, broker()).find((x) => x.code === "licence_lapsed")!;
+    expect(said.flag).toBe(true);
+    expect(said.reason.en).toMatch(/customs broker licence CB-2231 ran out on 15 Sept 2026: customs takes declarations from licensed brokers only/);
+    expect(said.reason.ar).toContain("انتهت رخصة التخليص الجمركي CB-2231");
     s.declaration.state = "approved";
-    expect(codes(fileBlockers(st, s, broker(), "TD-26-118842"))).toContain("licence_lapsed");
+    expect(fileBlockers(st, s, broker(), "TD-26-118842").find((x) => x.code === "licence_lapsed")?.flag).toBe(true);
   });
 
   it("run out: the broker's lead says to renew it, never to approve a declaration the sheet refuses (run C24)", () => {
@@ -95,14 +97,14 @@ describe("a brokerage's customs broker licence that has run out", () => {
   // Run C27: Al-Mirqab's seat without a licence read "Waiting for Khalid Al-Mirqab to approve and sign" while the
   // brokerage's lapsed licence held Khalid too. The sheet's holds are taken as the brokerage's licensed broker meets them,
   // for every seat, and the unlicensed one reads the same hold.
-  it("run out: the seat without a licence reads what holds the signing, not a wait for its licensed broker", () => {
+  it("run out: the seat without a licence reads the licence said beside the signing, never holding it", () => {
     const unlicensed = Object.values(st.people).find((p) => p.org === "mirqab" && !p.left && !p.licence);
     if (!unlicensed) return;
     const s = st.shipments.find((x) => x.id === "SF-26-0398")!;
     paperOf(st, "mirqab", "CBL")!.validUntil = "2026-09-15";
     const c = declarationCard(st, s, { org: "mirqab", person: unlicensed.id });
-    expect(c.data.held.map((x) => x.code)).toContain("licence_lapsed");
-    expect(c.status?.en).not.toMatch(/to approve and sign$/);
+    expect(c.data.held.map((x) => x.code)).not.toContain("licence_lapsed");
+    expect(c.data.flagged.find((x) => x.code === "licence_lapsed")?.reason.en).toMatch(/ran out on 15 Sept 2026/);
   });
 });
 

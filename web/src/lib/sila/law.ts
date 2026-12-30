@@ -520,6 +520,10 @@ export const INSTRUMENTS: Instrument[] = [
     "https://www.customs.gov.kw", { text: "reference", status: "unverified", via: b("the owner's decision on audit 228 KDT-07; its text not yet read", "قرار المالك في تدقيق 228 KDT-07؛ ولم يُقرأ نصها بعد") }),
   inst("kpa-ports", "kpa", "service", b("Kuwait Ports Authority: its ports and the cargo each handles", "مؤسسة الموانئ الكويتية: موانئها والبضائع التي يتعامل معها كل منها"), b("KPA ports", "موانئ مؤسسة الموانئ الكويتية"),
     "https://www.kpa.gov.kw/en/", { text: "reference", via: b("KPA's pages on its ports, read on 26 December 2026", "صفحات المؤسسة عن موانئها، قُرئت في 26 ديسمبر 2026") }),
+  // (the TIR Convention: Kuwait's own instruction on TIR at Abdali is not yet read, so its basis here stays to be confirmed:
+  // audit 228 KCF-05, the owner)
+  inst("un-tir-1975", "un", "agreement", b("Customs Convention on the International Transport of Goods under Cover of TIR Carnets (TIR Convention, 1975)", "الاتفاقية الجمركية بشأن النقل الدولي للبضائع بموجب دفاتر النقل البري الدولي (اتفاقية TIR لعام 1975)"), b("TIR Convention 1975", "اتفاقية TIR لعام 1975"),
+    "https://unece.org/tir", { text: "reference", status: "unverified", via: b("the owner's decision on audit 228 KCF-05; Kuwait's instruction on TIR at Abdali not yet read", "قرار المالك في تدقيق 228 KCF-05؛ ولم تُقرأ تعليمات الجمارك الكويتية بشأن TIR في العبدلي بعد") }),
   inst("icc-incoterms-2020", "icc", "rules", b("Incoterms® 2020", "قواعد إنكوترمز 2020"), b("Incoterms 2020", "إنكوترمز 2020"), "https://iccwbo.org", { text: "reference" }),
   // the customs instructions on testing and release known from customs' list only: their scans refused this machine on 21
   // December 2026 (customs' firewall), so each is held by its subject line until read

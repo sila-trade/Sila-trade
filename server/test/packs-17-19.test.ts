@@ -85,7 +85,7 @@ describe("packs 17 to 19 through Sila's rules", () => {
     bl(f.container, "bl-v2");
     expect(check(id, "references")[0]).toMatch(/^pass/);
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    send(id, imp, "DO", { number: "SMA-DO-26-8466", date: f.dates.do });
+    send(id, imp, "DO", { number: "SMA-DO-26-8466", against: "original", date: f.dates.do });
     all(id, "18 at the end");
     expect(failing(id)).toEqual([]);
     log(`18 open items: ${file(id).checklist.filter((i) => !i.doc).map((i) => i.type).join(", ")}`);
@@ -110,7 +110,7 @@ describe("packs 17 to 19 through Sila's rules", () => {
     send(id, sup, "COA", { number: f.coa.number, date: f.coa.date, issuingBody: f.coa.lab });
     send(id, sup, "AWB", { number: f.awb, date: f.dates.awb, flight: f.flight, packages: f.packages, grossKg: f.gross, pol: "Riyadh", polCode: "SARUH", pod: "Kuwait International Airport", podCode: "KWKWI", consignee: "gulf" }, "AWB", { etd: f.dates.awb, eta: f.dates.eta });
     send(id, imp, "RELREQ", { number: f.relreq.number, date: f.relreq.date });
-    send(id, imp, "DO", { number: "KACS-DO-26-31157", date: f.dates.do });
+    send(id, imp, "DO", { number: "KACS-DO-26-31157", against: "original", date: f.dates.do });
     all(id, "19 at the end");
     expect(failing(id)).toEqual([]);
     log(`19 open items: ${file(id).checklist.filter((i) => !i.doc).map((i) => i.type).join(", ")}`);

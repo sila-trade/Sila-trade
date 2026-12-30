@@ -6,7 +6,7 @@ import { paperNumber } from "./paper-number";
 /** "batch" or "batches" before their numbers, in both languages */
 const batchWord = (n: number) => fragment(msg("word.batch", { n: { n } }));
 import type { Bi } from "../i18n";
-import { HOME } from "./home";
+import { HOME, NOT_ACCEPTED } from "./home";
 import { clock, demoHash, digest, eblOn, fabricating, newId, shelfMargin } from "./env";
 import { antiDumping } from "./regulation/antidumping";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
@@ -2142,7 +2142,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
 /** The day Ministerial Resolution 33/2025's ban on branded and modified used vehicles applies from (PAI's notice). */
 export const TITLE_BAN_FROM = "2026-05-22";
-export const CHECK = { postContainers: "port-takes", cooCountry: "coo-country", releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", gaming: "gaming", vehicleTitle: "vehicle-title", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { postContainers: "port-takes", cooCountry: "coo-country", orderAgainst: "order-against", accepted: "doc-accepted", carnetValid: "carnet-valid", releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", gaming: "gaming", vehicleTitle: "vehicle-title", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2315,6 +2315,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: CHECK.postContainers, label: checkLabel(CHECK.postContainers), state: "warn", docs: tr ? [tr.id] : [],
         detail: renderBi(msg("check.portTakes", { post: { post: port }, what: { text: handles.what }, none: { text: NO_CONTAINERS }, boxes: { list: boxes.map((c) => ({ code: c })), join: "and" } }), { s }) });
   }
+  // 3b'''. a document customs here does not accept (home.ts NOT_ACCEPTED): said with what takes its place, never refused
+  for (const { type } of NOT_ACCEPTED) {
+    const d = docOf(st, s, type);
+    if (d) checks.push({ key: CHECK.accepted, label: checkLabel(CHECK.accepted), state: "warn", docs: [d.id],
+      detail: renderBi(msg("check.notAccepted", { doc: { docType: type }, number: { code: d.number ?? "" } }), { st, s }) });
+  }
   // 3b''. a certificate of origin issued neither where the goods are from nor where they ship from: said, never barred
   //     (audit 228 KDT-08, the owner). A duty-free origin claim's own (GCC, Arab) answers to its agreement's rule instead
   //     (originClaim: issued in the State the goods are of)
@@ -2352,6 +2358,12 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
       checks.push({ key: CHECK.deliveryOrder, label: renderBi(msg("engine.n5", { d: { docType: "DO" } })), state: returned ? "fail" : wrong.length ? "warn" : "pass",
         detail: wrong.length ? renderBi(msg("check.validity.pass", { certs: { list: wrong.map((m) => ({ msg: m })), join: "semi" } }), { st, s })
           : renderBi(msg("engine.orderMatches", { order: named, number: no, tr: { docType: tr.type }, theirs: { code: tr.number } }), { st, s }), docs: [order.id] });
+    // under a bill issued in originals the goods go to the lawful holder of an original (Maritime Commercial Law Art.
+    // 185), or against its telex release or a bank's guarantee: an order that doesn't say which is flagged, never held;
+    // the original is the carrier's agent's to check (audit 228 KWF-04, the owner)
+    if (tr.type === "BL" && !order.against)
+      checks.push({ key: CHECK.orderAgainst, label: checkLabel(CHECK.orderAgainst), state: "warn", docs: [order.id],
+        detail: renderBi(msg("check.orderAgainst", { order: named, number: no, bl: { docType: "BL" } }), { st, s }) });
     // (the order is right: the difference is the carrier's to explain, so the transport document leads and nothing is
     // sent back)
     if (pkOff || kgOff)
@@ -2518,6 +2530,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         checks.push({ key: "notify", label: checkLabel("notify"), state: "warn", docs: [tr.id],
           detail: renderBi(msg("engine.notify.notHolder", { type: { docType: tr.type, short: true }, importer: { org: s.importer }, il: { docType: "IL" }, number: { code: il.number } }), { st, s }) });
     }
+  }
+  // 4c. a TIR carnet that runs out before the goods reach the Kuwaiti border: said, never held, as its term is its holder's
+  //     and its association's to answer for (audit 228 KCF-05, the owner)
+  {
+    const tir = docOf(st, s, "TIR"), by = kwDay(s.eta ?? clock());
+    if (tir?.validUntil && kwDay(tir.validUntil) < by)
+      checks.push({ key: CHECK.carnetValid, label: checkLabel(CHECK.carnetValid), state: "warn", docs: [tir.id],
+        detail: renderBi(msg("check.carnetRunsOut", { carnet: { docType: "TIR" }, number: { code: tir.number ?? "" }, until: { date: tir.validUntil }, ran: { key: kwDay(tir.validUntil) < kwDay(clock()) ? "yes" : "no" } }), { st, s }) });
   }
   // 5. no paper issued for one consignment is on another file
   checks.push(reuseCheck(st, s));

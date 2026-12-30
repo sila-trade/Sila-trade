@@ -101,7 +101,7 @@ describe("packs 23 to 32 through Sila's rules", () => {
     expect(v1[0]).toMatch(/^fail/);
     awbDoc(f.gross, "awb-v2");
     expect(check(id, "weights")[0]).toMatch(/^pass/);
-    send(id, imp, "DO", { number: "KACS-DO-26-31240", date: f.dates.do });
+    send(id, imp, "DO", { number: "KACS-DO-26-31240", against: "original", date: f.dates.do });
     all(id, "24 at the end");
     log(`24 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -123,7 +123,7 @@ describe("packs 23 to 32 through Sila's rules", () => {
     expect(check(id, "consignee")[0]).toMatch(/^pass/);
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0225", date: f.dates.board });
+    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0225", against: "original", date: f.dates.board });
     all(id, "25 at the end");
     log(`25 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -152,7 +152,7 @@ describe("packs 23 to 32 through Sila's rules", () => {
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
     // (the original bills wait at the bank for the acceptance: the delivery order comes against its shipping guarantee)
     COMMANDS.recordGuarantee(st, imp, id, "QB-SG-26");
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0226", date: f.dates.do });
+    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0226", against: "original", date: f.dates.do });
     all(id, "26 at the end");
     log(`26 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -180,7 +180,7 @@ describe("packs 23 to 32 through Sila's rules", () => {
     expect(check(id, "analysis-batches")[0]).toMatch(/^pass/);
     send(id, sup, "AWB", { number: f.awb, date: f.dates.awb, flight: f.flight, packages: f.packages, grossKg: f.gross, pol: "Riyadh", polCode: "SARUH", pod: "Kuwait International Airport", podCode: "KWKWI", consignee: "gulf" }, "AWB", { etd: f.dates.awb, eta: f.dates.eta });
     send(id, imp, "RELREQ", { number: f.relreq.number, date: f.relreq.date });
-    send(id, imp, "DO", { number: "KACS-DO-26-31288", date: f.dates.do });
+    send(id, imp, "DO", { number: "KACS-DO-26-31288", against: "original", date: f.dates.do });
     all(id, "27 at the end");
     log(`27 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -262,7 +262,7 @@ describe("packs 23 to 32 through Sila's rules", () => {
     send(id, actorOf(LINE), "TEMP", { number: "NSH-TR-26-0230", date: f.dates.temp });
     // (the original bills wait at the bank for the payment: the delivery order comes against its shipping guarantee)
     COMMANDS.recordGuarantee(st, imp, id, "QB-SG-30");
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0230", date: f.dates.bl });
+    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0230", against: "original", date: f.dates.bl });
     all(id, "30 at the end");
     log(`30 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);

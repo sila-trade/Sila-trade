@@ -63,7 +63,7 @@ describe("packs 53 to 57 through Sila's rules", () => {
     expect(v1[0]).toMatch(/^fail: .*JD-AP3000/);
     send(id, imp, "TYPE", { number: f.citra.number, date: f.citra.date, validUntil: f.citra.until, covers: { models: ["JD-AX5400", "JD-AP3000"] } }, "type-v2");
     expect(check(id, "type-approval")[0]).toMatch(/^pass/);
-    send(id, imp, "DO", { number: "SAC-DO-26-41207", date: f.dates.do });
+    send(id, imp, "DO", { number: "SAC-DO-26-41207", against: "original", date: f.dates.do });
     all(id, "53 at the end");
     expect(file(id).checklist.filter((i) => !i.doc && i.type !== "MANDATE").map((i) => i.type)).toEqual([]);
     expect(failing(id)).toEqual([]);
@@ -91,7 +91,7 @@ describe("packs 53 to 57 through Sila's rules", () => {
     send(id, sup, "HALAL", { number: f.halal.number, date: f.halal.date, issuingBody: f.halal.body });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
     send(id, imp, "TEMP", { number: "PGL-TR-26-05521", date: f.dates.temp });
-    send(id, imp, "DO", { number: "GMA-DO-26-9214", date: f.dates.inv });
+    send(id, imp, "DO", { number: "GMA-DO-26-9214", against: "original", date: f.dates.inv });
     all(id, "54 at the end");
     expect(file(id).checklist.filter((i) => !i.doc && i.type !== "MANDATE").map((i) => i.type)).toEqual([]);
     expect(failing(id)).toEqual([]);
@@ -124,7 +124,7 @@ describe("packs 53 to 57 through Sila's rules", () => {
     { const x = (st.bankSets ?? []).find((y) => y.id === set55)!, d = dueFrom(st, x);
       COMMANDS.sendAdvice(st, banker, id, set55, undefined, { number: "QB-ADV-55", currency: (d?.currency ?? "USD").toUpperCase(), total: d?.total ?? 1000 }); }
     if (!file(id).bankHold?.released) COMMANDS.releaseGoods(st, banker, id, f.collection.release);
-    send(id, imp, "DO", { number: "GMA-DO-26-9231", date: f.dates.do });
+    send(id, imp, "DO", { number: "GMA-DO-26-9231", against: "original", date: f.dates.do });
     all(id, "55 at the end");
     expect(file(id).checklist.filter((i) => !i.doc && i.type !== "MANDATE").map((i) => i.type)).toEqual([]);
     expect(failing(id)).toEqual([]);
@@ -173,7 +173,7 @@ describe("packs 53 to 57 through Sila's rules", () => {
     send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross, pol: "Mersin", polCode: "TRMER", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: "gulf" }, "BL", { etd: f.dates.bl, eta: f.dates.eta });
     expect(file(id).checklist.map((i) => i.type)).not.toContain("PL");
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    send(id, imp, "DO", { number: "GMA-DO-26-9248", date: f.dates.bl });
+    send(id, imp, "DO", { number: "GMA-DO-26-9248", against: "original", date: f.dates.bl });
     all(id, "57 at the end");
     expect(file(id).checklist.filter((i) => !i.doc && i.type !== "MANDATE").map((i) => i.type)).toEqual([]);
     expect(failing(id)).toEqual([]);

@@ -332,8 +332,8 @@ export const isLicensedOn = (st: St, a: Actor, s: Shipment) => a.org === s.broke
 /**
  * The brokerage's customs broker licence on Sila, where it has run out (audit PRC-04): the profession is exercised on a
  * licence from customs, which accepts declarations only from licensed brokers (GCC Common Customs Law Arts. 109,
- * 110(2)), so an expired one approves and files nothing until it is renewed. A licence with no expiry on it, or none on
- * Sila, is the reviewer's verification's.
+ * 110(2)): an expired one is said on the declaration, never holding its approval or filing, as customs is the one to
+ * refuse (audit 228 KON-08, the owner). A licence with no expiry on it, or none on Sila, is the reviewer's verification's.
  */
 export function licenceLapsed(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, org: string) {
   const d = paperOf(st, org, "CBL");

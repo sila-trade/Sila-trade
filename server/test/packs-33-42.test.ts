@@ -82,7 +82,7 @@ describe("packs 33 to 42 through Sila's rules", () => {
     log(`33 originals: ${JSON.stringify(file(id).originals)}`);
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0233", date: f.dates.do });
+    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0233", against: "telex", date: f.dates.do });
     all(id, "33 at the end");
     log(`33 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -103,7 +103,7 @@ describe("packs 33 to 42 through Sila's rules", () => {
     expect(v1[0]).toMatch(/^warn: .*last digit should be/);
     awbDoc(f.awb, "awb-v2");
     expect(check(id, "references")[0]).toMatch(/^pass/);
-    send(id, imp, "DO", { number: "KACS-DO-26-31402", date: f.dates.do });
+    send(id, imp, "DO", { number: "KACS-DO-26-31402", against: "original", date: f.dates.do });
     all(id, "34 at the end");
     log(`34 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -158,7 +158,7 @@ describe("packs 33 to 42 through Sila's rules", () => {
     if (has(id, "FREIGHT")) send(id, item(id, "FREIGHT").owner === "gulf" ? imp : actorOf(item(id, "FREIGHT").owner), "FREIGHT", { number: f.freight.number, date: f.dates.fi, currency: f.currency, total: f.freight.amount });
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0236", date: f.dates.do });
+    send(id, actorOf(LINE), "DO", { number: "NSH-DO-26-0236", against: "original", date: f.dates.do });
     all(id, "36 at the end");
     log(`36 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -209,7 +209,7 @@ describe("packs 33 to 42 through Sila's rules", () => {
     if (has(id, "AGENCY")) send(id, imp, "AGENCY", { number: f.moi.number, date: f.moi.date, issuingBody: "وزارة الإعلام، قطاع الشؤون الهندسية" });
     if (has(id, "DOCONF")) send(id, sup, "DOCONF", { number: f.doc.number, date: f.dates.inv, basis: "lab", body: f.doc.body, ter: { number: f.doc.ter, tested: f.doc.tested }, covers: { models: f.type.models } });
     send(id, sup, "AWB", { number: f.awb, date: f.dates.awb, flight: f.flight, packages: f.packages, grossKg: f.gross, pol: "Shenzhen", polCode: "CNSZX", pod: "Kuwait International Airport", podCode: "KWKWI", consignee: "gulf" }, "AWB", { etd: f.dates.awb, eta: f.dates.eta });
-    send(id, imp, "DO", { number: "KACS-DO-26-31455", date: f.dates.do });
+    send(id, imp, "DO", { number: "KACS-DO-26-31455", against: "original", date: f.dates.do });
     all(id, "38 at the end");
     log(`38 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);

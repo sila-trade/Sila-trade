@@ -17,6 +17,15 @@ export const HOME: { country: string; city: Bi; timeZone: string; locale: Record
 };
 
 /**
+ * The documents customs here does not accept, with who says so and when it was read (audit 228 KCF-04, the owner): Kuwait
+ * is not in the ICC's ATA carnet chain, so goods enter temporarily on a declaration for temporary admission with a
+ * guarantee (GCC Common Customs Law Arts. 89-94). Said on the file, never refusing the upload.
+ */
+export const NOT_ACCEPTED: { type: "ATA"; source: { by: string; at: string } }[] = [
+  { type: "ATA", source: { by: "ICC World Chambers Federation, the ATA carnet countries (the owner's decision on audit 228 KCF-04)", at: "2026-12-30" } },
+];
+
+/**
  * The weekdays Kuwait's banks and government close beyond the weekend: the official holidays as the Central Bank of
  * Kuwait announced its closures (cbk.gov.kw, Announcements, Holiday), which the Civil Service Commission's circulars
  * match. A day the banks close extends a credit's expiry or last day to present (UCP 600 Art. 29(a)) and isn't counted
