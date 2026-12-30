@@ -5,7 +5,7 @@ import { NOT_DONE, replaceState, setTransport } from "../sila/store";
 import { reportProblem } from "../problems";
 import type { CommandName } from "../sila/actions";
 import type { Message, State } from "../sila/types";
-import { clock, type Seller, setEnv } from "../sila/env";
+import { clock, setEnv } from "../sila/env";
 import { mergeFiles, type Caps } from "../sila/merge";
 import { LIVE_UI, REFUSAL_UI, retryWords, UPLOAD_REFUSAL_UI } from "../sila/live-ui";
 import type { Bi } from "../i18n";
@@ -17,7 +17,7 @@ import { keyFor } from "./keys";
 // The viewer's slice of Sila, from the server. Each action runs on this copy first (instant), then on the server, whose
 // answer replaces it; changes others make arrive as server-sent events and refresh it (docs/architecture §3, §5).
 
-type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; now?: string; older?: number; sandbox?: boolean; ebl?: false; help?: false; agencyPreview?: boolean; agencyDesks?: Record<string, "preview" | "act">; billing?: { fee: number; free: number }; seller?: Seller; register?: boolean; claimSent?: string; only?: string[]; cursor?: string; caps?: Caps;
+type StateResponse = { state: State; viewer: unknown; me: { org: string; person: string }; now?: string; older?: number; sandbox?: boolean; ebl?: false; help?: false; agencyPreview?: boolean; agencyDesks?: Record<string, "preview" | "act">; billing?: { fee: number; free: number }; register?: boolean; claimSent?: string; only?: string[]; cursor?: string; caps?: Caps;
   posts?: string[] | "all"; postCounts?: Record<string, number> };
 /** what a change asks the screen to fetch again: its files and what its lists gained, everything, or nothing */
 type Refresh = { files: string[] } | { all: true } | { none: true };
@@ -42,7 +42,7 @@ const stateUrl = (only?: string[], since?: string) => {
 /** The screens' clock, the server's: the browser's own, set off by what the server said its time was (a computer whose
  * clock is wrong by days dated every act wrong and looped on its link's opening; run C9) */
 const followed = (at?: string) => { const t = at ? Date.parse(at) : NaN; if (Number.isNaN(t)) return {}; const off = t - Date.now(); return { now: () => Date.now() + off }; };
-const took = (r: StateResponse) => { current = withOlder(r.state); messagesHeld = r.state.messages.length; if (r.caps) messagesCap = r.caps.messages; older = r.older ?? 0; register = !!r.register; claimSentAt = r.claimSent ?? null; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ ...followed(r.now), sandbox: !!r.sandbox, ebl: r.ebl !== false, help: r.help !== false, agencyPreview: !!r.agencyPreview, agencyDesks: r.agencyDesks, billing: r.billing, seller: r.seller }); };
+const took = (r: StateResponse) => { current = withOlder(r.state); messagesHeld = r.state.messages.length; if (r.caps) messagesCap = r.caps.messages; older = r.older ?? 0; register = !!r.register; claimSentAt = r.claimSent ?? null; lastWhole = Date.now(); cursor = r.cursor ?? null; counts = r.postCounts; read = r.posts; setEnv({ ...followed(r.now), sandbox: !!r.sandbox, ebl: r.ebl !== false, help: r.help !== false, agencyPreview: !!r.agencyPreview, agencyDesks: r.agencyDesks, billing: r.billing }); };
 /** On a request link: its party registers before it acts on the file, as the server decided on the whole file (policy: mustRegister). */
 let register = false;
 export const linkMustRegister = () => register;

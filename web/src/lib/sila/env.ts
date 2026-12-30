@@ -3,9 +3,6 @@
  * demo's scenario was built with; the server installs its clock, identifiers from a CSPRNG and SHA-256, so history
  * hashes, fingerprints and request links are real there.
  */
-/** The company that receives payments to Sila, as its receipts name it (audit 228 KBS-04). */
-export type Seller = { name: { en: string; ar: string }; address: { en: string; ar: string }; registration: string; tax?: string };
-
 export type Env = {
   /** milliseconds since the epoch */
   now: () => number;
@@ -89,10 +86,6 @@ export type Env = {
    * gateway's account is open).
    */
   billing?: { fee: number; free: number };
-  /** The company that receives what is paid to Sila and gives its receipts (audit 228 KBS-04; the owner: the company in the
-   * UAE where the bank account is): its name, address and registration, from the server's settings, never the code. None:
-   * no receipt is given. */
-  seller?: Seller;
   /** The code that opens one file without its fee (the owner, 24 December 2026: 1377), held by the server alone: never
    * sent to a browser, which leaves the check to the server (billing.ts fileFee). */
   billingCode?: string;
@@ -159,7 +152,6 @@ export const sideShared = (body?: string) => deskActs(body) && !!env.agencySideS
 export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => env.help !== false;
 export const billingSet = () => env.billing;
-export const sellerSet = () => env.seller;
 export const billingCodeSet = () => env.billingCode;
 export const shelfMargin = () => env.shelfMargin ?? 14;
 export function resetEnv() { env = DEFAULTS; }

@@ -7,7 +7,7 @@ import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
 import { accountOf, billing, freeLeft, PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, paymentsOff, refundAsked } from "@/lib/sila/billing";
 import { amountRangeWords, balanceWords, chargeWords, feeWords, payWords, paymentReceipt, refundAskedWords } from "@/lib/sila/billing-words";
-import { sellerSet } from "@/lib/sila/env";
+import { SILA_ENTITY } from "@/lib/sila/entity";
 import type { Charge } from "@/lib/sila/types";
 import { PrintDocs } from "./paper";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
@@ -74,7 +74,7 @@ export function BillingCard({ me }: { me: Me }) {
   const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= PAY_LEAST && fils <= PAY_MOST;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
   // (a payment's receipt, printed on its own page: audit 228 KBS-04)
-  const seller = sellerSet(), shown = receipt && seller ? paymentReceipt(me.st, receipt, seller) : null;
+  const seller = SILA_ENTITY, shown = receipt && seller ? paymentReceipt(me.st, receipt, seller) : null;
   return (
     <Card id="billing">
       <CardHeader title={say(A_BILLING_UI.title)} sub={say(paymentsOff(me.org) ? A_BILLING_UI.off : feeWords(b.fee, left))} />

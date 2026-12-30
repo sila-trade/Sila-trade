@@ -2,7 +2,7 @@ import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import type { FileFee } from "./billing";
 import type { Charge, State } from "./types";
-import type { Seller } from "./env";
+import type { SilaEntity } from "./entity";
 import { A_BILLING_UI } from "./billing-ui";
 import { fmtDate } from "../format";
 
@@ -49,7 +49,7 @@ export const clientPaysWords = (st: Pick<State, "orgs">, org: string): Bi => ren
  * The receipt for a payment to the company's balance (audit 228 KBS-04): who received it (the seller, from the server's
  * settings), from whom, when, how much, how it was paid and its reference. None for a test payment, where no money moved.
  */
-export function paymentReceipt(st: Pick<State, "orgs">, c: Charge, seller: Seller): { title: Bi; fields: { label: Bi; value: Bi; mono?: boolean }[] } | null {
+export function paymentReceipt(st: Pick<State, "orgs">, c: Charge, seller: SilaEntity): { title: Bi; fields: { label: Bi; value: Bi; mono?: boolean }[] } | null {
   if (c.kind !== "topup" || !c.pay || c.pay.gateway === "sim") return null;
   const o = st.orgs[c.org], same = (s: string): Bi => ({ en: s, ar: s });
   return { title: A_BILLING_UI.receipt, fields: [
@@ -57,6 +57,7 @@ export function paymentReceipt(st: Pick<State, "orgs">, c: Charge, seller: Selle
     { label: A_BILLING_UI.receiptDate, value: { en: fmtDate(c.at, "en"), ar: fmtDate(c.at, "ar") } },
     { label: A_BILLING_UI.receivedBy, value: seller.name },
     { label: A_BILLING_UI.sellerAddress, value: seller.address },
+    { label: A_BILLING_UI.sellerCountry, value: seller.country },
     { label: A_BILLING_UI.sellerRegistration, value: same(seller.registration), mono: true },
     ...(seller.tax ? [{ label: A_BILLING_UI.sellerTax, value: same(seller.tax), mono: true }] : []),
     { label: A_BILLING_UI.receivedFrom, value: o?.name ?? same(c.org) },

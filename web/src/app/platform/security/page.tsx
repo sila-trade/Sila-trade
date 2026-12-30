@@ -1,4 +1,5 @@
 "use client";
+import { HOSTING } from "@/lib/hosting";
 import { BadgeCheck, Eye, FileScan, KeyRound, Lock, Radar, ScrollText, Server, UserCheck } from "lucide-react";
 import { Callout, Card, CtaBand, PageHero, Section, SitePage, Stepper, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
@@ -30,9 +31,9 @@ export default function Security() {
       <Section title={tx("Protection at every layer", "حماية في كل طبقة", "Защита на каждом уровне")}>
         <div className="mb-4">
           <Callout title={tx("Where the data is held", "أين تُحفظ البيانات", "Где хранятся данные")}>
-            {tx("Sila's data is held today in the European Union (Frankfurt), with providers whose infrastructure is independently audited. Hosting in the country of a government or bank that requires it comes before it works in Sila.",
-              "تُحفظ بيانات صلة اليوم في الاتحاد الأوروبي (فرانكفورت)، لدى مزوّدين تخضع بنيتهم التحتية لتدقيق مستقل. وتُستضاف في بلد الجهة الحكومية أو البنك الذي يشترط ذلك قبل أن يعمل في صلة.",
-              "Сегодня данные Sila хранятся в Европейском союзе (Франкфурт), у провайдеров, чья инфраструктура проходит независимый аудит. Размещение в стране госоргана или банка, который этого требует, обеспечивается до начала его работы в Sila.")}
+            {tx(`Sila's data is held with ${HOSTING.en}: providers whose infrastructure is independently audited. Hosting in the country of a government or bank that requires it comes before it works in Sila.`,
+              `تُحفظ بيانات صلة لدى ${HOSTING.ar}: مزوّدون تخضع بنيتهم التحتية لتدقيق مستقل. وتُستضاف في بلد الجهة الحكومية أو البنك الذي يشترط ذلك قبل أن يعمل في صلة.`,
+              `Данные Sila хранятся так: ${HOSTING.ru}. Инфраструктура этих провайдеров проходит независимый аудит. Размещение в стране госоргана или банка, который этого требует, обеспечивается до начала его работы в Sila.`)}
           </Callout>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

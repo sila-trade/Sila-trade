@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SILA_ENTITY } from "@core/entity";
 import { AGENCY_BODIES } from "@core/law";
 
 // Every setting the server reads, checked once at start. Secrets come from the environment only (docs/adr/0006).
@@ -185,15 +186,6 @@ const Schema = z.object({
   /** the code that opens one file without its fee, at the new file's payment step (the owner, 24 December 2026: 1377);
    * checked by the server, never sent to a browser */
   PAYMENT_CODE: z.string().trim().min(3).max(40).default("1377"),
-  /** the company that receives payments to Sila and gives its receipts (audit 228 KBS-04; the owner: the company in the
-   * UAE where the bank account is): its name and address in English and Arabic, its registration and, where it has one,
-   * its tax registration number. Until all four of the first are set, no receipt is given */
-  SELLER_NAME: z.string().trim().max(200).optional(),
-  SELLER_NAME_AR: z.string().trim().max(200).optional(),
-  SELLER_ADDRESS: z.string().trim().max(400).optional(),
-  SELLER_ADDRESS_AR: z.string().trim().max(400).optional(),
-  SELLER_REGISTRATION: z.string().trim().max(80).optional(),
-  SELLER_TAX_NUMBER: z.string().trim().max(40).optional(),
   TAP_SECRET_KEY: z.string().regex(/^sk_(test|live)_[A-Za-z0-9]{8,}$/, "TAP_SECRET_KEY is Tap's secret key, sk_test_… or sk_live_…").optional(),
   TAP_API: z.string().url().default("https://api.tap.company/v2"),
   TAP_MERCHANT_ID: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).optional(),
@@ -317,6 +309,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.PAYMENTS === "sim" && onProduction(c)) throw new Error("PAYMENTS=sim: the payment simulation is refused on Production");
   if (c.PAYMENTS === "tap" && c.TAP_SECRET_KEY && (onProduction(c) ? c.TAP_SECRET_KEY.startsWith("sk_test_") : c.TAP_SECRET_KEY.startsWith("sk_live_")))
     throw new Error(onProduction(c) ? "TAP_SECRET_KEY: a test key is refused on Production" : "TAP_SECRET_KEY: a live key is refused off Production");
+  // (no real money taken before the company behind Sila is named in its Terms and on its receipts: audit 228 KBS-08)
+  if (c.PAYMENTS === "tap" && onProduction(c) && !SILA_ENTITY) throw new Error("PAYMENTS=tap on Production needs the company behind Sila (web/src/lib/sila/entity.ts)");
   // where the test routes read each e-mail as it is sent, nothing waits unless asked to
   c.MAIL_BATCH_MINUTES ??= c.TEST_ROUTES ? 0 : 5;
   if (c.MAIL_TRANSPORT === "smtp" && !c.SMTP_URL) throw new Error("MAIL_TRANSPORT=smtp needs SMTP_URL");
