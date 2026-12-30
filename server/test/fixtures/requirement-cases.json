@@ -1229,6 +1229,43 @@
    "originGroup": "other"
   }
  },
+ "citra-trade": {
+  "hs": "851771000001",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
+ "citra-2g3g": {
+  "hs": "851713000000",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other",
+   "on": "2026-12-30"
+  }
+ },
+ "citra-release-docs": {
+  "hs": "851771000001",
+  "facts": {
+   "mode": "sea",
+   "origin": "CN",
+   "from": "CN",
+   "parties": [
+    "CN"
+   ],
+   "originGroup": "other"
+  }
+ },
  "citra-testing": {
   "hs": "851771000001",
   "facts": {
@@ -1447,7 +1484,7 @@
   }
  },
  "moc-release": {
-  "hs": "851771000001",
+  "hs": "890311000000",
   "facts": {
    "mode": "sea",
    "origin": "CN",

@@ -315,6 +315,9 @@ export const FIREWORKS = ["3604"];
  * whole drones are named here.
  */
 export const DRONES = ["8806"];
+/** telephones for cellular networks: smartphones and the other mobiles (8517.13, 8517.14.10), the terminals CITRA's
+ * Decision 297/2023 is about; not satellite telephones (8517.14.20) */
+export const CELLULAR_PHONES = ["851713", "85171410"];
 /** Cinematographic projectors and their parts (9007.20, 9007.92, 90.08): the Media Law needs the Ministry's approval to import a cinema's
  * equipment (Decree-Law 102/2026, Art. 50); a code can't tell a cinema's from another, so it is shown, not asked. */
 export const CINEMA_EQUIPMENT = ["900720", "900792", "9008"];
