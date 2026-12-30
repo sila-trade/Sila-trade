@@ -6,7 +6,7 @@ import { HttpError } from "../core/execute";
 import { awaitsVerification, paysForFiles } from "@core/policy";
 import { isAdmin } from "@core/roles";
 import { billingSet } from "@core/env";
-import { PAY_BACK, type PayBack, payBackOf } from "@core/billing";
+import { PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, payBackOf } from "@core/billing";
 import type { Bus } from "../http/bus";
 import { sendError, who } from "../http/caller";
 import { LIMITS, take } from "../auth/ratelimit";
@@ -20,15 +20,13 @@ import { gateway, simulated } from "../pay/setup";
 // to the company's balance (pay/record.ts settle: the core's toppedUp, once per payment; its row's id is the payment's).
 // Every payment is written down before the payer leaves for the gateway's page (audit 228 KBS-02). Off unless PAYMENTS is set.
 
-/** The largest single payment: KD 5,000. */
-const MOST = 5_000_000;
 
 export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus: Bus) {
   const route = (method: "GET" | "POST", url: string, handler: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     app.route({ method, url, handler: async (req, reply) => { try { return await handler(req, reply); } catch (e) { return sendError(reply, e); } } });
   const base = config.PUBLIC_URL.replace(/\/$/, "");
 
-  // a payment for the company: an amount in fils (at least the fee, at most KD 5,000), KNET or a card, and the page of
+  // a payment for the company: an amount in fils (at least KWD 1, at most KD 5,000: billing.ts PAY_LEAST), KNET or a card, and the page of
   // Sila's to come back to, one of its fixed list
   route("POST", "/api/pay/start", async (req) => {
     const w = await who(pool, config, req, { write: true, link: false });
@@ -37,7 +35,7 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // (the company's admin alone, decision 3, final audit FB-01; never before Sila verifies the company: policy.ts canTopUp)
     if (w.kind !== "seat" || w.key || !paysForFiles({ orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } }, w.caller.actor) || !isAdmin(w.person)) throw new HttpError(403, "not_yours");
     if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(409, "unverified");
-    const q = z.object({ amount: z.number().int().min(b.fee).max(MOST), method: z.enum(["knet", "card"]), back: z.enum(Object.values(PAY_BACK) as [PayBack, ...PayBack[]]), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
+    const q = z.object({ amount: z.number().int().min(PAY_LEAST).max(PAY_MOST), method: z.enum(["knet", "card"]), back: z.enum(Object.values(PAY_BACK) as [PayBack, ...PayBack[]]), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
     if (!q.success) throw new HttpError(422, "invalid");
     await take(pool, LIMITS.pay(w.person.id));
     const started = await g.start({

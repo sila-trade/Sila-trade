@@ -30,6 +30,12 @@ export const codeOpens = (code?: string) => { const c = (code ?? "").trim(); if 
 export type FileFee = { kind: "off" } | { kind: "free"; nth: number; of: number } | { kind: "fee"; fee: number; balance: number } | { kind: "short"; fee: number; balance: number }
   | { kind: "code"; fee: number };
 
+/** The least a payment adds to a balance, KWD 1, and the most, KD 5,000 (fils; audit 228 KBS-05: the minimum lowered from
+ * the file's fee to a technical one). */
+export const PAY_LEAST = 1_000, PAY_MOST = 5_000_000;
+/** What a payment for one more file is: the fee, or, short of it, only what the balance lacks (at least PAY_LEAST). */
+export const toPay = (f: FileFee) => f.kind === "short" ? Math.min(PAY_MOST, Math.max(PAY_LEAST, f.fee - f.balance)) : f.kind === "fee" ? f.fee : 0;
+
 export function fileFee(st: Pick<State, "orgs">, org: string | undefined, code?: string): FileFee {
   const b = billing();
   if (!b || !org || paymentsOff(st.orgs[org])) return { kind: "off" };

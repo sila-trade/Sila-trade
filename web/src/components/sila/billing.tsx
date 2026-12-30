@@ -5,7 +5,7 @@ import { useT } from "../i18n-provider";
 import { btn, Card, CardHeader, cx, field, Select } from "../ui";
 import { useSay } from "./bits";
 import type { Me } from "@/lib/sila/me";
-import { accountOf, billing, freeLeft, PAY_BACK, type PayBack, paymentsOff } from "@/lib/sila/billing";
+import { accountOf, billing, freeLeft, PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, paymentsOff } from "@/lib/sila/billing";
 import { balanceWords, chargeWords, feeWords, payWords } from "@/lib/sila/billing-words";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
 import { canTopUp, paysForFiles } from "@/lib/sila/policy";
@@ -66,7 +66,7 @@ export function BillingCard({ me }: { me: Me }) {
   const [kd, setKd] = useState(() => String((b?.fee ?? 0) / 1000));
   if (!b || !paysForFiles(me.st, me.actor)) return null;
   const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = paysForFiles(me.st, me.actor), may = canTopUp(me.st, me.actor) && !paymentsOff(me.org);
-  const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= b.fee && fils <= 5_000_000;
+  const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= PAY_LEAST && fils <= PAY_MOST;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
   return (
     <Card id="billing">
