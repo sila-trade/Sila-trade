@@ -1041,7 +1041,9 @@ function staleWords(s: Shipment, org: string, text: string): string[] {
   // appointment speaks of its files in general)
   if (arrived && /before (the goods )?arriv|before the truck reaches/i.test(text) && !/reviewed[^.]*before arrival|\b(their|its) files\b[^.]*before arrival|\bsent to customs \d+ days? before arrival/i.test(text)) out.push("speaks of before arrival after it");
   if (org !== s.importer && /your broker|مخلّصكم/.test(text)) out.push(`says "your broker" to a party whose broker it isn't`);
-  // how long a bank takes to examine is its own to answer for under its credit, not Sila's to time (the owner, 6 November)
+  // how long a bank takes to examine is its own to answer for under its credit, not Sila's to time (the owner, 6 November):
+  // no page orders it a day; UCP 600's five banking days from receipt show for reference only, as the rule's maximum
+  // (the owner, audit 228 KTF-07)
   if (/\b(examines?|examined|Examine|Decide|decision,?) (them |the documents |presented [^,.]*)?by \d|بحلول[^.،]*(يُفحص|يفحص|تفحص)|(يفحصها|تفحصونها|يُفحص|قرّروا) بحلول/.test(text)) out.push("prints a day for the bank to examine by");
   // a bank's refusal answered by the applicant's waiver, or the documents returned: they aren't held any more; and, taken
   // up on the waiver, they stay discrepant (UCP 600 Art. 16(b); findings 43, 44)
