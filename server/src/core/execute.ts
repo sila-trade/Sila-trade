@@ -18,6 +18,7 @@ import { queueMeasure } from "../reader/queue";
 import { HOOKS, PREPARE } from "./hooks";
 import type { Config } from "../config";
 import { QUIET, REGISTRY } from "./registry";
+import { plainStrings } from "@core/plain-text";
 import { Slice } from "./slice";
 import { HOME } from "@core/home";
 import { OPERATOR } from "@core/gov";
@@ -68,7 +69,9 @@ export function parseArgs(name: string, raw: unknown, caller: Caller): { name: C
   // undefined but not null, null means "not given".
   const items = ((spec.args as unknown as { _zod?: { def?: { items?: { safeParse: (v: unknown) => { success: boolean } }[] } } })._zod?.def?.items) ?? [];
   const given = Array.isArray(raw) ? raw.map((v, i) => (v === null && items[i] && !items[i].safeParse(null).success && items[i].safeParse(undefined).success ? undefined : v)) : raw;
-  const parsed = spec.args.safeParse(given ?? []);
+  // (every string made plain first: an invisible character pasted into a field made the command fail to save, audit 228
+  // KDR-01)
+  const parsed = spec.args.safeParse(plainStrings(given ?? []));
   if (!parsed.success) throw new HttpError(422, "invalid_arguments", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
   const args = [...parsed.data];
   // how a document came in is the server's to say, not the sender's: every command that makes one from what its sender

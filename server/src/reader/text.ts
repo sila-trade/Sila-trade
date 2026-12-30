@@ -6,6 +6,7 @@
 // scripts or forms, on a bounded number of pages, within a time limit.
 
 import { pdfTooComplex } from "../lib/scan";
+import { plainText } from "@core/plain-text";
 
 /** a word where it stands; `c` is how sure the text is when an OCR read it from an image (a PDF's own text is sure) */
 /** (`word`: one word as Sila's own OCR reads it, where an OCR service's box is a phrase) */
@@ -192,7 +193,7 @@ export async function pdfText(bytes: Buffer): Promise<PdfText | null> {
       for (const it of tc.items) {
         if (!("str" in it) || !it.str.trim()) continue;
         const t = it.transform as number[];
-        words.push({ s: it.str.replace(/\s+/g, " "), x: t[4], y: t[5], w: it.width, h: it.height || Math.abs(t[3]) || 8 });
+        words.push({ s: plainText(it.str).replace(/\s+/g, " "), x: t[4], y: t[5], w: it.width, h: it.height || Math.abs(t[3]) || 8 });
       }
       // (a line with Arabic in it in the order it reads, the page's own direction first)
       const { width, height } = page.getViewport({ scale: 1 }), on = linesOf(p, words), rtl = rightToLeftPage(on);

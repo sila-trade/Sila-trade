@@ -1,4 +1,5 @@
 import { linesOf, MAX_RUNS, OcrFailed, readingOrder, rightToLeftPage, type PdfText, type Word } from "./text";
+import { plainText } from "@core/plain-text";
 
 // Sila's OCR service (infra/ocr): the words of a scan or a photo where they stand, with how sure the OCR is of each, as
 // the lines Sila's rules read (reader/rules.ts). It runs on Sila's own machines; nothing goes anywhere else.
@@ -49,7 +50,8 @@ export async function ocrText(cfg: OcrService, bytes: Buffer, pages?: number[], 
  */
 export function mended(w: Word): Word {
   // (the marks an OCR may put round a run of the other direction print nothing: taken out, as sure as before)
-  const bare = w.s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
+  // (and what no text keeps: plain-text.ts, audit 228 KDR-01)
+  const bare = plainText(w.s).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
   const s = bare.replace(/(?<=\p{L}{2})!(?=$|[\s,.;:)])/gu, "l");
   return s === bare ? (bare === w.s ? w : { ...w, s }) : { ...w, s, c: Math.min(w.c ?? 1, 0.8) };
 }
