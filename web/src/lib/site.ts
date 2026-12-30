@@ -1,6 +1,7 @@
 import {
-  Anchor, Banknote, BarChart3, BriefcaseBusiness, Building2, CircleHelp, ClipboardCheck, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, ShieldCheck, Ship, Truck,
+  Anchor, Banknote, BarChart3, BriefcaseBusiness, Building2, CircleHelp, ClipboardCheck, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, Receipt, ShieldCheck, Ship, Truck,
 } from "lucide-react";
+import { PRICE } from "./sila/price";
 import type { Tri } from "./i18n";
 import { CONTACT } from "./sila/home";
 
@@ -35,16 +36,25 @@ export const SITE_NAV: NavMenu[] = [
   {
     key: "company", title: b("Company", "الشركة", "Компания"), items: [
       { href: "/about/", icon: Info, title: b("About Sila", "عن صلة", "О Sila"), desc: b("What we build, and the principles behind it", "ما نبنيه والمبادئ التي يقوم عليها", "Что мы создаём и на каких принципах") },
+      { href: "/pricing/", icon: Receipt, title: b("Pricing", "الأسعار", "Цены"), desc: b("What a shipment file costs, and who pays", "تكلفة ملف الشحنة ومن يدفعها", "Сколько стоит файл поставки и кто платит") },
       { href: "/faq/", icon: CircleHelp, title: b("Questions and answers", "أسئلة وأجوبة", "Вопросы и ответы"), desc: b("Answers for every party on a shipment", "أجوبة لكل أطراف الشحنة", "Ответы для каждого участника поставки") },
       { href: "/contact/", icon: Mail, title: b("Contact", "تواصلوا معنا", "Контакты"), desc: b("Talk to the Sila team", "تحدّثوا إلى فريق صلة", "Свяжитесь с командой Sila") },
     ],
   },
 ];
 
-/** What the site says about price: nothing is promised; terms are agreed with each business. */
-export const PRICING = b(
-  "Pricing depends on your role and the shipments you handle. Talk to us and we'll set out the terms for your business.",
-  "يعتمد السعر على دوركم والشحنات التي تتولونها. تواصلوا معنا لنعرض عليكم الشروط المناسبة لعملكم.", "Стоимость зависит от вашей роли и объёма поставок. Свяжитесь с нами, и мы предложим условия для вашей компании.",
-);
+/** What a shipment file costs and who pays, one line each, from the published price (sila/price.ts; audit 228 KBS-03):
+ * the price page and the FAQ say these. */
+const KD = PRICE.feeFils / 1000;
+export const PRICE_LINES = [
+  b(`KD ${KD} per shipment file, charged from the company's Sila balance when the file is opened.`, `${KD} د.ك لكل ملف شحنة، تُخصم من رصيد الشركة في صلة عند فتح الملف.`, `${KD} кувейтских динаров за файл поставки, списываются с баланса компании в Sila при открытии файла.`),
+  b(`The first ${PRICE.free} files of each company are free.`, `أول ${PRICE.free} ملفات لكل شركة مجانية.`, `Первые ${PRICE.free} файлов каждой компании бесплатны.`),
+  b("The company that opens the file pays: the importer, or its customs broker opening it for a client.", "تدفع الشركة التي تفتح الملف: المستورد، أو مخلّصه الجمركي حين يفتحه لعميل.", "Платит компания, открывшая файл: импортёр или его таможенный брокер, открывший файл для клиента."),
+  b("Exporters, suppliers, forwarders, shipping agents, carriers, banks, customs and the agencies pay nothing.", "لا يدفع المصدّرون والموردون ووكلاء الشحن والوكلاء الملاحيون والناقلون والبنوك والجمارك والجهات الرقابية شيئاً.", "Экспортёры, поставщики, экспедиторы, судовые агенты, перевозчики, банки, таможня и ведомства не платят."),
+  b("A file's fee is not refunded if the file is later closed or cancelled.", "لا يُسترد رسم الملف إذا أُغلق لاحقاً أو أُلغي.", "Плата за файл не возвращается, если файл позже закрыт или отменён."),
+  b("The balance is topped up by KNET or card through Tap Payments; what is left of it is paid back on the company's request or when it closes its account.", "يُشحن الرصيد عبر كي نت أو البطاقة من خلال Tap Payments، ويُرد ما تبقى منه بطلب الشركة أو عند إغلاق حسابها.", "Баланс пополняется через KNET или картой через Tap Payments; остаток возвращается по запросу компании или при закрытии её учётной записи."),
+] as const;
+/** The same, as one answer (the FAQ). */
+export const PRICING = { en: PRICE_LINES.map((l) => l.en).join(" "), ar: PRICE_LINES.map((l) => l.ar).join(" "), ru: PRICE_LINES.map((l) => l.ru).join(" ") };
 
 export const CONTACT_EMAIL = CONTACT;

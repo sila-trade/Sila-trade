@@ -694,6 +694,11 @@
   "branches": 93.1,
   "functions": 96.3
  },
+ "price.ts": {
+  "statements": 0,
+  "branches": 0,
+  "functions": 0
+ },
  "procedure.ts": {
   "statements": 92.6,
   "branches": 88.6,

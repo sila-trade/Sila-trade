@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SILA_ENTITY } from "@core/entity";
+import { PRICE } from "@core/price";
 import { AGENCY_BODIES } from "@core/law";
 
 // Every setting the server reads, checked once at start. Secrets come from the environment only (docs/adr/0006).
@@ -180,9 +181,9 @@ const Schema = z.object({
    * nothing recorded */
   PAYMENTS: z.enum(["off", "tap", "sim"]).default("off"),
   /** the fee per file, in fils (the owner, 10 December: KD 10, 10000) */
-  PAYMENT_FEE_FILS: z.coerce.number().int().min(1000).max(1_000_000).default(10000),
+  PAYMENT_FEE_FILS: z.coerce.number().int().min(1000).max(1_000_000).default(PRICE.feeFils),
   /** the files each company sets up free before the fee applies (the owner, 24 December 2026: 5 per company) */
-  PAYMENT_FREE: z.coerce.number().int().min(0).max(100).default(5),
+  PAYMENT_FREE: z.coerce.number().int().min(0).max(100).default(PRICE.free),
   /** the code that opens one file without its fee, at the new file's payment step (the owner, 24 December 2026: 1377);
    * checked by the server, never sent to a browser */
   PAYMENT_CODE: z.string().trim().min(3).max(40).default("1377"),

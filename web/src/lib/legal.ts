@@ -1,5 +1,6 @@
 import type { Bi } from "./i18n";
 import { HOSTING } from "./hosting";
+import { PRICE } from "./sila/price";
 import { entityWords } from "./sila/entity";
 
 // Sila's privacy policy and general terms and conditions, in the structure trade-document platforms use (numbered
@@ -7,6 +8,8 @@ import { entityWords } from "./sila/entity";
 // /terms/. In the text, [label](href) is a link and {email} is Sila's contact address.
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
+/** The price of a shipment file, as the Terms state it (sila/price.ts; audit 228 KBS-03). */
+const PRICING_TERMS = b(`KD ${PRICE.feeFils / 1000} per file, the first ${PRICE.free} files of each company free.`, `${PRICE.feeFils / 1000} د.ك للملف، وأول ${PRICE.free} ملفات لكل شركة مجانية.`);
 /** The paragraph naming the company behind Sila, where it is set (entity.ts; audit 228 KBS-08). */
 const operator = (): LegalBlock[] => { const w = entityWords(); return w ? [{ p: b(w.en, w.ar) }] : []; };
 
@@ -375,9 +378,10 @@ export const TERMS: LegalDoc = {
     {
       title: b("Fees", "الرسوم"),
       blocks: [
-        { p: b("Some Services are free; others are subject to the fees set out in a separate written agreement or in a price list shown to you before you incur them.", "بعض الخدمات مجانية، وبعضها يخضع للرسوم المحددة في اتفاق مكتوب منفصل أو في قائمة أسعار تُعرض عليكم قبل تحمّلها.") },
-        { p: b("Sila will give at least 30 days' notice before introducing a fee for a Service you already use free of charge.", "تُشعركم صلة قبل 30 يوماً على الأقل من فرض رسوم على خدمة تستخدمونها مجاناً.") },
-        { p: b("A shipment file is charged from the Sila balance of the company that opens it, the importer or its customs broker, when the file is opened, after the free files shown in its billing. A fee charged is not refunded if the file is later closed, cancelled or left unused.", "يُخصم رسم ملف الشحنة عند فتحه من رصيد الشركة التي تفتحه في صلة، المستورد أو مخلّصه الجمركي، بعد الملفات المجانية الظاهرة في الفوترة. ولا يُسترد رسم خُصم إذا أُغلق الملف لاحقاً أو أُلغي أو لم يُستخدم.") },
+        { p: b("The Services are free, except a shipment file, whose price is published on the [Pricing](/pricing/) page and shown before the file is opened: " + PRICING_TERMS.en, "الخدمات مجانية، عدا ملف الشحنة، وسعره منشور في صفحة [الأسعار](/pricing/) ويُعرض قبل فتح الملف: " + PRICING_TERMS.ar) },
+        { p: b("A shipment file is charged from the Sila balance of the company that opens it, the importer or its customs broker, when the file is opened, after its free files. A fee charged is not refunded if the file is later closed, cancelled or left unused.", "يُخصم رسم ملف الشحنة عند فتحه من رصيد الشركة التي تفتحه في صلة، المستورد أو مخلّصه الجمركي، بعد ملفاتها المجانية. ولا يُسترد رسم خُصم إذا أُغلق الملف لاحقاً أو أُلغي أو لم يُستخدم.") },
+        { p: b("The balance is topped up by KNET or card through Sila's payment provider, Tap Payments; Sila receives no card details. What is left of the balance belongs to the company: Sila pays it back, to the account it was paid from, on the request of the company's administrator or when the company closes its account and asks for it back.", "يُشحن الرصيد عبر كي نت أو البطاقة من خلال مزوّد الدفع لدى صلة، Tap Payments، ولا تتلقى صلة بيانات البطاقة. وما تبقى من الرصيد ملك للشركة: تردّه صلة إلى الحساب الذي دُفع منه، بطلب من مسؤول الشركة أو عند إغلاق الشركة حسابها وطلبها ردّه.") },
+        { p: b("A company that disputes a charge writes to Sila at {email}, naming the charge; Sila answers in writing, and a charge made in error goes back to the balance. A change to the price is an amendment of these GT&C and takes effect as the Amendments clause of these GT&C provides.", "تكتب الشركة التي تعترض على رسم إلى صلة على {email} مع تحديد الرسم، وتجيب صلة كتابةً، ويُعاد الرسم المخصوم خطأً إلى الرصيد. وتغيير السعر تعديل لهذه الشروط ويسري كما ينص بند التعديلات في هذه الشروط.") },
       ],
     },
     {
