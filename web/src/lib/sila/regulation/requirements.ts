@@ -201,7 +201,7 @@ export const REQUIREMENTS: Requirement[] = [
   // originated there (Res. 1737 (2006), para. 7; the owner's decision 17): a condition on these headings, said to the
   // importer before it buys (FA-04)
   R("unsc-iran-listed", "kgac", { all: [{ hs: IRAN_LISTED }, { any: [{ country: ["IR"] }, { shippedFrom: ["IR"] }, { party: ["IR"] }] }] }, "prohibition",
-    b("Items on the UN's nuclear and missile lists (S/2006/814 and S/2006/815) may not be procured from Iran, whether or not they originated there; goods under these headings that aren't on them may", "لا يجوز شراء المواد المدرجة في قائمتي الأمم المتحدة النووية والصاروخية (S/2006/814 وS/2006/815) من إيران، سواء كان منشؤها فيها أم لا؛ ويجوز شراء ما لم يُدرج فيهما من بضائع هذه البنود"),
+    b("These goods may be items on the UN's nuclear and missile lists (S/2006/814 and S/2006/815), which may not be procured from Iran, whether or not they originated there; goods that aren't on them may. Customs decides", "قد تكون هذه البضائع من المواد المدرجة في قائمتي الأمم المتحدة النووية والصاروخية (S/2006/814 وS/2006/815)، ولا يجوز شراؤها من إيران سواء كان منشؤها فيها أم لا؛ ويجوز شراء ما لم يُدرج فيهما. والقرار للجمارك"),
     "before-import", cite("unsc-1737-2006", "7"), "list"),
   R("boycott", "kgac", { any: [{ country: ["IL"] }, { shippedFrom: ["IL"] }, { party: ["IL"] }] }, "prohibition",
     b("Goods made in Israel, goods shipped from Israel, and goods bought from anyone resident there may not be imported into Kuwait", "لا يجوز استيراد البضائع المصنوعة في إسرائيل أو المشحونة منها أو المشتراة من أي مقيم فيها إلى الكويت"),
