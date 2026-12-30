@@ -458,9 +458,12 @@ export function canSetCustomsCode(st: Pick<State, "orgs" | "people">, a: Actor) 
  * the owner, 22 December), the two that open files (createShipment, opensFor). A supplier, a forwarder or an exporter
  * opens none: offered a balance, it paid for files it can't open (the audit, FD-118). */
 export function paysForFiles(st: Pick<State, "orgs" | "people">, a: Actor) {
-  const o = st.orgs[a.org], p = st.people[a.person];
-  return !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer")) && !!p && p.org === a.org && !p.left;
+  const p = st.people[a.person];
+  return opensAndPays(st.orgs[a.org]) && !!p && p.org === a.org && !p.left;
 }
+/** A company that opens files and pays for them, one rule for who pays (billing.ts payerOf) and who sees its billing
+ * (audit 228 KBS-06): an importer or a brokerage on Sila. */
+export const opensAndPays = (o: Pick<Org, "member" | "kind" | "profile"> | undefined) => !!o?.member && (o.kind === "broker" || (o.kind === "trading" && o.profile === "importer"));
 /** Adds to the company's balance: the admin of an importer or a brokerage, once Sila has verified it (the owner, 21
  * December: no top-up before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01;
  * 22 December: the broker pays for the files it opens). */

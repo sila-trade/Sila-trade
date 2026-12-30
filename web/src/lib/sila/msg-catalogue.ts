@@ -2599,6 +2599,7 @@ export const MESSAGES = {
   "billing.fileCode": { en: "This file opens with the code, without its fee", ar: "يُفتح هذا الملف بالرمز، دون رسمه" },
   "billing.lineFree": { en: "{file}: a free file", ar: "{file}: ملف مجاني", p: { file: "code" } },
   "billing.lineFee": { en: "{file}: the file's fee", ar: "{file}: رسم الملف", p: { file: "code" } },
+  "billing.lineFor": { en: "{line}, for {client}", ar: "{line}، لصالح {client}", p: { line: "msg", client: "org" }, note: "A file's line on a broker's statement, opened for its client: whom the broker paid for (audit 228 KBS-06)" },
   "billing.refunded": { en: "Refunded ({ref})", ar: "مبلغ مردود ({ref})", p: { ref: "code" } },
   "billing.chargedBack": { en: "Taken back by the payer's bank ({ref})", ar: "استرده بنك الدافع ({ref})", p: { ref: "code" } },
   "billing.paidSim": { en: "Test payment, no money moved ({ref})", ar: "دفعة تجريبية، لم تُحوَّل أموال ({ref})", p: { ref: "code" } },

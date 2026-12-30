@@ -112,8 +112,8 @@ describe("ws3-05: every check has a name, on the file's Record and the filing pa
 
 describe("ws2-12: a payment made in the simulation reads as a test payment on the statement", () => {
   it("\"Test payment, no money moved\", never \"Paid by KNET\"; a real one keeps its method", () => {
-    expect(chargeWords({ kind: "topup", pay: { gateway: "sim", method: "knet", ref: "SIM_1" } }).en).toBe("Test payment, no money moved (SIM_1)");
-    expect(chargeWords({ kind: "topup", pay: { gateway: "tap", method: "knet", ref: "chg_1" } }).en).toBe("Paid by KNET (chg_1)");
+    expect(chargeWords({ orgs: {} }, { kind: "topup", pay: { gateway: "sim", method: "knet", ref: "SIM_1" } }).en).toBe("Test payment, no money moved (SIM_1)");
+    expect(chargeWords({ orgs: {} }, { kind: "topup", pay: { gateway: "tap", method: "knet", ref: "chg_1" } }).en).toBe("Paid by KNET (chg_1)");
   });
 });
 

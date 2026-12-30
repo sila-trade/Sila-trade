@@ -1,5 +1,6 @@
 import type { Charge, Org, State } from "./types";
 import { billingCodeSet, billingSet } from "./env";
+import { opensAndPays } from "./policy";
 
 // What an importer pays Sila (OD-42; the owner, 6 December): a fee per shipment file, charged once as the file is set up,
 // however often it changes after; the first files of a company free; no refund when a file is closed or deleted. Paid
@@ -45,8 +46,8 @@ export const freeLeft = (st: Pick<State, "orgs">, org: string) => { const b = bi
  * shipment file pays whether it's a broker or the importer"; decision 2, 21 December: a broker never opens a file on its
  * client's money). Each has its own free files and balance; a company not on Sila pays nothing. */
 export const payerOf = (st: Pick<State, "orgs">, importer: string, opener?: string): string | undefined => {
-  const by = opener ?? importer, o = st.orgs[by];
-  return o?.member && (o.kind === "trading" || o.kind === "broker") ? by : undefined;
+  const by = opener ?? importer;
+  return opensAndPays(st.orgs[by]) ? by : undefined;
 };
 
 /** Take a new file's fee (or one of the free files) from the payer's account, and record it on its statement. */
@@ -55,14 +56,17 @@ export function chargeFile(st: State, payer: string | undefined, file: string, a
   // (a file opened while Sila has payments off for the payer: on its statement as a free file, never counted; SIM-S1-208)
   if (payer && f.kind === "off" && billing() && paymentsOff(st.orgs[payer])) {
     const acc = accountOf(st.orgs[payer]);
-    addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: "free", amount: 0, balance: acc.balance, shipment: file, ...(by ? { by } : {}) });
+    const client = st.shipments.find((s) => s.id === file)?.importer;
+    addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: "free", amount: 0, balance: acc.balance, shipment: file, ...(client && client !== payer ? { for: client } : {}), ...(by ? { by } : {}) });
     return;
   }
   if (!payer || f.kind === "off" || f.kind === "short") return;
   const o = st.orgs[payer], acc = accountOf(o);
   const amount = f.kind === "fee" ? -f.fee : 0, balance = acc.balance + amount;
   st.orgs[payer] = { ...o, billing: { ...o.billing, files: acc.files + 1, balance } };
-  addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: f.kind === "fee" ? "file" : f.kind === "code" ? "code" : "free", amount, balance, shipment: file, ...(by ? { by } : {}) });
+  // (a broker's file for its client: the client it paid for, on the line: audit 228 KBS-06)
+  const client = st.shipments.find((s) => s.id === file)?.importer;
+  addCharge(st, { id: `FEE-${file}`, org: payer, at, kind: f.kind === "fee" ? "file" : f.kind === "code" ? "code" : "free", amount, balance, shipment: file, ...(client && client !== payer ? { for: client } : {}), ...(by ? { by } : {}) });
 }
 
 /** Sila's admin switches payments off for a company, or on again: off, its files open free and uncounted. */

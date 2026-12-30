@@ -24,9 +24,9 @@ describe("the payment words, in both languages", () => {
       const w = fileFeeWords(f)!;
       expect(w.en.length && w.ar.length).toBeTruthy();
     }
-    const lines = [chargeWords({ kind: "free", shipment: "SF-1" }), chargeWords({ kind: "file", shipment: "SF-1" }), chargeWords({ kind: "code", shipment: "SF-1" }),
-      chargeWords({ kind: "topup", pay: { method: "knet", ref: "R1" } }), chargeWords({ kind: "topup", pay: { method: "card", ref: "R2" } }),
-      chargeWords({ kind: "topup", pay: { method: "card", ref: "R3", gateway: "sim" } })];
+    const lines = [chargeWords({ orgs: {} }, { kind: "free", shipment: "SF-1" }), chargeWords({ orgs: {} }, { kind: "file", shipment: "SF-1" }), chargeWords({ orgs: {} }, { kind: "code", shipment: "SF-1" }),
+      chargeWords({ orgs: {} }, { kind: "topup", pay: { method: "knet", ref: "R1" } }), chargeWords({ orgs: {} }, { kind: "topup", pay: { method: "card", ref: "R2" } }),
+      chargeWords({ orgs: {} }, { kind: "topup", pay: { method: "card", ref: "R3", gateway: "sim" } })];
     expect(new Set(lines.map((l) => l.en)).size).toBe(lines.length);
     expect(lines[2].en).toMatch(/code/);
     expect(clientPaysWords(st, "gulf").en.length).toBeGreaterThan(0);

@@ -1776,6 +1776,8 @@ export type Charge = {
   amount: number;
   balance: number;
   shipment?: string;
+  /** a file's line on a broker's statement: the client it opened the file for, and paid for (audit 228 KBS-06) */
+  for?: string;
   /** a refund or a chargeback: the gateway's reference of the payment it takes back (audit 228 KBS-02) */
   of?: string;
   /** the payment, as the gateway gave it: its reference, KNET or a card, and the receipt the payer was shown; `sim`: the

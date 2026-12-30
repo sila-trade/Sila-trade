@@ -23,12 +23,14 @@ export function fileFeeWords(f: FileFee): Bi | undefined {
   }
 }
 /** A line of the statement: a free file, a file's fee, a payment received, or one taken back. */
-export function chargeWords(c: { kind: "free" | "file" | "topup" | "code" | "refund" | "chargeback"; shipment?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
+export function chargeWords(st: Pick<State, "orgs">, c: { kind: "free" | "file" | "topup" | "code" | "refund" | "chargeback"; shipment?: string; for?: string; pay?: { method: "knet" | "card"; ref: string; gateway?: string } }): Bi {
   if (c.kind === "refund" || c.kind === "chargeback") return renderBi(msg(c.kind === "refund" ? "billing.refunded" : "billing.chargedBack", { ref: { code: c.pay?.ref ?? "" } }));
   // (a payment made in the simulation moved no money: said so, never "Paid by KNET"; readiness audit ws2-12)
   if (c.kind === "topup" && c.pay?.gateway === "sim") return renderBi(msg("billing.paidSim", { ref: { code: c.pay.ref } }));
   if (c.kind === "topup") return renderBi(msg(c.pay?.method === "knet" ? "billing.paidKnet" : "billing.paidCard", { ref: { code: c.pay?.ref ?? "" } }));
-  return renderBi(msg(c.kind === "free" ? "billing.lineFree" : c.kind === "code" ? "billing.lineCode" : "billing.lineFee", { file: { code: c.shipment ?? "" } }));
+  const line = msg(c.kind === "free" ? "billing.lineFree" : c.kind === "code" ? "billing.lineCode" : "billing.lineFee", { file: { code: c.shipment ?? "" } });
+  // (a broker's file for its client: whom it paid for; audit 228 KBS-06)
+  return renderBi(c.for ? msg("billing.lineFor", { line: { msg: line }, client: { org: c.for } }) : line, { st });
 }
 /** The amount a top-up is for. */
 export const payWords = (fils: number): Bi => renderBi(msg("billing.pay", { amount: kwd(fils) }));
