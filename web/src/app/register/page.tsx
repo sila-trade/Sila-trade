@@ -79,8 +79,8 @@ function Inner() {
 
   // the papers the next step asks for, as Kuwait issues them (catalog: papersFor)
   const needs = kind === "broker"
-    ? [tx(DOC.CR.name.en, DOC.CR.name.ar), say(A_REGISTER_UI.customsBrokerLicenceGeneralAdministration), say(A_REGISTER_UI.signatureAuthenticationPublicAuthorityFor), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)]
-    : [tx(DOC.CR.name.en, DOC.CR.name.ar), say(A_REGISTER_UI.importLicenceMinistryOfCommerce), say(A_REGISTER_UI.signatureAuthenticationPublicAuthorityFor), tx(DOC.KCCI.name.en, DOC.KCCI.name.ar)];
+    ? [tx(DOC.CR.name.en, DOC.CR.name.ar), say(A_REGISTER_UI.customsBrokerLicenceGeneralAdministration), say(A_REGISTER_UI.signatureAuthenticationPublicAuthorityFor)]
+    : [tx(DOC.CR.name.en, DOC.CR.name.ar), say(A_REGISTER_UI.importLicenceMinistryOfCommerce), say(A_REGISTER_UI.signatureAuthenticationPublicAuthorityFor)];
   // what's still missing, said beside the button rather than a button that does nothing
   const missing = [
     !kind && A_REGISTER_UI.theKindOfCompany,

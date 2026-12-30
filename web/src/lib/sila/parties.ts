@@ -83,15 +83,16 @@ export const PARTY: Record<PartyRole, Party> = {
  */
 export function partyPapers(role: PartyRole, country: string = HOME.country): DocType[] {
   const kw = isHome(country);
-  // who it is and who signs for it: a Kuwaiti company's registration, authenticated signatories and chamber membership;
-  // a foreign company's registry extract and the resolution or power of attorney naming its signatories
-  const company: DocType[] = kw ? ["CR", "SIG", "KCCI"] : ["EXTRACT", "AUTH"];
+  // who it is and who signs for it: a Kuwaiti company's registration and authenticated signatories; a foreign company's
+  // registry extract and the resolution or power of attorney naming its signatories. Chamber membership is asked of no
+  // one: customs' list of an importer's papers has none (audit 228 KON-09, the owner)
+  const company: DocType[] = kw ? ["CR", "SIG"] : ["EXTRACT", "AUTH"];
   switch (role) {
-    case "importer": return ["CR", "IL", "SIG", "KCCI"];
-    case "broker": return ["CR", "CBL", "SIG", "KCCI"];
+    case "importer": return ["CR", "IL", "SIG"];
+    case "broker": return ["CR", "CBL", "SIG"];
     case "exporter": case "forwarder": return kw ? company : ["EXTRACT"];
     case "line": case "nvocc": return [...company, "CARRIAGE"];
-    case "agent": return ["CR", "SIG", "KCCI", "KPALIC", "AGENTAPPT"];
+    case "agent": return ["CR", "SIG", "KPALIC", "AGENTAPPT"];
     case "bank": return ["BANKLIC", "AUTH"];
   }
 }

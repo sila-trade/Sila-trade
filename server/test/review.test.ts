@@ -45,11 +45,11 @@ describe("Sila's review of a brokerage's registration", () => {
 
   it("weighs a paper that runs out within 60 days, as its holder is warned of it (audit t1-25)", () => {
     const { org, person } = registerCompany(st, null, { ...brokerage, name: "Wafra Clearing", cr: "CR 662011", licence: "CB-2026-662", email: "office@wafra-clearing.example", person: { ...brokerage.person, email: "owner@wafra-clearing.example" } });
-    addPaper(st, { org, person }, "KCCI", pdf("kcci1"), { number: "KCCI-66201", validUntil: "2026-10-16T00:00:00.000Z" });
-    expect(states(st, org).kcci).toBe("medium");
-    expect(lines(st, org).find((c) => c.key === "kcci")?.note.en).toMatch(/^Runs out on .+, 10 days from now: ask for the renewed paper, or verify knowing it$/);
-    addPaper(st, { org, person }, "KCCI", pdf("kcci2"), { number: "KCCI-66201", validUntil: "2027-01-04T00:00:00.000Z" });
-    expect(states(st, org).kcci).toBe("manual");
+    addPaper(st, { org, person }, "SIG", pdf("sig1"), { number: "SA-2026-66201", validUntil: "2026-10-16T00:00:00.000Z" });
+    expect(states(st, org).sig).toBe("medium");
+    expect(lines(st, org).find((c) => c.key === "sig")?.note.en).toMatch(/^Runs out on .+, 10 days from now: ask for the renewed paper, or verify knowing it$/);
+    addPaper(st, { org, person }, "SIG", pdf("sig2"), { number: "SA-2026-66201", validUntil: "2027-01-04T00:00:00.000Z" });
+    expect(states(st, org).sig).toBe("manual");
   });
 
   it("says when another company on Sila holds the same registration or licence", () => {
@@ -133,9 +133,8 @@ describe("Sila's review of a brokerage's registration", () => {
     const a = { org, person };
     addPaper(st, a, "CR", pdf("jcr"), { number: "CR 880011", validUntil: "2027-09-30T00:00:00.000Z" });
     addPaper(st, a, "CBL", pdf("jcbl"), { number: "CB-2026-881", validUntil: "2027-09-30T00:00:00.000Z" });
-    addPaper(st, a, "SIG", pdf("jsig"), { number: "SIG-1" });
     expect(v().ready).toBeUndefined();
-    addPaper(st, a, "KCCI", pdf("jkcci"), { number: "KCCI-1" });
+    addPaper(st, a, "SIG", pdf("jsig"), { number: "SIG-1" });
     // complete: Sila's checks run on it now; the reviewers hear once they are in (the server's due diligence)
     expect(v()).toMatchObject({ state: "pending_review", ready: expect.any(String) });
     expect(v().checked).toBeUndefined();

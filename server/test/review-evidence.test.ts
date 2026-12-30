@@ -48,7 +48,7 @@ describe("what registration writes reaches Sila's reviewer (FD-102)", () => {
     const x = COMMANDS.registerCompany(st, null, r) as { org: string; person: string };
     joined(st, x);
     const a = { org: x.org, person: x.person };
-    if (c.papers) for (const t of (c.kind === "broker" ? ["CR", "CBL", "SIG", "KCCI"] : ["CR", "SIG", "KCCI", ...(c.recorded ? [] : ["IL"])]) as DocType[])
+    if (c.papers) for (const t of (c.kind === "broker" ? ["CR", "CBL", "SIG"] : ["CR", "SIG", ...(c.recorded ? [] : ["IL"])]) as DocType[])
       COMMANDS.addPaper(st, a, t, pdf(t.toLowerCase()), { number: t === "CR" ? cr : t === "IL" ? "IL-2026-561207" : t === "CBL" ? "CB-2026-561" : `${t}-1`, validUntil: "2027-12-31T00:00:00.000Z" });
     const v = appOf(st, x.org);
     expect(reviewed(st, v)).toBe(true);

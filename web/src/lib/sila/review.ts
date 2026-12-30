@@ -151,7 +151,8 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   if (o.kind === "trading" && papersFor(o).includes("IL")) papered("IL", registeredNumber(o, "IL"), "il");
   if (o.kind === "broker") papered("CBL", registeredNumber(o, "CBL"), "cbl");
   papered("SIG", undefined, "sig");
-  papered("KCCI", undefined, "kcci");
+  // (a chamber membership a company gave all the same is reviewed as any paper it gave: asked of no one, audit 228 KON-09)
+  if (paper("KCCI")) papered("KCCI", undefined, "kcci");
 
   // a brokerage: its licence registered, and a broker of its own who gave their personal licence (a person's licence is
   // KGAC's to a person, never the company's copied to whoever registered: audit 228 KON-03; the paper is the row above)
