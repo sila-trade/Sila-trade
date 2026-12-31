@@ -213,7 +213,8 @@ export function docFields(type: DocType): Row[] {
     { key: "partial", widget: "check", label: ui(ENTRY_UI.partialShipment), hint: ENTRY_UI.tickIfThisInvoiceCovers, wide: true },
     // (its exporter's signature, stamp and statement of origin, on which it stands for a certificate of origin: Customs
     // Instruction 43/2024; audit 228 KDT-05)
-    { key: "originCertified", widget: "check", label: ui(ENTRY_UI.signedStampedOrigin), hint: ENTRY_UI.signedStampedOriginHint, wide: true },
+    // (its statement of origin read from its text as a hint for its sender to confirm: reader/rules.ts ORIGIN_STATED)
+    { key: "originCertified", widget: "check", label: ui(ENTRY_UI.signedStampedOrigin), hint: ENTRY_UI.signedStampedOriginHint, wide: true, read: "originCertified" },
     // (a price carrying costs after import, D rules, CPT and CIP: what it includes after import, where the invoice shows it
     // apart; value.ts afterImport)
     { key: "afterImport", widget: "number", label: () => afterImportField, wide: true, show: (c) => chargesAfterImport(incotermOf(c.value.incoterm || c.s?.incoterm).rule) },
@@ -381,8 +382,8 @@ export function docFields(type: DocType): Row[] {
       num("total", ui(type === "FREIGHT" ? ENTRY_UI.freightToKuwait : ENTRY_UI.sumInsured), type === "FREIGHT" ? { need: amountNeed, why: AMOUNT_WHY, empty: positive } : {}));
     // (the forwarder's charges in Kuwait after the goods arrive, which customs value leaves out: it takes the freight to
     // the port of entry alone, GCC Valuation Rules Art. 1(5), WTO Valuation Agreement Art. 8.2; audit 228 KDL-01)
-    // (entered by hand: the reader takes no figure for it)
-    if (type === "FREIGHT") add(num("afterImport", ui(ENTRY_UI.chargesInKuwait), { read: undefined }));
+    // (read from the rows the invoice bills after arrival, summed: reader/rules.ts afterImport)
+    if (type === "FREIGHT") add(num("afterImport", ui(ENTRY_UI.chargesInKuwait)));
     // (the voyage the insurance covers, and the day its cover takes effect: UCP 600 Art. 28(e), (f)(iii))
     // (required where the terms leave the insurance to the buyer: agency.ts lawRequires, decision 19)
     if (type !== "FREIGHT") add(num("premium", ui(ENTRY_UI.premiumPaidIfItStates)),

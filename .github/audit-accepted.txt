@@ -1,0 +1,2 @@
+# Advisories the dependency audit accepts, one per line: the advisory's GHSA id, then why it stands (audit 228 KAR-20).
+# Any advisory of moderate severity or above in what Sila ships (production dependencies) not named here fails the run.

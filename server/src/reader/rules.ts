@@ -134,6 +134,9 @@ const KIND_WORDS = Object.entries(PACKAGE_KINDS).filter(([k]) => k !== "NE").map
 /** a label or a heading counting packages by their kind: "Cases", "Total cartons", "No. of bags", "Quantity of drums" */
 /** a count with the kind of its packages at the start of a run ("5,400 cartons Frozen whole broiler chickens") */
 const COUNTED = new RegExp(`^(\\d[\\d,.]*)\\s*(?:${KIND_WORDS})(?![\\p{L}\\p{N}])`, "iu");
+/** an exporter's statement on its invoice that the goods are of a named origin: "We hereby certify that the goods are
+ *  of Chinese origin", "We declare that the products are manufactured in Turkey", and the Arabic forms */
+const ORIGIN_STATED = /\b(certify|certifies|declare|declares|confirm|confirms)\s+that\s+(all\s+)?(the\s+)?(goods|products|merchandise|items|articles|commodities)\b[^.]{0,120}?\b(origin|originat\w*|made in|manufactured in|produced in)\b|(نشهد|نقر|نصرح|نؤكد)\s+ب?أن\s+(جميع\s+)?(البضائع|البضاعة|المنتجات|السلع)[^.]{0,120}?(منشأ|صنع في|صُنعت في|إنتاج)/iu;
 /** a value that is a figure first ("5,400 cartons", "56,700 kg"): not a heading's neighbour that only holds one ("CS"
  * over a logo's address, "Crescent Star House, 22 Marina Walk") */
 const figureFirst = (x: string) => /^\d/.test(x.trim());
@@ -189,6 +192,10 @@ const LABEL: Partial<Record<Scalar, RegExp>> = {
   bic: /^(bic|bic \(swift\)|swift|swift code|swift \/ bic|bic \/ swift|bic code|swift bic)$/,
   payBank: /^(bank|bank name|bank details|banking details|bank information|beneficiary bank details|beneficiary's bank details|name of bank|beneficiary bank|beneficiary's bank|beneficiary bank name|seller's bank|our bank|banker|bankers|advising bank|بنك المستفيد|اسم البنك|البنك)$/,
   payAccount: /^(iban|iban no\.?|account|account no\.?|account number|a\/c|a\/c no\.?|beneficiary account|beneficiary account no\.?|bank account|bank account no\.?|رقم الحساب|الآيبان|الحساب)$/,
+  // (a freight invoice's charges in the country of import after arrival, as forwarders bill them: the destination's
+  // terminal handling, the delivery order, delivery and haulage there, clearance, storage; never the freight or the
+  // origin's handling, which are the freight to the port; audit 228 KDL-01)
+  afterImport: /^(dthc|d thc|thc (at )?(destination|pod|kuwait)|destination thc|destination (terminal )?handling( charges?)?|terminal handling( charges?)? (at )?(destination|pod|kuwait)|destination charges|delivery order( fee| fees| charges?)?|d[./]?o\.? (fee|fees|charges?)|local delivery( charges?)?|delivery( charges?)? (in|to|within) kuwait|inland (delivery|haulage|trucking|transport)( charges?)?|(destination|local) (trucking|haulage|transport|delivery)( charges?)?|customs clearance( charges?| fees?)?|clearance (charges?|fees?)|port (charges|dues) (at )?(destination|pod|kuwait)|(destination )?storage( charges?)?|demurrage( charges?)?|detention( charges?)?|رسوم المناولة في ميناء الوصول|رسوم إذن التسليم|رسوم التسليم|رسوم التوصيل|رسوم التخليص( الجمركي)?|رسوم التخزين)$/,
   // (as insurers print it: "Premium paid", "Premium amount", "Net premium"; R19, D257)
   premium: /^(premium|insurance premium|premium paid|premium amount|premium charged|net premium|total premium|قسط التأمين|القسط)$/,
   verifyRef: /^(verification code|verification no\.?|security code)$/,
@@ -2407,6 +2414,19 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
       if (row) put("total", amountIn(row.cells[row.cells.length - 1].s)!, "box", Math.min(0.9, row.cells[row.cells.length - 1].c));
     }
   }
+  // what a freight invoice bills after arrival, each row it labels as one summed: the customs value takes its freight to
+  // the port alone (GCC Valuation Rules Art. 1(5), WTO Valuation Agreement Art. 8.2; audit 228 KDL-01, the owner: "Why
+  // aren't all calculations done automatically?"); its sender confirms the sum where it is read with low confidence
+  if (asked("afterImport")) {
+    const seen = new Set<string>();
+    let sum = 0, conf = 1, way: Way = "box";
+    for (const f of everyLabeled(rows, LABEL.afterImport!, false, isAmount)) {
+      const n = amountIn(f.s), k = `${f.label}|${f.s}`;
+      if (n === undefined || n <= 0 || seen.has(k)) continue;
+      seen.add(k); sum += n; conf = Math.min(conf, f.conf); way = f.way;
+    }
+    if (seen.size) put("afterImport", Math.round(sum * 1000) / 1000, way, conf);
+  }
   let premiumSaid: Found | undefined;
   if (asked("premium")) {
     const f = labeled(rows, LABEL.premium!), n = f && amountIn(f.s);
@@ -2744,6 +2764,10 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
   // a certificate of origin's legalisation: a word on the page is only a hint, below the confidence the form fills at,
   // so the sender is asked to check it (a negation reads the same, and a stamp isn't a word; audit 228 KRD-12)
   if (asked("legalised") && /\blegali[sz](ed|ation)\b/i.test(text)) put("legalised", true, "prose", 0.5);
+  // an invoice's statement of the goods' origin, its exporter's declaration standing for a certificate of origin
+  // (Customs Instruction 43/2024): a hint the same way, its sender confirming it with the signature and stamp, which no
+  // word on the page shows (audit 228 KDT-05)
+  if (asked("originCertified") && ORIGIN_STATED.test(text)) put("originCertified", true, "prose", 0.5);
   // the weight a surveyor's certificate states in its text ("cargo loaded, 5,000.000 metric tonnes net"), where no box
   // or table gives it: net or gross as it says, for the sender to confirm
   if (kind === "packing" && !r.netKg && !r.grossKg) {

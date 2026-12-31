@@ -1,0 +1,15 @@
+# Weekly dependency updates (audit 228 KAR-20). Each one is a proposal: it reaches sila-redesign only as any change
+# does, on a wip/ branch whose change run passed (scripts/promote.mjs), never by merging the pull request itself.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/server", "/web", "/contracts"]
+    schedule: { interval: weekly, day: sunday, time: "05:00", timezone: Asia/Kuwait }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: sunday, time: "05:00", timezone: Asia/Kuwait }
+    groups:
+      actions: { patterns: ["*"] }

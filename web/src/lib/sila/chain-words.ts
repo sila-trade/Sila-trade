@@ -12,7 +12,9 @@ export const stepsWords = (n: number): Bi => countOf("step", n);
 export const stepsStampedWords = (n: number, stamped: number, waiting: number): Bi => fragment(msg("chain.stepsStampedWords.1", { waiting: { key: (waiting > 0) ? "yes" : "no" }, count: counted("step", n), stamped: { n: stamped }, waiting2: { n: waiting } }));
 /** What the check in the browser found: nothing changed or removed, the events that link up and are anchored. */
 export const recomputedWords = (n: number): Bi => renderBi(msg("chain.recomputedWords.1", { count: counted("step", n) }));
-export const linkUpWords = (recorded: number, anchored: number, waiting: number): Bi => fragment(msg("chain.linkUpWords.1", { recorded: { code: `${recorded}` }, anchored: { code: `${anchored}` }, waiting: { code: waiting ? `${waiting}` : "" } }));
+/** (the latest anchor's own time on the chain, apart from the time each step was done: audit 228 KCH-07) */
+export const linkUpWords = (recorded: number, anchored: number, waiting: number, published?: string): Bi => fragment(msg("chain.linkUpWords.1", { recorded: { code: `${recorded}` }, anchored: { code: `${anchored}` }, waiting: { code: waiting ? `${waiting}` : "" },
+  published: { key: published ? "yes" : "no" }, on: { date: published, time: true } }));
 export const stepsCheckedWords = (n: number): Bi => renderBi(msg("chain.stepsChecked", { n: { n } }));
 /** An eBL that came from another platform: its earlier steps are that platform's to keep. */
 export const keptByIssuerWords = (firstSeq: number): Bi => renderBi(msg("chain.keptByIssuerWords.1", { firstSeq: { n: firstSeq - 1 } }));

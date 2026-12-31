@@ -42,9 +42,9 @@ export function Holidays() {
     if (!(await setHoliday(me.actor, { day: f.day, name: { en: f.en, ar: f.ar }, by: { en: f.byEn, ar: f.byAr }, at: f.at, url: f.url, banks: f.banks, tentative: f.tentative, ...(f.was ? { was: f.was } : {}) }))) return;
     setF(null);
   };
-  const text = (id: string, lab: string, k: "en" | "ar" | "byEn" | "byAr" | "url", max: number, ltr = false) => f && (
+  const text = (id: string, lab: string, k: "en" | "ar" | "byEn" | "byAr" | "url", max: "title" | "line" | "short", ltr = false) => f && (
     <div className={k === "url" ? "sm:col-span-2" : undefined}><label className={label} htmlFor={id}>{lab}</label>
-      <input id={id} maxLength={max} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
+      <input id={id} maxLength={TEXT_MAX[max]} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cx(field, ltr && "ltr")} /></div>
   );
   return (
     <Card>
@@ -74,11 +74,11 @@ export function Holidays() {
         {f && <div className="grid gap-3 sm:grid-cols-2">
           <div><label className={label} htmlFor="hol-day">{say(AD_RULES_UI.day)}</label><DateField id="hol-day" value={f.day} onChange={(v) => setF({ ...f, day: v })} className={cx(field, "ltr")} /></div>
           <div><label className={label} htmlFor="hol-at">{say(AD_RULES_UI.readOn)}</label><DateField id="hol-at" value={f.at} onChange={(v) => setF({ ...f, at: v })} className={cx(field, "ltr")} /></div>
-          {text("hol-en", say(AD_RULES_UI.nameInEnglish), "en", TEXT_MAX.title, true)}
-          {text("hol-ar", say(AD_RULES_UI.nameInArabic), "ar", TEXT_MAX.title)}
-          {text("hol-by-en", say(AD_RULES_UI.announcedByEnglish), "byEn", TEXT_MAX.line, true)}
-          {text("hol-by-ar", say(AD_RULES_UI.announcedByArabic), "byAr", TEXT_MAX.line)}
-          {text("hol-url", say(AD_RULES_UI.wherePublished), "url", TEXT_MAX.short, true)}
+          {text("hol-en", say(AD_RULES_UI.nameInEnglish), "en", "title", true)}
+          {text("hol-ar", say(AD_RULES_UI.nameInArabic), "ar", "title")}
+          {text("hol-by-en", say(AD_RULES_UI.announcedByEnglish), "byEn", "line", true)}
+          {text("hol-by-ar", say(AD_RULES_UI.announcedByArabic), "byAr", "line")}
+          {text("hol-url", say(AD_RULES_UI.wherePublished), "url", "short", true)}
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={f.banks} onChange={(e) => setF({ ...f, banks: e.target.checked })} className="size-4 accent-[#0e2a4f]" />{say(AD_RULES_UI.banksOnly)}</label>
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={f.tentative} onChange={(e) => setF({ ...f, tentative: e.target.checked })} className="size-4 accent-[#0e2a4f]" />{say(AD_RULES_UI.awaitingAnnouncement)}</label>
         </div>}

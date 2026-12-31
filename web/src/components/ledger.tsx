@@ -125,7 +125,7 @@ export function LedgerTimeline({ events, history }: { events: LedgerEvent[]; his
           <div className="min-w-0">
             <div className="font-semibold">{say(recomputedWords(found.shown))}</div>
             <div className="mt-0.5 opacity-90">
-              {say(linkUpWords(found.recorded, found.anchored, found.waiting))}
+              {say(linkUpWords(found.recorded, found.anchored, found.waiting, found.published))}
               {found.chain?.ok && found.tx && <> {say(L_LEDGER_UI.theChainItselfConfirmsThe)}{found.explorer ? <> · <a href={`${found.explorer.replace(/\/$/, "")}/tx/${found.tx}`} target="_blank" rel="noreferrer" className="underline">{say(L_LEDGER_UI.transaction)}</a></> : null}.</>}
             </div>
           </div>

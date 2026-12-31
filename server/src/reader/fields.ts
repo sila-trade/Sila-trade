@@ -24,7 +24,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
   | "pol" | "pod" | "consigneeName" | "notifyName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
-  | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
+  | "creditRef" | "calls" | "afterImport" | "originCertified" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "creditGoods" | "creditConditions" | "confirmation" | "receiptAt" | "finalAt" | "about" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
@@ -34,6 +34,8 @@ const F: Record<Scalar, Spec> = {
   currency: { type: "string", about: "the ISO 4217 currency code of the amounts (USD, EUR, CNY…)" },
   incoterm: { type: "string", about: "the Incoterm and its place, as printed (e.g. FOB Ningbo)" },
   total: { type: "number", about: "the total amount the document states (an invoice's total, a credit's amount, on an amendment the credit's new amount and never the increase or decrease, a freight invoice's charges, an insurance certificate's sum insured)" },
+  originCertified: { type: "boolean", about: "on an invoice: whether its text states that the goods are of a named origin, as the exporter's declaration on it (its signature and stamp are its sender's to confirm)" },
+  afterImport: { type: "number", about: "on a freight invoice: the sum of the charges it bills in the country of import after arrival (destination terminal handling, the delivery order, delivery, clearance, storage), not the freight to the port" },
   premium: { type: "number", about: "the insurance premium paid for the cover, when the document states it (not the insured amount)" },
   premiumCurrency: { type: "string", about: "the premium's own ISO 4217 currency, only where the document states it in another currency than the sum insured" },
   clauses: { type: "string", about: "the Institute Cargo Clauses the insurance covers on: A, B, C, or other" },
@@ -112,7 +114,7 @@ const F: Record<Scalar, Spec> = {
  *  any reader keeps of a type is its table's rows (web/src/lib/sila/doc-fields.ts readsOf, scalarsOf below), a type
  *  asking beyond its kind's being read where asked (reader-fields.test.ts holds the two together). */
 export const SCALARS: Record<EntryKind, Scalar[]> = {
-  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "producerName", "agentName", "payBank", "payBic", "payAccount", "marks"],
+  invoice: ["number", "date", "currency", "incoterm", "total", "creditRef", "buyerName", "producerName", "agentName", "payBank", "payBic", "payAccount", "marks", "originCertified"],
   packing: ["number", "date", "issuingBody", "packages", "grossKg", "netKg", "marks", "container"],
   origin: ["number", "date", "issuingBody", "issuedIn", "legalised", "producerName"],
   transport: ["number", "date", "vessel", "voyage", "flight", "plate", "container", "masterNo", "freight", "madeOut", "pol", "pod", "transhipAt", "packages", "grossKg", "consigneeName", "notifyName", "issuingBody", "eta", "onBoard", "boarding"],
@@ -120,7 +122,7 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
   credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates", "pol", "pod", "creditGoods", "creditConditions", "confirmation", "receiptAt", "finalAt", "about"],
-  charges: ["number", "date", "issuingBody", "currency", "total", "premium", "premiumCurrency", "clauses"],
+  charges: ["number", "date", "issuingBody", "currency", "total", "afterImport", "premium", "premiumCurrency", "clauses"],
 };
 /**
  * A type whose form asks less than its kind's: a proforma, the offer, only what is done on it before shipment (the goods,

@@ -45,6 +45,9 @@ export type HistoryCheck = {
   shown: number; recorded: number;
   /** recorded events in batches anchored on the chain, and the rest (not yet batched, or batched and not yet anchored) */
   anchored: number; waiting: number;
+  /** when the newest anchor went on the chain, by the chain's own block time: apart from when each step was done (audit
+   *  228 KCH-07) */
+  published?: string;
   /** where it broke */
   why?: string;
   /** the newest anchor, as the chain itself answered */
@@ -96,5 +99,5 @@ export async function checkHistory(history: string, shown: { seq: number; at: st
   const node = newest && nodeOf(newest);
   const onChain = newest && node ? await checkOnChain(newest, httpRpc(node)) : undefined;
   if (onChain?.ok === false) return { ok: false, ...base, recorded: events.length, anchored, waiting: events.length - anchored, why: onChain.detail, chain: onChain };
-  return { ok: true, ...base, recorded: events.length, anchored, waiting: events.length - anchored, chain: onChain, tx: newest?.batch.anchor?.tx, explorer: chain.explorer };
+  return { ok: true, ...base, recorded: events.length, anchored, waiting: events.length - anchored, chain: onChain, tx: newest?.batch.anchor?.tx, explorer: chain.explorer, published: newest?.batch.anchor?.at };
 }

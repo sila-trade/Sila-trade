@@ -116,7 +116,7 @@ jobs:
       - if: matrix.part == 1
         run: npm run build
       - if: matrix.part == 1
-        run: npm audit --omit=dev --audit-level=high
+        run: node ../scripts/audit.mjs
       # (what the server ships, package by package, kept with the run: audit SEC-A026)
       - if: matrix.part == 1
         run: npm sbom --sbom-format cyclonedx --omit dev > sbom-server.json
@@ -342,7 +342,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p .
       # (a published fix for what the site ships is taken, as the server's job does: audit SEC-07)
-      - run: npm audit --omit=dev --audit-level=high
+      - run: node ../scripts/audit.mjs
       # (a state field is read by its fact function only: the reads left elsewhere may fall, never grow; it needs the web
       # project's TypeScript, hence here: docs/build/FACTS-PLAN.md)
       - run: node ../server/scripts/check-reads.mjs
@@ -359,7 +359,7 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_DEMO_HASH: ${{ secrets.DEMO_HASH }}
-      - run: npm audit --omit=dev --audit-level=high
+      - run: node ../scripts/audit.mjs
       # (what the site ships, package by package, kept with the run: audit SEC-A026)
       - run: npm sbom --sbom-format cyclonedx --omit dev > sbom-web.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
