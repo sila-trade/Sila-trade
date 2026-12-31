@@ -6,6 +6,7 @@ import { btn, Card, CardHeader, cx, field, label, Modal, PageHeader, Select, Tab
 import { RegChanges, RegSources } from "@/components/sila/regulation";
 import { Circulars } from "@/components/sila/circulars";
 import { LawCorpus } from "@/components/sila/law-corpus";
+import { Holidays } from "@/components/sila/holidays";
 import { LIVE } from "@/lib/mode";
 import { useSay } from "@/components/sila/bits";
 import { DOC, GOODS, GOODS_ORDER, LAYER, MILESTONE, MILESTONES, PROFILE, tariffCodes } from "@/lib/sila/catalog";
@@ -30,7 +31,7 @@ export default function Rules() {
   const say = useSay();
   const [adding, setAdding] = useState(false);
   const [layer, setLayer] = useState<Layer>("baseline");
-  const [view, setView] = useState<"rules" | "sources" | "law">("rules");
+  const [view, setView] = useState<"rules" | "sources" | "law" | "calendar">("rules");
   const blank = { type: "HEALTH" as DocType, layer: "goods" as Layer, mode: "sea" as Mode, origin: "non_gcc" as "gcc" | "non_gcc", goods: "food" as Goods, owner: "exporter" as Rule["owner"], due: "before_arrival" as Milestone, note: "", source: "", hs: "" };
   const [f, setF] = useState(blank);
   if (!me) return null;
@@ -75,9 +76,10 @@ export default function Rules() {
       <RegChanges st={st} />
       <div className="mb-4"><Tabs value={view} onChange={setView} label={say(AD_RULES_UI.documentRules)}
         items={[{ value: "rules", label: say(AD_RULES_UI.rules), count: st.rules.length }, { value: "law", label: say(AD_RULES_UI.law) },
-          { value: "sources" as const, label: say(AD_RULES_UI.sources), count: st.regulation?.sources.length ?? 0 }]} /></div>
+          { value: "sources" as const, label: say(AD_RULES_UI.sources), count: st.regulation?.sources.length ?? 0 }, { value: "calendar" as const, label: say(AD_RULES_UI.calendar) }]} /></div>
       {view === "sources" && <div className="space-y-6"><Circulars st={st} />{LIVE && <RegSources st={st} />}</div>}
       {view === "law" && <LawCorpus />}
+      {view === "calendar" && <Holidays />}
       {view === "rules" && <>
       <TabBar label={say(AD_RULES_UI.rulesByLayer)} value={layer} onChange={setLayer}
         items={LAYERS.map((x) => ({ value: x, label: L(LAYER[x]), count: st.rules.filter((r) => r.layer === x).length }))} />

@@ -43,12 +43,14 @@ export const NOT_ACCEPTED: { type: "ATA"; source: { by: string; at: string } }[]
  * Kuwait announced its closures (cbk.gov.kw, Announcements, Holiday), which the Civil Service Commission's circulars
  * match. A day the banks close extends a credit's expiry or last day to present (UCP 600 Art. 29(a)) and isn't counted
  * as a banking day (Art. 14(b), 33). The holidays that follow the Hijri calendar are announced each year shortly before
- * they fall: they are added here as they are, with the announcement (OD-47; audit PST-001, DEF-008).
+ * they fall. This is the calendar a release carries: Sila's admin adds, confirms, moves and removes days in the calendar
+ * itself without a release (`calendarDays`, the owner, 31 December, audit 228 KTF-03), and a release publishes its own days
+ * into it without undoing an admin's (actions.ts publishHolidays; OD-47; audit PST-001, DEF-008).
  */
 export const HOLIDAY_SOURCES = {
-  cbk2026: { by: "Central Bank of Kuwait, holiday announcements (cbk.gov.kw), matching the Civil Service Commission's circulars", at: "2026-01-01" },
-  cabinet2027: { by: "the Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026", at: "2026-12-08" },
-  nbk2027: { by: "National Bank of Kuwait, 2027 List of Bank Holidays in Kuwait", at: "2026-12-15" },
+  cbk2026: { by: { en: "Central Bank of Kuwait, holiday announcements, matching the Civil Service Commission's circulars", ar: "بنك الكويت المركزي، إعلانات العطل، المطابقة لتعاميم ديوان الخدمة المدنية" }, at: "2026-01-01", url: "https://www.cbk.gov.kw" },
+  cabinet2027: { by: { en: "The Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026", ar: "مجلس الوزراء، 8 ديسمبر 2026؛ تعميما ديوان الخدمة المدنية 15 و16 لسنة 2026" }, at: "2026-12-08" },
+  nbk2027: { by: { en: "National Bank of Kuwait, 2027 List of Bank Holidays in Kuwait", ar: "بنك الكويت الوطني، قائمة عطل البنوك في الكويت لعام 2027" }, at: "2026-12-15" },
 } as const;
 export const HOLIDAYS: { day: string; name: Bi; /** who announced it, and when it was read (audit 228 KTF-03) */ source: keyof typeof HOLIDAY_SOURCES;
   /** a day the banks close that the government hasn't announced (yet): counted
@@ -95,6 +97,27 @@ export const HOLIDAYS: { day: string; name: Bi; /** who announced it, and when i
   { day: "2027-12-25", name: { en: "Isra' and Mi'raj", ar: "ذكرى الإسراء والمعراج" }, banks: true, tentative: true, source: "nbk2027" },
   { day: "2027-12-26", name: { en: "Isra' and Mi'raj, in lieu", ar: "ذكرى الإسراء والمعراج، بدلاً من يوم عطلة" }, banks: true, tentative: true, source: "nbk2027" },
 ];
+
+/**
+ * A day in Sila's calendar: who announced it and when (`by`, `at`, and where it is published), whether only the banks
+ * close (`banks`: counted for banking days alone), whether it still waits on the announcement (`tentative`), and, once
+ * Sila's admin changed it, who did (`edited`); a day removed by the admin stays as `off`, so no release brings it back.
+ */
+export type Holiday = { day: string; name: Bi; by: Bi; at: string; url?: string; banks?: true; tentative?: true; edited?: { by: string; at: string }; off?: true };
+
+/** A calendar day as one text, its keys in order and who edited it aside: the same day whatever stored it (the database
+ * keeps its keys in an order of its own). */
+export const canonDay = ({ edited: _e, ...h }: Holiday) => JSON.stringify(h, Object.keys(h).flatMap((k) => (k === "name" || k === "by" ? [k, "en", "ar"] : [k])).sort());
+
+/** The release's days as calendar days, each with its source written out. */
+export const releaseHolidays = (): Holiday[] => HOLIDAYS.map(({ source, ...h }) => ({ ...h, ...HOLIDAY_SOURCES[source] }));
+
+let calendar: readonly Holiday[] = releaseHolidays();
+/** The calendar the rules count by: Sila's own, as its state carries it, or the release's before any is read. */
+export const calendarDays = () => calendar;
+/** Put Sila's calendar into the rules (the server on reading its state, the browser on each state it is sent); none, or
+ * an empty one: the release's. */
+export function setHolidays(list?: readonly Holiday[]) { calendar = list?.length ? list : releaseHolidays(); }
 
 /** Sila's own address, for what only its team does: a bank's account, a suspended company. */
 export const CONTACT = "sila.team.kw@gmail.com";

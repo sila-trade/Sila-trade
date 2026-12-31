@@ -144,12 +144,12 @@ describe("the rules", () => {
     expect(countryRisk("LB")).toBe("monitored");
     expect(countryRisk("KW")).toBeUndefined();
     expect(countryRisk("DE")).toBeUndefined();
-    // read every day from HM Treasury's notice: Sila's health page says when the lists fall behind a FATF plenary
-    // (about four months apart), or the read stops working
+    // read every day from HM Treasury's notice: Sila's health page is red only when the read stops working, whatever the
+    // lists' age (the owner, 31 December, audit 228 KRC-06)
     const lists = fatfLists(), day = (n: number) => Date.parse(`${lists.asOf}T12:00:00Z`) + n * 86_400_000, at = (n: number) => new Date(day(n)).toISOString();
     expect(countryRiskCheck(lists, at(9), true, day(10))).toMatchObject({ ok: true, detail: expect.stringMatching(/^FATF plenary of .*: 10 days old; read 24 h ago$/), ar: expect.stringMatching(/[\u0600-\u06FF]/) });
     expect(countryRiskCheck(lists, at(139), true, day(140)).ok).toBe(true);
-    expect(countryRiskCheck(lists, at(140), true, day(141))).toMatchObject({ ok: false, detail: expect.stringMatching(/141 days old; read 24 h ago\. FATF has met since and HM Treasury's notice hasn't followed/) });
+    expect(countryRiskCheck(lists, at(140), true, day(141))).toMatchObject({ ok: true, detail: expect.stringMatching(/141 days old; read 24 h ago$/) });
     expect(countryRiskCheck(lists, at(10), true, day(14))).toMatchObject({ ok: false, detail: expect.stringMatching(/The daily read has failed for three days/) });
     expect(countryRiskCheck(lists, undefined, true, day(10), 60).ok).toBe(true);
     expect(countryRiskCheck(lists, undefined, true, day(10), 7200)).toMatchObject({ ok: false, detail: expect.stringMatching(/not read yet$/) });

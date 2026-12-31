@@ -5,7 +5,7 @@ import type { Config } from "../config";
 import { rulesDrift } from "../reference/rules";
 import { SOURCES } from "../regulation/sources";
 import { waitingForKuwait } from "../regulation/watch";
-import { FATF_BEHIND_DAYS, fatfAge, fatfLists } from "../../../web/src/lib/sila/diligence";
+import { fatfAge, fatfLists } from "../../../web/src/lib/sila/diligence";
 import { latestCountryRisk } from "../reference/country-risk";
 import { benchmarksWaiting } from "../reference/comtrade";
 import { arN } from "../../../web/src/lib/i18n";
@@ -13,7 +13,7 @@ import { fragment, msg } from "../../../web/src/lib/sila/msg";
 import { fmtDate } from "../../../web/src/lib/format";
 import { applicationComplete } from "../../../web/src/lib/sila/policy";
 import { PERIODS } from "../../../web/src/lib/sila/periods";
-import { HOLIDAYS } from "../../../web/src/lib/sila/home";
+import { releaseHolidays, type Holiday } from "../../../web/src/lib/sila/home";
 import type { Doc, Org, Paper, Verification } from "../../../web/src/lib/sila/types";
 import { STOP, WARN, storageUsed } from "./storage";
 import { refusalsCheck, refusalsIn, WINDOW_MIN } from "./refusals";
@@ -42,26 +42,28 @@ const minsAr = (m: number | null) => (m === null ? "لم يحدث بعد" : m < 
 
 /**
  * FATF's lists the due diligence weighs countries by (server/src/reference/country-risk.ts). FATF revises them at each
- * plenary (February, June, October), about four months apart, and HM Treasury republishes them within days: lists older
- * than that and a fortnight are behind a plenary; a daily read that hasn't succeeded for three days is stuck.
+ * plenary (February, June, October) and HM Treasury republishes them within days; Sila reads them daily, so their age is
+ * the sources' pace, not a fault: red only when the daily read hasn't succeeded for three days (the owner, 31 December,
+ * audit 228 KRC-06).
  */
 export function countryRiskCheck(lists: { asOf: string; source: { en: string; ar: string } }, readAt: string | undefined, reading: boolean, now = Date.now(), upSeconds = process.uptime()): Check {
-  const age = fatfAge(lists.asOf, now), behind = age > FATF_BEHIND_DAYS;
+  const age = fatfAge(lists.asOf, now);
   const since = readAt ? Math.round((now - Date.parse(readAt)) / 60_000) : null;
   const stuck = reading && (since === null ? upSeconds > 3600 : since > 3 * 1440);
-  return { name: "reference:country-risk", ok: !behind && !stuck,
-    detail: `${lists.source.en}: ${age} days old; ${since !== null ? `read ${mins(since)}` : reading ? "not read yet" : "the daily read is off"}${behind ? ". FATF has met since and HM Treasury's notice hasn't followed: check it" : ""}${stuck && since !== null ? ". The daily read has failed for three days: see the server's log" : ""}`,
-    ar: `${lists.source.ar}: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}؛ ${since !== null ? `قُرئت ${minsAr(since)}` : reading ? "لم تُقرأ بعد" : "القراءة اليومية متوقفة"}${behind ? ". اجتمعت المجموعة بعدها ولم يتبعها إشعار الخزانة البريطانية: راجعوه" : ""}${stuck && since !== null ? ". تتعذّر القراءة اليومية منذ ثلاثة أيام: راجعوا سجل الخادم" : ""}` };
+  return { name: "reference:country-risk", ok: !stuck,
+    detail: `${lists.source.en}: ${age} days old; ${since !== null ? `read ${mins(since)}` : reading ? "not read yet" : "the daily read is off"}${stuck && since !== null ? ". The daily read has failed for three days: see the server's log" : ""}`,
+    ar: `${lists.source.ar}: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}؛ ${since !== null ? `قُرئت ${minsAr(since)}` : reading ? "لم تُقرأ بعد" : "القراءة اليومية متوقفة"}${stuck && since !== null ? ". تتعذّر القراءة اليومية منذ ثلاثة أيام: راجعوا سجل الخادم" : ""}` };
 }
 
-/** The bank holidays the banks expect but nobody has announced yet (home.ts HOLIDAYS, tentative): red from 60 days before
+/** The bank holidays the banks expect but nobody has announced yet (Sila's calendar, tentative): red from 60 days before
  * the first, so the Central Bank's announcement is read in time and a credit's dates aren't counted on a guess (audit 228
  * KTF-03). */
 export const UNCONFIRMED_DAYS = 60;
 /** Days between two checks of the whole tariff against customs' own search (audit 228 KDL-02: shorter than the four
  * months a copy was once kept; KGAC and PAI change lines a few times a year). */
 export const TARIFF_DAYS = 90;
-export function calendarCheck(now = Date.now(), days = HOLIDAYS): Check {
+export function calendarCheck(now = Date.now(), calendar: readonly Holiday[] = releaseHolidays()): Check {
+  const days = calendar.filter((h) => !h.off);
   const today = new Date(now).toISOString().slice(0, 10), until = new Date(now + UNCONFIRMED_DAYS * 86_400_000).toISOString().slice(0, 10);
   const soon = days.filter((h) => h.tentative && h.day >= today && h.day <= until).map((h) => h.day);
   const last = days.map((h) => h.day).sort().pop() ?? "";
@@ -267,7 +269,8 @@ export async function opsStatus(pool: Pool, config: Config, jobs: Jobs) {
     ar: `الإصدار ${t.id}، البنود: ${t.lines}، استُورد ${minsAr(ago(t.imported_at))} (${t.checksum.slice(0, 12)}): التعريفة الجمركية الكويتية المتكاملة (12 رقماً)${read ? `، رُوجعت مع بحث الجمارك في ${fmtDate(read, "ar")}، والمراجعة التالية بحلول ${fmtDate(due!, "ar")}` : ""}${age !== null && age > TARIFF_DAYS ? `: منذ ${arN(age, ["يوم", "يومين", "أيام", "يوماً"])}، راجعوها الآن (docs/build/TARIFF-REFRESH.md)` : ""}` }
     : { name: "reference:tariff", ok: false, detail: "no active version: the look-ups find nothing", ar: "لا إصدار فعّال: لا تجد عمليات البحث شيئاً" });
   checks.push(countryRiskCheck(fatfLists(), (await latestCountryRisk(pool))?.fetchedAt, config.COUNTRY_RISK === "on"));
-  checks.push(calendarCheck());
+  // (the calendar the database holds, which Sila's admin keeps: audit 228 KTF-03)
+  { const held = (await pool.query<{ data: Holiday }>("select data from holidays")).rows.map((r) => r.data); checks.push(calendarCheck(Date.now(), held.length ? held : undefined)); }
   // what is kept past its period: the retention sweep's last run (audit SC-02)
   checks.push(retentionCheck((await pool.query<{ value: RetentionRun }>("select value from settings where key = $1", [RETENTION_LAST])).rows[0]?.value));
   // the ledger checked by the clock (ops/ledger-check.ts, FB-112)

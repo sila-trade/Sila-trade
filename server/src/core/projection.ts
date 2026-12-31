@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import { onImporterSide, readsPostJournal } from "@core/policy";
 import { brokerAsked } from "@core/stage";
+import { setHolidays } from "@core/home";
 import { plainAccount, usListsOnly, verifiedAccounts } from "@core/kyb";
 import { askedOnly, askersOf, inReleaseOrder, nameGoods, nameItems, partiesOf, strangersOn } from "@core/engine";
 import { askedBrief, seesDoc, seesGovSide, viewForPaced } from "@core/view";
@@ -230,6 +231,9 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   st.v = VERSION;
   st.rules = inReleaseOrder(await rows<State["rules"][number]>(q, "rules", "true", []));
   st.measures = await rows(q, "measures", "true", []);
+  // (Sila's calendar, every viewer's: their screens count due dates by it, audit 228 KTF-03)
+  st.holidays = await rows(q, "holidays", "true", [], "order by id");
+  setHolidays(st.holidays);
   for (const r of (await q.query<Row>("select id, data from posts")).rows) st.posts[r.id] = r.data as State["posts"][string];
 
   const admin = v.kind === "seat" && v.ws === "admin";

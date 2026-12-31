@@ -33,6 +33,8 @@ export const changeDecidedWords = (state: string, note?: string, rules: string[]
   : fragment(msg("watch.rules", { rules: { list: rules.map((r) => ({ code: r })), join: "bare" } }));
 
 /** A circular as read: what it lifts, or the measure, goods, origins and hazard. */
+/** Where a day of Sila's calendar comes from: who announced it, and the day Sila read it (audit 228 KTF-03). */
+export const holidaySourceWords = (by: Bi, at: string): Bi => fragment(msg("holiday.source", { by: { text: by }, at: { date: at } }));
 export const liftsWords = (refs: string[]): Bi => fragment(msg("watch.lifts", { refs: { list: refs.map((r) => ({ code: r })), join: "bare" } }));
 export const fromCountriesWords = (countries: Bi[]): Bi => fragment(msg("watch.fromCountries", { countries: { list: countries.map((c) => ({ text: c })) } }));
 export const couldntReadWords = (fields: Bi[]): Bi => renderBi(msg("watch.couldntReadWords.1", { fields: { list: fields.map((x) => ({ text: x })), join: "bare" } }));

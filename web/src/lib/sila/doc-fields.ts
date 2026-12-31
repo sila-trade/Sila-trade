@@ -160,6 +160,9 @@ export function docFields(type: DocType): Row[] {
   // the total the document prints, which its lines are checked against (engine.ts "Invoice adds up"): shown for its sender
   // to confirm, never kept unseen (manual run 29)
   if (inv) add(num("total", ui(ENTRY_UI.totalAsTheDocumentStates)));
+  // (the day the goods arrive, as the carrier's or its agent's notice states it, read as the expected arrival: the file's
+  // arrival date is checked against the latest notice, audit 228 KWF-06)
+  if (type === "ARRIVAL") add(day("arrives", ui(ENTRY_UI.arrivalTheNoticeStates), { read: "eta", start: () => "" }));
   if (type === "DO") add(day("freeUntil", ui(ENTRY_UI.lastDayOfFreeTime), { start: () => "" }),
     // (uploaded by the importer's side as received, it names who issued it, the agent or the cargo terminal)
     text("issuingBody", (c) => orderIssuerField(carriedBy(c)), { wide: true, start: () => "", show: (c) => c.st?.orgs[c.by ?? ""]?.kind !== "carrier" }),

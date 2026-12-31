@@ -3,6 +3,7 @@ import type { Msg } from "./msg";
 import type { CircularReading } from "./regulation/circular";
 import type { Bi } from "../i18n";
 import type { MailKind } from "./mail";
+import type { Holiday } from "./home";
 
 // The Sila data model (research/07_PLATFORM.md). One shipment file per import; documents are submitted into
 // its checklist through Sila; customs reads shared files; Sila admin keeps the rules and verifies parties.
@@ -666,6 +667,7 @@ export type Doc = {
   charges?: number; // arrival notice: the agent's charges, KWD
   freeUntil?: string; // the delivery order (or the carrier's arrival notice): the last day of the carrier's free time, if it says
   returnBy?: string; // arrival notice: return the empty container by
+  arrives?: string; // arrival notice: the day the goods arrive (or arrived), as it states (audit 228 KWF-06)
   /** a health certificate: the latest production date it covers, and the reference to verify it with the issuing authority */
   produced?: string;
   verifyRef?: string;
@@ -1757,6 +1759,8 @@ export type State = {
   verifications: Verification[];
   reviews: Review[];
   rules: Rule[];
+  /** Sila's calendar of holidays, edited by Sila's admin (home.ts Holiday; audit 228 KTF-03); none: the release's */
+  holidays?: Holiday[];
   notices: Notice[];
   messages: Message[];
   mails: Mail[];

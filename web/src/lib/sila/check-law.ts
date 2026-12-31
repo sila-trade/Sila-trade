@@ -84,6 +84,8 @@ export const CHECK_LAW: Record<string, { rule: Bi; cite: Cite[]; practice?: Bi }
     cite: cite("kpa-ports") },
   "coo-country": { rule: renderBi(msg("checkLaw.cooCountry", { coo: { docType: "COO" } })),
     cite: cite("kgac-instr-43-2024") },
+  "notice-arrival": { rule: renderBi(msg("checkLaw.noticeArrival", { an: { docType: "ARRIVAL" } })),
+    cite: [], practice: renderBi(msg("checkLaw.noticeArrivalPractice", { an: { docType: "ARRIVAL" } })) },
   "carnet-valid": { rule: renderBi(msg("checkLaw.carnetValid", { carnet: { docType: "TIR" } })),
     cite: cite("un-tir-1975") },
   "doc-accepted": { rule: catalogued("checkLaw.accepted"),

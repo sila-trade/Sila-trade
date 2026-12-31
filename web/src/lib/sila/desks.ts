@@ -119,6 +119,8 @@ export const COMMAND_DESKS: Record<string, Ws[]> = {
   editOrg: ["admin"],
   addRule: ["admin"],
   toggleRule: ["admin"],
+  setHoliday: ["admin"],
+  removeHoliday: ["admin"],
   decideRegChange: ["admin"],
   loadResearch: ["admin"],
   publishBan: ["admin"],

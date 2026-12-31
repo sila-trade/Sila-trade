@@ -88,7 +88,7 @@ const enteredFields = {
   releases: text(M.number).optional(),
   // (a house air waybill: the master air waybill it travels under)
   masterNo: text(M.number).optional(),
-  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), premiumCurrency: currency.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), toleranceLess: z.number().min(0).max(L.toleranceMax).optional(),
+  latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), arrives: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), premiumCurrency: currency.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), toleranceLess: z.number().min(0).max(L.toleranceMax).optional(),
   availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(L.usanceMin).max(L.usanceMax).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), transhipAt: z.string().max(120).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), invoiceStates: z.enum(["origin_packing", "origin", "packing", "neither"]).optional(), charterParty: iso.optional(),
   amendment: text(M.amendment).optional(),
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)
@@ -647,6 +647,14 @@ export const TYPED = {
   toggleRule: spec(t(id, z.boolean().optional()), () => running()),
   // ---- Sila's document rules as this release carries them, published by the server on start
   publishRules: spec(t(), () => running(), { system: true }),
+  // ---- Sila's calendar (audit 228 KTF-03): a day from its announcement, a day taken off, the release's days on start
+  setHoliday: spec(t(z.object({
+    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), name: z.object({ en: text(T.title).refine((x) => !!x.trim(), "name"), ar: text(T.title).refine((x) => !!x.trim(), "name") }),
+    by: z.object({ en: text(T.line).refine((x) => !!x.trim(), "by"), ar: text(T.line).refine((x) => !!x.trim(), "by") }), at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), url: z.union([z.literal(""), z.string().url().max(T.short)]).optional(),
+    banks: z.boolean().optional(), tentative: z.boolean().optional(), was: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  }).strict()), () => ({})),
+  removeHoliday: spec(t(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)), () => ({})),
+  publishHolidays: spec(t(), () => ({}), { system: true }),
   // Sila's daily round (main.ts): the day's reminders on open files, and the day's e-mail to the people working in Sila
   // (with the D/A collections whose accepted draft falls due after the declaration)
   // (in pages of the files' ids, as the round takes them, ops/round.ts: the first page also asks companies for their papers)

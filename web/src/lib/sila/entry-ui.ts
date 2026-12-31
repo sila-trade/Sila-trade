@@ -87,6 +87,7 @@ export const ENTRY_UI = {
   kindOfPackages: b("Kind of packages", "نوع الطرود"),
   kuwaitSTariffUses12: b("Kuwait's tariff uses 12 digits", "تستخدم التعرفة الكويتية 12 رقماً"),
   laboratory: b("Laboratory", "المختبر"),
+  arrivalTheNoticeStates: b("Arrival date the notice states", "تاريخ الوصول المذكور في الإشعار"),
   lastDayOfFreeTime: b("Last day of free time, if the order states it", "آخر يوم في المهلة المجانية، إن ذكره الإذن"),
   latestProductionDateItCovers: b("Latest production date it covers", "آخر تاريخ إنتاج تشمله"),
   latestShipmentDate: b("Latest shipment date", "آخر موعد للشحن"),

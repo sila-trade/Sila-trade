@@ -7,6 +7,7 @@ import { linksFile, openedSinceAsked, recheck } from "./engine";
 import { seed, VERSION } from "./seed";
 import { loadTariff, setRates } from "./tariff";
 import { setCountryRisk } from "./diligence";
+import { setHolidays } from "./home";
 import type { Notice, State, Ws } from "./types";
 import type { Actor } from "./policy";
 import { LIVE, SHOWING } from "../mode";
@@ -102,6 +103,8 @@ export function replaceState(next: State) {
   if (next.fx) setRates(next.fx.kwd, { date: next.fx.date, source: next.fx.source });
   // and FATF's lists as the server last read them
   if (next.countryRisk) setCountryRisk(next.countryRisk);
+  // (Sila's calendar, as the server holds it; none sent: the release's, audit 228 KTF-03)
+  setHolidays(next.holidays);
   state = next;
   window.dispatchEvent(new Event(EVT));
   emit();
@@ -494,6 +497,8 @@ export const renamePersonAt = (a: Actor, ...args: Args<"renamePersonAt">) => don
 export const editOrg = (a: Actor, ...args: Args<"editOrg">) => done("editOrg", a, ...args);
 export const addRule = (a: Actor, ...args: Args<"addRule">) => done("addRule", a, ...args);
 export const toggleRule = (a: Actor, ...args: Args<"toggleRule">) => done("toggleRule", a, ...args);
+export const setHoliday = (a: Actor, ...args: Args<"setHoliday">) => done("setHoliday", a, ...args);
+export const removeHoliday = (a: Actor, ...args: Args<"removeHoliday">) => done("removeHoliday", a, ...args);
 export const decideRegChange = (a: Actor, ...args: Args<"decideRegChange">) => done("decideRegChange", a, ...args);
 export const publishBan = (a: Actor, ...args: Args<"publishBan">) => done("publishBan", a, ...args);
 export const loadResearch = (a: Actor, ...args: Args<"loadResearch">) => command("loadResearch", a, ...args);

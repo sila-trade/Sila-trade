@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { FATF_BEHIND_DAYS, fatfLists, riskOf, setCountryRisk } from "@core/diligence";
+import { fatfLists, riskOf, setCountryRisk } from "@core/diligence";
 import { resetEnv, setEnv } from "@core/env";
 import { installServerEnv } from "../src/core/env";
 import type { DdCheck, Org } from "@core/types";
@@ -63,16 +63,16 @@ describe("the FATF lists the rules weigh by", () => {
   });
 });
 
-describe("a risk said by FATF's lists, by their age (audit 228 KRC-06)", () => {
-  it("carries the day of the lists, and says they may be out of date exactly when a plenary has passed them by", () => {
+describe("a risk said by FATF's lists, at any age (audit 228 KRC-06)", () => {
+  it("carries the day of the lists, and never calls them out of date: they are read daily", () => {
     const lists = fatfLists(), day0 = Date.parse(`${lists.asOf}T12:00:00Z`);
     try {
-      for (const country of ["MM", "VN", "IR"]) for (const age of [0, 1, FATF_BEHIND_DAYS - 1, FATF_BEHIND_DAYS, FATF_BEHIND_DAYS + 1, 400]) {
+      for (const country of ["MM", "VN", "IR"]) for (const age of [0, 1, 139, 140, 141, 400]) {
         setEnv({ now: () => day0 + age * 86_400_000 });
         const said = riskOf({ ...base, country } as Org)!.factors.find((f) => f.on === "country")!.text;
         for (const lang of ["en", "ar"] as const) {
           expect(said[lang], `${country} ${age} ${lang}`).toMatch(lang === "en" ? /\(FATF, [^)]+\)$/ : /\(مجموعة العمل المالي، [^)]+\)$/);
-          expect(/out of date|قديمة/.test(said[lang]), `${country} ${age} ${lang}`).toBe(age > FATF_BEHIND_DAYS);
+          expect(/out of date|قديمة/.test(said[lang]), `${country} ${age} ${lang}`).toBe(false);
         }
       }
     } finally { resetEnv(); installServerEnv(); }

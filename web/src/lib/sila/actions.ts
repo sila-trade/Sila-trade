@@ -5,7 +5,7 @@ import { kwDay, kwDays, roundTo, sentences, validYearsFrom } from "../format";
 import { BULK_SEA, carriageName, carriageOf, termOf } from "./mode-words";
 import { billAmending, billDraftOpen, eblActive, eblLive, guaranteeBankRef, titleWithImporter } from "./bills";
 import { versionChanges } from "./doc-words";
-import { CONTACT, HOME, isHome } from "./home";
+import { canonDay, CONTACT, HOME, isHome, releaseHolidays, setHolidays, type Holiday } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { GCC, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersAsked, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
@@ -1547,7 +1547,7 @@ export type Confirmed = {
 export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "consigneeName" | "notify" | "notifyName" | "covers" | "legalised" | "originCertified" | "cmrForm" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
-  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "premiumCurrency" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
+  | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "arrives" | "calls" | "creditRef" | "buyerName" | "premium" | "premiumCurrency" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
   | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "shipperName" | "goodsAsPrinted" | "deliveryAt" | "consigneeAsked" | "invoiceStates" | "creditGoods" | "creditConditions" | "confirmation" | "receiptAt" | "finalAt" | "about" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "issuedAs" | "freight" | "releases" | "against" | "masterNo" | "clauses" | "vin" | "firstReg" | "titleBrand" | "drive">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
@@ -10083,6 +10083,62 @@ export function toggleRule(st: State, a: Actor, id: string, on?: boolean) {
   audit(st, a, "admin", renderBi(msg("audit.toggleRule.1", { on: { key: r.active ? "on" : "off" }, id: { code: id } })));
 }
 
+// ------------------------------------------------------------------ Sila's calendar (audit 228 KTF-03)
+
+/** Sila's calendar, the release's until it holds its own (a database before its first publish, the browser's own). */
+const calendarOf = (st: State): Holiday[] => (st.holidays?.length ? st.holidays : (st.holidays = releaseHolidays()));
+const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d);
+
+/**
+ * A day in Sila's calendar, from Sila's admin as its announcement reads (the Cabinet's or the Civil Service Commission's
+ * circular, the Central Bank's or the banks' announcement): added, confirmed (no longer tentative), or moved from `was`.
+ * The rules count by it at once: a credit's last day and its banking days (UCP 600 Art. 29(a), 33), every due date.
+ */
+export function setHoliday(st: State, a: Actor, h: { day: string; name: Bi; by: Bi; at: string; url?: string; banks?: boolean; tentative?: boolean; was?: string }) {
+  needPerm(st, a, "rules");
+  need(isDay(h.day) && isDay(h.at) && (!h.was || isDay(h.was)), "bad_day", catalogued("refuse.badHoliday"));
+  const cal = calendarOf(st);
+  const day: Holiday = { day: h.day, name: { en: h.name.en.trim(), ar: h.name.ar.trim() }, by: { en: h.by.en.trim(), ar: h.by.ar.trim() }, at: h.at, ...(h.url?.trim() ? { url: h.url.trim() } : {}),
+    ...(h.banks ? { banks: true as const } : {}), ...(h.tentative ? { tentative: true as const } : {}), edited: { by: a.person, at: now() } };
+  const i = cal.findIndex((x) => x.day === h.day);
+  if (i >= 0) cal[i] = day; else cal.push(day);
+  // (a day moved on its announcement: the day it was expected on stays off, so no release brings it back)
+  const was = h.was && h.was !== h.day ? cal.find((x) => x.day === h.was) : undefined;
+  if (was) { was.off = true; was.edited = { by: a.person, at: now() }; }
+  cal.sort((x, y) => x.day.localeCompare(y.day));
+  setHolidays(cal);
+  audit(st, a, "admin", renderBi(msg("audit.setHoliday", { day: { date: h.day }, name: { text: day.name }, moved: { key: was ? "yes" : "no" }, was: { date: h.was } })));
+}
+
+/** A day taken off Sila's calendar by Sila's admin: kept as off, so no release brings it back. */
+export function removeHoliday(st: State, a: Actor, day: string) {
+  needPerm(st, a, "rules");
+  const h = calendarOf(st).find((x) => x.day === day && !x.off);
+  need(h, "no_holiday", catalogued("refuse.noHoliday"));
+  h.off = true; h.edited = { by: a.person, at: now() };
+  setHolidays(st.holidays);
+  audit(st, a, "admin", renderBi(msg("audit.removeHoliday", { day: { date: day } })));
+}
+
+/**
+ * The release's days into Sila's calendar, run by the server on start (server/src/reference/holidays.ts): a day new to
+ * the release added, a day the release corrected updated, and a day Sila's admin set, moved or removed left as the
+ * admin left it.
+ */
+export function publishHolidays(st: State, a: Actor) {
+  const cal = st.holidays ?? (st.holidays = []);
+  const added: string[] = [], changed: string[] = [];
+  for (const r of releaseHolidays()) {
+    const i = cal.findIndex((x) => x.day === r.day);
+    if (i < 0) { cal.push(r); added.push(r.day); } else if (!cal[i].edited && canonDay(cal[i]) !== canonDay(r)) { cal[i] = r; changed.push(r.day); }
+  }
+  cal.sort((x, y) => x.day.localeCompare(y.day));
+  setHolidays(cal);
+  const days = [...added, ...changed].sort();
+  if (days.length) audit(st, a, "admin", renderBi(msg("audit.publishHolidays", { days: { list: days.map((d) => ({ date: d })) } })));
+  return { added, changed };
+}
+
 // ------------------------------------------------------------------ the regulation watcher (ADR 0016)
 
 /** What the watcher found at a source (sent by the server): the lines it says now and no longer says. */
@@ -10290,7 +10346,7 @@ const RAW = {
   makeBankSet, nameBank, askFinancing, answerFinancing, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, dropDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, declineInsurance, takePaperNumber, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
-  acceptTerms, decideVerification, suspendOrg, removeOrg, expireUnconfirmed, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
+  acceptTerms, decideVerification, suspendOrg, removeOrg, expireUnconfirmed, removePersonAt, editOrg, addRule, toggleRule, publishRules, setHoliday, removeHoliday, publishHolidays, remindDue, sendDigests, sendMessage, readMessages, markRead,
   regulationChanged, decideRegChange, loadResearch, publishBan, liftBan, withdrawMeasure, setDistribution, giveKyb, kybCarried } as const;
 
 /** What a company Sila hasn't verified yet may do: finish registering (its papers, its team, its own details), and read. */

@@ -2,6 +2,7 @@ import { DIGEST_DAYS } from "@core/actions";
 import { inReleaseOrder, issuedOnce, ONCE_KINDS } from "@core/engine";
 import { paperNumber, paperNumberSql } from "@core/paper-number";
 import { registersPapers } from "@core/policy";
+import { setHolidays } from "@core/home";
 import type { Shipment, State } from "@core/types";
 import type { Q } from "../db/q";
 import { sha256 } from "./env";
@@ -140,6 +141,9 @@ export class Slice {
     // (in the release's order, as the screens have them: the first rule that asks a document names it)
     this.st.rules = inReleaseOrder(this.st.rules);
     await this.rows("posts", "true", []);
+    // (Sila's calendar, which every due date counts by: the rules here count by the one the database holds, KTF-03)
+    await this.rows("holidays", "true", []);
+    setHolidays(this.st.holidays);
     await this.rows("measures", "true", []);
     await this.rows("orgs", "kind in ('customs', 'agency', 'operator')", []);
     await this.rows("people", "org in (select id from orgs where kind in ('customs', 'agency', 'operator'))", []);

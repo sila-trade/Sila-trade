@@ -58,6 +58,7 @@ const SAME_NAME: Record<string, string> = {
   olderFiles: "the server's count; the screen's",
   postCounts: "the server's count; the screen's",
   publishRules: "the server's job; the command",
+  publishHolidays: "the server's job; the command",
   queueJob: "the DCSA queue; the jobs queue",
   refusals: "an agency's refusals; the refusal words",
   releaseOf: "an agency's release; the declaration's",

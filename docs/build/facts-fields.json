@@ -431,6 +431,7 @@
         "charges": "recorded",
         "freeUntil": "recorded",
         "returnBy": "recorded",
+        "arrives": "recorded",
         "produced": "recorded",
         "verifyRef": "recorded",
         "covers": "recorded",

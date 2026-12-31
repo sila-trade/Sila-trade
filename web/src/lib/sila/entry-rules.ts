@@ -96,6 +96,8 @@ export function startEntry(type: DocType, s: Shipment, st: Pick<State, "docs" | 
   if (type === "COA") Object.assign(e, { covers: { batches: [] } });
   // a delivery order states the carrier's free time: the declaration's documents are due by its last day
   if (type === "DO") Object.assign(e, { freeUntil: "", issuingBody: "" });
+  // an arrival notice states the day the goods arrive: the file's arrival date is checked against it (audit 228 KWF-06)
+  if (type === "ARRIVAL") Object.assign(e, { arrives: "" });
   if (k === "packing") Object.assign(e, { marks: "" });
   // a certificate of origin in the form the file asks for it (the GCC's, the Arab one), which its sender can change
   if (k === "origin") Object.assign(e, { issuedIn: "", issuingBody: "", ...(rule === "O-COO-GCC" ? { form: "gcc" } : rule === "O-COO-ARAB" ? { form: "arab" } : {}) });
@@ -148,7 +150,7 @@ export function fromPrevious(e: Entered, prev: Doc): Entered {
     const v = was[k];
     if (v !== undefined && v !== null && v !== "" && !(k === "lines" && !(v as unknown[]).length)) out[k] = JSON.parse(JSON.stringify(v));
   }
-  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy", "freeUntil", "onBoard"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
+  for (const k of ["date", "validUntil", "produced", "inspectedAt", "latestShipment", "creditBy", "freeUntil", "arrives", "onBoard"]) if (typeof was[k] === "string" && was[k]) out[k] = kwDay(was[k] as string);
   if (prev.ter) out.ter = { number: prev.ter.number, tested: kwDay(prev.ter.tested) };
   // (a consignee kept by its name, someone else: the form's choice of "someone else", its name beside it)
   if (prev.consigneeName && !prev.consignee) out.consignee = "";
@@ -286,7 +288,7 @@ export function entryOut(e: Entered, type?: DocType, payment?: Payment): Entered
   const iso = (v: string) => homeAt(v.slice(0, 10), "09:00");
   for (const [k, v] of Object.entries(e)) {
     if (v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) continue;
-    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt" || k === "latestShipment" || k === "creditBy" || k === "freeUntil") (out as Record<string, unknown>)[k] = iso(String(v));
+    if (k === "date" || k === "validUntil" || k === "produced" || k === "inspectedAt" || k === "latestShipment" || k === "creditBy" || k === "freeUntil" || k === "arrives") (out as Record<string, unknown>)[k] = iso(String(v));
     else if (k === "calls") { if ((v as string[]).length) out.calls = v as Entered["calls"]; }
     else if (k === "lines") out.lines = (v as Line[]).map((l) => ({
       ...l, desc: { en: l.desc.en.trim(), ar: l.desc.ar.trim() || l.desc.en.trim() }, hs: l.hs.replace(/\D/g, ""),

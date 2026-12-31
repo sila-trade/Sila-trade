@@ -15,6 +15,7 @@ import { importTariff } from "./reference/tariff";
 import { fxFrom, installRates, refreshRates } from "./reference/fx";
 import { installCountryRisk, refreshCountryRisk, riskFrom } from "./reference/country-risk";
 import { publishRules } from "./reference/rules";
+import { publishHolidays } from "./reference/holidays";
 import { drainOutbox, sweepMail } from "./mail/outbox";
 import { sweepRetention } from "./ops/retention";
 import { adoptUnrecorded, checkLedgerDaily } from "./ops/ledger-check";
@@ -103,6 +104,11 @@ await installCountryRisk(pool);
   const r = await publishRules(pool);
   const n = r.added.length + r.changed.length + r.retired.length;
   if (n) console.log(`document rules ${r.release.slice(0, 12)} published: ${r.added.length} added, ${r.changed.length} updated, ${r.retired.length} retired`);
+}
+// and the holidays it carries, into Sila's calendar (which Sila's admin keeps between releases: audit 228 KTF-03)
+{
+  const h = await publishHolidays(pool);
+  if (h.added.length + h.changed.length) console.log(`calendar: ${h.added.length} holidays added, ${h.changed.length} updated`);
 }
 // a new version of the tariff reaches the files not yet declared, under the rules just published: what their lines now
 // call for is asked of whoever owes it, what they no longer do leaves them

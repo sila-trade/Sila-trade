@@ -2169,7 +2169,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
 export const nameGiven = (x: string | undefined) => { const t = x?.trim(); return t && /\p{L}/u.test(t) ? t : undefined; };
 /** The day Ministerial Resolution 33/2025's ban on branded and modified used vehicles applies from (PAI's notice). */
 export const TITLE_BAN_FROM = "2026-05-22";
-export const CHECK = { postContainers: "port-takes", cooCountry: "coo-country", orderAgainst: "order-against", accepted: "doc-accepted", carnetValid: "carnet-valid", releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", gaming: "gaming", vehicleTitle: "vehicle-title", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
+export const CHECK = { postContainers: "port-takes", cooCountry: "coo-country", orderAgainst: "order-against", accepted: "doc-accepted", carnetValid: "carnet-valid", noticeArrival: "notice-arrival", releaseEarly: "release-early", releaseUnconfirmed: "release-unconfirmed", stop: "stop", kwReturn: "kw-return", gaming: "gaming", vehicleTitle: "vehicle-title", certificateLines: "certificate-lines", entryBalance: "entry-balance", banList: "ban-list", loading: "loading", added: "added", deliveryOrder: "delivery-order", packingBoxes: "packing-boxes", packingCodes: "packing-codes", analysisBatches: "analysis-batches", certificateCover: "certificate-cover", certificateGoods: "certificate-goods", conditions: "conditions", consignee: "consignee", credit: "credit", place: "place", declared: "declared", duplicate: "duplicate", entry: "entry", export: "export", form: "form", gmark: "gmark", hs: "hs", inspectionReport: "inspection-report", invoiceMaker: "invoice-maker", permitIssuer: "permit-issuer", issued: "issued", issuer: "issuer", landed: "landed", licence: "licence", maker: "maker", math: "math", measures: "measures", modelYear: "model-year", origin: "origin", producer: "producer", proforma: "proforma", references: "references", shelfLife: "shelf-life", terms: "terms", typeApproval: "type-approval", validity: "validity", vehicleAge: "vehicle-age", weights: "weights", zone: "zone" } as const;
 export type CheckKey = (typeof CHECK)[keyof typeof CHECK];
 export const checkOf = (s: Pick<Shipment, "checks">, k: CheckKey) => s.checks.find((c) => c.key === k);
 /** The invoice's price against the proforma's, waiting on the importer's decision: it agreed the change, or asks the
@@ -2597,6 +2597,14 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
     if (tir?.validUntil && kwDay(tir.validUntil) < by)
       checks.push({ key: CHECK.carnetValid, label: checkLabel(CHECK.carnetValid), state: "warn", docs: [tir.id],
         detail: renderBi(msg("check.carnetRunsOut", { carnet: { docType: "TIR" }, number: { code: tir.number ?? "" }, until: { date: tir.validUntil }, ran: { key: kwDay(tir.validUntil) < kwDay(clock()) ? "yes" : "no" } }), { st, s }) });
+  }
+  // 4d. the arrival date the latest arrival notice states, against the file's: said, never held; the file's date is
+  //     corrected where it is set, after the notice (audit 228 KWF-06, the owner: "show it as misalignment")
+  {
+    const an = docOf(st, s, "ARRIVAL");
+    if (an?.arrives && s.eta && kwDay(an.arrives) !== kwDay(s.eta))
+      checks.push({ key: CHECK.noticeArrival, label: checkLabel(CHECK.noticeArrival), state: "warn", docs: [an.id],
+        detail: renderBi(msg("check.noticeArrival", { an: { docType: "ARRIVAL" }, on: { date: an.arrives }, file: { date: s.eta } }), { st, s }) });
   }
   // 5. no paper issued for one consignment is on another file
   checks.push(reuseCheck(st, s));
@@ -4581,7 +4589,7 @@ export function readDocument(
     case "ARRIVAL": {
       const boxes = (s.refs.container ?? "").split(",").filter((x) => x.trim()).length || 1;
       const fils = (parseInt(hash(s.id + "an").slice(0, 4), 16) % 40) * 250; // the agent's figure, to the fils
-      return { ...base, vessel: s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length], charges: 145 + boxes * 95 + fils / 1000, freeUntil: addDays(eta, 5), returnBy: addDays(eta, 14), ...opts.extra };
+      return { ...base, vessel: s.refs.vessel ?? VESSEL[s.id.length % VESSEL.length], charges: 145 + boxes * 95 + fils / 1000, arrives: eta, freeUntil: addDays(eta, 5), returnBy: addDays(eta, 14), ...opts.extra };
     }
     // the GCC declaration at the first point of entry: its duty's entitlement number, from its barcode
     case "ENTRYDECL": return { ...base, lines, entitlement: hash(`${s.id}|entitlement`).replace(/\D/g, "").padEnd(10, "7").slice(0, 10), ...opts.extra };

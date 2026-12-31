@@ -177,8 +177,9 @@ export function paperBasis(type: DocType, o?: Pick<Org, "kind" | "profile">): Ci
   const importer = o?.kind === "trading" && o.profile === "importer" ? cite("kw-law-43-1964", "2") : [];
   const broker = o?.kind === "broker" ? cite("kw-md-14-1984", "6") : [];
   if (type === "CR") return [...cite("moci-580-2018", "1"), ...importer, ...broker];
-  // (the Chamber's certificate: a broker's office alone is asked it, KON-09)
-  if (type === "KCCI") return broker.length ? broker : undefined;
+  // (the Chamber's certificate: asked of a broker's office, as a warning; an importer's, given unasked, under the Import
+  // Law: KON-09)
+  if (type === "KCCI") return importer.length || broker.length ? [...importer, ...broker] : undefined;
   return PAPER_BASIS[type];
 }
 

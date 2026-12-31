@@ -5,6 +5,8 @@ import { resetEnv } from "@core/env";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 import { loadScenario } from "../src/core/fixtures";
 import { publishRules, rulesDrift } from "../src/reference/rules";
+import { holidaysDrift, publishHolidays } from "../src/reference/holidays";
+import { releaseHolidays } from "@core/home";
 import { projection } from "../src/core/projection";
 import { Slice } from "../src/core/slice";
 import { freshDb } from "./db";
@@ -92,5 +94,18 @@ describe("the document rules, release by release", () => {
     const events = (await pool.query("select count(*)::int as n from ledger_events")).rows[0].n;
     expect(await publishRules(pool)).toMatchObject({ added: [], changed: [], retired: [], back: [] });
     expect((await pool.query("select count(*)::int as n from ledger_events")).rows[0].n).toBe(events);
+  });
+});
+
+// Sila's calendar the same way (audit 228 KTF-03): the release's days into the calendar the database holds, once, and
+// every viewer's screens counting by it.
+describe("Sila's calendar, release by release", () => {
+  it("publishes every day of the release once, and every viewer is sent the calendar", async () => {
+    const days = releaseHolidays().map((h) => h.day).sort();
+    expect((await publishHolidays(pool)).added.sort()).toEqual(days);
+    expect(await holidaysDrift(pool)).toEqual([]);
+    expect(await publishHolidays(pool)).toEqual({ added: [], changed: [] });
+    const seen = await projection(pool, { kind: "seat", ws: "trade", org: "gulf", person: "p-fatima" });
+    expect(seen.holidays?.map((h) => h.day)).toEqual(days);
   });
 });
