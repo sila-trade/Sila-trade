@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import net from "node:net";
 import { availableParallelism } from "node:os";
+import { usesDatabase } from "./lanes.mjs";
 
 const here = new URL("..", import.meta.url).pathname;
 // (scripts/check.sh names the lane "both"; anything else after the lane goes to vitest)
@@ -25,7 +26,7 @@ const files = readdirSync(`${here}test`).filter((f) => f.endsWith(".test.ts"));
 // (a file that wipes the test database, or connects to Postgres itself)
 // (read in the folders under test/ too: a database test there ran in the core lane, with no Postgres, release run 510)
 const db = readdirSync(`${here}test`, { recursive: true }).map(String).filter((f) => f.endsWith(".test.ts"))
-  .filter((f) => /freshDb|from "(\.\.\/)+src\/db\/client"/.test(readFileSync(`${here}test/${f}`, "utf8"))).map((f) => `test/${f}`);
+  .filter((f) => usesDatabase(readFileSync(`${here}test/${f}`, "utf8"))).map((f) => `test/${f}`);
 
 // SILA_PART=k/n (CI's release run, its walks in n jobs side by side): this part's share of the core files, the walks
 // dealt apart from the rest, so each part has its share of both

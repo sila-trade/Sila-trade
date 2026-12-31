@@ -1351,7 +1351,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   if (!id) {
     const num = 417 + st.shipments.filter((s) => s.createdBy === a.org && s.createdAt > st.seededAt).length;
     id = `SF-26-0${num}`;
-    while (st.shipments.some((s) => s.id === id)) id = `SF-26-0${Math.floor(Math.random() * 900 + 100)}`;
+    // (taken, the next free number, never a random one: numbers rise in the order files open, which "which file came
+    // first" reads when two open in one millisecond, engine.ts openedBefore)
+    for (let k = num + 1; st.shipments.some((s) => s.id === id); k++) id = `SF-26-0${k}`;
   }
   // under terms leaving the insurance to the buyer, its word whether it insured the goods: yes asks its insurance document
   // with the premium, the customs value's addition; no adds nothing (the owner's decision 19; Shipment.insured)
@@ -2822,8 +2824,10 @@ export const onBoardYet = (bl: { onBoard?: string }) => !bl.onBoard || kwDay(bl.
  */
 /** A party Sila is told about by name and e-mail (not on Sila yet): it works from request links. */
 export type NewParty = { name: string; email: string; country: string };
-/** A new company's id: short in the demo, the full random id in the real product (a short one could collide). */
-const newOrgId = (demoLen = 7) => `org-${uid("").toLowerCase().slice(1, fabricating() ? demoLen : undefined)}`;
+/** A new company's id: short in the demo, the full random id in the real product. The demo's short id keeps the id's
+ * end, its counter and random part, never its start, the clock's: two made in one millisecond (the first six were the
+ * clock's five and the counter's first digit, "1" for the 36th and the 37th alike) never share one. */
+const newOrgId = (demoLen = 7) => { const full = uid("").toLowerCase().slice(1); return `org-${fabricating() ? full.slice(-(demoLen - 1)) : full}`; };
 /**
  * A company named on a file by its id: one of the kind its role takes, as the screens offer it.
  * Never a public body, Sila, a brokerage or an importer; a company not on Sila yet is named by its e-mail instead.

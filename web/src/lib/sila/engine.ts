@@ -3224,8 +3224,20 @@ const firstSent = (st: Pick<State, "docs">, d: Doc): string => {
  */
 const cameFirst = (st: Pick<State, "docs">, o: Shipment, theirs: Doc, s: Shipment, mine: Doc) => {
   const a = firstSent(st, theirs), b = firstSent(st, mine);
-  return a !== b ? a < b : o.createdAt < s.createdAt;
+  return a !== b ? a < b : openedBefore(o, s);
 };
+/**
+ * Whether file `a` was opened before file `b`: by when each was opened, and of two opened in the same millisecond, by
+ * their numbers, which Sila gives in order (the year, then the count, read as numbers: SF-26-10000 comes after
+ * SF-26-9999). Every "which file came first" reads it, so two files are never both first or both later.
+ */
+export function openedBefore(a: Pick<Shipment, "id" | "createdAt">, b: Pick<Shipment, "id" | "createdAt">): boolean {
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt;
+  const n = (id: string) => /^[A-Z]+-(\d+)-(\d+)$/.exec(id);
+  const x = n(a.id), y = n(b.id);
+  if (x && y && (x[1] !== y[1] || x[2] !== y[2])) return Number(x[1]) !== Number(y[1]) ? Number(x[1]) < Number(y[1]) : Number(x[2]) < Number(y[2]);
+  return a.id < b.id;
+}
 /**
  * Two transport documents of one number issued by the same carrier, whoever sent each: an air waybill's number names its
  * airline (its prefix, IATA Resolution 600a); a bill of lading's is the carrier's own for one vessel and voyage, a road

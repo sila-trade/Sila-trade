@@ -28,7 +28,8 @@ export default defineConfig({
     // (the audit's proof left out of the suites fails on purpose: RL-01, which the owner chose not to fix; run it with SILA_AUDIT=1)
     exclude: process.env.SILA_AUDIT ? configDefaults.exclude : [...configDefaults.exclude, "test/zz-audit/**"],
     // (SILA_RECORD: every command's first use recorded, for walk-commands.test.ts to run on the server)
-    setupFiles: process.env.SILA_RECORD ? ["test/record-setup.ts"] : [],
+    // (every core file on one fixed instant, however it is run: test/clock-setup.ts)
+    setupFiles: ["test/clock-setup.ts", ...(process.env.SILA_RECORD ? ["test/record-setup.ts"] : [])],
     testTimeout: 120_000,
     hookTimeout: 120_000,
   },

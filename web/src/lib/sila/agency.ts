@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { certLines, docOf, MADE_FROM, fileContainers, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
+import { certLines, docOf, MADE_FROM, fileContainers, openedBefore, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
@@ -526,7 +526,7 @@ function paiChecks(st: State, s: Shipment, o: Org): AgencyCheck[] {
       : approvedBody(r.body) ? { state: "pass" as const, detail: spelled(fragment(msg("settingsPage.settingsPage.1", { platform: { code: `${r.body}` }, id: { code: `${r.number}` } }))) }
         : { state: "fail" as const, detail: renderBi(msg("agencyRules.bodyNotApproved", { named: { key: r.body ? "yes" : "no" }, body: { code: r.body ?? "" } })) }) });
   // one report per consignment: the same report on another file
-  const other = r && st.shipments.find((x) => x.id !== s.id && x.createdAt < s.createdAt && docOf(st, x, "KTIR")?.number === r.number);
+  const other = r && st.shipments.find((x) => x.id !== s.id && openedBefore(x, s) && docOf(st, x, "KTIR")?.number === r.number);
   const otherDoc = other ? docOf(st, other, "KTIR") : undefined;
   const qty = lines.reduce((n, l) => n + l.qty, 0);
   const models = lines.map((l) => l.model).filter(Boolean) as string[];

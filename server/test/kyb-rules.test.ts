@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, onBoardYet, type Diligenced } from "@core/actions";
 import { docOf, runChecks } from "@core/engine";
 import { accountOf, bicOf } from "@core/diligence";
-import { clock, resetEnv } from "@core/env";
+import { clock, resetEnv, setEnv } from "@core/env";
 import { eblReady, kybKeysOf, kybStatus, UNCHECKED, verifiedAccounts } from "@core/kyb";
 import { handChecks, reviewOf, reviewSummary } from "@core/review";
 import { seed } from "@core/seed";
@@ -30,7 +30,8 @@ const ran = (r: Partial<Diligenced>) => COMMANDS.diligenced(st, null, "ningbo", 
 
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => {
-  resetEnv(); st = seed(AT);
+  // (the scenario's own day, never the machine's: a check's note carries the day it was made)
+  resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT);
   // Ningbo as a supplier Sila hasn't checked yet
   nb().kyb = { checks: UNCHECKED(), alerts: [] };
 });
@@ -245,7 +246,7 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(reviewOf(st, v).find((c) => c.key === "registry")).toMatchObject({ state: "manual", byHand: {} });
     expect(() => COMMANDS.decideVerification(st, mariam, v.id, true, "")).toThrow(expect.objectContaining({ code: "not_checked" }));
     COMMANDS.checkByHand(st, mariam, v.id, "registry");
-    expect(reviewOf(st, v).find((c) => c.key === "registry")).toMatchObject({ state: "pass", note: { en: expect.stringMatching(/^Ningbo Administration for Market Regulation, no\. 91330212MA2H000006: checked with the registry by Mariam .+, \d{1,2} \w{3} 2026$/) } });
+    expect(reviewOf(st, v).find((c) => c.key === "registry")).toMatchObject({ state: "pass", note: { en: expect.stringMatching(/^Ningbo Administration for Market Regulation, no\. 91330212MA2H000006: checked with the registry by Mariam .+, 1 Oct 2026$/) } });
     expect(() => COMMANDS.decideVerification(st, mariam, v.id, true, "")).toThrow(expect.objectContaining({ code: "not_checked" }));
     COMMANDS.checkByHand(st, mariam, v.id, "signatory");
     COMMANDS.decideVerification(st, mariam, v.id, true, "");

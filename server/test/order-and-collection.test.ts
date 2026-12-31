@@ -506,11 +506,10 @@ describe("a collection's documents corrected before they reach the bank", () => 
     expect(first.replacedBy).toBe(now[0].id);
     expect(now[0].docs).toContain(item(id, "INV")!.doc);
   });
-  it("not once the bank received it, or its originals were sent", () => {
-    for (const mark of ["received", "originalsSent"] as const) {
-      const { id, inv } = ready();
-      (sets(id)[0] as Record<string, unknown>)[mark] = { at: AT, by: "x" };
-      expect(submitBlockers(st, file(id), supplier, inv).map((b) => b.code)).toContain("already_in");
-    }
+  // (each on a file of its own state: a second file sent the same papers is their duplicate, never a set of its own)
+  it.each(["received", "originalsSent"] as const)("not once the bank %s it", (mark) => {
+    const { id, inv } = ready();
+    (sets(id)[0] as Record<string, unknown>)[mark] = { at: AT, by: "x" };
+    expect(submitBlockers(st, file(id), supplier, inv).map((b) => b.code)).toContain("already_in");
   });
 });
