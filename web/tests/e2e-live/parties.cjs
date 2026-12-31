@@ -21,6 +21,8 @@ async function parties(t) {
     await adm.locator("tr").filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
     await adm.fill("#m-name", name); await adm.fill("#m-email", email); await adm.fill("#m-title", title);
     if (post !== undefined) await adm.selectOption("#m-post", post);
+    // (a customs person's role is chosen by Sila's admin, never given: audit 228 KGV-05)
+    if (await adm.locator("#m-role").count()) await adm.selectOption("#m-role", /^Head/.test(title) ? "head" : "officer");
     await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
   };
   // customs: the head of Shuwaikh Port customs, and an officer at the pre-arrival desk (every post)

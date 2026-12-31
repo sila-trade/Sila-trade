@@ -41,7 +41,7 @@ const out = [];
   await adm.locator("tr").filter({ hasText: "Customs" }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
   await adm.fill("#m-name", "Saad Al-Azmi"); await adm.fill("#m-email", "saad.azmi@customs.example"); await adm.fill("#m-title", "Head of post");
   const post = "shuwaikh";
-  await adm.selectOption("#m-post", post);
+  await adm.selectOption("#m-post", post); await adm.selectOption("#m-role", "head");
   await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
   const head = await page();
   await head.goto(local(await mailTo("saad.azmi@customs.example"))); await head.waitForTimeout(1200);

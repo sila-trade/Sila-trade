@@ -236,7 +236,7 @@ const photo = (shade) => {
   await adm.getByPlaceholder("Search by name, e-mail or identifier").fill("General Administration of Customs"); await adm.waitForTimeout(300);
   await adm.locator("tr").filter({ hasText: "Customs" }).filter({ has: adm.getByRole("button", { name: "Add a person" }) }).first().getByRole("button", { name: "Add a person" }).click(); await adm.waitForTimeout(300);
   await adm.fill("#m-name", "Saad Al-Azmi"); await adm.fill("#m-email", "saad.azmi@customs.example"); await adm.fill("#m-title", "Head of post");
-  await adm.selectOption("#m-post", { index: 1 });
+  await adm.selectOption("#m-post", { index: 1 }); await adm.selectOption("#m-role", "head");
   await adm.getByRole("button", { name: "Add and invite" }).click(); await adm.waitForTimeout(1500);
   const invMail = await (await fetch(`${B}/api/test/mail?to=saad.azmi@customs.example`)).json();
   const invUrl = invMail?.payload?.data?.url;

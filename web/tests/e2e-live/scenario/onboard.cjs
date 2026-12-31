@@ -26,6 +26,8 @@ function onboard(k) {
     await row.getByRole("button", { name: "Add a person" }).click(); await k.admin.waitForTimeout(300);
     await k.admin.fill("#m-name", who.name); await k.admin.fill("#m-email", who.email); await k.admin.fill("#m-title", who.title);
     if (who.post !== undefined) await k.admin.selectOption("#m-post", who.post);
+    // (a customs person's role is chosen by Sila's admin, never given: audit 228 KGV-05)
+    if (await k.admin.locator("#m-role").count()) await k.admin.selectOption("#m-role", /^Head/.test(who.title) ? "head" : "officer");
     await k.admin.getByRole("button", { name: "Add and invite" }).click(); await k.admin.waitForTimeout(1500);
   };
   const register = async (co) => {
