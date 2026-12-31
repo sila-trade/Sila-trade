@@ -7,14 +7,14 @@ import { awaitingOriginals, bankOpen, shortList, heldBack, bankSetDocs, callsOnF
 import { actMatures, maturesOf, adviceWords, amendmentWords, creditChanges, answerCollectionWords, callStatus, collectionSetOf, collectionStepsWords, collectionTermsLine, comingToBankWords, docsCount, draweeSaidWords, goodsAtBankWords, importerBankRow, importerBanksSub, instructBankWords, presentationAnswerWords, presentedSetOf, presentSetWords, presentToBankWords, receiveOriginalsWords, recordActWords, replacedSince, sellerBankWords, setCardSub, setPageWords, sendAdviceWords, sendOriginalsWords, setAtBankWords, setStandingWords, waiverAnswerWords } from "./bank-words";
 import { importerSeat, amendmentWaiting, collectingOf, isOpen } from "./engine";
 import { eblReady } from "./kyb";
-import { type Actor, bankJoined, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, saleBeforeRelease } from "./policy";
+import { type Actor, bankJoined, canRecordDelivered, billNotHeld, canAskAnotherBank, canActOnSet, canAnswerAmendment, canAnswerCollection, canMakeBankSet, onImporterSide, canAnswerPresentation, canAnswerWaiver, canInstructCollection, canNameBank, canPresentNow, canPresentSet, canReceiveOriginals, canReleaseGoods, canSendAdvice, canSendSetOriginals, saleBeforeRelease } from "./policy";
 import type { BankAct, BankActKind, BankSet, Doc, Shipment, State } from "./types";
 import { throughBanks } from "./types";
 import { bankAtWork, bankSpace } from "./view";
 import { BANK_ACTS_UI } from "./bank-ui";
 import { newerIn, previousVersion, requestOpen } from "./rows";
 import { isCancelled } from "./stage";
-import { actsOf, lastAct, shortOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
+import { actsOf, deliveredDay, lastAct, shortOf, adviceOf, amendmentOf, amendmentState, bankHoldOf, bankSettledAt, collectingAnswer, holdingBank, holdReleased, instructionOf, maturityAnswer, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "./money";
 import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -55,6 +55,9 @@ export function setCard(st: State, s: Shipment, set: BankSet, org: string, a: Ac
     terms: set.to && s.payment === "cad" && s.collectionTerms && !importerSeat(s, org) ? collectionTermsLine(s) : undefined,
     sendAdvice: canSendAdvice(st, s, a, set) ? sendAdviceWords(st, s, set) : undefined,
     sendOriginals: canSendSetOriginals(st, s, a, set) ? sendOriginalsWords(st, s, set) : undefined,
+    /** the seller enters the day its courier delivered the originals, from the tracking: the day entered so far, or ""
+     * (audit 228 KTF-06) */
+    delivered: canRecordDelivered(st, s, a, set) ? deliveredDay(set) : undefined,
     receiveOriginals: canReceiveOriginals(st, s, a, set),
     record: acts.map((k) => recordActWords(st, s, set, k)),
     instruct: canInstructCollection(st, s, a, set) ? instructBankWords(st, s, set) : undefined,
@@ -82,6 +85,7 @@ export function presentCard(st: State, s: Shipment, org: string, a: Actor, now: 
     words, set, due, ebl, eblGoes,
     can: canPresentNow(st, s, a),
     sendOriginals: set && words.presented && canSendSetOriginals(st, s, a, set) ? sendOriginalsWords(st, s, set) : undefined,
+    delivered: set && words.presented && canRecordDelivered(st, s, a, set) ? deliveredDay(set) : undefined,
     // (before anything is due: each document called for, in or still to come)
     calls: !words.presented && !due && s.bank ? callsOf(st, s, org) : undefined,
   };

@@ -1046,6 +1046,13 @@ export const canSendSetOriginals = (st: St, s: Shipment, a: Actor, set: Original
   && ((awaitingOriginals(set) && !setOriginalsSent(set) && (!onRegister(st, s) || certsToBank(st, s, set.docs ?? []).length > 0) && !(s.payment === "lc" && eucp(st, s))) || shortOwed(set)
     || (paperOptional(st, s, set) && !setOriginalsSent(set)));
 /**
+ * The seller records the day its courier delivered a credit's originals to the bank, from the tracking, while the bank
+ * hasn't recorded them received: the pre-check then reads the presentation as of that day (audit 228 KTF-06). Under
+ * eUCP the presentation is in Sila; a collection has no presentation period to read.
+ */
+export const canRecordDelivered = (st: St, s: Shipment, a: Actor, set: OriginalsSet) =>
+  bankingLive(s) && a.org === s.exporter && !!person(st, a) && s.payment === "lc" && !eucp(st, s) && !!setOriginalsSent(set) && awaitingOriginals(set);
+/**
  * Under an eUCP credit the documents in Sila are the presentation, and the bank examines them without waiting for paper.
  * A presentation may still be partly on paper (eUCP 2.1 Art. e5): the seller may send paper originals to the bank and
  * record it, and the bank record them received, while the bank hasn't released or returned the documents (the owner,

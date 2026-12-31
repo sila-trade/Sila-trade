@@ -305,6 +305,7 @@ export const openAsked = (a: Actor, ...args: Args<"openAsked">) => done("openAsk
 export const receiveBills = (a: Actor, ...args: Args<"receiveBills">) => done("receiveBills", a, ...args);
 export const sendAdvice = (a: Actor, ...args: Args<"sendAdvice">) => done("sendAdvice", a, ...args);
 export const sendSetOriginals = (a: Actor, ...args: Args<"sendSetOriginals">) => done("sendSetOriginals", a, ...args);
+export const recordDelivered = (a: Actor, ...args: Args<"recordDelivered">) => done("recordDelivered", a, ...args);
 export const receiveOriginals = (a: Actor, ...args: Args<"receiveOriginals">) => done("receiveOriginals", a, ...args);
 export const sendOriginals = (a: Actor, ...args: Args<"sendOriginals">) => done("sendOriginals", a, ...args);
 export const returnOriginals = (a: Actor, ...args: Args<"returnOriginals">) => done("returnOriginals", a, ...args);

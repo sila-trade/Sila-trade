@@ -3530,7 +3530,11 @@ function moveOnce(): boolean {
   // the originals on paper: whoever is told to send them records the courier
   for (const org of parties()) {
     const p = planOf(org);
-    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#set-originals")) { const x = sets()[0]; doing(org, "sends the set's originals to the bank by courier", () => COMMANDS.sendSetOriginals(st, actor(org), id, x.id, "DHL", `DHL-S${step}`)); return true; }
+    if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href.endsWith("#set-originals")) { const x = sets()[0]; doing(org, "sends the set's originals to the bank by courier", () => COMMANDS.sendSetOriginals(st, actor(org), id, x.id, "DHL", `DHL-S${step}`));
+      // (under a credit on paper, the seller enters the courier's delivery from the tracking, that day: the presentation
+      // is read as of it, audit 228 KTF-06)
+      if (rules.canRecordDelivered(st, file(), actor(org), sets()[0])) ofItsOwn(org, "enters the courier's delivery to the bank from its tracking", () => COMMANDS.recordDelivered(st, actor(org), id, x.id, iso(now)));
+      return true; }
     // the order, before anything the supplier sends: it reads it and accepts it (declining is its own walk)
     if (p?.tone === "do" && p.primary?.kind === "link" && p.primary.href === "#order" && org === file().exporter) { doing(org, "reads the order and accepts it", () => COMMANDS.answerOrder(st, actor(org), id, true)); return true; }
     // a change to the order it accepted, put to it by the importer's side: it reads the change and accepts it

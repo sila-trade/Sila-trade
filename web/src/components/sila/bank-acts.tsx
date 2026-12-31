@@ -11,7 +11,7 @@ import { actName, unpaidInstructionKind, chargesOnImporter, creditMatures, instr
 import { docAs } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
 import {      canAnswerCollection,   canDeclineAmendment, canDeclineCredit,   canReleaseGoods } from "@/lib/sila/policy";
-import { sendSetOriginals, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructBankOnGoods, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
+import { sendSetOriginals, recordDelivered, receiveOriginals, answerAmendment, answerCollection, answerWaiver, declineAmendment, declineCredit, honourCollection, instructBankOnGoods, instructCollection, presentBankSet, recordBankAct, refuseCollection, releaseGoods, setCollectionTerms } from "@/lib/sila/store";
 import { ENTERED_LIMITS, SHORTS, type BankAct, type BankActKind, type BankSet, type CollectionInstruction, type Disposal, type Shipment, type Short, type UnpaidInstruction, TEXT_MAX } from "@/lib/sila/types";
 import { SignDrawer } from "../sign-drawer";
 import { useT } from "../i18n-provider";
@@ -82,6 +82,7 @@ export function SetAtBank({ s, me, set, block }: { s: Shipment; me: Me; set: Ban
       {instruction && <p className="border-t border-line px-5 py-3 text-[13px]"><span className="font-medium">{say(instruction.heading)}: </span>{instruction.line && say(instruction.line)} <span className="text-muted">· <MetaLine m={instruction.meta} /></span></p>}
       {m.sendAdvice && <SendAdvice s={s} me={me} set={set} />}
       {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} />}
+      {m.delivered !== undefined && <DeliveredForm s={s} me={me} set={set} was={m.delivered} />}
       {m.receiveOriginals && <ReceiveOriginalsForm s={s} me={me} set={set} />}
       {m.acts.length > 0 && <RecordAct s={s} me={me} set={set} acts={m.acts} />}
       {/* (a new form for each instruction: the last one's note and choice never carry into the next; manual run E6, F8) */}
@@ -90,6 +91,19 @@ export function SetAtBank({ s, me, set, block }: { s: Shipment; me: Me; set: Ban
       {m.presentation && <PresentationAnswer s={s} me={me} set={set} />}
       {block.text?.map((x, i) => <p key={i} className="border-t border-line px-5 py-3.5 text-[13px] text-muted">{say(x)}</p>)}
     </Card>
+  );
+}
+
+/** The seller enters the day its courier delivered a credit's originals to the bank, from the tracking: the pre-check
+ * reads the presentation as of that day (audit 228 KTF-06). Entered again, the later entry stands. */
+export function DeliveredForm({ s, me, set, was }: { s: Shipment; me: Me; set: BankSet; was: string }) {
+  const say = useSay();
+  const [on, setOn] = useState(was);
+  return (
+    <div className="border-t border-line px-5 py-4">
+      <div className="max-w-xs"><label className={label} htmlFor={`dl-${set.id}`}>{say(BANK_ACTS_UI.deliveredOn)}</label><DateField id={`dl-${set.id}`} value={on} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
+      <Btn wait={needOf([[!on, BANK_ACTS_UI.deliveredOn]])} onClick={() => recordDelivered(me.actor, s.id, set.id, on)} className={cx(btn.secondary, "mt-3")}>{say(BANK_ACTS_UI.recordDelivered)}</Btn>
+    </div>
   );
 }
 

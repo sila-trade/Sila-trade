@@ -1874,7 +1874,8 @@ export type BankSet = {
    * bank), and the bank's record of receiving them under its own reference. The scans let it check ahead; it examines
    * (a credit, UCP 600 Art. 14(b)) or presents (a collection, URC 522 Art. 6) the originals once it holds them */
   /** `beside`: paper originals sent beside an electronic presentation under eUCP (the bank's days then run from them) */
-  originalsSent?: { at: string; by: string; courier?: string; ref?: string; beside?: true };
+  /** `delivered`: the day the courier delivered them, as the seller entered it from the tracking (audit 228 KTF-06) */
+  originalsSent?: { at: string; by: string; courier?: string; ref?: string; beside?: true; delivered?: string };
   received?: { at: string; by: string; ref?: string };
   /** presented again after a refusal the bank held the documents under (UCP 600 Art. 16(c)(iii)(a), (b)): the documents
    * whose originals it already holds from that presentation. Only the others go to it by courier */

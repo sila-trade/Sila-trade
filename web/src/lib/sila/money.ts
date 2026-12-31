@@ -104,6 +104,9 @@ export const receivedOf = (set: Pick<BankSet, "received"> | undefined) => set?.r
 export const paperInOf = (set: Pick<BankSet, "paperIn"> | undefined) => set?.paperIn;
 /** The paper originals sent to the bank by courier. */
 export const setOriginalsSent = (set: Pick<BankSet, "originalsSent"> | undefined) => set?.originalsSent;
+/** The day the seller entered for its courier's delivery of a set's originals (audit 228 KTF-06), as a date field holds
+ * it, or "". */
+export const deliveredDay = (set: Pick<BankSet, "originalsSent">) => set.originalsSent?.delivered?.slice(0, 10) ?? "";
 /** The applicant's answer on the discrepancies: the record. */
 export const waiverOf = (set: Pick<BankSet, "waiver"> | undefined) => set?.waiver;
 /** It waives them (true), it doesn't (false), no answer yet (undefined). */

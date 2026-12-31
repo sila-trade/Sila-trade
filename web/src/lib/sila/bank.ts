@@ -462,7 +462,13 @@ export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[
   /** settled on the credit (an amendment: its amount, latest shipment date, expiry or presentation period), not by
    * correcting a document */
   credit?: true };
-export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set?: { docs: string[]; at: string }): TermRow[] {
+/**
+ * The day a set's originals reached the bank, where Sila knows it: the bank's own record of receiving them, else the day
+ * the seller entered from its courier's tracking (the owner, audit 228 KTF-06).
+ */
+export const reachedOn = (set: Pick<BankSet, "received" | "originalsSent">) => set.received?.at ?? set.originalsSent?.delivered;
+/** `set.reached`: the day its originals reached the bank (reachedOn), where known. */
+export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set?: { docs: string[]; at: string; reached?: string }): TermRow[] {
   const rows = termsAgainst(st, s, set, creditOf(st, s));
   // an amendment waiting for the beneficiary's answer: the documents are read against the credit as it stands and as
   // the amendment would make it. Until the beneficiary answers, the credit's terms hold; a presentation complying with
@@ -481,7 +487,7 @@ export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs
       detail: renderBi(msg(r.ok ? "bankRules.amendment.refuses" : "bankRules.amendment.accepts", { was: { text: r.detail }, no })) };
   });
 }
-function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set: { docs: string[]; at: string } | undefined, k: Credit | undefined): TermRow[] {
+function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set: { docs: string[]; at: string; reached?: string } | undefined, k: Credit | undefined): TermRow[] {
   if (!k && !set) return [];
   const fmt = (n: number) => fmtAmount(n, k?.currency ?? s.currency ?? "", "en");
   const pick = (t: DocType) => (set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === t) : docOf(st, s, t));
@@ -489,7 +495,11 @@ function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "sh
   const tr = TRANSPORT.map(pick).find(Boolean);
   const rows: TermRow[] = [];
   const lc = s.payment === "lc";
-  const presented = set?.at;
+  // presented on paper, the documents are presented when the originals reach the bank, a day Sila knows only from the
+  // bank's record or the courier's delivery the seller entered: until then the set's own day says only whether they
+  // are already late, and the rows say by when the originals must be there; never "presented in time" (UCP 600 Art.
+  // 14(c), 29; the owner, audit 228 KTF-06). Under eUCP the presentation in Sila is the presentation
+  const presented = set?.reached ?? set?.at, known = !lc || eucp(st, s) || !!set?.reached;
   // everything the credit calls for (or a credit or a collection usually lists) is in the set
   if (set) {
     const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
@@ -541,8 +551,9 @@ function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "sh
       detail: collect ? renderBi(msg("bankRules.againstTerms.3", { rule: { code: `${rule}` } }))
         : renderBi(msg("bankRules.againstTerms.4", { rule: { code: `${rule}` } })), docs: [tr.id], credit: true });
   }
-  if (lc && k?.expiry) rows.push(presented
-    ? { label: catalogued("bank.t5"), ok: kwDay(presented) <= kwDay(lastDayOf(k, k.expiry)), detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry } })), docs: [], credit: true }
+  const expiredBy = !!k?.expiry && !!presented && kwDay(presented) > kwDay(lastDayOf(k, k.expiry));
+  if (lc && k?.expiry) rows.push(presented && (known || expiredBy)
+    ? { label: catalogued("bank.t5"), ok: !expiredBy, detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry }, reached: { key: set?.reached ? "yes" : "no" } })), docs: [], credit: true }
     : { label: catalogued("bank.t5"), ok: null, detail: renderBi(msg("bankRules.expiry.only", { expiry: { date: k.expiry } })), docs: [] });
   // an eBL is presented electronically, which the bank takes only under a credit subject to eUCP (field 40E; eUCP 2.1 Art. e1)
   if (lc && k && s.billKind === "ebl") {
@@ -561,9 +572,11 @@ function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "sh
     docs: [tr.id] });
   // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
   if (lc && k && tr && presented) {
-    const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays;
-    rows.push({ label: renderBi(msg("bankRules.period.label", { count: counted("day", n, "of") })), ok: days <= n || kwDay(presented) <= kwDay(lastDayOf(k, addDays(shippedOn(tr), n))),
-      detail: renderBi(msg("bankRules.period.detail", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, count: counted("day", days, "of") }), { s }), docs: [tr.id], credit: true });
+    const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays, last = lastDayOf(k, addDays(shippedOn(tr), n));
+    const late = days > n && kwDay(presented) > kwDay(last), by = k.expiry && kwDay(lastDayOf(k, k.expiry)) < kwDay(last) ? lastDayOf(k, k.expiry) : last;
+    rows.push({ label: renderBi(msg("bankRules.period.label", { count: counted("day", n, "of") })), ok: known || late ? !late : null,
+      detail: known || late ? renderBi(msg("bankRules.period.detail", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, count: counted("day", days, "of") }), { s })
+        : renderBi(msg("bankRules.period.reachBy", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, by: { date: by } }), { s }), docs: [tr.id], credit: true });
   }
   // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
   const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();

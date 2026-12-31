@@ -15,7 +15,7 @@ import { btn, Card, cx } from "../ui";
 import { useSay } from "./bits";
 import { RulebookNote } from "./rulebook";
 import { rulebookAccepted } from "@/lib/sila/parties";
-import { SendOriginalsForm } from "./bank-acts";
+import { DeliveredForm, SendOriginalsForm } from "./bank-acts";
 import { bankSetHref } from "@/lib/sila/plan";
 import { comingCard, presentCard, type CardCall } from "@/lib/sila/bank-card";
 import { BANK_PRESENT_UI } from "@/lib/sila/bank-ui";
@@ -67,6 +67,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
           action={<Link href={bankSetHref(me, s, set.id, token)} className={cx(btn.secondary, "shrink-0 px-2.5 py-1.5 text-[12.5px]")}>{say(BANK_PRESENT_UI.open)}</Link>} />
         {/* the originals follow the scans by courier: the bank examines or presents them once it has them */}
         {m.sendOriginals && <SendOriginalsForm s={s} me={me} set={set} bare />}
+        {m.delivered !== undefined && <DeliveredForm s={s} me={me} set={set} was={m.delivered} />}
       </Card>
     );
   }

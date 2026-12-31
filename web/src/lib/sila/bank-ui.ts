@@ -102,6 +102,8 @@ export const BANK_ACTS_UI = {
   to: b("To", "إلى"),
   toAnotherPartyOnThe: b("To another party, on the seller's instruction", "إلى طرف آخر، بتعليمات البائع"),
   trackingNumber: b("Tracking number", "رقم التتبع"),
+  deliveredOn: b("Delivered to the bank on, by the tracking", "تاريخ تسليمها إلى البنك، وفق التتبّع"),
+  recordDelivered: b("Record the delivery", "سجّلوا التسليم"),
   under: b("Under", "بموجب"),
   underEucpTheDocumentsPresented: b("Under eUCP the documents presented here are the presentation, and the bank examines them without waiting for paper. If the credit also asks for paper originals, send them by courier and record it.", "بموجب eUCP تُعدّ المستندات المقدّمة هنا هي التقديم، ويفحصها البنك دون انتظار أصول ورقية. وإن طلب الاعتماد أصولاً ورقية أيضاً فأرسلوها بالبريد السريع وسجّلوا ذلك."),
   waiveTheCollectionCharges: b("Waive the collection charges", "التنازل عن رسوم التحصيل"),

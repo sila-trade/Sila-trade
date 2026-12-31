@@ -312,6 +312,7 @@ export const TYPED = {
   sendOriginals: spec(t(id, text(T.ref).optional(), text(T.ref).optional()), onFile, { link: true }),
   returnOriginals: spec(t(id, text(T.ref), text(T.ref).optional()), onFile),
   sendSetOriginals: spec(t(id, id, text(T.ref), text(T.ref).optional()), onFile, { link: true }),
+  recordDelivered: spec(t(id, id, iso), onFile, { link: true }),
   // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
   receiveOriginals: spec(t(id, id, text(T.ref), z.array(z.object({ doc: id, how: z.enum(SHORTS), note: text(T.name).optional() }).strict()).max(60).optional()), onFile, { link: true }),
   setCollectionTerms: spec(t(id, z.object({ account: text(T.ref), remitting: text(T.title).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
