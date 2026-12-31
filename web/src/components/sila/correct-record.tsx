@@ -47,7 +47,7 @@ export function CorrectRecord({ s, me, open, onClose }: { s: Shipment; me: Me; o
     <Modal open={open} onClose={onClose} title={say(CORRECT_UI.correctARecord)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{say(UI.cancel)}</button>
-        <Btn wait={needOf([[!kind, CORRECT_UI.record], [!filled, CORRECT_UI.record], [!why.trim(), CORRECT_UI.reason]])} onClick={go} className={btn.primary}>{say(CORRECT_UI.correct)}</Btn>
+        <Btn wait={needOf([[!kind, CORRECT_UI.record], [!filled, CORRECT_UI.record], [!why.trim() && kind !== "lapsed", CORRECT_UI.reason]])} onClick={go} className={btn.primary}>{say(CORRECT_UI.correct)}</Btn>
       </>}>
       <div className="space-y-3">
         {<div>
@@ -74,7 +74,7 @@ export function CorrectRecord({ s, me, open, onClose }: { s: Shipment; me: Me; o
           <Select id="cr-post" value={post} onChange={(e) => setPost(e.target.value)} className={field}>
             {dischargePosts(s).map((p) => <option key={p} value={p}>{L(POSTS[p].name)}</option>)}
           </Select></div>}
-        {kind && <div><label className={label} htmlFor="cr-why">{say(CORRECT_UI.reason)}</label>
+        {kind && kind !== "lapsed" && <div><label className={label} htmlFor="cr-why">{say(CORRECT_UI.reason)}</label>
           <textarea id="cr-why" value={why} maxLength={TEXT_MAX.note} onChange={(e) => setWhy(e.target.value)} rows={2} className={field} /></div>}
       </div>
     </Modal>

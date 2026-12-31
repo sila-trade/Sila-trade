@@ -84,8 +84,9 @@ export const PARTY: Record<PartyRole, Party> = {
 export function partyPapers(role: PartyRole, country: string = HOME.country): DocType[] {
   const kw = isHome(country);
   // who it is and who signs for it: a Kuwaiti company's registration and authenticated signatories; a foreign company's
-  // registry extract and the resolution or power of attorney naming its signatories. Chamber membership is asked of no
-  // one: customs' list of an importer's papers has none (audit 228 KON-09, the owner)
+  // registry extract and the resolution or power of attorney naming its signatories. Chamber membership isn't required of
+  // anyone: customs' list of an importer's papers has none (audit 228 KON-09, the owner); a broker's office is asked it
+  // as a warning (partyAsked)
   const company: DocType[] = kw ? ["CR", "SIG"] : ["EXTRACT", "AUTH"];
   switch (role) {
     case "importer": return ["CR", "IL", "SIG"];
@@ -96,6 +97,13 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
     case "bank": return ["BANKLIC", "AUTH"];
   }
 }
+
+/**
+ * The papers a role is asked beyond those it must give: missing, the company is still verified, and the papers page and
+ * Sila's review show the paper as asked, with its rule. A broker's office: the Chamber's certificate, which Decision
+ * 14/1984 Art. 6 lists for it (the owner, 31 December: a warning, never a block; audit 228 KON-09).
+ */
+export const partyAsked = (role: PartyRole): DocType[] => (role === "broker" ? ["KCCI"] : []);
 
 /**
  * Who signs for a company on its request links: the names its authority to sign gives (Law 20/2014, Art. 11, 19), and
@@ -169,7 +177,8 @@ export function paperBasis(type: DocType, o?: Pick<Org, "kind" | "profile">): Ci
   const importer = o?.kind === "trading" && o.profile === "importer" ? cite("kw-law-43-1964", "2") : [];
   const broker = o?.kind === "broker" ? cite("kw-md-14-1984", "6") : [];
   if (type === "CR") return [...cite("moci-580-2018", "1"), ...importer, ...broker];
-  if (type === "KCCI") return importer.length || broker.length ? [...importer, ...broker] : undefined;
+  // (the Chamber's certificate: a broker's office alone is asked it, KON-09)
+  if (type === "KCCI") return broker.length ? broker : undefined;
   return PAPER_BASIS[type];
 }
 

@@ -361,7 +361,7 @@ export const EVENTS = {
   /** The brokerage corrected the filing number it recorded: the post it was told to hears the correction, with its reason
    *  (the simulation, SIM-S3-209: the bell kept the mistyped number). */
   "customs.filingCorrected": (_st: unknown, x: { s: Shipment; from: string; to: string; why: string }): EventNotice[] =>
-    atCustoms(x.s) ? [{ to: CUSTOMS, title: msg("title.corrected", { what: { key: "filing" }, file: { code: x.s.id } }), body: msg("history.corrected", { what: { key: "filing" }, from: { code: x.from }, to: { code: x.to }, why: { code: x.why } }), href: "", file: x.s.id, post: x.s.post }] : [],
+    atCustoms(x.s) ? [{ to: CUSTOMS, title: msg("title.corrected", { what: { key: "filing" }, file: { code: x.s.id } }), body: msg("history.corrected", { what: { key: "filing" }, from: { code: x.from }, to: { code: x.to }, why: { code: x.why }, said: { key: x.why ? "yes" : "no" } }), href: "", file: x.s.id, post: x.s.post }] : [],
   "declaration.approveAgain": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string }): EventNotice[] =>
     [{ to: x.broker, title: msg("notice.approveAgain.1", { file: { code: x.s.id } }), body: msg("notice.approveAgain.2"), href: `/broker/declaration/?id=${x.s.id}`, mail: "approve" }],
   "declaration.sourceResent": (_st: unknown, x: { s: Pick<Shipment, "id">; broker: string; type: DocType }): EventNotice[] =>

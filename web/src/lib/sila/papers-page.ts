@@ -3,7 +3,7 @@ import { msg, renderBi } from "./msg";
 import type { Bi } from "../i18n";
 
 import { shipmentsUseWords } from "./account-words";
-import { DOC, papersFor } from "./catalog";
+import { DOC, papersAsked } from "./catalog";
 import { sinceWords } from "./count-words";
 import { kwDays } from "../format";
 import { isHome } from "./home";
@@ -29,7 +29,7 @@ export const verifyingBanner = (st: Pick<State, "orgs" | "papers" | "docs">, o: 
 
 export function papersPage(st: State, o: Org, ws: string | undefined, now: number) {
   const papers = st.papers.filter((p) => p.org === o.id);
-  const missing = papersFor(o).filter((t) => !papers.some((p) => p.type === t));
+  const missing = papersAsked(o).filter((t) => !papers.some((p) => p.type === t));
   // a carrier, a ship agent or a forwarder: its papers verify it for the eBLs it issues, holds or delivers against (a
   // bank's account is opened, verified, by Sila's team: it keeps its papers here)
   const titles = o.kind === "carrier" || o.kind === "bank" || o.profile === "forwarder", why = papersWhy(st, o.id), broker = ws === "broker";

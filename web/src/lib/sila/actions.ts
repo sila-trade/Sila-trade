@@ -8,7 +8,7 @@ import { versionChanges } from "./doc-words";
 import { CONTACT, HOME, isHome } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
-import { GCC, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
+import { GCC, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersAsked, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { landFilingLapse, releaseByCustoms, linksFile, namesFile, importerSeat, importerHand, datesInReach, offTheBill, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { bannedAs, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
@@ -2280,8 +2280,8 @@ export function askSurrender(st: State, a: Actor, shipId: string, docId: string,
 // recorded it, with its reason kept in the history; audit round 3, property 11)
 function corrected(st: State, s: Shipment, a: Actor, what: NonNullable<Shipment["corrections"]>[number]["what"], why: string, from?: string, to?: string) {
   s.corrections = [...(s.corrections ?? []), { what, ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}), at: now(), by: a.person, why }];
-  addEvent(s, now(), renderBi(msg("history.corrected", { what: { key: what }, from: { code: from ?? "" }, to: { code: to ?? "" }, why: { code: why } }), { st }), nameOf(st, a));
-  tellParties(st, s, a.org, renderBi(msg("title.corrected", { what: { key: what }, file: { code: s.id } }), { st }), renderBi(msg("history.corrected", { what: { key: what }, from: { code: from ?? "" }, to: { code: to ?? "" }, why: { code: why } }), { st }), "update");
+  addEvent(s, now(), renderBi(msg("history.corrected", { what: { key: what }, from: { code: from ?? "" }, to: { code: to ?? "" }, why: { code: why }, said: { key: why ? "yes" : "no" } }), { st }), nameOf(st, a));
+  tellParties(st, s, a.org, renderBi(msg("title.corrected", { what: { key: what }, file: { code: s.id } }), { st }), renderBi(msg("history.corrected", { what: { key: what }, from: { code: from ?? "" }, to: { code: to ?? "" }, why: { code: why }, said: { key: why ? "yes" : "no" } }), { st }), "update");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.corrected", { what: { key: what }, id: { code: s.id } }), { st }));
 }
 const reasonOf = (why: string) => { const r = why.trim().slice(0, 500); need(r, "no_reason", catalogued("refuse.noReason")); return r; };
@@ -2317,14 +2317,15 @@ export function withdrawApproval(st: State, a: Actor, shipId: string, why: strin
 }
 
 /**
- * The broker records that the customs system cancelled a land declaration filed ahead of the goods, which didn't arrive
- * within its window (Customs Instruction 24/2026): the declaration goes back to preparation, made from the file as it
- * stands, for the broker to approve and file again; the broker stays appointed (the owner's decision on audit 228 KWF-09).
+ * The broker records that the customs system cancelled the declaration, in any mode (a land declaration filed ahead of
+ * goods that didn't arrive within its window, Customs Instruction 24/2026, or any other): the declaration goes back to
+ * preparation, made from the file as it stands, for the broker to approve and file again; the broker stays appointed.
+ * No reason is asked: what counts is that the broker can close it (the owner, 31 December; audit 228 KWF-09).
  */
-export function recordLapse(st: State, a: Actor, shipId: string, why: string) {
+export function recordLapse(st: State, a: Actor, shipId: string, why = "") {
   const s = ship(st, shipId);
   need(canRecordLapse(st, s, a), "not_yours", catalogued("refuse.notYours.8"));
-  const r = reasonOf(why), was = s.declaration.tempNo!;
+  const r = why.trim().slice(0, 500), was = s.declaration.tempNo!;
   const { approvedBy: _a, approvedAt: _b, tempNo: _c, filedAt: _d, registeredOn: _e, rates: _f, ...rest } = s.declaration;
   s.declaration = { ...rest, state: "draft" };
   delete s.lapseWarned;
@@ -6452,7 +6453,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
  */
 export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
   need(canKeepPapers(st, a), "not_your_papers", catalogued("refuse.notYourPapers"));
-  need(papersFor(st.orgs[a.org]).includes(type), "not_a_paper", catalogued("refuse.notAPaper"));
+  need(papersAsked(st.orgs[a.org]).includes(type), "not_a_paper", catalogued("refuse.notAPaper"));
   need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", catalogued("refuse.noFile"));
   formStated(type, entered);
   paperIds(type, details);

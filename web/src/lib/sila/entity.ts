@@ -11,7 +11,9 @@ export type SilaEntity = { name: Tri; country: Tri; registration: string; addres
 
 export const SILA_ENTITY: SilaEntity | null = null;
 
-/** The sentence that names the company behind Sila, or none while it isn't set. */
-export function entityWords(o: SilaEntity | null = SILA_ENTITY): Bi | null {
-  return o ? renderBi(msg("billing.entity", { name: { text: o.name }, country: { text: o.country }, registration: { code: o.registration }, address: { text: o.address } })) : null;
+/** The sentence that names the company behind Sila: in full once its registration is set, else by its name alone, in the
+ * Terms, the Privacy policy, the footer and the contact page (the owner, 31 December: "Sila is operated by Arkan Labs"). */
+export function entityWords(o: SilaEntity | null = SILA_ENTITY): Bi {
+  return o ? renderBi(msg("billing.entity", { name: { text: o.name }, country: { text: o.country }, registration: { code: o.registration }, address: { text: o.address } }))
+    : renderBi(msg("billing.operator"));
 }

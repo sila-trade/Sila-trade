@@ -174,9 +174,6 @@ const Schema = z.object({
   /** help inside the product: a company or a brokerage asks Sila's team from the header (core env.ts helpOn; OD-24, on at
    * launch); `off` takes the header's Help and Sila's Help page away */
   HELP: z.enum(["off", "on"]).default("on"),
-  /** the days of shelf life food should still have on arrival, for PAFN's inspection and laboratory (core env.ts
-   * shelfMargin; audit 228 KRG-06): fewer is a warning */
-  SHELF_MARGIN_DAYS: z.coerce.number().int().min(0).max(365).default(14),
   /** what importers pay Sila per shipment file (core billing.ts; OD-42, the owner: KD 10 from 10 December, the first 3 free, no refund),
    * through the payment gateway: `tap`, with TAP_SECRET_KEY (a test key off Production, a live key on it); `sim`, the
    * payment simulation (pay/sim.ts), refused on Production. Off until the gateway's account is open: every file free,

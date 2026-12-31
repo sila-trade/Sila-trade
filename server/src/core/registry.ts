@@ -380,7 +380,7 @@ export const TYPED = {
   recordSurrenderAccepted: spec(t(id, id, z.string().trim().min(1).max(80)), onFile),
   // corrections, each by whoever recorded the record, with its reason (the owner, 24 December 2026)
   correctFiling: spec(t(id, z.string().trim().min(3).max(40), text(T.note)), onFile),
-  recordLapse: spec(t(id, text(T.note)), onFile),
+  recordLapse: spec(t(id, text(T.note).optional()), onFile),
   withdrawApproval: spec(t(id, text(T.note)), onFile),
   answerStop: spec(t(id, z.enum(STOP_ANSWERS)), onFile),
   answerReturn: spec(t(id, z.enum(RETURN_ANSWERS)), onFile),

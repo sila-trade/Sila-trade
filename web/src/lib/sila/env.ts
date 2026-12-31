@@ -89,12 +89,6 @@ export type Env = {
   /** The code that opens one file without its fee (the owner, 24 December 2026: 1377), held by the server alone: never
    * sent to a browser, which leaves the check to the server (billing.ts fileFee). */
   billingCode?: string;
-  /**
-   * The days of shelf life food should still have when it lands, for PAFN's inspection, sampling and laboratory to run
-   * before it expires (Resolution 6/2023, Arts. 34 to 40): fewer is a warning, not a rule of law (audit 228 KRG-06; the
-   * server's SHELF_MARGIN_DAYS, 14 by default).
-   */
-  shelfMargin?: number;
 };
 
 /**
@@ -153,7 +147,6 @@ export const afterFilingOn = () => !!env.afterFiling;
 export const helpOn = () => env.help !== false;
 export const billingSet = () => env.billing;
 export const billingCodeSet = () => env.billingCode;
-export const shelfMargin = () => env.shelfMargin ?? 14;
 export function resetEnv() { env = DEFAULTS; }
 /** Run with some settings changed, then put them back (the demo's scenario is built with the demo's own). */
 export function withEnv<T>(e: Partial<Env>, fn: () => T): T {

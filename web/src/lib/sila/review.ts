@@ -4,7 +4,7 @@ import { PERIODS } from "./periods";
 import { paperNumber } from "./paper-number";
 import { isHome } from "./home";
 import type { Bi } from "../i18n";
-import { DOC, papersFor } from "./catalog";
+import { DOC, papersAsked, papersFor } from "./catalog";
 import { paperIssuer } from "./parties";
 import { answerOf, checked as ddChecked, DD_NAME, ddSaid, domainOf, FREE_MAIL, givenProblems, notOwnPaper, paperNote, riskOf } from "./diligence";
 import { lookalikeWords } from "./review-words";
@@ -152,8 +152,9 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   if (o.kind === "trading" && papersFor(o).includes("IL")) papered("IL", registeredNumber(o, "IL"), "il");
   if (o.kind === "broker") papered("CBL", registeredNumber(o, "CBL"), "cbl");
   papered("SIG", undefined, "sig");
-  // (a chamber membership a company gave all the same is reviewed as any paper it gave: asked of no one, audit 228 KON-09)
-  if (paper("KCCI")) papered("KCCI", undefined, "kcci");
+  // (the Chamber's certificate: a broker's office is asked it, shown waiting while missing and never holding the decision
+  // back; one another company gave all the same is reviewed as any paper it gave; audit 228 KON-09)
+  if (papersAsked(o).includes("KCCI") || paper("KCCI")) papered("KCCI", undefined, "kcci");
 
   // a brokerage: its licence registered, and a broker of its own who gave their personal licence (a person's licence is
   // KGAC's to a person, never the company's copied to whoever registered: audit 228 KON-03; the paper is the row above)

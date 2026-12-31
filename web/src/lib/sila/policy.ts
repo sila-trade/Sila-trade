@@ -961,11 +961,10 @@ export const canAnswerReturn = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && kwGoodsIn(s) && !isDeclaredState(s) && (importerSeat(s, a.org) || a.org === s.broker) && !!person(st, a);
 export const canCorrectFiling = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && a.org === s.broker && isDeclaredState(s) && !!filedNumber(s) && !!person(st, a);
-/** A land declaration filed ahead of the goods that the customs system cancelled, the goods not in within its window
- * (Customs Instruction 24/2026): its broker records it, and the declaration goes back to preparation, the broker kept
- * (the owner's decision on audit 228 KWF-09). */
+/** A declaration the customs system cancelled, in any mode: its broker records it, and the declaration goes back to
+ * preparation, the broker kept (the owner's decision on audit 228 KWF-09; the owner, 31 December: every mode). */
 export const canRecordLapse = (st: St, s: Shipment, a: Actor) =>
-  !isCancelled(s) && s.mode === "land" && a.org === s.broker && filedInCustoms(s) && !releaseOf(s) && !!filedNumber(s) && !!person(st, a);
+  !isCancelled(s) && a.org === s.broker && filedInCustoms(s) && !releaseOf(s) && !!filedNumber(s) && !!person(st, a);
 /** A declaration approved and not yet filed in the customs system: a licensed broker of its brokerage withdraws the
  * approval, with its reason, and the declaration goes back to draft, its documents open to correction again (the owner's
  * decision on audit 228 KCF-09; after filing, Sila records what the customs system did instead: correctFiling). */

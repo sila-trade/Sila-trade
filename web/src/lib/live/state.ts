@@ -205,9 +205,10 @@ function listen() {
     }, Math.max(250, 2000 - (Date.now() - lastFetch)));
   });
   // a dropped connection the browser reconnects by itself; one the server refused (too many open, signed out) stays
-  // closed: it is tried again later, more slowly each time, and what changed meanwhile is fetched once it is back
+  // closed: it is tried again later, more slowly each time. Either way, what changed while it was down is fetched once
+  // it is back: every opening after the first catches up, as the stream itself carries no missed changes (audit 228 KDR-06)
   const mine = events;
-  events.onopen = () => { if (retries) { retries = 0; void refetch().catch(endsLink); } };
+  events.onopen = () => { if (opened || retries) void refetch().catch(endsLink); opened = true; retries = 0; };
   events.onerror = () => {
     if (mine.readyState !== EventSource.CLOSED || events !== mine) return;
     events = null;
@@ -215,6 +216,8 @@ function listen() {
   };
 }
 let retries = 0;
+/** whether the stream opened once already in this page's life: a later opening is a reconnection */
+let opened = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** A problem the screen should show (a command the server refused, the connection lost). */

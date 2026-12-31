@@ -7,7 +7,7 @@ import { ISO_COUNTRIES } from "./countries";
 import { PLACE_AR } from "./place-names";
 import { CMR_FORM, LIBRARY } from "./library";
 import type { Tone } from "../labels";
-import { partyPapers, roleOf } from "./parties";
+import { partyAsked, partyPapers, roleOf } from "./parties";
 import { goodsRules } from "./regulation/checklist";
 import { type Carried, houseAgentName, modeTerms, PORT_HANDLES, termOf } from "./mode-words";
 import { ANTI_DUMPING, namedOrigins } from "./regulation/antidumping";
@@ -189,6 +189,11 @@ export const FROM_ABROAD: DocType[] = ["EXPORTDECL", "HEALTH", "PHYTO", "VET", "
 export const papersFor = (o: Pick<Org, "kind" | "country" | "profile" | "carrier">): DocType[] => {
   const role = roleOf(o);
   return role ? partyPapers(role, o.country) : [];
+};
+/** Every paper a company is asked for, those it must give first, then those whose absence is a warning (partyAsked). */
+export const papersAsked = (o: Pick<Org, "kind" | "country" | "profile" | "carrier">): DocType[] => {
+  const role = roleOf(o);
+  return role ? [...partyPapers(role, o.country), ...partyAsked(role)] : [];
 };
 
 export const MILESTONE: Record<Milestone, { label: Bi; hint: Bi }> = {

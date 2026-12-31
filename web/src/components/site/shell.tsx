@@ -187,7 +187,7 @@ export function SiteFooter() {
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 text-caption text-faint sm:px-8">
           <span className="flex flex-wrap gap-x-5 gap-y-1">
             <span>© 2026 Sila · صلة</span>
-            {entityWords() && <span>{L(entityWords()!)}</span>}
+            <span>{L(entityWords())}</span>
             <Link href="/privacy/" className="hover:text-fg">{tx("Privacy", "الخصوصية", "Конфиденциальность")}</Link>
             <Link href="/terms/" className="hover:text-fg">{tx("Terms", "الشروط", "Условия")}</Link>
           </span>
