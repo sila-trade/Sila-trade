@@ -1454,7 +1454,10 @@ const creditEntered = (k: Doc): Entered => ({
   ...(k.calls?.length ? { calls: k.calls } : {}), ...(k.availableWith ? { availableWith: k.availableWith } : {}), ...(k.rules ? { rules: k.rules } : {}),
   ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}), ...(k.toleranceLess !== undefined ? { toleranceLess: k.toleranceLess } : {}),
   ...(k.availableBy ? { availableBy: k.availableBy } : {}), ...(k.usanceDays ? { usanceDays: k.usanceDays } : {}), ...(k.usanceFrom ? { usanceFrom: k.usanceFrom } : {}),
-  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}), ...(k.invoiceStates ? { invoiceStates: k.invoiceStates } : {}) });
+  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}), ...(k.invoiceStates ? { invoiceStates: k.invoiceStates } : {}),
+  ...Object.fromEntries(CREDIT_WORDS.filter((f) => k[f] !== undefined).map((f) => [f, k[f]])) });
+/** what a credit states in its own words (types.ts Doc creditGoods): copied as it is */
+const CREDIT_WORDS = ["creditGoods", "creditConditions", "confirmation", "receiptAt", "finalAt", "about"] as const;
 
 /**
  * The supplier's request: under a letter of credit its proforma comes first (the importer applies for the credit with
@@ -1546,7 +1549,7 @@ export type Entered = Partial<Pick<Doc,
   | "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container"
   | "validUntil" | "issuedIn" | "form" | "lines" | "consignee" | "consigneeName" | "notify" | "notifyName" | "covers" | "legalised" | "originCertified" | "cmrForm" | "dutyPaid" | "entitlement" | "partial" | "holder" | "producer" | "producerName" | "agentName" | "verifyRef" | "produced" | "body"
   | "inspectedAt" | "ter" | "gcc" | "basis" | "latestShipment" | "creditBy" | "freeUntil" | "calls" | "creditRef" | "buyerName" | "premium" | "premiumCurrency" | "effective" | "cover" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "availableWith" | "rules" | "presentationDays" | "tolerance" | "marks"
-  | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "shipperName" | "goodsAsPrinted" | "deliveryAt" | "consigneeAsked" | "invoiceStates" | "charterParty" | "afterImport"
+  | "payBank" | "payBic" | "payAccount" | "partials" | "tranship" | "transhipAt" | "shipperName" | "goodsAsPrinted" | "deliveryAt" | "consigneeAsked" | "invoiceStates" | "creditGoods" | "creditConditions" | "confirmation" | "receiptAt" | "finalAt" | "about" | "charterParty" | "afterImport"
   | "onBoard" | "boarding" | "madeOut" | "issuedAs" | "freight" | "releases" | "against" | "masterNo" | "clauses" | "vin" | "firstReg" | "titleBrand" | "drive">> & {
   /** the authority, chamber, carrier or body named on the document as its issuer */
   issuingBody?: string;
@@ -5004,17 +5007,21 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   s.releases = [...(s.releases ?? []), { id: uid("RL"), at: t, org: a.org, by: a.person, to: [bank, ...(set.via ? [set.via] : [])], docs: set.docs, until: space.until, set: set.id }];
   const via = { code: set.through ?? "" }, kindOf = { msg: msg("word.kindOf", { lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }) };
   const replaced = { key: earlier.length ? "yes" : "no" }, instead = { msg: msg("act.inPlaceOf", { ids: { list: earlier.map((x) => ({ code: x.id })), join: "bare" } }) };
-  addEvent(s, t, auto
+  // a bank that doesn't work in Sila has nothing presented to it here: the set is ready, and the seller presents the
+  // originals to it outside Sila (the owner, audit 228 KTF-05)
+  const offline = !set.received && !bankJoined(st, s, bank);
+  addEvent(s, t, offline ? renderBi(msg("history.presentSet.ready", { id: { code: `${set.id}` }, bank: { org: bank }, through: via, lc: { key: s.payment === "lc" ? "yes" : "no" }, replaced, instead }), { st })
+    : auto
     ? s.payment === "lc" ? renderBi(msg("history.presentSet.1", { bank: { org: bank }, through: via, kindOf, replaced, instead, id: { code: `${set.id}` } }), { st })
       : renderBi(msg("history.presentSet.2", { bank: { org: bank }, through: via, replaced, instead, id: { code: `${set.id}` } }), { st })
     : s.payment === "lc" ? renderBi(msg("history.presentSet.3", { id: { code: `${set.id}` }, bank: { org: bank }, through: via, kindOf, replaced, instead }), { st })
     : renderBi(msg("history.presentSet.4", { id: { code: `${set.id}` }, bank: { org: bank }, through: via, replaced, instead }), { st }), auto ? SILA : nameOf(st, a), "banks");
   // (the scans now, to check ahead; the originals follow by courier, and the bank examines or presents them once it has
   // them; the seller too, when Sila presented on its last document)
-  tell(st, "set.presented", { s, set, bank, by: a.org, electronic, eblAway: !!eblAway, auto: !!auto, how: s.docs.some((d) => !!st.docs[d]?.ebl) ? "ebl" : electronic ? "eucp" : "other" });
+  tell(st, "set.presented", { s, set, bank, by: a.org, electronic, eblAway: !!eblAway, auto: !!auto, offline, how: s.docs.some((d) => !!st.docs[d]?.ebl) ? "ebl" : electronic ? "eucp" : "other" });
   // (under a collection the seller sends the documents for collection; the collecting bank presents them: URC 522, audit
   // 15 November, N12)
-  tell(st, "set.presentedToImporter", { s, by: a.org, bank, set });
+  tell(st, "set.presentedToImporter", { s, by: a.org, bank, set, offline });
   audit(st, a, wsOf(st, a.org), s.payment === "lc" ? renderBi(msg("audit.presentSet.1", { id: { code: `${set.id}` }, bank: { org: bank } }), { st }) : renderBi(msg("audit.presentSet.2", { id: { code: `${set.id}` }, bank: { org: bank } }), { st }));
 }
 

@@ -394,8 +394,10 @@ export const EVENTS = {
   ],
   /** The seller presented its documents to the importer's bank: the importer hears it, with the set and its count (under
    * a collection the seller sends them for collection, and the collecting bank presents them: URC 522). */
-  "set.presentedToImporter": (st: State, x: { s: Shipment; by: string; bank: string; set: Pick<BankSet, "id" | "docs"> }): EventNotice[] =>
-    [{ to: importerHand(x.s), title: fileTitle(x.s, x.s.payment === "lc" ? renderBi(msg("title.presentSet.5", { actor: { org: x.by, role: true }, bank: { org: x.bank } }), { st, s: x.s })
+  "set.presentedToImporter": (st: State, x: { s: Shipment; by: string; bank: string; set: Pick<BankSet, "id" | "docs">; offline?: boolean }): EventNotice[] =>
+    x.offline ? [{ to: importerHand(x.s), title: fileTitle(x.s, renderBi(msg("title.presentSet.readyBy", { actor: { org: x.by, role: true }, bank: { org: x.bank } }), { st, s: x.s })),
+      body: msg("notice.presentSet.offlineImporter", { bank: { org: x.bank }, file: { code: x.set.id }, count: counted("document", x.set.docs.length) }), href: "", file: x.s.id, mail: "update" }]
+    : [{ to: importerHand(x.s), title: fileTitle(x.s, x.s.payment === "lc" ? renderBi(msg("title.presentSet.5", { actor: { org: x.by, role: true }, bank: { org: x.bank } }), { st, s: x.s })
       : renderBi(msg("title.presentSet.6", { actor: { org: x.by, role: true }, bank: { org: x.bank } }), { st, s: x.s })),
       body: msg("notice.presentSet.2", { file: { code: x.set.id }, part2: counted("document", x.set.docs.length) }), href: "", file: x.s.id, mail: "update" }],
   /** A further supplier's invoice added to the file: its supplier is asked for its documents (its invoice alone, or
@@ -808,14 +810,16 @@ export const EVENTS = {
       href: "", file: x.s.id, mail: "collection_asked", act: "collection.bank" }],
   /** The documents presented, or sent for collection: the bank, and the seller where Sila presented on its last
    * document. */
-  "set.presented": (st: State, x: { s: Shipment; set: Pick<BankSet, "id" | "docs" | "through">; bank: string; by: string; electronic: boolean; eblAway: boolean; auto: boolean; how: "ebl" | "eucp" | "other" }): EventNotice[] => {
+  "set.presented": (st: State, x: { s: Shipment; set: Pick<BankSet, "id" | "docs" | "through">; bank: string; by: string; electronic: boolean; eblAway: boolean; auto: boolean; offline?: boolean; how: "ebl" | "eucp" | "other" }): EventNotice[] => {
     const { s } = x, lc = s.payment === "lc";
     return [
       // (the seller's bank they went through hears it from the act's row: act-words.ts presentedNews)
       { to: x.bank, title: lc ? fileTitled(s, msg("title.presentSet.2", { kindOf: { msg: msg("word.kindOf", { lc: { key: "yes" }, credit: { docType: "LC" } }) } })) : fileTitled(s, msg("title.presentSet.sent", { via: { key: "no" } })),
         body: x.electronic ? renderBi(msg("act.presentSet.1", { eblAway: { key: x.eblAway ? "yes" : "no" }, actor: { org: x.by }, via: { code: x.set.through ?? "" }, count: counted("document", x.set.docs.length) }), { st })
           : renderBi(msg("act.presentSet.2", { actor: { org: x.by }, via: { code: x.set.through ?? "" }, count: counted("document", x.set.docs.length) }), { st }), href: "", file: s.id, mail: "bank_act" as const, act: "set.present" },
-      ...(x.auto ? [{ to: s.exporter, title: lc ? fileTitled(s, msg("title.presentSet.3", { bank: { org: x.bank } })) : fileTitled(s, msg("title.presentSet.4", { bank: { org: x.bank } })),
+      ...(x.auto && x.offline ? [{ to: s.exporter, title: fileTitled(s, msg("title.presentSet.ready", { bank: { org: x.bank } })),
+        body: msg("notice.presentSet.offline", { bank: { org: x.bank }, lc: { key: lc ? "yes" : "no" } }), href: "", file: s.id, mail: "update" as const, act: "set.present" }] : []),
+      ...(x.auto && !x.offline ? [{ to: s.exporter, title: lc ? fileTitled(s, msg("title.presentSet.3", { bank: { org: x.bank } })) : fileTitled(s, msg("title.presentSet.4", { bank: { org: x.bank } })),
         body: msg("notice.presentSet.yours", { n: { n: x.set.docs.length }, kindOf: { msg: msg("word.kindOf", { lc: { key: lc ? "yes" : "no" }, credit: { docType: "LC" } }) }, how: { key: x.how }, bank: { org: x.bank } }), href: "", file: s.id, mail: "update" as const, act: "set.present" }] : []),
     ];
   },

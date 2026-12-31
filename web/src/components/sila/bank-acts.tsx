@@ -100,7 +100,7 @@ export function DeliveredForm({ s, me, set, was }: { s: Shipment; me: Me; set: B
   const say = useSay();
   const [on, setOn] = useState(was);
   return (
-    <div className="border-t border-line px-5 py-4">
+    <div id="set-delivered" className="border-t border-line px-5 py-4">
       <div className="max-w-xs"><label className={label} htmlFor={`dl-${set.id}`}>{say(BANK_ACTS_UI.deliveredOn)}</label><DateField id={`dl-${set.id}`} value={on} onChange={(v) => setOn(v)} className={cx(field, "ltr")} /></div>
       <Btn wait={needOf([[!on, BANK_ACTS_UI.deliveredOn]])} onClick={() => recordDelivered(me.actor, s.id, set.id, on)} className={cx(btn.secondary, "mt-3")}>{say(BANK_ACTS_UI.recordDelivered)}</Btn>
     </div>

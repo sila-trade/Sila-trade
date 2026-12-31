@@ -420,6 +420,16 @@ export function docFields(type: DocType): Row[] {
     // audit 228 KDT-03)
     text("pol", ui(CREDIT_PORT_FIELDS.pol), { start: () => "" }),
     text("pod", ui(CREDIT_PORT_FIELDS.pod), { start: () => "" }),
+    // (its places of receipt and final destination, its goods and their "about", its additional conditions and its
+    // confirmation instructions, as it words them: fields 44A, 44B, 45A, 47A, 49; audit 228 KTF-10, KTF-15)
+    text("receiptAt", ui(ENTRY_UI.receiptAt), { start: () => "" }),
+    text("finalAt", ui(ENTRY_UI.finalAt), { start: () => "" }),
+    text("creditGoods", ui(ENTRY_UI.creditGoods), { wide: true, start: () => "" }),
+    { key: "about", widget: "choice", label: ui(ENTRY_UI.about), read: "about", unpicked: ENTRY_UI.notStated, put: (v) => ({ about: (v || undefined) as Entered["about"] }),
+      options: () => [{ value: "yes", label: ENTRY_UI.aboutStated }] },
+    text("creditConditions", ui(ENTRY_UI.creditConditions), { wide: true, start: () => "" }),
+    { key: "confirmation", widget: "choice", label: ui(ENTRY_UI.confirmation), read: "confirmation", unpicked: ENTRY_UI.notStated, put: (v) => ({ confirmation: (v || undefined) as Entered["confirmation"] }),
+      options: () => [{ value: "confirm", label: ENTRY_UI.confirm }, { value: "may_add", label: ENTRY_UI.mayAdd }, { value: "without", label: ENTRY_UI.withoutConfirmation }] },
     day("validUntil", ui(ENTRY_UI.expiry), { start: () => "", why: "A credit must state an expiry date for presentation (UCP 600 Art. 6(d)(i)).", need: () => catalogued("docFields.t35") }),
     // (field 39A states the two apart, "10/05": more, then less; audit INT-010)
     num("tolerance", ui(ENTRY_UI.toleranceOnTheAmountEither)),

@@ -86,9 +86,10 @@ describe("a set presented to the importer's bank, and the bank's own record of i
     COMMANDS.presentBankSet(st, seller, FILE, id, "Emirates NBD, Dubai");
     const set = sets().find((x) => x.id === id)!;
     expect(set).toMatchObject({ to: bank.id, through: "Emirates NBD, Dubai" });
-    // the bank sees the presented documents, and the importer hears they were presented
+    // the bank sees the presented documents; the importer hears they are ready for the bank, which hasn't opened the file
+    // yet: "presented" only once the bank has them (the owner, audit 228 KTF-05)
     for (const d of set.docs) expect(seesDoc(st, file(), bank.id, d)).toBe(true);
-    expect(st.notices.some((n) => n.org === "gulf" && /presented the documents/.test(n.title.en))).toBe(true);
+    expect(st.notices.some((n) => n.org === "gulf" && /documents are ready for/.test(n.title.en))).toBe(true);
     expect(() => COMMANDS.presentBankSet(st, seller, FILE, id, "")).toThrow(expect.objectContaining({ code: "already_presented" }));
     // the bank's decision, in order, with its own reference where it gives one; only the bank records it, once the
     // originals are with it

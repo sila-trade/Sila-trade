@@ -25,7 +25,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
   | "pol" | "pod" | "consigneeName" | "notifyName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
   | "creditRef" | "calls" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
-  | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
+  | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "creditGoods" | "creditConditions" | "confirmation" | "receiptAt" | "finalAt" | "about" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
 const F: Record<Scalar, Spec> = {
@@ -87,6 +87,12 @@ const F: Record<Scalar, Spec> = {
   invoiceStates: { type: "string", about: "on a letter of credit: what its documents-required clause (field 46A of an MT700) asks the commercial invoice itself to state, as \"origin_packing\" (the goods' origin, and their packages, weights or shipping marks), \"origin\", \"packing\" or \"neither\", only when it calls for a commercial invoice" },
   tranship: { type: "string", about: "on a letter of credit: whether it allows transhipment (field 43T of an MT700), as \"allowed\" or \"not allowed\", only when it states it" },
   consigneeAsked: { type: "string", about: "on a letter of credit: who its documents-required clause (field 46A of an MT700) asks the bill of lading or other transport document to be made out to, as \"order_issuing_bank\" (to the order of the issuing bank), \"issuing_bank\" (consigned to the issuing bank) or \"applicant\" (consigned to, or to the order of, the applicant) or \"order_shipper\" (to the order of the shipper, or simply to order, endorsed in blank or to a bank), only when it states one of these" },
+  creditGoods: { type: "string", about: "on a letter of credit: the description of the goods (field 45A of an MT700), as it words it" },
+  creditConditions: { type: "string", about: "on a letter of credit: its additional conditions (field 47A of an MT700), as it words them" },
+  confirmation: { type: "string", about: "on a letter of credit: its confirmation instructions (field 49 of an MT700), as \"confirm\", \"may_add\" or \"without\"" },
+  receiptAt: { type: "string", about: "on a letter of credit: the place of taking in charge or of receipt (field 44A of an MT700)" },
+  finalAt: { type: "string", about: "on a letter of credit: the place of final destination or of delivery (field 44B of an MT700)" },
+  about: { type: "string", about: "on a letter of credit: \"yes\" when it states its amount or the goods' quantity as \"about\" or \"approximately\" (UCP 600 Art. 30(a))" },
   cover: { type: "number", about: "the insurance cover the credit calls for, in % of the CIF or CIP value (110 for \"110 % of the CIF value\"), only when it states it" },
   eta: { type: "string", format: "date", about: "the expected date of arrival the transport document states (YYYY-MM-DD), only when it prints one" },
   bic: { type: "string", about: "the bank's BIC (SWIFT code) a banking licence states, as printed" },
@@ -113,7 +119,7 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates", "pol", "pod"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates", "pol", "pod", "creditGoods", "creditConditions", "confirmation", "receiptAt", "finalAt", "about"],
   charges: ["number", "date", "issuingBody", "currency", "total", "premium", "premiumCurrency", "clauses"],
 };
 /**

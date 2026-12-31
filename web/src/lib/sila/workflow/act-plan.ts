@@ -11,10 +11,10 @@ import { bankSetHref, correctable, reachable } from "../plan";
 import { bankSpace } from "../view";
 import { docIn, requestOpen, toAskOf } from "../rows";
 import { DOC, TRANSPORT_ITEMS } from "../catalog";
-import { bankJoined, canRecordSurrenderAccepted, licenceLapsed, canCancelGuarantee, canDate, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
+import { bankJoined, canRecordDelivered, canRecordSurrenderAccepted, licenceLapsed, canCancelGuarantee, canDate, canConfirmPayment, canPassOn, canReceiveBills, canRecordBankReleaseFromNotice, canRecordGuarantee, canReturnGuarantee, instructsBankOnGoods } from "../policy";
 import { eblDocsOf, eblHeldDoc, eblOf, guaranteeBank, handOverBy, lastEblStep } from "../bills";
 import { brokerAwaited } from "../stage";
-import { advanceReceivedOf, advanceSentOf, holdInstruction, holdingBank } from "../money";
+import { advanceReceivedOf, advanceSentOf, deliveredDay, holdInstruction, holdingBank } from "../money";
 import { setAtBank } from "./act-rules";
 import { askerOf, bankToLink, leadAct, stepsNow, type ActNow } from "./acts";
 import { leadWords } from "./act-words";
@@ -139,7 +139,12 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (the seller paid in advance confirms the money in its account whenever it comes, the importer's word or not; the
   // importer that said it paid may still send its bank's transfer confirmation: the owner, 1 November)
   const settle = s.checklist.find((i) => i.type === "SETTLE" && !docIn(i));
-  const own: Action | undefined = org === s.exporter && canConfirmPayment(st, s, me.actor) ? { kind: "payment", act: "arrived", label: label(msg("lead.planOf.604")) }
+  // (the seller waiting on a bank that doesn't work in Sila to receive the originals: the presentation is its courier's
+  // delivery, which it enters from the tracking; nobody records them in at the bank's end: the owner, audit 228 KTF-05)
+  const onPaper = setAtBank(st, s), offline = org === s.exporter && l.act.act.id === "set.receive" && !!s.bank && !bankJoined(st, s, s.bank)
+    && !!onPaper && canRecordDelivered(st, s, me.actor, onPaper);
+  const own: Action | undefined = offline ? { kind: "link", href: `${bankSetHref(me, s, onPaper!.id)}#set-delivered`, label: label(msg("lead.planOf.recordDelivered")) }
+    : org === s.exporter && canConfirmPayment(st, s, me.actor) ? { kind: "payment", act: "arrived", label: label(msg("lead.planOf.604")) }
     : importerSeat(s, org) && canReceiveBills(st, s, me.actor) ? { kind: "billsIn", label: label(msg("lead.originalsIn")) }
     : org === s.agent && canReturnGuarantee(st, s, me.actor) ? { kind: "guaranteeBack", label: label(msg("lead.planOf.456")) }
     : org === guaranteeBank(s) && canCancelGuarantee(st, s, me.actor) ? { kind: "guaranteeCancel", label: label(msg("lead.planOf.318")) } : undefined;
@@ -157,7 +162,8 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   const arrival: Action | undefined = importerSeat(s, org) && l.act.act.id === "release.record" && l.act.on.includes("arrived") && canDate(s, me.actor)
     ? { kind: "dates", label: label(msg("lead.arrival.dates")) } : undefined;
   const primary = own ?? message(by), secondary = aside ?? sendProof ?? resend ?? arrival ?? (own ? message(by) : link(by));
-  return { ...base, ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
+  const more = offline ? say(msg("lead.bankOffline", { bank: { org: s.bank! }, entered: { key: deliveredDay(onPaper!) ? "yes" : "no" } })) : "";
+  return { ...base, ...(more ? { body: [base.body, more].filter(Boolean).join(" ") } : {}), ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
 }
 
 /** The collecting bank's step each of its acts is, on its collection's step list (bank-card.ts collectionStepList). */

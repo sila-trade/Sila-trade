@@ -433,3 +433,47 @@ describe("the seller's collection instruction step, against acceptance (Y7, 8 No
     expect(String(p.body)).not.toMatch(/, and the draft's tenor/);
   });
 });
+
+// The goods as the credit describes them (field 45A), their quantity and the amount drawn, held to the rules over every
+// case the rows read: the invoice's description corresponds with the credit's (UCP 600 Art. 18(c)) while it names at
+// least half the words naming the goods; a quantity stated "about" may be 10% more or less, one in a measure 5%, one in
+// units or items exactly, and less only with partial shipments allowed (Art. 30(a), (b)); with them prohibited, the
+// amount drawn no less than the tolerance the credit states, else "about"'s 10% or 5% (Art. 30(c)); the place of final
+// destination (44B) the transport document's place of delivery (audit 228 KTF-10).
+describe("the goods, their quantity and the amount drawn against the credit (UCP 600 Arts. 18(c), 30)", () => {
+  const row = (label: string) => againstTerms(st, file()).find((r) => r.label.en === label);
+  it("holds every description, quantity, tolerance and partial-shipment term to the rules", () => {
+    const inv = st.docs[itemOf("INV").doc!], line = inv.lines![0];
+    const WORDS = ["LED", "CEILING", "LAMPS", "ALUMINIUM", "HOUSING", "WARM", "WHITE"].filter((w) => w.length >= 4);
+    for (let n = 1; n <= WORDS.length; n++) for (let missing = 0; missing <= n; missing++) {
+      credit().creditGoods = WORDS.slice(0, n).join(" ");
+      inv.lines = [{ ...line, desc: { en: WORDS.slice(missing, n).join(" ") || "Goods", ar: line.desc.ar } }];
+      expect(row("Goods as the credit describes them")?.ok, `${n} words, ${missing} missing`).toBe(missing <= n / 2);
+    }
+    const MEASURES = [["KGS", 5], ["MT", 5], ["CBM", 5], ["LTRS", 5], ["PCS", 0], ["CTNS", 0], ["SETS", 0]] as const;
+    for (const about of [false, true]) for (const partials of ["allowed", "not allowed"] as const) for (const [unit, five] of MEASURES)
+      for (const r of [0.89, 0.91, 0.94, 0.96, 0.999, 1, 1.001, 1.04, 1.06, 1.09, 1.11]) {
+        credit().creditGoods = `LED CEILING LAMPS, ${about ? "ABOUT " : ""}1000 ${unit}`; credit().about = about ? "yes" : undefined; credit().partials = partials;
+        inv.lines = [{ ...line, desc: { en: "LED ceiling lamps", ar: line.desc.ar }, qty: 1000 * r, unit }];
+        const tol = about ? 10 : five, ok = 1000 * r <= 1000 * (1 + tol / 100) && (partials === "allowed" || 1000 * r >= 1000 * (1 - tol / 100));
+        expect(row("Quantity within the credit's tolerance")?.ok, `${about ? "about " : ""}${unit}, ${partials}, ${r}`).toBe(ok);
+      }
+    // (a quantity in two measures, or one Sila doesn't read, is no row: the bank examines it)
+    credit().creditGoods = "LED CEILING LAMPS, 1000 PCS, 500 KGS";
+    expect(row("Quantity within the credit's tolerance")).toBeUndefined();
+    inv.lines = [line];
+    for (const tolerance of [0, 3]) for (const about of [false, true]) for (const r of [0.89, 0.93, 0.96, 0.98, 1]) {
+      credit().partials = "not allowed"; credit().tolerance = tolerance || undefined; credit().about = about ? "yes" : undefined;
+      credit().total = 100_000; credit().currency = inv.currency; inv.total = 100_000 * r;
+      const less = tolerance || (about ? 10 : 5);
+      expect(row("Drawn in full, partial shipments prohibited")?.ok, `${tolerance}, ${about}, ${r}`).toBe(100_000 * r >= 100_000 * (1 - less / 100) - 0.005);
+    }
+    credit().partials = "allowed";
+    expect(row("Drawn in full, partial shipments prohibited")).toBeUndefined();
+    const tr = st.docs[itemOf("BL").doc!];
+    for (const [at, has, ok] of [["KUWAIT", "Kuwait", true], ["SHUWAIKH PORT, KUWAIT", "Shuwaikh", true], ["RIYADH", "Kuwait", false]] as const) {
+      credit().finalAt = at; tr.deliveryAt = has;
+      expect(row("Place of final destination")?.ok, `${at} against ${has}`).toBe(ok);
+    }
+  });
+});

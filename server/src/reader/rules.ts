@@ -1634,6 +1634,17 @@ export function readRows(kind: EntryKind, lines: TextLine[], numberLabel = NUMBE
     day("latestShipment", "44C");
     // the ports it names (:44E:, :44F:), as it words them (KDT-03)
     for (const [k, tag] of [["pol", "44E"], ["pod", "44F"]] as const) { const v = at(tag)?.split("\n")[0].trim(); if (v) put(k, v, "box", 1); }
+    // its own words, for its sender to confirm (the owner, audit 228 KTF-15): the goods (:45A:), the additional conditions
+    // (:47A:), the confirmation instructions (:49:: CONFIRM, MAY ADD, WITHOUT), the places of taking in charge or receipt
+    // and of final destination (:44A:, :44B:), and "about" or "approximately" with its amount or the goods' quantity,
+    // which allows 10% either way (UCP 600 Art. 30(a))
+    const words = (tag: string) => at(tag)?.split("\n").map((x) => x.trim()).filter(Boolean).join("\n").slice(0, 2000);
+    put("creditGoods", words("45A"), "prose", 0.8);
+    put("creditConditions", words("47A"), "prose", 0.8);
+    const conf = (at("49") ?? "").trim().toUpperCase();
+    put("confirmation", /^CONFIRM/.test(conf) ? "confirm" : /^MAY\s*ADD/.test(conf) ? "may_add" : /^WITHOUT/.test(conf) ? "without" : undefined, "box", 1);
+    for (const [k, tag] of [["receiptAt", "44A"], ["finalAt", "44B"]] as const) { const v = at(tag)?.split("\n")[0].trim(); if (v) put(k, v.slice(0, 120), "box", 1); }
+    if (/\b(?:ABOUT|APPROXIMATELY|CIRCA)\b/i.test(`${at("32B") ?? ""} ${at("45A") ?? ""}`)) put("about", "yes", "prose", 0.8);
     // its amount, in the credit's own message (an amendment states only an increase or a decrease: 32B, 33B)
     const amt = at("26E") ? undefined : /^([A-Z]{3})\s*(\d[\d.,\s]*)/.exec(at("32B") ?? "");
     const amount = amt ? swiftAmount(amt[2], amt[1]) : undefined;

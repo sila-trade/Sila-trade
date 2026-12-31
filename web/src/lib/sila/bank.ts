@@ -48,7 +48,11 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
    * transport document's date */
   usance?: { days: number; from: "sight" | "bl" };
   /** the ports it names (fields 44E, 44F), as it words them, where it does */
-  pol?: string; pod?: string };
+  pol?: string; pod?: string;
+  /** the goods as it describes them (field 45A) and its place of final destination (44B), as it words them; whether it
+   * states its amount or quantity "about", allowing 10% either way (UCP 600 Art. 30(a)); the tolerance it states less on
+   * the amount (39A) */
+  goods?: string; finalAt?: string; about: boolean; less: number };
 export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment, amended?: Doc): Credit | undefined {
   if (s.payment !== "lc") return undefined;
   // (`amended`: the credit as an amendment waiting for the beneficiary's answer would make it; againstTerms)
@@ -62,8 +66,29 @@ export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>,
     calls: d.calls?.length ? d.calls : undefined, bank: own ?? d.issuingBody, availableWith: d.availableWith, rules: d.rules?.trim() || undefined,
     presentationDays: d.presentationDays ?? PERIODS.presentationDays, tolerance: d.tolerance ?? 0, partials: d.partials !== "not allowed", tranship: d.tranship !== "not allowed", ...(d.cover ? { cover: d.cover } : {}), ...(d.consigneeAsked ? { consignee: d.consigneeAsked } : {}),
     ...(d.availableBy ? { availableBy: d.availableBy } : {}), ...(d.usanceDays ? { usance: { days: d.usanceDays, from: d.usanceFrom ?? "sight" } } : {}),
-    ...(d.pol?.en.trim() ? { pol: d.pol.en.trim() } : {}), ...(d.pod?.en.trim() ? { pod: d.pod.en.trim() } : {}) };
+    ...(d.pol?.en.trim() ? { pol: d.pol.en.trim() } : {}), ...(d.pod?.en.trim() ? { pod: d.pod.en.trim() } : {}),
+    goods: d.creditGoods?.trim() || undefined, finalAt: d.finalAt?.trim() || undefined, about: d.about === "yes", less: d.toleranceLess ?? 0 };
 }
+/** A quantity's unit as the trade writes it, read to one measure: a weight in kilograms, a volume, or a count of packing
+ * units or individual items (UCP 600 Art. 30(b): no 5% tolerance on a count) */
+const UNITS: Record<string, { of: "kg" | "m3" | "l" | "item"; by: number }> = {
+  MT: { of: "kg", by: 1000 }, MTS: { of: "kg", by: 1000 }, TNE: { of: "kg", by: 1000 }, TON: { of: "kg", by: 1000 }, TONS: { of: "kg", by: 1000 }, TONNES: { of: "kg", by: 1000 },
+  KG: { of: "kg", by: 1 }, KGS: { of: "kg", by: 1 }, KGM: { of: "kg", by: 1 }, CBM: { of: "m3", by: 1 }, M3: { of: "m3", by: 1 }, MTQ: { of: "m3", by: 1 },
+  L: { of: "l", by: 1 }, LTR: { of: "l", by: 1 }, LTRS: { of: "l", by: 1 }, LITRES: { of: "l", by: 1 }, LITERS: { of: "l", by: 1 },
+  ...Object.fromEntries(["PCS", "PC", "PIECES", "NOS", "UNITS", "UNIT", "SETS", "SET", "CTN", "CTNS", "CARTONS", "BAGS", "BOXES", "DRUMS", "ROLLS", "PAIRS", "PCE", "NAR"].map((u) => [u, { of: "item" as const, by: 1 }])),
+};
+const unitOf = (u?: string) => UNITS[(u ?? "").trim().toUpperCase().replace(/\.$/, "")];
+/** The quantity a credit's goods state (field 45A), where every figure it gives is in one measure: summed in it. */
+export function creditQuantity(goods?: string): { n: number; of: string } | undefined {
+  const found = [...(goods ?? "").toUpperCase().matchAll(/(\d[\d,]*(?:\.\d+)?)\s*([A-Z0-9]{1,7})\b/g)].map((m) => ({ n: Number(m[1].replace(/,/g, "")), u: unitOf(m[2]) })).filter((x) => !!x.u);
+  return found.length && found.every((x) => x.u!.of === found[0].u!.of) ? { n: found.reduce((t, x) => t + x.n * x.u!.by, 0), of: found[0].u!.of } : undefined;
+}
+// (words in any description of goods that name none: measures, terms, the trade's own words)
+const GENERIC = new Set([...Object.keys(UNITS), "ABOUT", "APPROXIMATELY", "CIRCA", "QUANTITY", "PRICE", "UNIT", "TOTAL", "VALUE", "AMOUNT", "GOODS", "DESCRIPTION", "ORIGIN", "PROFORMA",
+  "INVOICE", "DATED", "SHIPMENT", "PACKED", "PACKING", "EACH", "WITH", "FROM", "THAN", "MORE", "LESS", "CONTRACT", "ORDER", "NUMBER", "DATE", "TERMS", "INCOTERMS", "DELIVERY", "PLUS", "MINUS",
+  "TOLERANCE", "ALLOWED", "BRAND", "MODEL", "MODELS", "TYPE", "AS", "PER", "AND", "THE", "OF", "FOR", "CIF", "CFR", "FOB", "CIP", "CPT", "DAP", "DDP", "EXW", "FCA", "FAS", "DPU", "SALES", "CONFIRMATION"]);
+/** The words in a description of goods that name them (four letters or more, none of a measure or a term). */
+const goodsWords = (t: string) => new Set((t.toUpperCase().match(/[A-Z]{4,}/g) ?? []).filter((w) => !GENERIC.has(w)));
 /**
  * What a credit asks the commercial invoice itself to state: each line's origin where it calls for no certificate of
  * origin, and each line's packages and weights with the shipping marks where it calls for no packing list or weight
@@ -527,6 +552,34 @@ function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "sh
     detail: k.partials ? renderBi(msg("bankRules.partials.allowed", { ref: { code: `${k.ref}` }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } }))
       : renderBi(msg("bankRules.partials.refused", { ref: { code: k.ref }, field: { code: "43P" }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } })),
     docs: [k.doc], credit: true });
+  // the goods as the credit describes them: the invoice's description corresponds with the credit's (UCP 600 Art. 18(c),
+  // ISBP 821 C3: not a mirror image), read as a fixed rule on the words naming the goods; its quantity within the
+  // credit's tolerance (Art. 30: "about" 10% either way, else 5% unless stated in packing units or items, and less only
+  // where partial shipments are allowed); drawn short with partial shipments prohibited (Art. 30(c), 31); and the place
+  // of final destination (44B) against the transport document's place of delivery. Warnings of the pre-check, as every
+  // row is: the bank examines (the owner, audit 228 KTF-10)
+  if (lc && k?.goods && inv?.lines?.length) {
+    const want = goodsWords(k.goods), has = goodsWords(inv.lines.map((l) => l.desc.en).join(" ")), missing = [...want].filter((w) => !has.has(w));
+    if (want.size) rows.push({ label: catalogued("bankRules.goods.label"), ok: missing.length <= want.size / 2,
+      detail: missing.length <= want.size / 2 ? catalogued("bankRules.goods.ok")
+        : renderBi(msg("bankRules.goods.differs", { goods: { code: k.goods.split("\n")[0].slice(0, 160) }, missing: { list: missing.slice(0, 6).map((w) => ({ code: w })), join: "bare" } })), docs: [inv.id, k.doc], credit: true });
+    const q = creditQuantity(k.goods), units = inv.lines.map((l) => unitOf(l.unit));
+    if (q && units.every((u) => u?.of === q.of)) {
+      const n = inv.lines.reduce((t, l, i) => t + l.qty * units[i]!.by, 0), tol = k.about ? 10 : q.of === "item" ? 0 : 5;
+      const over = n > q.n * (1 + tol / 100) + 1e-9, under = !k.partials && n < q.n * (1 - tol / 100) - 1e-9;
+      rows.push({ label: catalogued("bankRules.quantity.label"), ok: !over && !under,
+        detail: renderBi(msg("bankRules.quantity.detail", { has: { n }, want: { n: q.n }, tol: { key: k.about ? "about" : q.of === "item" ? "items" : "five" }, partials: { key: k.partials ? "yes" : "no" } })), docs: [inv.id, k.doc], credit: true });
+    }
+  }
+  if (lc && k?.amount && inv && !k.partials && ic === k.currency) {
+    const less = k.less || k.tolerance || (k.about ? 10 : 5), within = (inv.total ?? 0) >= k.amount * (1 - less / 100) - halfUnit(k.currency);
+    rows.push({ label: catalogued("bankRules.inFull.label"), ok: within, detail: renderBi(msg("bankRules.inFull.detail", { total: { code: fmt(inv.total ?? 0) }, amount: { code: fmt(k.amount) }, less: { n: less }, within: { key: within ? "yes" : "no" } })), docs: [inv.id, k.doc], credit: true });
+  }
+  if (lc && k?.finalAt && tr?.deliveryAt?.trim()) {
+    const same = (a: string, b: string) => { const x = a.toUpperCase().replace(/[^A-Z0-9]/g, ""), y = b.toUpperCase().replace(/[^A-Z0-9]/g, ""); return !!x && !!y && (x.includes(y) || y.includes(x)); };
+    const ok = same(k.finalAt, tr.deliveryAt);
+    rows.push({ label: catalogued("bankRules.finalAt.label"), ok, detail: renderBi(msg("bankRules.finalAt.detail", { at: { code: k.finalAt }, has: { code: tr.deliveryAt.trim() }, type: { docType: tr.type }, same: { key: ok ? "yes" : "no" } }), { s }), docs: [tr.id, k.doc], credit: true });
+  }
   // a credit that prohibits transhipment (field 43T), and a bill that states it: a bill of lading or sea waybill covering
   // the whole carriage still complies where the goods are in containers (UCP 600 Arts. 20(c)(ii), 21(c)(ii)), and a
   // multimodal document always (Art. 19(c)(ii)); goods out of containers transhipped where the credit prohibits it are

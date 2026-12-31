@@ -292,7 +292,7 @@ export type PostConfig = { notice?: number; noticeBy?: { at: string; by: string 
 export const ENTERED_MAX = {
   number: 80, incoterm: 80, vessel: 120, voyage: 60, flight: 120, plate: 80, container: 500, issuingBody: 200, entitlement: 80,
   producerName: 200, consigneeName: 200, notifyName: 200, agentName: 200, verifyRef: 80, body: 120, gcc: 80, pol: 120, pod: 120, creditRef: 80, buyerName: 200, availableWith: 120,
-  rules: 40, amendment: 40, marks: 500, shipperName: 200, goodsAsPrinted: 500, deliveryAt: 120, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
+  rules: 40, amendment: 40, marks: 500, shipperName: 200, goodsAsPrinted: 500, deliveryAt: 120, creditGoods: 2000, creditConditions: 2000, receiptAt: 120, finalAt: 120, payBank: 140, payAccount: 60, haulier: 200, seals: 200,
 } as const;
 export const LINE_MAX = { desc: 500, unit: 30, batch: 60, model: 120, packSize: 60, container: 20 } as const;
 /**
@@ -594,6 +594,16 @@ export type Doc = {
   /** on a credit: what its documents-required clause (field 46A) asks the commercial invoice itself to state: each line's
    * origin, its packages, weights and marks, both or neither (bank.ts invoiceStatesUnderCredit); unstated, not known */
   invoiceStates?: "origin_packing" | "origin" | "packing" | "neither";
+  /** a letter of credit, as the MT700 words it: the goods it describes (field 45A), its additional conditions (47A), its
+   * confirmation instructions (49), its places of taking in charge or receipt and of final destination (44A, 44B), and
+   * whether it states its amount or the goods' quantity "about" or "approximately", which allows 10% either way (UCP 600
+   * Art. 30(a)). Read from the uploaded credit and confirmed by its sender (the owner, audit 228 KTF-10, KTF-15) */
+  creditGoods?: string;
+  creditConditions?: string;
+  confirmation?: "confirm" | "may_add" | "without";
+  receiptAt?: string;
+  finalAt?: string;
+  about?: "yes";
   vessel?: string;
   voyage?: string;
   /** a bill of lading subject to a charter party: the charter party's date, as the bill states it ("freight payable as
