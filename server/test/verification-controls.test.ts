@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { resetEnv, setEnv } from "@core/env";
 import { applicationComplete, claimsAccount, givesPapers, leftFile, reviewQueue } from "@core/policy";
-import { papersFor } from "@core/catalog";
+import { papersAsked, papersFor } from "@core/catalog";
 import { handChecks, highOn, reviewOf } from "@core/review";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -65,6 +65,14 @@ describe("verifying a company", () => {
     COMMANDS.decideVerification(st, mariam, id, true, "");
     expect(st.orgs[org].verified).toBe("verified");
     expect(() => COMMANDS.checkByHand(st, mariam, id, "cr")).toThrow(expect.objectContaining({ code: "not_sila" }));
+  });
+
+  it("every company is asked for the papers it must give first, then those whose absence is a warning; one with no trade role, for none", () => {
+    for (const o of Object.values(st.orgs)) {
+      const must = papersFor(o), asked = papersAsked(o);
+      expect(asked.slice(0, must.length), o.id).toEqual(must);
+      if (!must.length) expect(asked, o.id).toEqual([]);
+    }
   });
 
   it("a Kuwaiti shipping agent's application is the reviewer's once its papers are in, as any company's", () => {

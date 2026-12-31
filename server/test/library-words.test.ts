@@ -26,6 +26,12 @@ describe("the rules library's and the record's words", () => {
     expect(stepsStampedWords(5, 3, 2).en).toBe("5 steps · 3 time-stamped · 2 waiting");
     expect(stepsStampedWords(5, 5, 0).en).toBe("5 steps · 5 time-stamped");
     expect(linkUpWords(9, 7, 2).en).toBe("9 recorded events link up, and 7 of them are anchored on the public chain, 2 waiting for the next anchor.");
+    // the latest anchor's own time on the chain is said only where there is one (audit 228 KCH-07)
+    for (const lang of ["en", "ar"] as const) {
+      const on = fmtDate("2026-11-01T09:00:00Z", lang, true);
+      expect(linkUpWords(9, 7, 2, "2026-11-01T09:00:00Z")[lang], lang).toContain(on);
+      expect(linkUpWords(9, 7, 2)[lang], lang).not.toContain(on);
+    }
     expect(eblActWords("MAEU1", { en: "Transfer of possession", ar: "نقل الحيازة" }, "Gulf Bank").en).toBe("eBL MAEU1: Transfer of possession to Gulf Bank");
     expect(eblActWords(undefined, { en: "Issued", ar: "صدر" }).ar).toBe("سند الشحن الإلكتروني: صدر");
   });

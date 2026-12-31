@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { closedOn } from "../../web/src/lib/format";
 import { OPERATOR } from "@core/gov";
-import { calendarDays, HOLIDAY_SOURCES, HOLIDAYS, releaseHolidays, setHolidays } from "@core/home";
+import { calendarDays, HOLIDAY_SOURCES, HOLIDAYS, releaseHolidays, setHolidays, type Holiday } from "@core/home";
 import { seed } from "@core/seed";
 import { calendarCheck, UNCONFIRMED_DAYS } from "../src/ops/status";
 
@@ -42,6 +42,14 @@ describe("Sila's calendar", () => {
       const days = releaseHolidays();
       const st = seed("2026-01-01T09:00:00.000Z");
       expect(COMMANDS.publishHolidays(st, sila)).toMatchObject({ added: days.map((h) => h.day).sort(), changed: [] });
+      expect(st.holidays).toEqual(days);
+      // a day stored with its keys in another order, as the database keeps them, is the same day: nothing to publish
+      const shuffled = (o: object): object => Object.fromEntries(Object.entries(o).reverse().map(([k, v]) => [k, v && typeof v === "object" ? shuffled(v) : v]));
+      st.holidays = st.holidays!.map((h) => shuffled(h) as Holiday);
+      expect(COMMANDS.publishHolidays(st, sila)).toMatchObject({ added: [], changed: [] });
+      // a day nobody edited takes the release's words again where they differ
+      st.holidays = st.holidays.map((h) => ({ ...h, name: { en: `${h.name.en}?`, ar: h.name.ar } }));
+      expect(COMMANDS.publishHolidays(st, sila)).toMatchObject({ added: [], changed: days.map((h) => h.day) });
       expect(st.holidays).toEqual(days);
       for (const [i, h] of days.entries()) {
         // each day in turn: taken off, moved a day on, or renamed
