@@ -841,7 +841,8 @@ export const MESSAGES = {
   "lead.planOf.15": { en: "Answer", ar: "أجيبوا" },
   // (the button under "Record the carrier's acceptance of the eBL's surrender": never the step's title again)
   "lead.planOf.recordDelivered": { en: "Record the delivery", ar: "سجّلوا التسليم" },
-  "lead.bankOffline": { en: "{bank} isn't on Sila: the originals are presented when the courier delivers them{entered, select, yes {, on the day you entered} other {. Enter that day from its tracking}}.", ar: "البنك {bank} ليس في صلة: تُقدَّم الأصول عند تسليم شركة الشحن لها{entered, select, yes {، في اليوم الذي أدخلتموه} other {. أدخلوا ذلك اليوم من التتبّع}}.", p: { bank: "org", entered: "key" } },
+  "lead.bankOffline": { en: "The bank isn't on Sila: the originals are presented when the courier delivers them{entered, select, yes {, on the day you entered} other {. Enter that day from its tracking}}.", ar: "البنك ليس في صلة: تُقدَّم الأصول عند تسليم شركة الشحن لها{entered, select, yes {، في اليوم الذي أدخلتموه} other {. أدخلوا ذلك اليوم من التتبّع}}.", p: { entered: "key" },
+    note: "Under the step that names the bank already (\"Waiting for {bank} to receive the originals\"): the bank isn't named again." },
   "lead.planOf.recordAcceptance": { en: "Record the acceptance", ar: "سجّلوا القبول" },
   "lead.planOf.38": { en: "Imports of these goods are suspended", ar: "استيراد هذه البضاعة موقوف" },
   "lead.planOf.40": { en: "These goods can't be imported", ar: "لا يمكن استيراد هذه البضاعة" },

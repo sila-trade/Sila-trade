@@ -162,7 +162,7 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   const arrival: Action | undefined = importerSeat(s, org) && l.act.act.id === "release.record" && l.act.on.includes("arrived") && canDate(s, me.actor)
     ? { kind: "dates", label: label(msg("lead.arrival.dates")) } : undefined;
   const primary = own ?? message(by), secondary = aside ?? sendProof ?? resend ?? arrival ?? (own ? message(by) : link(by));
-  const more = offline ? say(msg("lead.bankOffline", { bank: { org: s.bank! }, entered: { key: deliveredDay(onPaper!) ? "yes" : "no" } })) : "";
+  const more = offline ? say(msg("lead.bankOffline", { entered: { key: deliveredDay(onPaper!) ? "yes" : "no" } })) : "";
   return { ...base, ...(more ? { body: [base.body, more].filter(Boolean).join(" ") } : {}), ...(primary ? { primary } : {}), ...(secondary ? { secondary } : {}) };
 }
 

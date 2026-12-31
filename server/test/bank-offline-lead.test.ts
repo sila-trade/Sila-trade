@@ -7,6 +7,7 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { viewFor } from "@core/view";
 import { planFor } from "@core/plan";
+import { bankSetPage } from "@core/set-page";
 import { setOriginalsSent } from "@core/money";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
@@ -62,6 +63,11 @@ describe("the seller's step while its originals go to the importer's bank", () =
     const offline = !joined && !!setOriginalsSent(set()) && !set().received;
     expect(p.primary?.kind === "link" && p.primary.href.endsWith("#set-delivered")).toBe(offline);
     expect(/isn't on Sila: the originals are presented when the courier delivers them/.test(p.body ?? "")).toBe(offline);
+    // (the link lands on the form: the set's page shows it while the originals are on their way, whichever the bank, the
+    // seller entering the delivery from the tracking; audit 228 KTF-06)
+    const v = viewFor(st, seller.org), seen = v.shipments.find((x) => x.id === FILE)!, vset = (v.bankSets ?? []).find((x) => x.id === id)!;
+    const places = (bankSetPage(v, seen, vset, seller.org, seller) ?? []).filter((b) => b.shown).flatMap((b) => b.places ?? []);
+    expect(places.includes("set-delivered")).toBe(!!setOriginalsSent(set()) && !set().received);
     // (and what is left to it: the day entered, or entering it)
     if (offline) expect(/on the day you entered/.test(p.body ?? "")).toBe(entered);
   });

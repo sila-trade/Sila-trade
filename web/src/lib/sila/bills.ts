@@ -261,9 +261,6 @@ export const eblActive = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & P
  * with it, and releases them itself. */
 export const straightEblHeldBy = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, org: string) =>
   eblDocsOf(st, s).some((d) => holdsActiveEbl(d, org) && d.ebl.form === "straight" && d.consignee === org);
-/** A company holds the file's eBL while it is active. */
-export const eblHeldBy = (st: Pick<State, "docs">, s: Pick<Shipment, "docs"> & Partial<Pick<Shipment, "checklist">>, org: string | undefined) =>
-  !!org && eblDocsOf(st, s).some((d) => holdsActiveEbl(d, org));
 
 /**
  * A file whose bill of lading is an eBL: by sea, when the buyer and seller agreed on one (the importer records the form
