@@ -1607,7 +1607,7 @@ function actRuleFaults(where: string): string[] {
  * asked again or added to it): manual run of 10 December on Test, R1-12, the delivery order coming in reopened the
  * finished "The customs broker" step for sending the documents on, an act the act table had put in that step by hand.
  */
-let lastSteps: { st: State; id: string; states: Map<string, string>; changes: string[] } | undefined;
+let lastSteps: { st: State; id: string; states: Map<string, string>; changes: string[]; originals: string } | undefined;
 function stepReopens(where: string) {
   const s = file();
   const states = new Map(stepsNow(st, s, now).map((x) => [x.key as string, x.state as string]));
@@ -1620,7 +1620,10 @@ function stepReopens(where: string) {
     ...ACT_TABLE.filter((x) => x.exit).flatMap((x) => x.exit!.filter((e) => acts.events?.has(e)).map((e) => `${x.stage}|exit:${e}`))];
   // (the same walk's file: each walk starts its own state, its files numbered afresh)
   const same = lastSteps?.st === st && lastSteps.id === s.id ? lastSteps : undefined, prev = same?.states;
-  lastSteps = { st, id: s.id, states, changes };
+  // (and the originals owed: a certificate that came in after the goods left has its own original to send, by road with
+  // the truck's papers; release run 53013577353, a replacement supplier's health certificate)
+  const owed = originalsOwed(st, s), originals = owed ? `${owed.bills}|${[...owed.certs].sort().join()}` : "";
+  lastSteps = { st, id: s.id, states, changes, originals };
   if (!prev || s.cancelled) return;
   for (const [k, was] of prev) {
     const is = states.get(k);
@@ -1629,7 +1632,7 @@ function stepReopens(where: string) {
     const why = its.filter((i) => i.state !== "checked").map((i) => `${i.type}:${i.state}`).join(",");
     const opened = acts.filter((a) => stepOfAct(acts, a) === k && a.state !== "done").map((a) => `${a.act.id}:${a.state}`).join(",");
     // (a document of its own to send again, or a change a party asked of what it finished: the credit amended or cancelled)
-    const again = its.some((i) => i.state !== "checked") || acts.some((a) => stepOfAct(acts, a) === k && a.state !== "done" && a.act.reopens) || changes.filter((c) => c.startsWith(`${k}|`)).join() !== (same?.changes ?? []).filter((c) => c.startsWith(`${k}|`)).join();
+    const again = its.some((i) => i.state !== "checked") || (originals !== (same?.originals ?? "") && acts.some((a) => stepOfAct(acts, a) === k && a.act.id === "originals.send" && a.state !== "done")) || acts.some((a) => stepOfAct(acts, a) === k && a.state !== "done" && a.act.reopens) || changes.filter((c) => c.startsWith(`${k}|`)).join() !== (same?.changes ?? []).filter((c) => c.startsWith(`${k}|`)).join();
     if (process.env.STEPS_OUT) { fs.appendFileSync(process.env.STEPS_OUT, `${again ? "ok " : "BAD"} | ${config} | ${where} | ${k} ${was}->${is} | ${why} | ${opened}\n`); continue; }
     if (again) continue;
     problems.push(`${where}: the finished step "${k}" opened again (${is}) with none of its documents to send again: ${opened}`);
@@ -2475,11 +2478,12 @@ function sendTold(): boolean {
 /** what a party is told, in one line, for the checks below */
 const toldLine = (org: string) => { const p = planOf(org); return p ? `${p.tone} | ${p.title}${p.primary ? ` ▶ ${act(p.primary)}` : ""}` : "(no step)"; };
 const isDo = (org: string) => { const p = planOf(org); return !!p && (p.tone === "do" || p.tone === "fix"); };
-const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`, booking: `BK-${k}`, vessel: "MSC Aurora", voyage: "AR241E", pol: "Ningbo",
+const BL_FORM = (s: ReturnType<typeof file>, k: number) => ({ number: `EBL-${k}`, booking: `BK-${k}`, vessel: "MSC Aurora", voyage: "AR241E", pol: pace.startsWith("gcc-") ? "Jebel Ali" : "Ningbo",
   // (a file opened once the goods had shipped, or presented late: loaded on the day it sailed, before it arrived)
   onBoard: (s.shippedAtOpening || pace === "presents-late") && s.etd ? s.etd : iso(ETD), eta: s.eta ?? iso(ETA),
   // (opened with its full details: the port picked from UN/LOCODE's list, and the originals it is issued in)
-  ...(how.details ? { polCode: "CNNBO" } : {}),
+  // (loaded at a GCC port the file didn't name, as its uploaded transport documents are)
+  ...(pace.startsWith("gcc-") ? { polCode: "AEJEA" } : how.details ? { polCode: "CNNBO" } : {}),
   // (under two invoices, the goods the file opened with: each invoice has half of them)
   goods: (pace === "two-invoices" ? s.opened ?? s.lines : s.lines).map((l) => ({ desc: l.desc?.en ?? "Goods", packages: 10, kind: "cartons", grossKg: 110, cbm: 2, hs: (l.hs ?? "940542").slice(0, 6) })),
   // (consolidated in a shared container: none of their own; in bulk in the hold, none at all)

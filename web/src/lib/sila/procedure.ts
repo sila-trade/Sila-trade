@@ -24,7 +24,7 @@ import { permitsFirst } from "./process";
 import { declarationGaps, gapsSaid } from "./filing";
 import { lowerFirst, noStop } from "../i18n";
 import { fragment, msg, renderBi, type Msg, type MsgCtx,  } from "./msg";
-import { askingBank, awaitsConfirm, docIn, fromQuestion, keptByImporter, optionalAsked, questionOpen, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
+import { askingBank, awaitsConfirm, docIn, docsOn, fromQuestion, keptByImporter, optionalAsked, questionOpen, refusingBank, rowChecked, rowDoc, rowDocId, rowReason, sentBack, toSend } from "./rows";
 import { filedNumber, isCancelled, orderAnswer, wentAheadOf } from "./stage";
 import { paperNumber } from "./paper-number";
 import { actsOf, bankHoldOf, bankSettledAt, holdingBank, inBankSet, replacementOf, unsentCollectionSet } from "./money";
@@ -412,7 +412,11 @@ export function approveBlockers(st: St, s: Shipment, a: Actor): Blocker[] {
 export const VALUE_UNKNOWNS = ["no_rate", "rates_old", "premium_unknown", "insurance_unanswered"];
 function valueUnknowns(st: St, s: Shipment): Blocker[] {
   if (fabricating()) return [];
-  const v = customsValue(st, s), out: Blocker[] = [];
+  // (valued from the documents the broker holds, as its screen and the declaration are: under a credit the seller's
+  // invoice goes to the bank first, and until it reaches the broker the hold that it is missing says so)
+  const broker = s.broker && st.orgs[s.broker] ? s.broker : undefined;
+  const held = broker ? { ...st, docs: Object.fromEntries(docsOn(s).filter((id) => seesDoc(st, s, broker, id)).map((id) => [id, st.docs[id]])) } : st;
+  const v = customsValue(held, s), out: Blocker[] = [];
   const curs = [...new Set([v.invoice?.doc ? (v.invoice.byCurrency?.map((x) => x.currency) ?? [v.invoice.currency]) : [], v.freight.currency, v.insurance.currency].flat()
     .filter((c): c is string => !!c && !hasRate(c)))];
   if (!v.rated) out.push(notes("no_rate", msg("decl.noRate", { curs: { list: curs.map((c) => ({ code: c })) } })));
