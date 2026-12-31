@@ -2,7 +2,7 @@
 import { tabTitle } from "@/lib/tab-titles";
 import { SPELLED } from "@/lib/sila/spell";
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
-import { DICT, isolateLatin, keepDates, tidy, type Bi, type DictKey, type Lang, type SiteLang } from "@/lib/i18n";
+import { DICT, isolateLatin, isolateNames, keepDates, tidy, type Bi, type DictKey, type Lang, type SiteLang } from "@/lib/i18n";
 import { applyZone } from "@/lib/time-zone";
 import { CHOSEN, chainLang, LANG_EVENT as EVT } from "@/lib/lang-chain";
 import { arPath, enPath, pathLang } from "@/lib/site-pages";
@@ -68,6 +68,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 }
 
 /** t("key") for UI strings, L({en, ar}) for bilingual data. */
+/** An Arabic screen's text, its Latin set apart (useT's L, below). */
+const arabic = (x: string) => keepDates(/[\u0600-\u06FF]/.test(x) ? isolateLatin(x) : isolateNames(x));
+
 export function useT() {
   const { lang, site, setLang } = useContext(Ctx);
   // (each the same function while the language stays, so a screen's effect that uses one, or a helper made from one,
@@ -76,8 +79,10 @@ export function useT() {
   // a body named by its initials alone (an agency's short name, "PAFN") reads in full, its initials after (spell.ts)
   // a name ending in a full stop ("Trading Est.") at the end of a sentence built elsewhere doesn't get a second one
   // in Arabic, every Latin word set apart from the Arabic around it, a company's name with its full stop, so "و" and
-  // "لـ" before one stay with the Arabic (isolateLatin; audit 228 KUX-10)
-  const L = useCallback((b: Bi) => (lang === "en" && SPELLED[b.en] ? `${SPELLED[b.en]} (${b.en})` : lang === "ar" ? keepDates(isolateLatin(tidy(b.ar ?? ""))) : keepDates(tidy(b.en ?? ""))), [lang]);
+  // "لـ" before one stay with the Arabic (isolateLatin; audit 228 KUX-10); a value with no Arabic in it (a company's
+  // name alone, which a screen then joins to Arabic: "Ningbo Co., Ltd. · الصين") has the names Sila knows set apart, or
+  // its full stop lands on the far side once joined (isolateNames; the crawl of release run 53013577353)
+  const L = useCallback((b: Bi) => (lang === "en" && SPELLED[b.en] ? `${SPELLED[b.en]} (${b.en})` : lang === "ar" ? arabic(tidy(b.ar ?? "")) : keepDates(tidy(b.en ?? ""))), [lang]);
   // (`site`: the language the public site's own pages show, Russian among them)
   return useMemo(() => ({ t, L, lang, site, setLang }), [t, L, lang, site, setLang]);
 }

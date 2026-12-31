@@ -140,7 +140,7 @@ let t;
     // (the authority's initials are spelled out the first time a text uses them)
     ok(/certificate covers 1 of the goods lines/.test(text), `the file says the plant's certificate covers the goods line (org ${JSON.stringify(seen.orgs[sx?.importer]?.industry ?? null)}, lines ${sx?.lines.map((l) => l.hs)}, declaration ${sx?.declaration.state}; ${text.split("\n").filter((l) => /declaration|PAI|Declar/i.test(l)).slice(0, 6).join(" / ")})`); }
   await col.getByRole("button", { name: /^Record (PAI's|the Public Authority for Industry's) exemption$/ }).click(); await col.waitForTimeout(400);
-  await col.fill("#ie-ref", "B9-2026-60417");
+  await t.exemptionLetter(col, PW.colleague, "B9-2026-60417", day(-2));
   await col.getByRole("dialog").getByRole("button", { name: /^Record it$/ }).click();
   st = await until(col, (x) => x.shipments.find((s) => s.id === fileId)?.dutyExempt?.ref === "B9-2026-60417");
   { const ex = st.shipments.find((x) => x.id === fileId)?.dutyExempt;

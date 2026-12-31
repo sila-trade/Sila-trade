@@ -76,7 +76,8 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
     await own.getByRole("button", { name: /^Sign and add$/ }).click(); await own.waitForTimeout(400);
     await kc.signHere(own, RPW); await own.waitForTimeout(1500); given++;
   }
-  ok(given === 4, `the new company gives its four papers (${given})`);
+  // (a Kuwaiti importer's registration, import licence and signatories: no Chamber certificate, audit 228 KON-09)
+  ok(given === 3, `the new company gives its three papers (${given})`);
   const imp = await page();
   await login(imp, "fatima@gulfhorizon.example.com", /\/trade\//);
   const csrf = (await (await imp.request.get(`${B}/api/auth/me`)).json()).csrf;
@@ -99,7 +100,7 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   await adm.getByPlaceholder("Search by name, e-mail or country").fill("Mahan Air"); await adm.waitForTimeout(600);
   const card = adm.locator("div").filter({ has: adm.getByText("Mahan Air", { exact: true }) }).filter({ hasText: "Screened" }).last();
   const cardText = await card.innerText();
-  ok(/Possible match with (Mahan Air|MAHAN AIR)/.test(cardText) && !/On hold|Suspended/.test(cardText) && /Screened .* against the UN Security Council list, the EU sanctions list, the US SDN list, the UK Sanctions List and the US Consolidated Screening List\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: the possible match for the reviewer, nothing held, screened against the five lists (and nothing it doesn't do)");
+  ok(/Possible match with (Mahan Air|MAHAN AIR)/.test(cardText) && !/On hold|Suspended/.test(cardText) && /Screened .* against the UN Security Council list( of [^,]+)?, the EU sanctions list( of [^,]+)?, the US SDN list( of [^,]+)?, the UK Sanctions List( of [^,]+)? and the US Consolidated Screening List( of [^.]+)?\./.test(cardText) && !/Registry watched/.test(cardText), "its company card: the possible match for the reviewer, nothing held, screened against the five lists (and nothing it doesn't do)");
 
   await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1200);
   await kc.onPages(adm, "Al Rasheed Trust Co.");

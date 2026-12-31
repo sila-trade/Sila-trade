@@ -1,7 +1,7 @@
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
 import type { Q } from "../db/q";
-import { argon2Credential, confirmKcEmail, createKcUser, deleteKcUser, findKcUser, KcError, setKcEmail, setKcPassword, signOutKcUser, totpCredential } from "./kc-admin";
+import { argon2Credential, confirmKcEmail, createKcUser, deleteKcUser, endKcSession, findKcUser, KcError, kcSessions, setKcEmail, setKcPassword, signOutKcUser, totpCredential } from "./kc-admin";
 
 // A person's account: Sila's user (who they are at which companies, through their seats) and their sign-in at
 // Keycloak (docs/adr/0015). Every way an account is made goes through here, so the two stay one.
@@ -114,7 +114,15 @@ export async function setPassword(q: Q, c: Config, userId: string, password: str
  * ends what was made with it (audit SC-06, 228 KSEC-05). `keep`: the session it was changed from, on the account page. */
 export async function passwordChanged(q: Q, c: Config, userId: string, keep?: string) {
   const u = (await q.query<{ kc_id: string | null }>("select kc_id from users where id = $1", [userId])).rows[0];
-  if (u?.kc_id && keycloakOn(c)) await signOutKcUser(c, u.kc_id).catch(() => undefined);
+  // (at Keycloak too: every session but the one it was changed from, whose sign-out would come back to Sila and end the
+  // session kept here; a reset, keeping none, signs the person out everywhere)
+  const kept = keep ? (await q.query<{ kc_sid: string | null }>("select kc_sid from sessions where id = $1", [keep])).rows[0]?.kc_sid : null;
+  if (u?.kc_id && keycloakOn(c)) {
+    const kcId = u.kc_id;
+    await (kept
+      ? kcSessions(c, kcId).then((all) => Promise.all(all.filter((x) => x.id !== kept).map((x) => endKcSession(c, x.id))))
+      : signOutKcUser(c, kcId)).catch(() => undefined);
+  }
   await q.query("delete from sessions where user_id = $1 and id <> $2", [userId, keep ?? ""]);
   await q.query("update api_keys set revoked_at = now() where user_id = $1 and revoked_at is null", [userId]);
 }

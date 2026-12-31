@@ -52,7 +52,7 @@ async function parties(t) {
   // a brokerage: its licensed broker registers it; the broker adds a clerk who prepares declarations
   const brk = await register(/Customs brokerage/, { name: "Al-Waha Customs Clearance", cr: "CR 518804", city: "Shuwaikh", email: "office@alwaha.example", licence: "CB-2026-0417", person: "Khalid Al-Mutairi", role: "Licensed broker", personEmail: "khalid@alwaha.example", pw: PW.broker });
   ok(/\/broker\//.test(brk.url()), "a brokerage registers and confirms its e-mail");
-  ok(await papers(brk, PW.broker, "/broker", { cr: "CR 518804", licence: "CB-2026-0417" }) === 4, "it finishes registering with its four papers");
+  { const n = await papers(brk, PW.broker, "/broker", { cr: "CR 518804", licence: "CB-2026-0417" }); ok(n === 3, `it finishes registering with its three papers: registration, licence, signatories (the Chamber's certificate is asked, not required: audit 228 KON-09) (${n})`); }
   await brk.goto(`${B}/broker/team/`); await brk.waitForTimeout(1500);
   await brk.getByRole("button", { name: /Add a (colleague|person|member)|Add someone|Invite/ }).first().click(); await brk.waitForTimeout(300);
   await brk.fill("#tm-name", "Mona Al-Saleh"); await brk.fill("#tm-email", "mona@alwaha.example"); await brk.fill("#tm-title", "Declarations clerk");
@@ -63,7 +63,7 @@ async function parties(t) {
   // an importer: its manager registers it; she adds a colleague in logistics
   const imp = await register(/Trading company/, { name: "Bayan Foods Trading", cr: "CR 412233", city: "Al-Rai", email: "info@bayanfoods.example", licence: "IL-2026-120044", person: "Reem Al-Kandari", role: "General manager", personEmail: "reem@bayanfoods.example", pw: PW.imp });
   ok(/\/trade\//.test(imp.url()), "an importer registers and confirms its e-mail");
-  ok(await papers(imp, PW.imp, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 4, "it finishes registering with its four papers");
+  ok(await papers(imp, PW.imp, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 3, "it finishes registering with its three papers (no Chamber certificate: audit 228 KON-09)");
   await imp.goto(`${B}/trade/settings/`); await imp.waitForTimeout(1500);
   await imp.getByRole("button", { name: /Add a (colleague|person|member)|Add someone|Invite/ }).first().click(); await imp.waitForTimeout(300);
   await imp.fill("#tm-name", "Faisal Al-Otaibi"); await imp.fill("#tm-email", "faisal@bayanfoods.example"); await imp.fill("#tm-title", "Logistics");

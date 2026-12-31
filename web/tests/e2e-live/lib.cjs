@@ -481,6 +481,15 @@ async function start() {
     await signHere(p, secret);
     return true;
   };
+  /** A body's exemption letter, uploaded from the exemption's own dialog: the exemption takes its number and day (audit
+   * 228 KCF-01). The file, its number and day, signed. */
+  const exemptionLetter = async (p, secret, number, date) => {
+    await p.getByRole("dialog").getByRole("button", { name: /^Upload it$/ }).click(); await p.waitForTimeout(500);
+    await p.locator("[role=dialog] input[type=file]").last().setInputFiles(file(`exemption-${number}.pdf`, `Exemption letter ${number}`)); await p.waitForTimeout(1500);
+    await p.fill("#e-number", number);
+    if (await p.locator("#e-date").count()) await p.fill("#e-date", date);
+    return send(p, secret, "the exemption letter", /^Review and sign$/);
+  };
   /**
    * The deal first (TRADE-FLOWS S3): the seller's proforma invoice from its link, with the bank it is paid through. Under
    * a collection or on open account it is all the seller is asked for until it is in; its shipping documents follow, and
@@ -696,7 +705,7 @@ async function start() {
     const done = await until(imp, (s) => !!s.shipments.find((x) => x.id === fileId)?.declaration.release);
     ok(!!done?.shipments.find((x) => x.id === fileId)?.declaration.release, "the importer marks its goods released by customs: the file closes on it");
   };
-  return { docButton, moreOptions, holdActs, bankIfAsked, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
+  return { docButton, moreOptions, holdActs, bankIfAsked, exemptionLetter, B, OUT, out, ok, errs, expectRefusal, browser, pages, page, file, main, onPages: onPagesImpl, keycloak, signHere, state, until, takeShipment, filed, mailTo, bankLink, local, signIn, accept, register, registerOnLink, acceptSurrender, papers, openOnLink, send, proformaOnLink, freightOnLink, giveChecklist, verifyApp, release, setDates: setDatesImpl, shareWithBank, creditOnLink, day, finish, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl };
 }
 
 /**

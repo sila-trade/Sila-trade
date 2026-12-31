@@ -34,7 +34,10 @@ function probe(st: State, s: Shipment, after: string) {
   if (stage === "approved" && !filed) {
     for (const it of s.checklist.filter((i) => i.doc && DECLARED_FROM.includes(i.type))) {
       const last = lastSubmit.get(`${s.id}|${it.key}`);
-      if (!last || seenOnce.has(`changed|${it.type}`)) continue;
+      // (each version of each document probed once under the approval: what decides it is the approval and the version,
+      // not the commands run between; probed after every command, a walk ran past its time on CI's machine)
+      if (!last || seenOnce.has(`changed|${it.type}`) || seenOnce.has(`changed-tried|${s.id}|${it.key}|${it.doc}`)) continue;
+      seenOnce.add(`changed-tried|${s.id}|${it.key}|${it.doc}`);
       tried("changed");
       const copy = structuredClone(st);
       const rest = structuredClone(last.rest);
@@ -49,9 +52,11 @@ function probe(st: State, s: Shipment, after: string) {
     }
   }
   // the broker's codes
-  if (s.broker && !filed && !s.cancelled && s.lines.length && !seenOnce.has("codes")) {
+  // (once a file at each stage of its declaration: a refusal there holds until the stage moves)
+  if (s.broker && !filed && !s.cancelled && s.lines.length && !seenOnce.has("codes") && !seenOnce.has(`codes-tried|${s.id}|${stage}|${s.broker}`)) {
     const p = Object.values(st.people).find((x) => x.org === s.broker && !x.left && !x.invited);
     if (p) {
+      seenOnce.add(`codes-tried|${s.id}|${stage}|${s.broker}`);
       tried("codes");
       const copy = structuredClone(st), n = copy.notices.filter((x) => x.org === s.importer).length, ev = copy.mails.filter((x) => x.to === s.importer).length;
       const codes = s.lines.map((l, i) => (i === 0 ? (l.hs === "940520000000" ? "940540000000" : "940520000000") : l.hs!));

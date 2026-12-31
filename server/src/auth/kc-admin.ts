@@ -103,6 +103,10 @@ export async function setKcLocale(c: Config, id: string, lang: string) {
 }
 export const setKcEnabled = (c: Config, id: string, enabled: boolean) => call(c, "PUT", `/users/${id}`, { enabled });
 export const signOutKcUser = (c: Config, id: string) => call(c, "POST", `/users/${id}/logout`);
+/** A person's Keycloak sessions, and ending one of them (a password changed ends the others, not the one it was
+ * changed from: audit 228 KSEC-05). */
+export const kcSessions = async (c: Config, id: string) => (await call<{ id: string }[]>(c, "GET", `/users/${id}/sessions`)).data ?? [];
+export const endKcSession = (c: Config, sid: string) => call(c, "DELETE", `/sessions/${encodeURIComponent(sid)}`);
 export const deleteKcUser = (c: Config, id: string) => call(c, "DELETE", `/users/${id}`);
 
 export type KcCredential = { id: string; type: string; userLabel?: string; createdDate?: number };

@@ -90,8 +90,8 @@ const out = [];
     }
     return n;
   };
-  ok(await papers(imp, IMP, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 4, "the importer finishes registering with its four papers");
-  ok(await papers(brk, BRK, "/broker", { cr: "CR 518804", licence: "CB-2026-0417" }) === 4, "the brokerage finishes registering with its four papers");
+  ok(await papers(imp, IMP, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 3, "the importer finishes registering with its three papers (no Chamber certificate: audit 228 KON-09)");
+  { const n = await papers(brk, BRK, "/broker", { cr: "CR 518804", licence: "CB-2026-0417" }); ok(n === 3, `the brokerage finishes registering with its three papers: registration, licence, signatories (the Chamber's certificate is asked, not required: audit 228 KON-09) (${n})`); }
   await imp.screenshot({ path: `${OUT}/empty-1-papers.png`, fullPage: true });
 
   // ---- Sila's reviewer verifies both, signed
