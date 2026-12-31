@@ -5,7 +5,7 @@
 // broker stands in its client's seat to the release, and the client is never e-mailed. Then a client on Sila, which named
 // the broker itself: the broker opens its file, and the client reads it as its own, with its own steps.
 // BASE=http://localhost:8080 node tests/e2e-live/broker-clients.cjs
-const { start, acceptOrder } = require("./lib.cjs");
+const { start, acceptOrder, market } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -35,6 +35,7 @@ let t;
   await brk.getByRole("button", { name: /A new supplier/ }).click();
   await brk.fill("#new-name", "Al-Jazeera Steel Furniture Factory"); await brk.fill("#new-email", "sales@jazeerasteel.example"); await brk.selectOption("#new-country", "SA");
   if (await brk.locator("#origin").count()) await brk.selectOption("#origin", "SA");
+  await market(brk);
   await brk.getByRole("button", { name: /^Continue/ }).click(); await brk.waitForTimeout(400);
   await t.pickGoods(brk, ["940310100000"]);
   await brk.getByRole("button", { name: /^Continue/ }).click(); await brk.waitForTimeout(400);
@@ -95,7 +96,7 @@ let t;
   // the CMR: under DAP the seller arranges the haulage, so it sends the consignment note itself (Incoterms 2020 DAP A4, A6)
   const cmrRow = (await t.state(brk)).shipments.find((x) => x.id === fileId)?.checklist.find((i) => i.type === "CMR");
   ok(cmrRow?.owner === s0.exporter, `under DAP the CMR is the supplier's to send (${cmrRow?.owner})`);
-  await docOnLink(sp, sp.link, "Faisal Al-Qahtani", "CMR", async () => {
+  await docOnLink(sp, sp.link, "Faisal Al-Qahtani", "Road consignment note", async () => {
     await sp.fill("#e-number", "DOT-CMR-26-55301"); if (await sp.locator("#e-plate").count()) await sp.fill("#e-plate", "KSA 5120 RBA");
     if (await sp.locator("#e-date").count()) await sp.fill("#e-date", day(0));
     if (await sp.locator("#l0-packages").count()) { await sp.fill("#l0-packages", "40"); await sp.fill("#l0-grossKg", "2480"); }

@@ -83,6 +83,8 @@ async function parties(t) {
   const v = await until(imp, (st) => ["Bayan Foods Trading", "Al-Waha Customs Clearance"].every((n) => Object.values(st.orgs).some((o) => o.name.en === n && o.verified === "verified")));
   const brokerOrg = Object.values(v.orgs).find((o) => o.name.en === "Al-Waha Customs Clearance");
   ok(!!brokerOrg && Object.values(v.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"), "Sila verifies the importer and the brokerage");
+  ok(await require("./lib.cjs").giveLicence(B, brk, adm, { no: "BL-2026-118204", name: "Khalid Al-Mutairi", until: "2028-06-30", civilId: "290051200019" }),
+    "the brokerage's broker gives his own licence, and Sila confirms it (audit 228 KON-03)");
   await require("./lib.cjs").addBroker(imp, B, brokerOrg);
   await signHere(imp, PW.imp);
   const asked = await until(imp, (st) => st.mandates.some((m) => m.broker === brokerOrg.id && m.state === "requested"));

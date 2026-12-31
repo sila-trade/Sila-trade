@@ -2,7 +2,7 @@
 // Saudi Arabia by truck through the Nuwaiseeb border, paid in advance. The supplier's GCC certificate of origin makes
 // it duty-free; the forwarder sends the CMR consignment note; the licensed broker approves the declaration, Sila's last
 // step, and customs at the border sees it. BASE=http://localhost:8080 node tests/e2e-live/everyone-road.cjs
-const { start, acceptOrder } = require("./lib.cjs");
+const { start, acceptOrder, market } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -16,6 +16,7 @@ let t;
   await col.fill("#new-name", "Al-Jazeera Steel Furniture Factory"); await col.fill("#new-email", "sales@jazeerasteel.example"); await col.selectOption("#new-country", "SA");
   // a GCC supplier's country isn't assumed to be the origin (that origin is a duty-free claim): the importer states it
   await col.selectOption("#origin", "SA");
+  await market(col);
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await t.pickGoods(col, ["940310100000"]); // metal office desks
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
@@ -122,7 +123,7 @@ let t;
   });
   // the forwarder's CMR consignment note, with the truck: both invoices' goods
   const fw = await page("forwarder"); fw.link = fwdTok;
-  await docOnLink(fw, fwdTok, "Saeed Al-Dosari", "CMR", async () => {
+  await docOnLink(fw, fwdTok, "Saeed Al-Dosari", "Road consignment note", async () => {
     await fw.fill("#e-number", "DOT-CMR-26-55102"); if (await fw.locator("#e-plate").count()) await fw.fill("#e-plate", "KSA 4721 RBA");
     if (await fw.locator("#e-date").count()) await fw.fill("#e-date", day(0));
     if (await fw.locator("#l0-packages").count()) { await fw.fill("#l0-packages", "80"); await fw.fill("#l0-grossKg", "5000"); }

@@ -60,7 +60,7 @@ let t;
     await col.getByRole("button", { name: /^CPT/ }).click();
     await col.getByRole("button", { name: /^Open account/ }).click(); await col.waitForTimeout(300);
     const fbl = col.getByRole("button", { name: /^Multimodal bill of lading/ });
-    ok(await fbl.count() > 0 && await col.getByRole("button", { name: /^Road consignment note \(CMR\)/ }).count() > 0, "by road, the opening asks for the truck's consignment note or one multimodal bill from origin");
+    ok(await fbl.count() > 0 && await col.getByRole("button", { name: /^Road consignment note/ }).count() > 0, "by road, the opening asks for the truck's consignment note or one multimodal bill from origin");
     await fbl.click(); await col.waitForTimeout(300);
     ok(/One multimodal bill of lading from origin covers the sea leg to the GCC port and the road leg to the border/.test(await main(col)), "chosen, the form says what it means: both legs on one bill, its originals by courier or through the banks");
   });

@@ -2,6 +2,7 @@
 // finishing sign-up from its link, a document printed (docs.cjs) and sent from a link or from the file, the importer's
 // release to the parties, the declaration from the clerk's preparation to the release.
 const C = require("./cast.cjs");
+const { market } = require("../lib.cjs");
 
 function flows(k) {
   const { B, ok, PW, ctx, day, until, signHere, main, go, shot, seen, state, pickGoods, setDates } = k;
@@ -17,6 +18,7 @@ function flows(k) {
       // a GCC or Arab supplier's country isn't taken for the origin (that origin is a duty-free claim): the importer
       // states where the goods were made, as the pro forma does
       if (await p.locator("#origin").count() && !(await p.locator("#origin").inputValue())) await p.selectOption("#origin", f.lines?.[0]?.origin ?? f.supplier.country);
+      await market(p);
     };
     if (opts.knownSupplier) await p.getByRole("button", { name: new RegExp(esc(f.supplier.name)) }).first().click();
     else {

@@ -99,6 +99,53 @@ async function enrolImpl(p, pw) {
 
 /** The goods of a new shipment, picked as a user does: each line found in Kuwait's tariff by its code, then added. */
 const dotted = (hs) => hs.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1.$2.$3.$4.$5");
+/** Goods from a GCC state: a national product, or a free zone's (audit 228 KCF-03); foreign goods leaving a GCC state
+ * from its local market or a free zone there. The files here are national products and local-market goods, as their
+ * papers say, so that choice is answered wherever the supplier step asks it. */
+/** The state from /api/state, each link's code as its addressee reads it, from what Sila e-mailed it: the importer's own
+ * view never holds another party's (audit KSEC-06); filled in for the links the page's company sent or received, as the
+ * suites read them. */
+/**
+ * Registering a brokerage makes no one a broker: its broker gives their own licence as KGAC issued it to them, on the
+ * team, and Sila's reviewer confirms it once the brokerage is verified (audit 228 KON-03). True once it is in force.
+ */
+async function giveLicenceImpl(B, brk, adm, g) {
+  await brk.goto(`${B}/broker/team/`); await brk.waitForTimeout(1500);
+  await brk.getByRole("button", { name: /^Give your broker licence$/ }).click(); await brk.waitForTimeout(400);
+  await brk.fill("#tm-promote-no", g.no); await brk.fill("#tm-promote-name", g.name);
+  await brk.fill("#tm-promote-until", g.until); await brk.fill("#tm-promote-civil", g.civilId);
+  await brk.getByRole("button", { name: /^Send for checking$/ }).click(); await brk.waitForTimeout(1500);
+  await adm.goto("about:blank"); await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+  const title = `${g.name}'s broker licence`;
+  await onPagesImpl(adm, title);
+  const card = adm.locator("div").filter({ has: adm.getByText(title) }).filter({ has: adm.getByRole("button", { name: "Confirm", exact: true }) }).last();
+  for (let i = 0; i < 6 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); }
+  await card.getByRole("button", { name: "Confirm", exact: true }).click(); await adm.waitForTimeout(600);
+  const note = adm.getByRole("dialog").locator("textarea"); if (await note.count()) await note.fill("Licence confirmed on KGAC's e-services.");
+  await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
+  for (let i = 0; i < 30; i++) {
+    const st = (await (await brk.request.get(`${B}/api/state`)).json())?.state;
+    if (Object.values(st?.people ?? {}).some((p) => p.name?.en === g.name && p.licence && !p.checking)) return true;
+    await brk.waitForTimeout(400);
+  }
+  return false;
+}
+
+async function withLinksImpl(B, j) {
+  const st = j?.state, me = j?.me?.org;
+  if (!st?.requests?.some((r) => !r.token && (r.from === me || r.to === me))) return st;
+  const codes = await fetch(`${B}/api/test/links`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  st.requests = st.requests.map((r) => (r.token || (r.from !== me && r.to !== me) ? r : { ...r, token: codes[r.id] ?? r.token }));
+  return st;
+}
+
+async function marketImpl(p) {
+  for (const name of [/^National product/, /^Local market/]) {
+    const b = p.getByRole("button", { name });
+    if (await b.count() && (await b.first().getAttribute("aria-pressed")) !== "true") await b.first().click();
+  }
+}
+
 async function pickGoodsImpl(p, codes, id = "goods-search") {
   for (const c of codes) {
     await p.fill(`#${id}`, c);
@@ -340,13 +387,7 @@ async function start() {
   const keycloak = keycloakImpl, signHere = signHereImpl;
   // (each link's code as its addressee reads it, from what Sila e-mailed it: the importer's own view never holds another
   // party's, audit KSEC-06; filled in for the links the page's company sent or received, as the suites read them)
-  const withLinks = async (j) => {
-    const st = j?.state, me = j?.me?.org;
-    if (!st?.requests?.some((r) => !r.token && (r.from === me || r.to === me))) return st;
-    const codes = await fetch(`${B}/api/test/links`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-    st.requests = st.requests.map((r) => (r.token || (r.from !== me && r.to !== me) ? r : { ...r, token: codes[r.id] ?? r.token }));
-    return st;
-  };
+  const withLinks = (j) => withLinksImpl(B, j);
   const state = async (p) => withLinks(await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json());
   const until = async (p, f, ms = 15000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await state(p); if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
   /** the broker takes on a shipment its client asked it to clear, from its requests (nothing when it isn't asked) */
@@ -456,13 +497,15 @@ async function start() {
     return true;
   };
   /** open an item on a request link and choose its file; false when the link doesn't offer it */
-  const openOnLink = async (p, token, name) => {
+  // (`tag`: what sets this PDF apart from another of the same document, as two invoices are: one PDF sent on two files
+  // fails the check that each consignment's documents are on no other file, GCC Common Customs Law Art. 27)
+  const openOnLink = async (p, token, name, tag = name) => {
     p.link = token; await p.goto("about:blank"); await p.goto(`${B}/request/?t=${token}`); await p.waitForTimeout(1800);
     await acceptOrderImpl(p);
     const row = await docButton(p, name);
     if (!(await row.count())) return false;
     await row.first().click(); await p.waitForTimeout(500);
-    await p.locator("input[type=file]").first().setInputFiles(file(`${name}.pdf`)); await p.waitForTimeout(1500);
+    await p.locator("input[type=file]").first().setInputFiles(file(`${tag}.pdf`, tag)); await p.waitForTimeout(1500);
     return true;
   };
   /** the form's sign button: signs and sends, or says why it can't */
@@ -924,4 +967,4 @@ async function emptyLists(p) {
     .map((el) => `an empty ${el.tagName.toLowerCase()} is drawn with no words (${String(el.className).split(" ").slice(0, 3).join(".")})`));
 }
 
-module.exports = { start, docButton, moreOptions, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, touchProblems, printProblems, emptyLists, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
+module.exports = { start, market: marketImpl, withLinks: withLinksImpl, giveLicence: giveLicenceImpl, docButton, moreOptions, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, touchProblems, printProblems, emptyLists, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };

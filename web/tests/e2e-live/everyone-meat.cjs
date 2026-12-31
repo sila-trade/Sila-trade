@@ -6,7 +6,7 @@
 // place is dated before the goods were made, which Sila's check sends back too. The supplier sends it put right, the
 // importer sends the documents on to its broker and customs.
 // BASE=http://localhost:8080 node tests/e2e-live/everyone-meat.cjs
-const { start, acceptOrder } = require("./lib.cjs");
+const { start, acceptOrder, market } = require("./lib.cjs");
 const { parties, PW } = require("./parties.cjs");
 
 let t;
@@ -23,6 +23,7 @@ let t;
   await col.fill("#new-name", "Al-Safi Meat Processing Co."); await col.fill("#new-email", "export@alsafimeat.example"); await col.selectOption("#new-country", "SA");
   // a GCC supplier's country isn't assumed to be the origin (that origin is a duty-free claim): the importer states it
   await col.selectOption("#origin", "SA");
+  await market(col);
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);
   await t.pickGoods(col, ["020210000002"]); // frozen half-carcasses of bovine animals
   await col.getByRole("button", { name: /^Continue/ }).click(); await col.waitForTimeout(400);

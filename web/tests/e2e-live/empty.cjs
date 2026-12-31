@@ -7,7 +7,7 @@
 // BASE=http://localhost:8080 node tests/e2e-live/empty.cjs
 const fs = require("fs"); const path = require("path"); const { chromium } = require("playwright");
 // signing in and signing are Keycloak's pages (docs/adr/0015)
-const { fillOnSign, acceptOrder, addBroker, certifyOrigin, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages, docButton } = require("./lib.cjs");
+const { withLinks, giveLicence, fillOnSign, acceptOrder, addBroker, certifyOrigin, keycloak, signHere: kcSign, signIn, pickGoods, pickPort, setDates, onPages, docButton } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", OUT = path.resolve(__dirname, "out");
 const STAFF = "harbour-staff-2026-k", IMP = "bayan-imports-2026-r", BRK = "waha-clearing-2026-t", HEAD = "harbour-watch-2026-q";
 // (one blank page: a PDF the upload check opens and takes, as the bank set and the filing package copy it; audit 228 KDR-03)
@@ -25,7 +25,7 @@ const out = [];
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = fillOnSign(await c.newPage()); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} }); return p; };
   const main = (p) => p.locator("main").innerText();
   const signHere = (p, secret, button = /^Sign/) => kcSign(p, secret, button);
-  const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = (await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()).state; if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
+  const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await withLinks(B, await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()); if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
   const mailTo = async (to) => (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload?.data?.url;
   const local = (url) => url.replace(/^https?:\/\/[^/]+/, B);
 
@@ -110,6 +110,8 @@ const out = [];
   ok(Object.values(verified.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"), "Sila verifies the importer, signed");
   const brkOrg = Object.values(verified.orgs).find((o) => o.name.en === "Al-Waha Customs Clearance");
   ok(brkOrg?.verified === "verified", "and the brokerage");
+  ok(await giveLicence(B, brk, adm, { no: "BL-2026-118204", name: "Khalid Al-Mutairi", until: "2028-06-30", civilId: "290051200019" }),
+    "the brokerage's broker gives his own licence, and Sila confirms it (audit 228 KON-03)");
 
   // ---- the importer appoints the brokerage, signed
   await addBroker(imp, B, brkOrg);

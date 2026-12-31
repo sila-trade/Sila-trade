@@ -41,7 +41,7 @@ let t;
     return id;
   };
   const invoiceOnLink = async (sp, tok, number, qty) => {
-    if (!(await openOnLink(sp, tok, "Commercial invoice"))) return ok(false, `the supplier's link has no commercial invoice to upload: ${(await main(sp)).split("\n").slice(0, 20).join(" / ")}`);
+    if (!(await openOnLink(sp, tok, "Commercial invoice", `Commercial invoice ${number}`))) return ok(false, `the supplier's link has no commercial invoice to upload: ${(await main(sp)).split("\n").slice(0, 20).join(" / ")}`);
     await sp.fill("#e-number", number); await sp.fill("#e-date", day(0)); await sp.selectOption("#e-currency", "USD");
     await sp.fill("#l0-desc", "LED panel lights, 600 x 600 mm"); if (await sp.locator("#l0-hs").count()) await sp.fill("#l0-hs", "940542000000"); await sp.fill("#l0-qty", String(qty)); await sp.fill("#l0-unitPrice", "20");
     if (await sp.locator("#l0-origin").count()) await sp.locator("#l0-origin").selectOption("CN");
@@ -83,6 +83,8 @@ let t;
   await invoiceOnLink(sp, tokOf(st, b), "BW-INV-26-0812", 600);
   await until(col, (x) => x.docs[x.shipments.find((s) => s.id === b)?.checklist.find((i) => i.type === "INV")?.doc]?.total === 12000);
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${b}#documents`); await col.waitForTimeout(2000);
+  // (the invoice within the credit, its check passes: passing checks open on demand)
+  for (const more of await col.getByRole("button", { name: /^Show the other \d+$/ }).all()) { await more.click().catch(() => {}); await col.waitForTimeout(300); }
   { const text = await main(col);
     ok(new RegExp(`USD 20,000 drawn on it through Sila on ${a}[;:] its bank keeps the exact balance`).test(text),
       `the importer's file says what ${a} drew on the credit through Sila, its bank keeping the balance (${text.split("\n").filter((l) => /drawn|credit/i.test(l)).slice(0, 4).join(" / ")})`); }

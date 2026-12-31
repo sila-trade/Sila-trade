@@ -16,7 +16,16 @@ let t;
   await imp.goto(`${B}/trade/settings/`); await imp.waitForTimeout(1500);
   await row(imp, "Customs code").getByRole("button", { name: /^(Add|Change)$/ }).click();
   await imp.getByLabel("Customs code").fill("104777");
-  await row(imp, "Customs code").getByRole("button", { name: "Save" }).click();
+  await row(imp, "Customs code").getByRole("button", { name: "Save" }).click(); await imp.waitForTimeout(1200);
+  // a verified company's customs code changes once Sila's reviewer approves it; until then its record keeps what it had
+  // (audit 228 KON-01)
+  await adm.goto("about:blank"); await adm.goto(`${B}/admin/verifications/`); await adm.waitForTimeout(1500);
+  await t.onPages(adm, "Bayan Foods Trading");
+  { const card = adm.locator("div").filter({ has: adm.getByText("Bayan Foods Trading", { exact: true }) }).filter({ has: adm.getByRole("button", { name: "Verify", exact: true }) }).last();
+    for (let i = 0; i < 6 && await card.getByRole("button", { name: "Checked with the issuer" }).count(); i++) { await card.getByRole("button", { name: "Checked with the issuer" }).first().click(); await adm.waitForTimeout(1200); }
+    await card.getByRole("button", { name: "Verify", exact: true }).click(); await adm.waitForTimeout(600);
+    const note = adm.getByRole("dialog").locator("textarea"); if (await note.count()) await note.fill("Customs code confirmed with Kuwait Customs.");
+    await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200); }
   const coded = await until(imp, (st) => Object.values(st.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.ids.customsCode === "104777"));
   ok(Object.values(coded.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.ids.customsCode === "104777"), "the importer gives its code in Kuwait Customs' system");
   await row(imp, "Contact").getByRole("button", { name: "Change" }).click();
