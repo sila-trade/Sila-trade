@@ -1069,15 +1069,6 @@ export function adviceDue(s: Shipment, set: BankSet, all: BankSet[] = []): boole
 }
 
 /**
- * The number of the Murabaha contract the file's bank uploaded (its advice under Murabaha): the reference its sale to
- * the importer is recorded under, so neither the bank nor the importer types it again (manual run 19).
- */
-export function murabahaContractRef(st: { bankSets?: Pick<BankSet, "shipment" | "to" | "replacedBy" | "advice">[] }, s: Pick<Shipment, "id" | "bank" | "financing">): string | undefined {
-  if (s.financing?.kind !== "murabaha") return undefined;
-  return (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && x.advice?.ref).at(-1)?.advice?.ref;
-}
-
-/**
  * The importer's bank holding the documents the goods are cleared with: under a collection the collecting bank hands
  * them to the importer against payment, or against acceptance of the draft (URC 522 Art. 7); under a credit the issuing
  * bank releases them to the applicant once it has settled. The broker declares from them, so the declaration is
@@ -1168,8 +1159,6 @@ export function setFooter(s: NonNullable<Parameters<typeof docOn>[0]> & Pick<Shi
  * than as its acts allow (paid or accepted, URC 522 Art. 7, 26).
  */
 export function mayRelease(st: Pick<State, "bankSets">, s: Shipment, bank: string) {
-  // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
-  if (bank === s.bank && s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold) return false;
   const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === bank && !x.replacedBy && !x.declined);
   if (s.payment === "lc") return !sets.some((x) => { const k = (x.acts ?? []).map((a) => a.kind); return k.lastIndexOf("discrepant") > k.lastIndexOf("complying"); });
   return sets.every((x) => !(x.acts ?? []).length || nextActs(s, x, st.bankSets).some((k) => k === "released" || k === "accepted"));

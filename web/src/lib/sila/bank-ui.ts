@@ -199,9 +199,12 @@ export const FINANCING_UI = {
   pricePayableByOptional: b("Price payable by (optional)", "الثمن مستحق بحلول (اختياري)"),
   reason: b("Reason", "السبب"),
   recordIt: b("Record it", "سجّلوه"),
-  recordTheSale: b("Record the sale", "سجّلوا البيع"),
-  recordYourSaleOfThe: b("Record your sale of the goods to the importer under the Murabaha contract: you release the documents once sold.", "سجّلوا بيعكم البضاعة إلى المستورد بموجب عقد المرابحة: تفرجون عن المستندات بعد بيعها."),
   repaidByOptional: b("Repaid by (optional)", "يُسدَّد بحلول (اختياري)"),
+  // (an Islamic financing: the bank's product and the promise to purchase, as its letter gives them; audit 228 KTF-14)
+  product: b("The bank's product", "صيغة التمويل لدى البنك"),
+  musawama: b("Musawama", "مساومة"),
+  wakala: b("Wakala", "وكالة"),
+  promiseByOptional: b("Promise to purchase stands until (optional)", "وعد الشراء قائم حتى (اختياري)"),
   shipment: b("Shipment", "الشحنة"),
 } as const;
 

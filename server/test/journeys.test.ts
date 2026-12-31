@@ -2892,15 +2892,12 @@ function moveOnce(): boolean {
   if ((pace === "trust-receipt" || pace === "murabaha") && !s.financing && s.exporter && rules.canAskFinancing(st, s, actor(imp))) {
     ofItsOwn(imp, "asks its bank for the financing", () => COMMANDS.askFinancing(st, actor(imp), id, pace === "murabaha" ? "murabaha" : "trust_receipt")); return true;
   }
-  // the importer's bank decides the financing asked, once it has the file; under Murabaha it sells the goods to the
-  // importer before releasing the documents
+  // the importer's bank decides the financing asked, once it has the file; under an Islamic financing, with its product
+  // and the day the importer's promise to purchase stands until, its sale its own: its one step after is passing the
+  // documents (audit 228 KTF-14)
   if ((pace === "trust-receipt" || pace === "murabaha") && s.bank && st.orgs[s.bank] && rules.canAnswerFinancing(st, s, actor(s.bank)) && isDo(s.bank)) {
-    const bk = s.bank;
-    doing(bk, "grants the financing", () => COMMANDS.answerFinancing(st, actor(bk), id, true, `FIN-${n++}`, iso(now + 120 * DAY))); turned = true; return true;
-  }
-  if (pace === "murabaha" && s.bank && st.orgs[s.bank] && rules.canRecordSale(st, s, actor(s.bank)) && /^Sell the goods/.test(planOf(s.bank)?.title ?? "")) {
-    const bk = s.bank;
-    doing(bk, "sells the goods to the importer under Murabaha", () => COMMANDS.recordMurabahaSale(st, actor(bk), id, `MRB-${n++}`)); return true;
+    const bk = s.bank, islamic = pace === "murabaha";
+    doing(bk, "grants the financing", () => COMMANDS.answerFinancing(st, actor(bk), id, true, `FIN-${n++}`, iso(now + 120 * DAY), undefined, islamic ? "wakala" : undefined, islamic ? iso(now + 10 * DAY) : undefined)); turned = true; return true;
   }
   // goods from a second supplier, loaded with the first's: the importer adds its invoice, then has it send a certificate
   // its goods need
@@ -4054,10 +4051,10 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (pace === "kw-returned" && turned && !s.cancelled && s.origin.country === "KW" && (!s.kwReturn || s.checklist.some((i) => i.rule === "O-COO-GCC") || !s.checklist.some((i) => i.type === "EXPORTDECL")))
     problems.push("goods of Kuwait's own origin, said to be coming back, still owe a GCC certificate or no export declaration");
   // drawn under the earlier file's credit: what it drew through Sila said, its bank keeping the balance (KTF-09)
-  // the financing granted by the bank under its reference; under Murabaha, the goods sold before they were released
+  // the financing granted by the bank under its reference; under an Islamic financing, with the bank's product as granted
   if ((pace === "trust-receipt" || pace === "murabaha") && isDeclared(s) && !s.cancelled) {
     if (!s.financing?.answer?.granted) problems.push("the financing asked was never decided");
-    if (pace === "murabaha" && !s.financing?.sold) problems.push("the documents went to the importer with no Murabaha sale recorded");
+    if (pace === "murabaha" && s.financing?.answer?.product !== "wakala") problems.push("the bank's product under its Islamic financing wasn't kept");
   }
   // the file is found by its documents' own numbers, over those given at opening (the booking's, the proforma's): the
   // invoice's and the transport document's

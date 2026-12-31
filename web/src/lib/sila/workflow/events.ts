@@ -13,6 +13,7 @@ import { atCustoms, byLink } from "../policy";
 import { billIssuer, endorsedMsg } from "../bills";
 import { agenciesReached } from "../declared";
 import { brokerAwaited, clearanceParty } from "../stage";
+import { financingAnswer } from "../money";
 
 // The event table (docs/build/CONSOLIDATION-ROADMAP.md, phase 2): what happens to a company on Sila that is not an act
 // on a file (it registered, Sila verified it or a broker's licence, suspended or reinstated it, a screening matched it),
@@ -110,6 +111,11 @@ export const EVENTS = {
   "reminder.originalsDue": (_st: unknown, x: { s: Shipment; set: BankSet & { to: string }; by: string }): EventNotice[] =>
     [{ to: x.s.exporter, title: msg("notice.originalsDue.1", { on: { date: x.by }, file: { code: x.s.id } }),
       body: msg("notice.originalsDue.2", { to: { org: x.set.to }, id: { code: x.set.id } }), href: "", file: x.s.id, set: x.set.id, mail: "reminder" }],
+  /** Under an Islamic financing, the importer's promise to purchase ends within days: the importer, until the bank passes
+   * the documents (audit 228 KTF-14). */
+  "reminder.financingPromise": (_st: unknown, x: { s: Shipment; by: string }): EventNotice[] =>
+    [{ to: importerHand(x.s), title: msg("notice.financingPromise.1", { on: { date: x.by }, file: { code: x.s.id } }),
+      body: msg("notice.financingPromise.2", { bank: { org: x.s.bank ?? "" }, ref: { code: financingAnswer(x.s)?.ref ?? "" } }), href: "", file: x.s.id, mail: "reminder" }],
   /** The draft matured: the collecting bank, to record whether it was paid (URC 522 Art. 26(c)(iii)). */
   "reminder.draftMatured": (_st: unknown, x: { s: Shipment; set: BankSet & { to: string }; matures: string }): EventNotice[] =>
     [{ to: x.set.to, title: msg("notice.remindDue.3", { on: { date: x.matures }, file: { code: x.s.id } }), body: msg("notice.remindDue.4"), href: "", file: x.s.id, set: x.set.id, mail: "bank_act" }],

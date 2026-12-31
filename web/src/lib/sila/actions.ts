@@ -34,16 +34,16 @@ import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { canAcceptTerms, canRecordDelivered, canRecordLapse, closesIdle, canWithdrawApproval, givesJournal, givesOwnLicence, bankOnSila, canAddCertificate, type AddedAgain, canAnswerBankRelease, canAnswerStop, canMarkManifestFix, canMarkInvoiceOriginal, canAnswerReturn, canAnswerGaming, canAnswerVehicleException, setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canRecordSale, saleBeforeRelease, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, canDropDutyExempt, exemptionLetter, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canAskRefund, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
+import { canAcceptTerms, canRecordDelivered, canRecordLapse, closesIdle, canWithdrawApproval, givesJournal, givesOwnLicence, bankOnSila, canAddCertificate, type AddedAgain, canAnswerBankRelease, canAnswerStop, canMarkManifestFix, canMarkInvoiceOriginal, canAnswerReturn, canAnswerGaming, canAnswerVehicleException, setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, canDropDutyExempt, exemptionLetter, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canAskRefund, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
-import { financeable, OUTSIDE_BANKS, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, CANCEL_REASONS } from "./types";
+import { financeable, FINANCING_PRODUCTS, OUTSIDE_BANKS, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, CANCEL_REASONS } from "./types";
 import { DUTY_BASIS, RETURNED } from "./exemptions";
 import { checkLabel } from "./monitoring";
 import { endingOf, type Recorded, recordable } from "./ending";
 import { lateCerts, originalsFor, originalsOwed, originalsSentBy, originalsWhatList, certsToBank, sentSet } from "./originals";
-import type { Accepted, OrgChange, CreditAsked, Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms, PdfPart } from "./types";
+import type { Accepted, OrgChange, CreditAsked, Request, CarrierProvider, DutyBasis, AgencyPath, BankActKind, Financing, FinancingProduct, BankSet, BlForm, ClearanceBy, Disposal, DdCheck, DdKey, KybGiven, BlKind, ChecklistItem, Doc, DocFile, DocType, Ebl, EblElsewhere, EblStep, Org, KybCheck, KybKey, Line, Measure, Message, Mode, Notice, OtherPlatformParty, Outcome, Perm, Question, PaperFinding, Payment, Person, RegChange, Rule, SanctionMatch, Shipment, State, Verification, Ws, Collection, CollectionInstruction, Short, UnpaidInstruction, OrderTerms, PdfPart } from "./types";
 import { fileLine, fileTitle, fileTitled, readyTitle } from "./titles";
 import { countOf, counted, fragment, isMessage, type Msg, type MsgCtx, msg, type Ref, type RefOf, renderBi, type Words, wordsOf, edged,  } from "./msg";
 import { banHolding, flagsFor } from "./open";
@@ -53,7 +53,7 @@ import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
 import { type Acts, actsNow, fromRow } from "./workflow/acts";
 import { deskWork } from "./conformity";
 import { brokerAwaited, isCancelled, orderAwaited } from "./stage";
-import { bankReleaseOf, holdingBank, presentedOn } from "./money";
+import { bankReleaseOf, bankSettledAt, holdingBank, presentedOn, promiseBy } from "./money";
 import { adviceNoticeWords, answerNoticeWords, collectingBankSaid, releaseHow } from "./bank-words";
 import { actNotices, eblMoved, originalsVia } from "./workflow/act-words";
 import { type EventKey, type EventNotice, EVENTS, sellerBankRoleSaid, theEach } from "./workflow/events";
@@ -673,7 +673,6 @@ function bankReleased(st: State, s: Shipment, a: Actor, ref: string, other?: str
 export function releaseGoods(st: State, a: Actor, shipId: string, ref: string, to = "") {
   const s = ship(st, shipId);
   need(!s.cancelled, "cancelled", catalogued("refuse.cancelled"));
-  needSaid(saleBeforeRelease(s), "sale_first", msg("refuse.saleFirst", { to: { org: s.importer }, ebl: { key: "no" } }), { st });
   // (who may first, then what it waits on: the bank holding the goods is told what is missing, anyone else that it isn't theirs)
   need(holdingBank(s) === a.org, "not_the_bank", catalogued("refuse.notTheBank"));
   need(!billNotHeld(st, s, a.org), "bill_not_held", catalogued("refuse.billNotHeld"));
@@ -3024,7 +3023,6 @@ export function transferEbl(st: State, a: Actor, shipId: string, docId: string, 
   // (the importer, from the bank the documents went to, only as it releases them: refused, they are returned)
   needSaid(step || !(importerSeat(s, to) && a.org === s.bank), "not_released", msg("refuse.endorseRefused", { to: { org: s.importer } }), { st });
   need(step, "not_next", catalogued("refuse.notNext"));
-  needSaid(!(importerSeat(s, to) && a.org === s.bank) || saleBeforeRelease(s), "sale_first", msg("refuse.saleFirst", { to: { org: s.importer }, ebl: { key: "yes" } }), { st });
   need(eblReady(st, a.org) && eblReady(st, to), "not_verified", catalogued("refuse.notVerified.2"));
   // the holder's signature accepts Sila's eBL Rulebook for its company, once a version (eBL Rulebook, 2.2)
   if (acceptTerms) acceptRulebook(st.orgs[a.org], a.person, now());
@@ -4108,7 +4106,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     const fresh = !!o.bank && s.bank !== o.bank;
     if (o.bank) { s.bank = o.bank; spaceFor(st, s, s.importer, o.bank); }
     // (a bank new to this file is asked for the financing chosen with it)
-    if (fresh && s.financing) { delete s.financing.answer; delete s.financing.sold; financingAsked(st, s, a); }
+    if (fresh && s.financing) { delete s.financing.answer; delete s.financing.promiseReminded; financingAsked(st, s, a); }
     const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && !i.doc);
     if (pf) { s.checklist = s.checklist.filter((i) => i !== pf); for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((x) => x !== pf.key); }
     addEvent(s, now(), renderBi(msg("history.createShipment.1", { credit: { docType: "LC", short: true }, ref: { code: `${drawn.ref}` }, id: { code: `${o.id}` } }), { st, s }), nameOf(st, a), "banks");
@@ -4832,7 +4830,7 @@ export function nameBank(st: State, a: Actor, shipId: string, bank: string | New
   if (s.payment !== "lc") tellCollectingBank(st, s, a, id);
   audit(st, a, "trade", renderBi(msg("audit.nameBank.1", { id: { org: id }, id2: { code: `${s.id}` } }), { st }));
   // financing asked at opening goes to the bank now named, the same way (another bank's answer doesn't carry over)
-  if (s.financing) { delete s.financing.answer; delete s.financing.sold; financingAsked(st, s, a); }
+  if (s.financing) { delete s.financing.answer; delete s.financing.promiseReminded; financingAsked(st, s, a); }
 }
 
 /**
@@ -4897,9 +4895,11 @@ export function askFinancing(st: State, a: Actor, shipId: string, kind: Financin
 
 /**
  * The bank's decision on the financing: granted, under its reference and with the day it is repaid, or declined with
- * its reason. The bank records it, or the importer records it from the bank's letter under the bank's reference.
+ * its reason. The bank records it, or the importer records it from the bank's letter under the bank's reference. Under
+ * an Islamic financing, with the bank's product and the day the importer's promise to purchase stands until, from its
+ * letter, which carries its own terms (the owner, audit 228 KTF-14).
  */
-export function answerFinancing(st: State, a: Actor, shipId: string, granted: boolean, ref: string, due = "", reason = "") {
+export function answerFinancing(st: State, a: Actor, shipId: string, granted: boolean, ref: string, due = "", reason = "", product?: FinancingProduct, promise = "") {
   const s = ship(st, shipId);
   need(canAnswerFinancing(st, s, a), "not_now", catalogued("refuse.notNow.12"));
   const theirs = ref.trim().slice(0, 80), t = now();
@@ -4908,11 +4908,15 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
   need(granted || a.org === s.bank, "bank_declines", catalogued("refuse.bankDeclines"));
   need(granted || reason.trim(), "no_reason", catalogued("refuse.noReason.8"));
   need(!due || (!Number.isNaN(Date.parse(due)) && kwDay(due) > kwDay(t)), "bad_day", catalogued("refuse.badDay.3"));
+  const islamic = s.financing?.kind === "murabaha";
+  need(!product || (granted && islamic && FINANCING_PRODUCTS.includes(product)), "bad_product", catalogued("refuse.badProduct"));
+  need(!promise || (granted && islamic && !Number.isNaN(Date.parse(promise)) && kwDay(promise) > kwDay(t)), "bad_day", catalogued("refuse.badDay.3"));
   // granted, recorded by the importer: once it has added the bank's letter, seen by the importer and its bank only (the
   // owner, 3 November)
   need(!granted || !importerSeat(s, a.org) || s.docs.some((id) => st.docs[id]?.type === "FINLETTER" && st.docs[id].submittedBy === a.org), "no_letter", catalogued("refuse.noLetter"));
   const f = s.financing!, bank = orgName(st, s.bank);
-  f.answer = { granted, ref: theirs, at: t, by: a.person, recordedBy: a.org, ...(granted && due ? { due: new Date(due).toISOString() } : {}), ...(!granted ? { reason: reason.trim().slice(0, 300) } : {}) };
+  f.answer = { granted, ref: theirs, at: t, by: a.person, recordedBy: a.org, ...(granted && due ? { due: new Date(due).toISOString() } : {}), ...(!granted ? { reason: reason.trim().slice(0, 300) } : {}),
+    ...(product ? { product } : {}), ...(promise ? { promiseBy: new Date(promise).toISOString() } : {}) };
   const recorder = msg("act.answerFinancing.1", { imp: { org: s.importer } });
   const financing = msg("word.financing", { kind: { key: f.kind } });
   addEvent(s, t, granted ? renderBi(due ? msg("history.answerFinancing.grantedDue", { bank: { org: s.bank ?? "" }, what: { msg: financing }, ref: { code: (theirs)?.trim() ?? "" }, until: { key: f.kind === "murabaha" ? "murabaha" : "loan" }, due: { date: due }, by: { msg: recorder }, recorded: { key: importerSeat(s, a.org) ? "yes" : "no" } }) : msg("history.answerFinancing.granted", { bank: { org: s.bank ?? "" }, what: { msg: financing }, ref: { code: (theirs)?.trim() ?? "" }, by: { msg: recorder }, recorded: { key: importerSeat(s, a.org) ? "yes" : "no" } }), { st })
@@ -4925,23 +4929,6 @@ export function answerFinancing(st: State, a: Actor, shipId: string, granted: bo
     addEvent(s, t, renderBi(msg("history.answerFinancing.2", { sup: { org: s.exporter }, bank: { org: s.bank ?? "" } }), { st }), bank, "applicant");
     // (the supplier hears it from the act's row: act-words.ts "financing.answer")
   }
-}
-
-/**
- * Under Murabaha, the bank sells the importer the goods it bought, under its contract's reference, once it holds them
- * (the original bills received, or the eBL held: policy.ts bankHoldsGoods) and before it releases the documents (AAOIFI
- * Shari'ah Standard No. 8, 3/1/1). The bank records it, or the importer from the contract.
- */
-export function recordMurabahaSale(st: State, a: Actor, shipId: string, ref: string) {
-  const s = ship(st, shipId);
-  need(canRecordSale(st, s, a), "not_now", catalogued("refuse.notNow.13"));
-  const theirs = ref.trim().slice(0, 80);
-  need(theirs, "no_ref", catalogued("refuse.noRef.3"));
-  const t = now();
-  s.financing!.sold = { ref: theirs, at: t, by: a.person, recordedBy: a.org };
-  addEvent(s, t, renderBi(msg("history.recordMurabahaSale.1", { bank: { org: s.bank ?? "" }, imp: { org: s.importer }, theirs: { code: (theirs)?.trim() ?? "" } }), { st }), nameOf(st, a), "applicant");
-  // (the importer hears it from the act table: murabaha.sell)
-  audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordMurabahaSale.1", { id: { code: `${s.id}` }, theirs: { code: theirs?.trim() ?? "" } })));
 }
 
 /**
@@ -5138,8 +5125,6 @@ function bankAct(st: State, a: Actor, s: Shipment, setId: string, kind: BankActK
   need(kind !== "discrepant" || !!extra.disposal, "no_disposal", catalogued("refuse.noDisposal"));
   const matures = (set.acts ?? []).find((x) => x.kind === "accepted")?.maturity;
   needSaid(kind !== "dishonoured" || !matures || kwDay(now()) >= kwDay(matures), "before_maturity", msg("refuse.beforeMaturity", { on: { date: matures ?? "" } }));
-  // under Murabaha the bank releases the goods it bought only once it sold them to the importer
-  needSaid((kind !== "released" && kind !== "accepted") || saleBeforeRelease(s), "sale_first", msg("refuse.saleFirst", { to: { org: s.importer }, ebl: { key: "no" } }), { st });
   // with an eBL on the file, the bank releases the documents by endorsing it to the importer, never apart from it
   needSaid((kind !== "released" && kind !== "accepted") || !eblActive(st, s), "endorse_ebl", msg("refuse.endorseEbl", { to: { org: s.importer } }), { st });
   // the documents the discrepancies are on: of this set, and still the file's latest version
@@ -5673,7 +5658,6 @@ export function recordBankRelease(st: State, a: Actor, shipId: string, ref: stri
   need(canRecordBankReleaseFromNotice(st, s, a), "not_now", catalogued("refuse.notNow.26"));
   const theirs = ref.trim().slice(0, 80), t = now();
   need(theirs, "no_ref", catalogued("refuse.noRef.4"));
-  needSaid(saleBeforeRelease(s), "sale_first", msg("refuse.bankSaleFirst", { bank: { org: s.bank ?? "", owns: true } }), { st });
   needSaid(!on || (!Number.isNaN(Date.parse(on)) && kwDay(on) <= kwDay(t) && kwDay(on) >= bankActFrom(st, s)), "bad_day", msg("refuse.badDay", { act: { key: "released" }, from: { date: bankActFrom(st, s) } }));
   const day = on ? new Date(on).toISOString() : t;
   // (where the bank works on Sila the importer's record is its word until the bank confirms it: audit KWF-03)
@@ -5723,7 +5707,7 @@ export function recordGuarantee(st: State, a: Actor, shipId: string, ref: string
   s.guarantee = { ...(s.bank ? { bank: s.bank } : onSila ? { bank: onSila } : { bankName: named }), ref: theirs, on: day, at: t, by: a.person };
   const bankOr = msg("lead.planOf.89", { owns: { org: a.org, owns: true } }), bankRef = guaranteeBankRef(s, bankOr);
   // under Murabaha the importer takes delivery as the bank's agent, the goods the bank's until it sells them (the owner, 3 November)
-  const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted && !s.financing.sold
+  const murabahaAgent = s.financing?.kind === "murabaha" && s.financing.answer?.granted
     ? fragment(msg("act.recordGuarantee.2", { imp: { org: a.org }, bank: { ...bankRef, owns: true } }), { st }) : b("", "");
   addEvent(s, t, renderBi(msg("history.recordGuarantee", { imp: { org: a.org }, bank: { ...bankRef, owns: true }, day: { date: day }, ref: { code: (theirs)?.trim() ?? "" }, named: { key: s.agent ? "yes" : "no" }, agent: { org: s.agent ?? "", role: true }, agentRole: { msg: agentPartOf(st, s) }, order: { docType: "DO" }, murabaha: { text: murabahaAgent } }), { st, s }), nameOf(st, a), "banks");
   audit(st, a, "trade", renderBi(msg("audit.recordGuarantee.1", { bank: { ...bankRef, owns: true }, id: { code: `${s.id}` }, theirs: { code: (theirs)?.trim() ?? "" } }), { st }));
@@ -8272,6 +8256,16 @@ export function remindDue(st: State, _a: Actor, page?: string[], first = true) {
     tell(st, "reminder.originalsDue", { s, set: { ...set, to: set.to }, by });
     set.remindedAt = now();
   }
+  // under an Islamic financing, the day the importer's promise to purchase stands until: the importer, within the
+  // reminder window, while the bank hasn't passed the documents (the owner, audit 228 KTF-14)
+  for (const s of files) {
+    const by = promiseBy(s);
+    if (!by || s.cancelled || bankReleaseOf(s) || bankSettledAt(s) || !st.orgs[s.importer]) continue;
+    if (kwDays(by, at) > PERIODS.reminderWindowDays || kwDay(by) < kwDay(new Date(at).toISOString())) continue;
+    if (s.financing!.promiseReminded && at - Date.parse(s.financing!.promiseReminded) < again) continue;
+    tell(st, "reminder.financingPromise", { s, by });
+    s.financing!.promiseReminded = now();
+  }
   // a collection gone unpaid with no instruction from the seller: the seller a month and a week before the 60 days are
   // up, the bank on the day it may return the documents (URC 522 Art. 26(c)(iii))
   for (const set of st.bankSets ?? []) {
@@ -10292,7 +10286,7 @@ const RAW = {
   cancelShipment, sendCreditCancel, answerCreditCancel, recordCreditCancel, deleteShipment, clearFiles, recordExemption, correctDetails, answerOrder, answerOrderChange, withdrawOrderChange, declineRequest, answerCollection, confirmPayment, markPaid, confirmPriceChange, recordRelease, openAsked, sendAdvice, sendSetOriginals, recordDelivered, receiveOriginals, setShared, releaseDocuments, shareWithBank, closeBankSpace, releaseGoods, instructBankOnGoods, appointBroker, appointBrokerByEmail, chooseBroker, setMandateSharing, renewPaper, addPaper, endMandate, inviteOrg,
   papersToAccounts, paymentReversed, recheckFiles, closeIdleFiles, retariffFiles, measureReaches, liftReaches, withdrawReaches, rulesReach, inviteClient, recordClient, inviteBroker, askImporter, answerBrokerAsk, changeEmail, setContact, setArabicName, setCustomsCode, setOwnEmail, setAeo, toppedUp, assignClient, acceptAppointment, declineAppointment, acceptShipment, declineShipment, nameBroker, claimAccount, registerCompany, addMember, addPersonAt, renamePersonAt, addOrg, setAccess, setPerms, handOwnership, fillOwner, removeMember, inviteAgain, closeAccount, deleteAccountOf, closeCompany, askBalanceRefund, joined, openJoinLink, closeJoinLink, askToJoin, decideJoin, returnItem,
   prepareDeclaration, approveDeclaration, recordFiled, recordAfterFiling,
-  makeBankSet, nameBank, askFinancing, answerFinancing, recordMurabahaSale, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, dropDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
+  makeBankSet, nameBank, askFinancing, answerFinancing, sendOriginals, receiveBills, handOver, takeBack, chooseSender, returnOriginals, setCarriage, releaseByTelex, arrangeClearance, askDocument, withdrawAsk, shareAsk, sendDoc, setCollectionTerms, instructCollection, declineAmendment, presentBankSet, presentAsTheyAre, recordBankAct, answerAmendment, answerWaiver, honourCollection, refuseCollection, recordBankRelease, recordGuarantee, returnGuarantee, returnGuaranteeToBank, cancelGuarantee, askAnotherBank, setIndustry, recordDutyExempt, dropDutyExempt, declineCredit, recordSetPdf, recordPackagePdf, recordBrief, opsAlert, answerQuestion, replyQuestion, viewPack, setDigest, setPostConfig, recordStep,
   markReviewed, undoReview, askQuestion, askDocuments, passOn, askOptional, declineInsurance, takePaperNumber, viewAgencyFile, markAgencyChecked, planAgency, recordSample, recordResults,
   recordOutcome, decideAlert, checkByHand, screened, diligenced, reviewFinding, addAccount, pickAccount,
   acceptTerms, decideVerification, suspendOrg, removeOrg, expireUnconfirmed, removePersonAt, editOrg, addRule, toggleRule, publishRules, remindDue, sendDigests, sendMessage, readMessages, markRead,
@@ -10342,7 +10336,7 @@ const watched = (s: Shipment) => !!s.autoRelease || banked(s);
  * this table or on NOT_BANK_ACTS with why (server/test/bank-refs.test.ts holds both over every command).
  */
 export const BANK_REF_AT: Partial<Record<keyof typeof RAW, number>> = {
-  releaseGoods: 2, sendCreditCancel: 2, recordCreditCancel: 3, answerFinancing: 3, recordMurabahaSale: 2, recordBankAct: 4,
+  releaseGoods: 2, sendCreditCancel: 2, recordCreditCancel: 3, answerFinancing: 3, recordBankAct: 4,
   receiveOriginals: 3, declineAmendment: 3, honourCollection: 4, recordBankRelease: 2, recordGuarantee: 2, declineCredit: 2, answerCollection: 3,
 };
 /** commands whose reference is not a bank's own for its act: a courier's tracking number, a carrier's, a body's own

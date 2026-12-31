@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CommandName } from "@core/actions";
-import { SANCTION_LISTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, TITLE_BRANDS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
+import { SANCTION_LISTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, TITLE_BRANDS, AGENCY_PATHS, BANK_ACTS, COLLECTIONS, FINANCING_PRODUCTS, DD_KEYS, DISPOSALS, DOC_TYPES, DUTY_BASES, BL_MAX, ENTERED_LIMITS as L, ENTERED_MAX as M, TEXT_MAX as T, FINANCING, GOODS_KINDS, LAYERS, LINE_MAX, MILESTONES, MODES, ORIGIN_GROUPS, OUTCOMES, PAYMENT_KINDS, PERMS, POST_NOTICE_MOST, RULE_OWNERS, SHORTS, WORKSPACES, type Ws } from "@core/types";
 import { DECLARED, FILED } from "./rows";
 import { COMMAND_DESKS } from "@core/desks";
 import type { Need } from "./slice";
@@ -301,8 +301,7 @@ export const TYPED = {
   // and of its bank's release of the documents, where the bank isn't on Sila: the bank's reference and the day
   recordBankRelease: spec(t(id, text(T.ref), iso.optional()), onFile),
   askFinancing: spec(t(id, z.enum(FINANCING).nullable()), onFile),
-  answerFinancing: spec(t(id, z.boolean(), text(T.ref), iso.optional(), text(T.short).optional()), onFile, { link: true }),
-  recordMurabahaSale: spec(t(id, text(T.ref)), onFile, { link: true }),
+  answerFinancing: spec(t(id, z.boolean(), text(T.ref), iso.optional(), text(T.short).optional(), z.enum(FINANCING_PRODUCTS).optional(), iso.optional()), onFile, { link: true }),
   // the goods in before the original bills: the importer's record of its bank's shipping guarantee to the carrier (the
   // bank's reference and the day), of an original bill handed to the agent after for the guarantee (by the importer or
   // the agent), of the guarantee returned to the bank (the importer) and of its cancellation (the bank, from its link)

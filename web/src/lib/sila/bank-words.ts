@@ -11,7 +11,7 @@ import { paperBills } from "./paper-bills";
 import { importerSeat, agentIs, isOpen, orderBill, transportDoc } from "./engine";
 import { orderAwaited } from "./stage";
 import { certsToBank } from "./originals";
-import { bankJoined, billNotHeld, canPresentNow, collectionReleases, mustRegister, saleBeforeRelease, unpaidEnded, type Actor } from "./policy";
+import { bankJoined, billNotHeld, canPresentNow, collectionReleases, mustRegister, unpaidEnded, type Actor } from "./policy";
 import { eblReady } from "./kyb";
 import { byHand, partyRef, surrenderee } from "./parties";
 import type { BankAct, BankActKind, BankSet, ChecklistItem, Doc, DocType, Shipment, State } from "./types";
@@ -47,8 +47,6 @@ export function goodsAtBankWords(st: Pick<State, "orgs" | "docs"> & Partial<Pick
   // the goods taken first against this bank's own shipping guarantee: where it stands, said once (bills.ts)
   const guar = guaranteeBank(s) === org && !!guaranteeStage(s) ? guaranteeLine(st, s, org) : undefined;
   const body = holdReleased(s) ? undefined
-    // (under Murabaha the goods are the bank's until it sells them: released once sold)
-    : !saleBeforeRelease(s) && !ended ? renderBi(msg("bank.goodsAtBankWords.1", { imp0: { org: s.importer } }), { st })
     // (a collection running, its originals in or not yet (SIM-S2-203): the goods follow the documents, to the importer once it pays or accepts, or as the seller
     // instructs; held for the seller after it refused, never offered to it: URC 522 Art. 7, 10, 26(c), audit t4-03, ws3-13)
     : s.payment === "cad" && !ended && !collectionReleases(st, s, org) ? (() => {

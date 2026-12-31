@@ -23,7 +23,7 @@ import { collectionOver } from "./trace";
 /** The collecting bank's step on its collection's list (bank-card.ts collectionStepList) that each of its acts is. */
 const COLLECTION_STEP: Record<string, NonNullable<Plan["step"]>> = {
   "collection.take": "agree", "set.receive": "docs", "short.receive": "docs", "collection.present": "present",
-  "importer.honour": "settle", "documents.release": "settle", "murabaha.sell": "settle", "collection.unpaid": "settle", "unpaid.act": "settle",
+  "importer.honour": "settle", "documents.release": "settle", "collection.unpaid": "settle", "unpaid.act": "settle",
   "draft.pay": "draft", "draft.record": "draft", "proceeds.remit": "remit",
 };
 
@@ -141,8 +141,8 @@ export function actPlan(s: Shipment, me: Me, now: number, words: Words): Plan {
   const settle = s.checklist.find((i) => i.type === "SETTLE" && !docIn(i));
   // (the seller waiting on a bank that doesn't work in Sila to receive the originals: the presentation is its courier's
   // delivery, which it enters from the tracking; nobody records them in at the bank's end: the owner, audit 228 KTF-05)
-  const onPaper = setAtBank(st, s), offline = org === s.exporter && l.act.act.id === "set.receive" && !!s.bank && !bankJoined(st, s, s.bank)
-    && !!onPaper && canRecordDelivered(st, s, me.actor, onPaper);
+  // (whichever step it waits on, the bank's receiving them or its examination after: canRecordDelivered says when)
+  const onPaper = setAtBank(st, s), offline = !!s.bank && !!onPaper && !bankJoined(st, s, s.bank) && canRecordDelivered(st, s, me.actor, onPaper);
   const own: Action | undefined = offline ? { kind: "link", href: `${bankSetHref(me, s, onPaper!.id)}#set-delivered`, label: label(msg("lead.planOf.recordDelivered")) }
     : org === s.exporter && canConfirmPayment(st, s, me.actor) ? { kind: "payment", act: "arrived", label: label(msg("lead.planOf.604")) }
     : importerSeat(s, org) && canReceiveBills(st, s, me.actor) ? { kind: "billsIn", label: label(msg("lead.originalsIn")) }
@@ -268,8 +268,8 @@ function placeOf(s: Shipment, me: Me, a: ActNow, label: (m: Msg) => string, mess
     case "ebl.acceptRecord": { const d = eblDocsOf(st, s).find((x) => canRecordSurrenderAccepted(st, me.actor, x));
       return d ? { primary: { kind: "surrenderAccepted", doc: d.id, label: label(msg("lead.planOf.recordAcceptance")) } } : {}; }
     case "ebl.issuePaper": case "ebl.accept": return { primary: { kind: "link", href: me.via ? `/request/?t=${me.via}#ebl` : "/trade/#asked", label: label(msg("lead.planOf.15")) } };
-    // (the financing card on the bank's space for the file: its decision, and under Murabaha its sale)
-    case "financing.answer": case "murabaha.sell": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: label(msg(id === "financing.answer" ? "lead.planOf.325" : "lead.planOf.120")) } };
+    // (the financing card on the bank's space for the file: its decision)
+    case "financing.answer": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#financing` : `/trade/shipment/?id=${s.id}#financing`, label: label(msg("lead.planOf.325")) } };
     // (the documents the importer sends on itself: all at once, or each by hand)
     case "documents.sendOn": return { primary: { kind: "send", label: label(msg("lead.planOf.210")) }, secondary: { kind: "release", label: label(msg("lead.planOf.211")) } };
     case "goods.release": return { primary: { kind: "link", href: space ? `/request/?t=${space.token}#goods` : `/trade/shipment/?id=${s.id}#goods`, label: label(msg("lead.planOf.423")) } };

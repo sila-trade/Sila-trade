@@ -17,7 +17,7 @@ import { eblToAmend, observe, paperToBank } from "./trace";
 import { guaranteeOf, guaranteeBank, billAmendAsked, billIssuerOnFile, billShipper, draftBill, eblDocsOf, eblHolderOf, eblInSila, eblPasser, eblLive, eblOnFile, eblToBanks, originalsBackFrom, originalsToReturn, surrenderAsk } from "../bills";
 import { billRow } from "../catalog";
 import { originalsOwed } from "../originals";
-import { collectingOf, amendmentOf, bankHoldOf, collectionDeclinedBy, cancelOutcome, creditCancelOf, financingGranted, financingKind, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
+import { collectingOf, amendmentOf, bankHoldOf, collectionDeclinedBy, cancelOutcome, creditCancelOf, financingOf, holdingBank, holdReleased, presentedOn, replacementOf, waives } from "../money";
 import { amendmentAsked, fromQuestion, sentBack } from "../rows";
 import { SHEET_TYPES } from "../procedure";
 import { catalogued } from "../catalogued";
@@ -299,8 +299,6 @@ export const ACTS: Act[] = [
   // Standard No. 8 (Murabaha), the sale after the bank owns the goods)
   { id: "financing.answer", fromRow: true, quietOpen: true, name: catalogued("workflowActs.t24"), source: "The bank's credit decision; AAOIFI Shari'ah Standard No. 8",
     by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "financing:answered", due: ["financing:asked"], when: { payment: BANKS }, if: (_st, s) => !!financingOf(s) },
-  { id: "murabaha.sell", fromRow: true, quietOpen: true, name: catalogued("workflowActs.t25"), source: "AAOIFI Shari'ah Standard No. 8 (Murabaha) 3/1, 4/1",
-    by: "bank", asks: "importer", stage: "payment", done: "financing:sold", due: ["financing:granted", "in:transport", "importer:honoured|guarantee:delivered"], when: { payment: BANKS }, if: (_st, s) => financingKind(s) === "murabaha" && financingGranted(s) !== false },
   // (the importer that holds the documents to send itself: each goes on to the parties that use it, its broker first;
   // there while any waits for it: view.ts releasePlan)
   { id: "documents.sendOn", fromRow: true, openByCommand: true, name: catalogued("workflowActs.t26"), source: "The importer's choice to send its documents on itself (view.ts toRelease)",
@@ -312,7 +310,7 @@ export const ACTS: Act[] = [
     // goods aren't the importer's to clear; run C25, "Send the documents on" over documents returned unaccepted)
     stage: "declaration", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !overOn(st, s) && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
   { id: "documents.release", fromRow: true, quietOpen: true, name: catalogued("workflowActs.t27"), source: "UCP 600 Art. 16; URC 522 Art. 7",
-    by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", due: ["financing:clear"], exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblToBanks(st, s) },
+    by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblToBanks(st, s) },
   // (refused: the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity, the bank records it
   // and the seller is told; it holds them for the seller's instruction, or acts on the one its collection instruction gave,
   // and without one in 60 days may return them; the collection over with the documents elsewhere, the sale is off and its

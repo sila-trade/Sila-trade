@@ -3263,16 +3263,6 @@
    ]
   },
   {
-   "en": "{name} sold you the goods under Murabaha · {file}",
-   "ar": "باعكم {name} البضاعة مرابحةً · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
    "en": "{name} took up the documents on your waiver · {file}",
    "ar": "قبل {name} المستندات بناءً على تنازلكم · {file}",
    "to": [

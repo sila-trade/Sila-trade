@@ -366,19 +366,6 @@
    "why": "The importer's own bank decides its financing: Sila records the decision with its reference."
   },
   {
-   "act": "murabaha.sell",
-   "by": [
-    "importer's bank"
-   ],
-   "when": {
-    "payment": [
-     "lc",
-     "cad"
-    ]
-   },
-   "why": "In a Murabaha the bank buys the goods and sells them to the importer."
-  },
-  {
    "act": "bank.settle",
    "by": [
     "importer"

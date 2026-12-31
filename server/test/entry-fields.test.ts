@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { autofillMarks, changedFields, entryOut, withoutFields } from "@core/entry-rules";
 import { withReading } from "@core/form-reading";
 import { DOC } from "@core/catalog";
-import { docFields, stillNeeded } from "@core/doc-fields";
+import { blankFields, docFields, stillNeeded } from "@core/doc-fields";
 import type { DocType } from "@core/types";
+import type { Entered } from "@core/actions";
 
 // A form's fields are named one way everywhere: the reader's marks (`covers.batches`), the form's own fields (entry.tsx
 // Check, `data-field`), what Autofill filled and what the sender changed. Autofill counts and tints the fields the form
@@ -157,3 +158,21 @@ describe("a certificate of origin's place of issue", () => {
   });
 });
 
+
+describe("every form's choices", () => {
+  // (every option a choice offers is held as picked, read back the way the form reads it (entry.tsx get, put): a choice
+  // whose pick was lost or kept under another name showed "Not stated" over the sender's answer)
+  const at = (e: Entered, key: string) => key.split(".").reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], e);
+  it("hold each option as picked, on every type's blank form", () => {
+    for (const type of Object.keys(DOC) as DocType[]) {
+      const blank = blankFields({ type, value: {} as Entered }) as Entered;
+      for (const r of docFields(type)) {
+        if (r.widget !== "choice" || !r.options) continue;
+        for (const { value } of r.options({ type, value: blank })) {
+          const e = { ...blank, ...(r.put ? r.put(value, blank) : { [r.key]: value }) } as Entered;
+          expect(String((r.get ? r.get(e) : at(e, r.key)) ?? ""), `${type} ${r.key}`).toBe(value);
+        }
+      }
+    }
+  });
+});

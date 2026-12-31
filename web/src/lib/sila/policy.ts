@@ -11,7 +11,7 @@ import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
 import { eblReady } from "./kyb";
 import { certsToBank, originalsOwed, originalsSentBy } from "./originals";
-import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHeldBy, eblHolderOf, eblOnFile, eblOnRegister, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
+import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBackFrom, originalsReceived, originalsSending, originalsSentOut, eblActedBy, eblActive, straightEblHeldBy, eblFile, eblHolderOf, eblOnFile, eblOnRegister, eblParties, deliveredOnGuarantee, guaranteeBank, guaranteeOut, guaranteeStage, holdsActiveEbl, isEbl, issuedBillDoc, titleWithImporter } from "./bills";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification, Ws } from "./types";
 import { customsDeclined } from "./declared";
@@ -19,7 +19,7 @@ import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
-import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
+import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 import { catalogued } from "./catalogued";
 import { accountOf, opensAndPays, refundAsked } from "./billing";
 
@@ -73,33 +73,11 @@ export const canAnswerFinancing = (st: St, s: Shipment, a: Actor) => !isCancelle
   && !!person(st, a) && (a.org === s.bank || importerSeat(s, a.org));
 /**
  * Under Murabaha, the goods arrived before the original bills and the importer took delivery against the bank's shipping
- * guarantee, as the bank's agent: the bank holds them through its agent, and its sale to the importer is due at once,
- * before the importer uses or sells them (AAOIFI Shari'ah Standard No. 8, 3/1/3; the owner, 3 November).
+ * guarantee, as the bank's agent: the bank holds them through its agent until it releases the documents, its sale to the
+ * importer concluded in its own system before the importer uses or sells them (AAOIFI Shari'ah Standard No. 8, 3/1/3; the
+ * owner, 3 November). Sila records no sale: the bank's one step is passing the documents (the owner, audit 228 KTF-14).
  */
-export const collectedForBank = (s: Shipment) => financingKind(s) === "murabaha" && !!financingGranted(s) && !financingSold(s)
-  && deliveredOnGuarantee(s);
-/**
- * Under Murabaha, the bank holds the goods it sells (AAOIFI Shari'ah Standard No. 8, 3/1/1 and 3/2/4: the institution
- * sells only what it owns and holds, constructively by receiving the bill of lading): the originals received on what was
- * presented to it, or the documents taken up there, or the eBL held by it. A bank not working on Sila on this file
- * concludes its sale outside it, once it holds them, and the importer records it from the contract.
- */
-export const bankHoldsGoods = (st: Pick<State, "orgs" | "requests" | "docs"> & Partial<Pick<State, "bankSets">>, s: Shipment) => {
-  if (!s.bank) return false;
-  if (!bankJoined(st, s, s.bank)) return true;
-  // (or the importer took delivery against its shipping guarantee as its agent: the bank holds them through it)
-  if (collectedForBank(s)) return true;
-  const sets = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && !bankDeclined(x));
-  if (sets.some((x) => !!receivedOf(x) || !!actsOf(x)?.some((y) => y.kind === "complying" || y.kind === "paid" || y.kind === "accepted"))) return true;
-  return eblHeldBy(st, s, s.bank);
-};
-/** Under Murabaha, the bank's sale of the goods it bought to the importer: once it holds them (`bankHoldsGoods`), and
- * before it releases the documents. The bank records it, or the importer from the contract. */
-export const canRecordSale = (st: St & Pick<State, "requests"> & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) => !isCancelled(s) && financingKind(s) === "murabaha" && !!financingGranted(s) && !financingSold(s)
-  && notReleased(s) && !!person(st, a) && (a.org === s.bank || importerSeat(s, a.org)) && s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))
-  && bankHoldsGoods(st, s);
-/** Under Murabaha, the documents go to the importer only once the bank sold it the goods. */
-export const saleBeforeRelease = (s: Shipment) => !(financingKind(s) === "murabaha" && financingGranted(s) && !financingSold(s));
+export const collectedForBank = (s: Shipment) => financingKind(s) === "murabaha" && !!financingGranted(s) && notReleased(s) && deliveredOnGuarantee(s);
 
 /**
  * The importer or its broker adds another supplier's invoice to the file: goods bought from several suppliers, loaded
@@ -1270,8 +1248,6 @@ export const collectionReleases = (st: Partial<Pick<State, "bankSets">>, s: Ship
 export const canReleaseGoods = (st: St, s: Shipment, a: Actor) =>
   !isCancelled(s) && !!bankHoldOf(s) && !holdReleased(s) && holdingBank(s) === a.org && kind(st, a) === "bank" && !!person(st, a)
   && !billNotHeld(st, s, a.org) && collectionReleases(st as Partial<Pick<State, "bankSets">>, s, a.org)
-  // (under Murabaha the goods are the bank's until it sells them to the importer: released once sold)
-  && saleBeforeRelease(s)
   // (a straight eBL that names the bank as consignee stops with it: the bank releases the goods it holds it for)
   && (!eblActive(st, s) || straightEblHeldBy(st, s, a.org));
 /**

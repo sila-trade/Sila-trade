@@ -1,16 +1,15 @@
 "use client";
 import { useState } from "react";
-import { btn, Card, CardHeader, cx, field, label, Btn } from "../ui";
+import { btn, Card, CardHeader, cx, field, label, Btn, Select } from "../ui";
 import { useSay } from "./bits";
 import { financingWords } from "@/lib/sila/acts-words";
-import { murabahaContractRef } from "@/lib/sila/bank";
-import { anotherBankFor, canAnswerFinancing, canAskFinancing, canRecordSale } from "@/lib/sila/policy";
-import { askFinancing, recordMurabahaSale, sendSigned } from "@/lib/sila/store";
+import { anotherBankFor, canAnswerFinancing, canAskFinancing } from "@/lib/sila/policy";
+import { askFinancing, sendSigned } from "@/lib/sila/store";
 import { AddDocument } from "./add-document";
 import { AnotherBank, NameBank } from "./bank-space";
 import type { Me } from "@/lib/sila/me";
-import type { Financing, Shipment } from "@/lib/sila/types";
-import { financeable, TEXT_MAX } from "@/lib/sila/types";
+import type { Financing, FinancingProduct, Shipment } from "@/lib/sila/types";
+import { financeable, FINANCING_PRODUCTS, TEXT_MAX } from "@/lib/sila/types";
 import { FINANCING_UI } from "@/lib/sila/bank-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { financingGranted, financingKind, financingOf } from "@/lib/sila/money";
@@ -22,9 +21,10 @@ const signer = (me: Me) => ({ name: me.person.name, role: me.person.role, org: m
 
 /**
  * The bank's financing of the goods (types.ts FINANCING): chosen once, as the file opens (the owner, 3 November); the
- * bank grants it under its reference, with the day it is repaid, or declines it, and under Murabaha records its sale of
- * the goods to the importer before releasing the documents. The importer records the bank's decision and sale from its
- * letters where the bank doesn't work on Sila, adding the bank's letter first. Declined, the importer names another bank
+ * bank grants it under its reference, with the day it is repaid, or declines it; under an Islamic financing, with its
+ * product and the day the importer's promise to purchase stands until, its own terms in its letter (the owner, audit 228
+ * KTF-14). The importer records the bank's decision from its letter where the bank doesn't work on Sila, adding the
+ * bank's letter first. Declined, the importer names another bank
  * (asked afresh) or, under Murabaha, closes the file and opens a new one.
  */
 export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me; className?: string; card?: unknown }) {
@@ -36,12 +36,11 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
   const [ref, setRef] = useState("");
   const [due, setDue] = useState("");
   const [why, setWhy] = useState("");
-  const [typed, setSale] = useState<string | null>(null);
+  const [product, setProduct] = useState<FinancingProduct>("murabaha");
+  const [promise, setPromise] = useState("");
   const [signing, setSigning] = useState(false);
   const f = financingOf(s), fw = (card as ReturnType<typeof financingWords> | undefined) ?? financingWords(me.st, s, me.org.id);
   const isBank = me.org.id === s.bank;
-  // (the sale is recorded under the number of the Murabaha contract the bank uploaded, unless changed)
-  const sale = typed ?? murabahaContractRef(me.st, s) ?? "";
   const other = anotherBankFor(me.st, s, me.actor);
   if (!financeable(s) || (!f && !canAskFinancing(me.st, s, me.actor))) return null;
   const kinds: [Financing, string][] = [["trust_receipt", say(FINANCING_UI.importLoanAgainstATrust)], ["murabaha", say(FINANCING_UI.murabaha)]];
@@ -84,6 +83,13 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             {deciding === "grant" && (isBank || hasLetter) && <div className="flex flex-wrap items-end gap-3">
               <div className="w-48"><label htmlFor="fin-ref" className={label}>{say(FINANCING_UI.bankSReference)}</label><input id="fin-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
               <div className="w-44"><label htmlFor="fin-due" className={label}>{financingKind(s) === "murabaha" ? say(FINANCING_UI.pricePayableByOptional) : say(FINANCING_UI.repaidByOptional)}</label><DateField id="fin-due" value={due} onChange={(v) => setDue(v)} className={field} /></div>
+              {financingKind(s) === "murabaha" && <>
+                <div className="w-44"><label htmlFor="fin-product" className={label}>{say(FINANCING_UI.product)}</label>
+                  <Select id="fin-product" value={product} onChange={(e) => setProduct(e.target.value as FinancingProduct)} className={field}>
+                    {FINANCING_PRODUCTS.map((p) => <option key={p} value={p}>{say(FINANCING_UI[p])}</option>)}
+                  </Select></div>
+                <div className="w-52"><label htmlFor="fin-promise" className={label}>{say(FINANCING_UI.promiseByOptional)}</label><DateField id="fin-promise" value={promise} onChange={setPromise} className={field} /></div>
+              </>}
               <Btn wait={needOf([[!ref.trim(), FINANCING_UI.bankSReference]])} onClick={() => setSigning(true)} className={btn.primary}>{say(FINANCING_UI.recordIt)}</Btn>
             </div>}
             {deciding === "decline" && <div className="flex flex-wrap items-end gap-3">
@@ -93,20 +99,9 @@ export function FinancingCard({ s, me, className, card }: { s: Shipment; me: Me;
             </div>}
           </div>
         )}
-        {/* under Murabaha: the sale of the goods to the importer, before the documents are released */}
-        {canRecordSale(me.st, s, me.actor) && (
-          <div className="space-y-2 border-t border-line pt-3">
-            <p className="text-muted">{isBank ? say(FINANCING_UI.recordYourSaleOfThe)
-              : say(fw.sold)}</p>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="w-48"><label htmlFor="fin-sale" className={label}>{say(FINANCING_UI.contractReference)}</label><input id="fin-sale" value={sale} onChange={(e) => setSale(e.target.value)} maxLength={TEXT_MAX.ref} className={field} /></div>
-              <Btn wait={needOf([[!sale.trim(), FINANCING_UI.contractReference]])} ask onClick={() => recordMurabahaSale(me.actor, s.id, sale)} className={btn.primary}>{say(FINANCING_UI.recordTheSale)}</Btn>
-            </div>
-          </div>
-        )}
       </div>
       {/* the bank's decision on the financing, or the importer's record of it from the bank's letter: signed (audit t4-11) */}
-      <SignDrawer on={me} open={signing && !!deciding} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerFinancing", args: deciding === "grant" ? [s.id, true, ref, due || undefined] : [s.id, false, ref, undefined, why] }}
+      <SignDrawer on={me} open={signing && !!deciding} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "answerFinancing", args: deciding === "grant" ? (financingKind(s) === "murabaha" ? [s.id, true, ref, due || undefined, undefined, product, promise || undefined] : [s.id, true, ref, due || undefined]) : [s.id, false, ref, undefined, why] }}
         confirmLabel={say(FINANCING_UI.signAndRecord)}
         onSigned={async (_, act) => {
           if (await sendSigned(me.actor, act)) { setSigning(false); setDeciding(""); }

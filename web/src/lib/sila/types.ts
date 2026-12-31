@@ -414,6 +414,12 @@ export const financeable = (s: { payment?: string; collection?: string }) => s.p
  */
 export const FINANCING = ["trust_receipt", "murabaha"] as const;
 export type Financing = (typeof FINANCING)[number];
+/**
+ * The bank's own product for an Islamic financing of the goods (the bank buys them and sells them on), as its letter
+ * names it: each bank has its own terms, which its letter carries (the owner, audit 228 KTF-14).
+ */
+export const FINANCING_PRODUCTS = ["murabaha", "musawama", "wakala"] as const;
+export type FinancingProduct = (typeof FINANCING_PRODUCTS)[number];
 /** A documentary collection: documents against payment (D/P) or against acceptance of a draft (D/A), URC 522 Art. 7. */
 export const COLLECTIONS = ["dp", "da"] as const;
 export type Collection = (typeof COLLECTIONS)[number];
@@ -1257,11 +1263,13 @@ export type Shipment = {
   /**
    * The importer asked its bank to finance the goods (types.ts FINANCING): the bank's decision, under its reference and
    * with the day the financing is repaid, recorded by the bank or by the importer from the bank's letter (`recordedBy`);
-   * under Murabaha, the bank's sale of the goods to the importer, before it releases the documents.
+   * under an Islamic financing, the bank's product and the day the importer's promise to purchase stands until, which
+   * the importer is reminded of (`promiseReminded`). The bank's sale is its own, concluded in its system: its one step
+   * on the file is passing the documents (the owner, audit 228 KTF-14).
    */
   financing?: { kind: Financing; at: string; by: string;
-    answer?: { granted: boolean; ref: string; at: string; by: string; recordedBy: string; due?: string; reason?: string };
-    sold?: { ref: string; at: string; by: string; recordedBy: string };
+    answer?: { granted: boolean; ref: string; at: string; by: string; recordedBy: string; due?: string; reason?: string; product?: FinancingProduct; promiseBy?: string };
+    promiseReminded?: string;
     /** what the seller is shown of it (view.ts): that the order is bought through the buyer's bank, never the bank's sale on
      * to the importer, so the bank's advice reads as its request for payment */
     seen?: "seller" };

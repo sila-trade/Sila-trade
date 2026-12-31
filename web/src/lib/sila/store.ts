@@ -400,7 +400,6 @@ export const dropInvoice = (a: Actor, ...args: Args<"dropInvoice">) => done("dro
 export const chooseSender = (a: Actor, ...args: Args<"chooseSender">) => done("chooseSender", a, ...args);
 export const askFinancing = (a: Actor, ...args: Args<"askFinancing">) => done("askFinancing", a, ...args);
 export const answerFinancing = (a: Actor, ...args: Args<"answerFinancing">) => done("answerFinancing", a, ...args);
-export const recordMurabahaSale = (a: Actor, ...args: Args<"recordMurabahaSale">) => done("recordMurabahaSale", a, ...args);
 export const cancelShipment = (a: Actor, ...args: Args<"cancelShipment">) => done("cancelShipment", a, ...args);
 export const sendCreditCancel = (a: Actor, ...args: Args<"sendCreditCancel">) => done("sendCreditCancel", a, ...args);
 export const answerCreditCancel = (a: Actor, ...args: Args<"answerCreditCancel">) => done("answerCreditCancel", a, ...args);

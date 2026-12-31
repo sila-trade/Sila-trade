@@ -5,7 +5,7 @@ import { creditOf, dealRow } from "./bank";
 import type { Doc, Shipment, State } from "./types";
 import { surrenderAsk } from "./bills";
 import { docIn, rowDoc } from "./rows";
-import { advanceReceivedOf, advanceSentOf, cancelAccepted, cancelAnswer, cancelSent, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingSold } from "./money";
+import { advanceReceivedOf, advanceSentOf, cancelAccepted, cancelAnswer, cancelSent, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, financingProduct, promiseBy } from "./money";
 import { catalogued } from "./catalogued";
 
 // What the cards for a file's single acts say (surrender.tsx, credit-cancel.tsx, financing.tsx, advance-payment.tsx):
@@ -72,13 +72,12 @@ export function financingWords(st: Pick<State, "orgs">, s: Shipment, viewer?: st
     where: !f ? undefined : !a ? (!s.bank ? renderBi(msg("acts.financingWords.1", { at: { date: f.at } }))
       : own ? renderBi(msg("acts.financingWords.2", { at: { date: f.at } })) : renderBi(msg("acts.financingWords.3", { bank: { org: s.bank, or: msg("part.yourBank") }, at: { date: f.at } }), { st }))
       : financingGranted(s) ? renderBi(msg("acts.financing.granted", { who: { key: own ? "you" : "other" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: a.ref ?? "" }, due: { date: a.due }, murabaha: { key: financingKind(s) === "murabaha" ? "yes" : "no" },
-        sold: { key: financingSold(s) ? "yes" : "no" }, imp: { org: s.importer }, contract: { code: financingSold(s)?.ref ?? "" }, on: { date: financingSold(s)?.at } }), { st })
+        product: { key: financingProduct(s) ?? "none" }, promise: { date: promiseBy(s) } }), { st })
       : renderBi(msg("acts.financing.declined", { who: { key: own ? "you" : "other" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: a.ref ?? "" }, reason: { code: trim(a.reason ?? "") } }), { st }),
     // the file's key fact: what was asked, and the bank's decision once it is in
     fact: !f ? undefined : !a ? kind : financingGranted(s) ? fragment(msg("acts.financingWords.4", { kind: { key: financingKind(s) === "murabaha" ? "murabaha" : "loan" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") }, ref: { code: a.ref ?? "" } }), { st }) : fragment(msg("acts.financingWords.5", { kind: { key: financingKind(s) === "murabaha" ? "murabaha" : "loan" }, bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
     decided: renderBi(msg("acts.financingWords.6", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
     letterFirst: renderBi(msg("acts.financingWords.7", { bank: { org: s.bank ?? "", or: msg("part.yourBank"), owns: true } }), { st }),
-    sold: renderBi(msg("acts.financingWords.8", { bank: { org: s.bank ?? "", or: msg("part.yourBank") } }), { st }),
     letterTitle: renderBi(msg("acts.financing.letterTitle", { bank: { org: s.bank ?? "", or: msg("part.yourBank"), owns: true } }), { st }),
   };
 }

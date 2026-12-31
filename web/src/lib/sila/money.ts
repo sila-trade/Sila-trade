@@ -33,7 +33,9 @@ export const financingGranted = (s: Pick<Shipment, "financing"> | undefined) => 
  * seller, shown only that the order is bought through the buyer's bank (view.ts). */
 export const financingShown = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.seen !== "seller";
 /** Under a Murabaha: the bank's sale of the goods to the importer, with its reference. */
-export const financingSold = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.sold;
+/** Under an Islamic financing, the bank's product and the day the importer's promise to purchase stands until. */
+export const financingProduct = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.answer?.granted ? s.financing.answer.product : undefined;
+export const promiseBy = (s: Pick<Shipment, "financing"> | undefined) => s?.financing?.answer?.granted ? s.financing.answer.promiseBy : undefined;
 
 // -- the credit's cancellation
 /** The importer's request to cancel the file's credit by agreement: the record. */

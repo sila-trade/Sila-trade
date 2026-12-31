@@ -4,13 +4,13 @@ import { counted, fragment, isMessage, msg, renderBi, type Msg, type Ref } from 
 import { agencyDecidesSaid } from "../agency";
 import { byHand, surrenderee } from "../parties";
 import { throughBanks, type BankAct, type BankActKind, type BankSet, type ChecklistItem, type Doc, type DocType, type Shipment, type State, type Ebl } from "../types";
-import { billForm, customsAt, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, transportDocType, billType, termsWords } from "../catalog";
+import { billForm, customsAt, docOn, docsNamed, dueWords, incotermOf, papersFor, sellerCarries, TRANSPORT_ITEMS, billType, termsWords } from "../catalog";
 import { askVsInvoice, bankGets, dealView, eucp, goodsInstructionSaid, originalsLast, type OriginalsStep, adviceSum, chargesOnImporter, creditNames, creditOf, docsGoneAway, docsGoneMsg, financedBy, refIn, heldOn, shortAsked, shortRef, bankActAlso, shortSentOf, instructionSaid, payBySaid, presentationDue, presentBy, returnFreeFrom, unpaidAdvice, unpaidCalls, unpaidInstruction, unpaidInstructionKind, askAnswered, actSaid, disposalSaid } from "../bank";
 import { setAtBank } from "./act-rules";
 import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankSaid, creditRequestSaid, heldNextSaid, releaseHow, tenorOff } from "../bank-words";
 import { fileTitled } from "../titles";
 import { billRevisedForGoods, guaranteeBankRef, importersBank, doAgainstSaid, endorsedMsg, eblOnRegister, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
-import { actsOf, bankReleaseOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, financingSold, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
+import { actsOf, bankReleaseOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
 import { byDue } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
@@ -26,7 +26,7 @@ import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
 import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
-import { awaitsVerification, bankCredit, bankJoined, bankKeepsGoods, byLink, canReclassify, collectedForBank, papersMissing, remindable } from "../policy";
+import { awaitsVerification, bankCredit, bankJoined, bankKeepsGoods, byLink, canReclassify, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
@@ -195,11 +195,9 @@ const collectsAtSeller = (s: Shipment) => { const r = incotermOf(s.incoterm).rul
 const releaseBody = (st: St, s: Shipment): Msg | undefined => { const x = setAtBank(st, s), said = x?.drawee, bank = x?.to;
     if (!x || !bank || !said?.pay) return undefined;
     const held = !!eblHeldDoc(st, s, bank), goods = holdingBank(s) === bank && !holdReleased(s);
-    // (financed: the importer signed the bank's trust receipt, or bought the goods under its Murabaha, and pays nothing
-    // now; the same act releases the goods consigned to the bank)
+    // (financed: the importer signed the bank's trust receipt, or agreed its Murabaha, and pays nothing now; the same act
+    // releases the goods consigned to the bank)
     const part2 = { goods: { key: goods ? "yes" : "no" }, held: { key: held ? "yes" : "no" } };
-    const sold = financedBy(s) === "murabaha" ? financingSold(s) : undefined;
-    if (sold) return joined([msg("lead.planOf.366", { ref: { code: sold.ref || "none" }, day: { date: sold.at } }), msg(held ? "lead.planOf.367" : "lead.planOf.368", part2)]);
     if (financedBy(s) === "trust_receipt") return joined([msg("lead.planOf.369", { day: { date: said.on ?? said.at } }), msg(held ? "lead.planOf.370" : "lead.planOf.371", part2)]);
     if (financedBy(s) || s.collection === "da") return undefined;
     return msg("plan.release.marked", { lc: { key: s.payment === "lc" ? "yes" : "no" }, day: { date: said.on ?? said.at }, ref: { code: said.ref ?? "" },
@@ -234,12 +232,6 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (the company the importer left the clearance to names the brokerage: one the importer appointed takes the shipment once
   // it accepts, one new to it the importer appoints first; one that declined, said first with its reason; Y3-d)
   "broker.name": (_st, s) => msg("lead.planOf.73", { name: { org: s.importer } }),
-  // (the bank's Murabaha sale: the goods it holds through the importer as its agent, taken against its guarantee, or the
-  // documents the importer agreed it on; the owner, 3 November; AAOIFI Shari'ah Standard No. 8)
-  "murabaha.sell": (st, s) => { if (collectedForBank(s) && guaranteeOf(s)) return msg("lead.planOf.329", { refIn: { code: (guaranteeOf(s)!.ref)?.trim() ?? "" } });
-    const x = setAtBank(st, s), bank = x?.to; if (!x?.drawee?.pay || !bank) return undefined;
-    const how = eblHeldDoc(st, s, bank) ? "ebl" : s.mode === "sea" && s.billKind !== "swb" ? "order" : "other";
-    return msg("lead.planOf.364", { refIn: { code: (financingAnswer(s)?.ref)?.trim() ?? "" }, part2: { msg: msg("plan.murabaha.held", { how: { key: how }, doc: { docType: transportDocType(s) } }) } }); },
   // (the importer marked the bank's request paid: when, its reference, and the release once the funds are in; the same
   // act releases the goods consigned to the bank; run K3 on Test, 10 November)
   "documents.release": (st, s) => releaseBody(st, s),
@@ -490,7 +482,8 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
   // (the importer says it paid at the bank: the bank confirms the funds and releases; URC 522 Art. 7)
   // (a draft accepted under documents against acceptance is no payment: the bank confirms the acceptance, URC 522 Art. 7;
   // manual run 24, 1 December: "Confirm Gulf Horizon Trading's payment" over an accepted draft)
-  "documents.release": (s, st) => ({ paid: { key: !(st && setAtBank(st, s)?.drawee?.pay) ? "no" : s.payment === "cad" && s.collection === "da" ? "accepted" : "yes" }, importer: { org: s.importer, owns: true } }),
+  // (financed, the importer signed the bank's trust receipt or agreed its Murabaha: nothing paid to confirm; audit 228 KTF-14)
+  "documents.release": (s, st) => ({ paid: { key: !(st && setAtBank(st, s)?.drawee?.pay) || financedBy(s) ? "no" : s.payment === "cad" && s.collection === "da" ? "accepted" : "yes" }, importer: { org: s.importer, owns: true } }),
   "originals.send": (s, st) => ({ importer: { org: (st && originalsOwed(st, s)?.to) || s.importer }, what: owedWords(s, st) }),
   "originals.receive": (s, st) => ({ what: owedWords(s, st) }),
   "goods.release": (s) => ({ importer: { org: s.importer } }),
@@ -523,7 +516,6 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
     const kind = k === "hold" ? (draft ? "draftHold" : "hold") : k === "amend" ? "amend" : k === "deliver" ? (ins?.drawee ? "drawee" : "deliver") : k === "protest" ? (draft ? "draftProtest" : "protest") : k === "return" ? (draft ? "draftReturn" : "return") : "other";
     return { kind: { key: kind }, to: { code: ins?.to ?? "" }, importer: { org: s.importer }, seller: { org: s.exporter } };
   },
-  "murabaha.sell": (s) => ({ buyer: { org: s.importer } }),
   "bl.amend": (s) => ({ doc: { docType: billForm(s, "BL") } }),
   "bank.link": (s, st) => ({ bank: { org: (st && bankToLink(st as Partial<Pick<State, "requests" | "orgs">>, s)) || s.bank || s.importer } }),
   "ebl.amendAsk": (s, st) => ({ issuer: { org: (st && eblToAmend(st, s)?.owner) || s.exporter } }),
@@ -814,7 +806,7 @@ function presentedLate(st: St, s: Shipment, org: string, w: LeadWords, now: numb
 
 /** The acts of the importer's financing with its bank (AAOIFI Shari'ah Standard No. 8; the bank's import loan): said as
  * the documents' payment to any party outside it. */
-const FINANCING_ACTS = ["credit.advise", "importer.honour", "murabaha.sell", "financing.answer"];
+const FINANCING_ACTS = ["credit.advise", "importer.honour", "financing.answer"];
 export function leadWords(st: St, s: Shipment, now: number, org: string): LeadWords {
   const l = leadAct(st, s, now, org), w = leadWordsOf(st, s, now, org, l);
   // (the collection over for the importer, the documents returned to the seller or released to another party: that is
@@ -984,7 +976,9 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number, 
     const astray = differs ? msg("plan.two", { a: { msg: differs }, b: { msg: msg("lead.transferOff.do", { proforma: { docType: "PROFORMA" } }) } }) : undefined;
     return astray && line ? msg("plan.two", { a: { msg: astray }, b: { msg: line } }) : astray ?? line; },
   // (the importer said it paid: the bank releases the documents once it has the funds; URC 522 Art. 7)
+  // (under Murabaha, the importer agreed the bank's sale: the bank then releases the documents; audit 228 KTF-14)
   "documents.release": (st, s, org) => { const x = importerSeat(s, org) ? setAtBank(st, s) : undefined, said = x?.drawee; if (!x || !said?.pay) return undefined;
+    if (financedBy(s) === "murabaha") return msg("plan.murabaha.agreed", { day: { date: said.on ?? said.at }, hasRef: { key: said.ref ? "yes" : "no" }, ref: { code: said.ref ?? "" } });
     return msg("plan.release.paid", { day: { date: said.on ?? said.at }, hasRef: { key: said.ref ? "yes" : "no" }, ref: { code: said.ref ?? "" }, da: { key: s.collection === "da" ? "yes" : "no" } }); },
   // (the seller, its documents in: they go to the importer's bank for collection once it takes it on, the one the importer
   // names if none is yet; URC 522 Art. 1(c), 4(a))
@@ -1004,9 +998,6 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number, 
     const viaBank = originalsRecord(s)?.how === "bank" && !!s.bank, gave = !!actsOf(setAtBank(st, s))?.some((k) => k.kind === "released") || originalsAt(st, s) === "importer";
     return msg("lead.planOf.554", { endorsed: { msg: endorsedMsg(st, s, true) }, named: { key: "yes" }, name: { org: collector, role: true }, anOriginal: { msg: anOriginal() }, gave: { key: gave ? "yes" : "no" }, via: { key: viaBank ? "bank" : "other" }, releasedBy: { org: s.bank ?? s.importer } }); },
 
-  // (the importer agreed the bank's Murabaha sale: the bank records it, then releases the documents)
-  "murabaha.sell": (st, s, org) => { const said = importerSeat(s, org) ? setAtBank(st, s)?.drawee : undefined; if (!said?.pay) return undefined;
-    return msg("plan.murabaha.agreed", { day: { date: said.on ?? said.at }, hasRef: { key: said.ref ? "yes" : "no" }, ref: { code: said.ref ?? "" } }); },
   // (the seller instructed the bank on the documents unpaid: it acts on it and records it)
   // (none given, the bank acts on the one its collection instruction gave: what it recorded, and what the seller may still
   // tell it; URC 522 Art. 26(c)(iii))
@@ -1620,11 +1611,6 @@ const DONE: Record<string, (s: Shipment, st: St, to: string, by: string, now?: n
     }
     return to === s.exporter && granted && kind === "murabaha" && orderAnswer(s) === "accepted" && st.orgs?.[s.exporter]
       ? { title: msg("notice.answerFinancing.1", { file: { code: s.id } }), body: msg("notice.answerFinancing.2", { imp: { org: s.importer, owns: true }, lc: { key: s.payment === "lc" ? "yes" : "no" }, credit: { docType: "LC" } }), mail: "update" } : null;
-  },
-  "murabaha.sell": (s, st, to) => {
-    const sold = financingSold(s), bank = s.bank;
-    if (!sold || !bank || !importerSeat(s, to) || sold.recordedBy !== bank) return null;
-    return { title: msg("notice.recordMurabahaSale.1", { bank: { org: bank }, file: { code: s.id } }), body: msg("notice.recordMurabahaSale.2", { part2: { code: (sold.ref)?.trim() ?? "" } }), mail: "update", href: `/trade/shipment/?id=${s.id}` };
   },
   // (the credit asked of the bank: it hears it from the importer's request for it, the documents it asks of the bank, as
   // every document asked is told: actions.ts shareWithBank)

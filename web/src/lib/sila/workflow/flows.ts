@@ -270,8 +270,6 @@ export const EVENTS: Record<string, string> = {
   "financing:asked": "the importer asked its bank for financing",
   "financing:answered": "the bank decided the financing asked",
   "financing:granted": "the bank granted the financing",
-  "financing:sold": "under Murabaha, the bank sold the goods to the importer",
-  "financing:clear": "nothing of the financing holds the documents (under Murabaha, the goods are sold to the importer)",
   "broker:asked": "the importer asked its broker to take the shipment on, or signed its first appointment",
   "broker:named": "the broker is the importer's to appoint (named by the party it left the clearance to, where it left it)",
   "broker:joined": "the brokerage the importer invited by e-mail is on Sila",

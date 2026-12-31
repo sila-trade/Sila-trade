@@ -16,7 +16,7 @@ import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIss
 import { amendmentAsked, askingBank, docIn, refusingBank, requestOpened, rowDoc, rowDocId } from "../rows";
 import { importerSeat, billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
 import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
-import { financingAnswer, financingGranted, financingKind, financingOf, financingSold, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, furtherSellers, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
+import { financingAnswer, financingGranted, financingOf, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, furtherSellers, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
 /**
  * What a file shows has happened, as the events the orders (flows.ts) are written in. Read from the state at a moment;
@@ -54,8 +54,8 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (the broker the file waits for has it once it accepted: a file put to another broker is the new one's from its answer)
   const awaited = brokerAwaited(s);
   if (s.broker && (!awaited || awaited === s.broker)) e.add("broker:in");
-  // (the importer's financing: asked, decided, and under Murabaha the goods sold to it; the documents are released once
-  // nothing of the financing holds them: policy.ts saleBeforeRelease)
+  // (the importer's financing: asked and decided; under Murabaha the bank's one step is passing the documents, its sale
+  // concluded in its own system: the owner, audit 228 KTF-14)
   const fin = financingOf(s);
   // (asked of a bank once one is named: chosen at opening, it waits for the bank; audit R3-1-008)
   if (fin && s.bank) e.add("financing:asked");
@@ -66,8 +66,6 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (none asked, or the bank decided it: what a collecting bank decides before it takes the collection on)
   if (!fin || financingAnswer(s)) e.add("financing:decided");
   if (financingGranted(s)) e.add("financing:granted");
-  if (financingSold(s)) e.add("financing:sold");
-  if (!(financingKind(s) === "murabaha" && financingGranted(s) && !financingSold(s))) e.add("financing:clear");
   // (the brokerage asked: the shipment put to it, or its first appointment signed and waiting for its answer)
   if (brokerAsked(st, s)) e.add("broker:asked");
   // (the brokerage is the importer's to appoint: nobody else names it, or the party it left the clearance to named it)
@@ -350,7 +348,7 @@ export function recorded(ev: string, types: string[]): boolean {
   // (a further supplier's own deal, by its company: audit SCN-007)
   if (k === "deal") { const [what, who] = v.split("@"); return ["proforma", "paid", "received"].includes(what) && !!who; }
   if (k === "bank") return ["named", "taken", "received", "paper"].includes(v) || (BANK_ACTS as readonly string[]).includes(v);
-  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:decided", "financing:granted", "financing:sold", "financing:clear", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "documents:refused", "draft:unaccepted", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "goods:to-release", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
+  return ["broker:in", "broker:asked", "broker:named", "broker:joined", "financing:asked", "financing:answered", "financing:decided", "financing:granted", "credit:asked", "credit:in", "advance:said", "advance:received", "bill:in", "terms:given", "set:sent", "importer:honoured", "importer:refused", "documents:refused", "draft:unaccepted", "draft:refused", "draft:held", "unpaid:advised", "unpaid:instructed", "unpaid:to-act", "unpaid:acted", "unpaid:held", "unpaid:paid", "delivered:free", "collection:over", "collection:ended", "ebl:none", "ebl:paper-asked", "originals:back", "goods:kept", "goods:instructed", "goods:to-release", "refusal:returning", "refusal:instructions", "refusal:acted", "refusal:held", "waiver:answered", "credit:returned", "set:again", "customs:reviewed", "ebl:to-seller-bank", "told:ready", "decl:draft", "decl:approved", "decl:filed"].includes(ev);
 }
 
 /** The choices a file was opened with, as the orders read them (flows.ts, where the file's steps read them too). */
