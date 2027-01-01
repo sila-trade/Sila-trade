@@ -19,14 +19,10 @@ that holds the rule over every case; no example tests. Card ids are the audit's 
    against each other, and the bank sees the same results as the other parties (t4-08). Reverses audit 228 KTF-06.
 8. "Send documents" is a general tool: any document on the file, or a new upload, to any party on the file (t3-03).
 
-## Open: one point for the owner
-
-- t3-04 / R6, clearance left to the supplier. The R6 comment: the supplier sends the link, the broker accepts or
-  declines, the importer's choice does not matter once it left clearance to the supplier. The later "Fix it" on t3-04
-  took my card, which also had the importer's brokers first and the importer told. Proposed, per R6: the supplier names
-  the broker (by link if off Sila); the broker accepts or declines; if it has not registered within 3 working days, the
-  supplier is told and names another; no "importer's brokers first". The importer only signs the broker's authorization,
-  because customs takes it from the goods owner (GCC Common Customs Law Arts. 110-111).
+9. Clearance left to the supplier (R6, t3-04; decided 1 January): the supplier names the broker (from its link if it
+   is not on Sila); the broker accepts or declines; if it has not registered within 3 working days, the supplier is told
+   and names another; no "importer's brokers first" list. The importer only signs the broker's authorization, because
+   customs takes it from the goods owner (GCC Common Customs Law Arts. 110-111).
 
 ## Work, in order
 
@@ -45,7 +41,7 @@ that holds the rule over every case; no example tests. Card ids are the audit's 
 - Each broker keeps its own record of an off-Sila client; once the client registers it sees all its brokers' files and
   its own verified details apply to all (t2-02, Q2).
 - After an authorization ends, the broker keeps read-only access to the files it worked (t2-03, Q3).
-- Clearance by the supplier, per the open point above (t3-04, t3-19, R6).
+- Clearance by the supplier, decision 9 (t3-04, t3-19, R6).
 - The importer's consent to customs survives a broker declining (t3-01).
 - Record client asks the registered address from the same company facts as registration (t5-23); its field checks give
   the reason (t2-17); the importer's customs code shown and correctable (t2-16); one name per identifier and per document
