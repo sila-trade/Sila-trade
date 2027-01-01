@@ -49,7 +49,12 @@ export const NOT_ACCEPTED: { type: "ATA"; source: { by: string; at: string } }[]
  */
 export const HOLIDAY_SOURCES = {
   cbk2026: { by: { en: "Central Bank of Kuwait, holiday announcements, matching the Civil Service Commission's circulars", ar: "بنك الكويت المركزي، إعلانات العطل، المطابقة لتعاميم ديوان الخدمة المدنية" }, at: "2026-01-01", url: "https://www.cbk.gov.kw" },
-  cabinet2027: { by: { en: "The Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026", ar: "مجلس الوزراء، 8 ديسمبر 2026؛ تعميما ديوان الخدمة المدنية 15 و16 لسنة 2026" }, at: "2026-12-08" },
+  cabinet2027: { by: { en: "The Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026", ar: "مجلس الوزراء، 8 ديسمبر 2026؛ تعميما ديوان الخدمة المدنية 15 و16 لسنة 2026" }, at: "2026-12-08",
+    url: "https://cmgs.gov.kw/Weekly-Statement?enc=4RGEe7KxNYh2o8DQq7N9Lw%3D%3D" },
+  // (the days the law sets, on their own dates: the Cabinet's session of 8 December 2026 didn't announce them, and any day
+  // in lieu waits on its decision: audit run 2, t6-13)
+  labour2010: { by: { en: "Law 6 of 2010 on labour in the private sector, Art. 68 (Kuwait Al-Youm 963, 21 February 2010)", ar: "القانون رقم 6 لسنة 2010 في شأن العمل في القطاع الأهلي، المادة 68 (الكويت اليوم 963، 21 فبراير 2010)" }, at: "2010-02-21",
+    url: "https://www.manpower.gov.kw/docs/LaborLaw/Labor_Law_Eng.pdf" },
   nbk2027: { by: { en: "National Bank of Kuwait, 2027 List of Bank Holidays in Kuwait", ar: "بنك الكويت الوطني، قائمة عطل البنوك في الكويت لعام 2027" }, at: "2026-12-15" },
 } as const;
 export const HOLIDAYS: { day: string; name: Bi; /** who announced it, and when it was read (audit 228 KTF-03) */ source: keyof typeof HOLIDAY_SOURCES;
@@ -70,12 +75,13 @@ export const HOLIDAYS: { day: string; name: Bi; /** who announced it, and when i
   { day: "2026-05-31", name: { en: "Eid al-Adha holiday", ar: "عطلة عيد الأضحى" }, source: "cbk2026" },
   { day: "2026-06-16", name: { en: "Hijri New Year", ar: "رأس السنة الهجرية" }, source: "cbk2026" },
   { day: "2026-08-27", name: { en: "The Prophet's Birthday", ar: "المولد النبوي الشريف" }, source: "cbk2026" },
-  { day: "2027-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" }, source: "cabinet2027" },
-  // (the Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026; NBK's 2027 bank holidays)
+  { day: "2027-01-01", name: { en: "New Year's Day", ar: "رأس السنة الميلادية" }, source: "labour2010" },
+  // (the Cabinet, 8 December 2026, and Civil Service Commission circulars 15 and 16 of 2026, for the days in lieu; the law
+  // for National Day and Liberation Day on their own dates)
   { day: "2027-01-03", name: { en: "New Year's Day, in lieu of Friday 1 January", ar: "رأس السنة الميلادية، بدلاً من الجمعة 1 يناير" }, source: "cabinet2027" },
   { day: "2027-01-07", name: { en: "Isra' and Mi'raj, in lieu of Tuesday 5 January", ar: "ذكرى الإسراء والمعراج، بدلاً من الثلاثاء 5 يناير" }, source: "cabinet2027" },
-  { day: "2027-02-25", name: { en: "National Day", ar: "العيد الوطني" }, source: "cabinet2027" },
-  { day: "2027-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" }, source: "cabinet2027" },
+  { day: "2027-02-25", name: { en: "National Day", ar: "العيد الوطني" }, source: "labour2010" },
+  { day: "2027-02-26", name: { en: "Liberation Day", ar: "عيد التحرير" }, source: "labour2010" },
   // (NBK, "2027 List of Bank Holidays in Kuwait", 15 December 2026: in lieu of Friday 26 February; the Cabinet hasn't
   // announced it for the government)
   { day: "2027-02-28", name: { en: "Liberation Day, in lieu of Friday 26 February", ar: "عيد التحرير، بدلاً من الجمعة 26 فبراير" }, banks: true, source: "nbk2027" },

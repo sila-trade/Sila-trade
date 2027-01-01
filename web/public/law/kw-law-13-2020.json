@@ -6,7 +6,12 @@
 "official": false,
 "sha256": "6fa7f3aa110316f9195c14f0b5ee80ab36cd0f96975e9045f5690959565034dd",
 "read": "2026-10-12",
-"note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+"note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+"publication": {
+"in": "Kuwait Al-Youm",
+"issue": "1499",
+"date": "2020-09-06"
+}
 },
 "provisions": [
 {

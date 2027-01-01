@@ -198,7 +198,8 @@ describe("the registry's connections", () => {
 
   it("an instrument on a host the regulation watcher reads from anywhere isn't marked as answering only from Kuwait (round 2, FA-107)", () => {
     const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
-    const read = new Set(SOURCES.filter((x) => !x.kuwaitOnly).map((x) => host(x.url)));
+    // (a source whose content the watcher reads; a link checked for answering proves nothing of its host: audit run 2, t6-12)
+    const read = new Set(SOURCES.filter((x) => !x.kuwaitOnly && x.kind !== "link").map((x) => host(x.url)));
     expect(INSTRUMENTS.filter((i) => i.kuwaitOnly && read.has(host(i.source))).map((i) => i.id)).toEqual([]);
   });
 

@@ -6,7 +6,13 @@
 "official": false,
 "sha256": "c344c885e339e78d9b5efa69bdbbe04388617b37fe8f1351205ea5d7a3d3d01d",
 "read": "2026-10-12",
-"note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text. Arts. 2 and 3 as Decree-Law 148/2025 replaced them (in force on publication in the Official Gazette, 2 November 2025), the decree's text as Al-Anba published it on 3 November 2025 (https://www.alanba.com.kw/1330866, read 2026-10-26, sha256 8ac193783a6a546da7330abb6eeea68e4f1a172ca33ddd9c2f9c42bcb6f3e6ca): the 2014 exclusions (personal status, real estate, negotiable notes and bills of exchange, documents another law regulates) are gone."
+"note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text. Arts. 2 and 3 as Decree-Law 148/2025 replaced them (in force on publication in the Official Gazette, 2 November 2025), the decree's text as Al-Anba published it on 3 November 2025 (https://www.alanba.com.kw/1330866, read 2026-10-26, sha256 8ac193783a6a546da7330abb6eeea68e4f1a172ca33ddd9c2f9c42bcb6f3e6ca): the 2014 exclusions (personal status, real estate, negotiable notes and bills of exchange, documents another law regulates) are gone.",
+"publication": {
+"in": "Kuwait Al-Youm",
+"issue": "1172",
+"date": "2014-02-23",
+"url": "https://www.moj.gov.kw/AR/Documents/MojDocs/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%2020%20%D9%84%D8%B3%D9%86%D8%A9%202014%20%D8%A8%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D9%85%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A%D8%A9.pdf"
+}
 },
 "provisions": [
 {

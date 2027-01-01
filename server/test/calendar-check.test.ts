@@ -21,6 +21,11 @@ describe("the bank holidays", () => {
       expect(src.at, h.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
+  it("each source links the decision, law or list it is read from, but those whose own link is still to find", () => {
+    // (audit run 2, t6-13: a day cites what announced it; the two below are named in docs/build/AZ2-PART7-GAPS.md)
+    const own = (u?: string) => { try { return !!u && !["", "/"].includes(new URL(u).pathname); } catch { return false; } };
+    expect(Object.entries(HOLIDAY_SOURCES).filter(([, x]) => !own((x as { url?: string }).url)).map(([k]) => k).sort()).toEqual(["cbk2026", "nbk2027"]);
+  });
   it("is red exactly while an unconfirmed holiday falls within 60 days", () => {
     const days = HOLIDAYS.map((h) => h.day).sort();
     const from = Date.parse(`${days[0]}T09:00:00Z`) - 90 * DAY, to = Date.parse(`${days[days.length - 1]}T09:00:00Z`) + 10 * DAY;

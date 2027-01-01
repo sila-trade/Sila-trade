@@ -6,7 +6,13 @@
 "official": false,
 "sha256": "a09537347b5bf0e9fbfdee96aa87b65601cc8d3c9635f1ade7e93da6f7c580d0",
 "read": "2026-10-12",
-"note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+"note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+"publication": {
+"in": "Kuwait Al-Youm",
+"issue": "1136",
+"date": "2013-06-16",
+"url": "https://www.pafn.gov.kw/assets/images/Uploads/2021428152558.pdf"
+}
 },
 "provisions": [
 {

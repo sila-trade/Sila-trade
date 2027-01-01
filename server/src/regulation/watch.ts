@@ -15,7 +15,8 @@ import { OPERATOR } from "@core/gov";
 // rules rest on, and compares the part of the page that carries its content with what it read last time. A change
 // goes to Sila's reviewer through the rules (`regulationChanged`), with the lines the page says now and no longer says;
 // the reviewer decides what it means for Sila's rules. The first read of a source is its baseline. A source that can't
-// be read keeps its last good text, with the error noted and shown, and is tried again sooner.
+// be read keeps its last good text, with the error noted and shown, and is tried again sooner. An act cited without its
+// text is checked by its link only, on the same round: one that stops answering is shown with its error.
 
 const SYSTEM = systemCaller();
 type Log = { info: (o: object, m?: string) => void; warn: (o: object, m?: string) => void };
@@ -109,10 +110,12 @@ export async function checkSources(pool: Pool, ctx: RegulationCtx, log: Log, for
     if (ctx.waiting?.has(s.id) || (!force && !due(was, ctx.everyHours))) continue;
     const url = ctx.urlOf(s);
     try {
-      const got = await ctx.get(url, { maxBytes: 32 * 1024 * 1024, timeoutMs: 90_000, accept: s.kind === "file" ? "*/*" : "text/html, application/xhtml+xml" });
+      const got = await ctx.get(url, { maxBytes: 32 * 1024 * 1024, timeoutMs: 90_000, accept: s.kind === "file" || s.kind === "link" ? "*/*" : "text/html, application/xhtml+xml" });
       if (got.status !== 200) throw new Error(`${got.status} from ${new URL(got.url).host}`);
       let text: string, digest: string;
-      if (s.kind === "file") { text = ""; digest = sha(got.body); }
+      // (a link is checked for answering only: what its page says is its publisher's, never a change to review)
+      if (s.kind === "link") { text = ""; digest = "answers"; }
+      else if (s.kind === "file") { text = ""; digest = sha(got.body); }
       else {
         const content = contentOf(pageLines(got.body.toString("utf8")), s);
         if (!content) throw new Error("the page's layout changed: where its content starts or ends wasn't found");
