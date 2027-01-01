@@ -11,7 +11,7 @@ import { catalogued } from "./catalogued";
 import { signAppointmentWords } from "./org-words";
 import type { PageBlock } from "./page";
 import { PERIODS } from "./periods";
-import { planBi, planFor } from "./plan";
+import { planBi, planInEnglish } from "./plan";
 import { holdsEbl, openFor, papersMissing, papersWhy } from "./policy";
 import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./requests-card";
 import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords } from "./requests-words";
@@ -22,6 +22,7 @@ import { docsOn } from "./view";
 import { billIssuer, eblConcerns } from "./bills";
 import { isCancelled } from "./stage";
 import { actsOf, holdingBank, replacementOf } from "./money";
+import { actsRead } from "./workflow/acts";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -35,7 +36,7 @@ type Row = NonNullable<PageBlock["rows"]>[number];
 /** The plan's words for a file in both languages, as the file leads with them (plan.ts). */
 const stepOf = (s: Shipment, me: Me, now: number) => planBi(s, me, now);
 /** The file's next step as the reader's plan has it (plan.ts), in English: whose it is and its tone. */
-const planEn = (s: Shipment, me: Me, now: number) => planFor(s, me, now, { L: (x) => x.en, lang: "en", tx: (e) => e });
+const planEn = (s: Shipment, me: Me, now: number) => planInEnglish(s, me, now);
 /** Whether the file's next step is this person's: listed under "Needs you" (desk-card.ts yours). */
 const isYours = (s: Shipment, me: Me, now: number) => yours(planEn(s, me, now));
 
@@ -92,6 +93,10 @@ function bankBlocks(me: Me, now: number): PageBlock[] {
  * and the documents due.
  */
 export function deskPage(me: Me, now: number): PageBlock[] {
+  // (each file's acts and the reader's lead on it worked out once for the whole desk: acts.ts actsRead, audit run 2 t8-01)
+  return actsRead(() => deskPageOf(me, now));
+}
+function deskPageOf(me: Me, now: number): PageBlock[] {
   const st = me.st, org = me.org;
   const titles: PageBlock = { id: "the eBLs", shown: false };
   if (org.kind === "bank") {

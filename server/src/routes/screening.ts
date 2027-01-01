@@ -34,7 +34,7 @@ export function screeningRoutes(app: FastifyInstance, pool: Pool, config: Config
   route("POST", "/api/screening/run", async (req, reply) => {
     const w = await admin(req, true);
     if (!screening) throw new HttpError(409, "screening_off");
-    const r = await inWorker(pool, `screening:${w.kind === "seat" ? w.person.id : ""}:${requestOf(req)}`, { job: "screening" }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
+    const r = await inWorker(pool, `screening:${w.kind === "seat" ? w.person.id : ""}:${requestOf(req)}`, { job: "screening", org: w.viewer.org, by: `staff:${w.kind === "seat" ? w.person.id : ""}` }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
     if (!r.done) return notYet(reply, { working: true });
     return { on: true, ...(r.result as object), ...(await screeningStatus(pool)) };
   });

@@ -5,7 +5,7 @@ import { EXCISE, HOME, isHome } from "./home";
 import { listBi, unitIn, type Bi, type Lang, listIn } from "../i18n";
 import { DUTY_BASIS, inSentence } from "./exemptions";
 import { CARRIAGE_TYPES, COUNTRY, GCC, docNamed, docOn, incotermOf, PACKAGE_KINDS, paymentOf, POSTS, termsOf, termsWords, TRANSPORT_ITEMS } from "./catalog";
-import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, goodsOrigins, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, shippedInvoice } from "./engine";
+import { agentRoleOf, certifiedWeight, docOf, makers, goodsLines, goodsOrigins, hash, inParts, invoiceCurrency, isAsk, repairAdded, lotsOf, lotsTotal, originClaims, paidAtEntry, partDocs, producerOf, shippedInvoice } from "./engine";
 export { paidAtEntry } from "./engine";
 import { CUSTOMS, govNeeds, govUses } from "./gov";
 import { placeInArabic } from "./places";
@@ -616,4 +616,23 @@ export function codesBlockedWhy(st: State, s: Shipment): Bi | undefined {
   return undefined;
 }
 export const codesBlocked = (st: State, s: Shipment): boolean => !!codesBlockedWhy(st, s);
+
+/** What one line of the declaration shows beside its goods that the broker has to look at (the sheet marks each). */
+export type SheetLineNeeds = { code: boolean; producer: boolean; rate: boolean; claim: boolean };
+/**
+ * The declaration's lines as the sheet lists them, a page at a time (audit run 2 t8-09: 5,000 lines drawn whole took 6
+ * to 12 seconds): those the broker has to look at first, then the rest, each in the invoice's order and keeping its
+ * number there (`at`). A line to look at is one its row marks: a tariff code that isn't twelve digits, a producer owed
+ * and not stated, a duty the estimate can't state (no tariff line, a specific or postponed rate) or an origin claim its
+ * certificate doesn't bear out. From the sheet's own estimate, packing and producers, as it draws them.
+ */
+export function sheetLineOrder(s: Shipment, lines: Pick<Line, "hs" | "part">[], drawn: { est: ReturnType<typeof sheetDuty>; packed: ReturnType<typeof packedLines>; producer: ReturnType<typeof producerOf> }): { at: number; needs?: SheetLineNeeds }[] {
+  const all = lines.map((l, at) => {
+    const e = drawn.est.each[at];
+    const needs: SheetLineNeeds = { code: l.hs.length !== 12, producer: !drawn.producer(l, at) && producerOwed(s, drawn.packed.lines[at]?.packages),
+      rate: !!e && !e.free && (!e.tariff || !!e.specific || !!e.postponed), claim: !!e?.claimFails };
+    return { at, ...(Object.values(needs).some(Boolean) ? { needs } : {}) };
+  });
+  return [...all.filter((x) => x.needs), ...all.filter((x) => !x.needs)];
+}
 export const sheetRows = (st: State, s: Shipment, broker: Org, w: Words) => atRates(declRates(s), () => sheetRowsNow(st, s, broker, w));

@@ -14,6 +14,8 @@ import { readerSourcesHash } from "../../scripts/reader-sources.mjs";
 import { readWithRules, titleIn, TURNED, Unreadable, type Scanning } from "./rules";
 import type { PdfText } from "./text";
 import { LEASE, whileLeased } from "../ops/lease";
+import { LANES } from "../ops/jobs";
+import { forCompany } from "../ops/turns";
 
 // The reader in Sila (research/21, docs/adr/0012). Sila's own reader reads a PDF's text, or a scan's through Sila's
 // OCR, by fixed rules on its server (reader/rules.ts: nothing leaves it) onto the sender's form for every type, unless
@@ -178,13 +180,25 @@ export async function drainReads(pool: Pool, r: ReaderCtx | null, log: Log, max 
   for (; n < max; n++) {
     // (Sila's own measuring waits for what a sender is waiting on: a file read for a form, a set to download; audit 228
     // KRD-17. The worker's tick brings it back.)
-    if ((await pool.query("select 1 from outbox where kind = 'job' and status = 'pending' and next_at <= now() limit 1")).rowCount) break;
-    const row = (await pool.query<{ id: number; ref: string; attempts: number }>(
-      `update outbox set status = 'working', attempts = attempts + 1, next_at = ${LEASE} where id = (select id from outbox where kind = 'reader' and status in ('pending', 'working') and attempts < 6 and next_at <= now() order by id limit 1 for update skip locked) returning id, ref, attempts`)).rows[0];
+    // (a document read for a form or a declaration's number waits on nothing of Sila's own: ops/jobs.ts LANES)
+    if ((await pool.query("select 1 from outbox where kind = 'job' and status = 'pending' and next_at <= now() and payload->>'job' = any($1) limit 1", [LANES.read])).rowCount) break;
+    // (fair between companies, as the worker's jobs are, audit run 2 t8-03: the first waiting document of every company
+    // before anyone's second, among firsts the company served longest ago; a document queued before companies were
+    // named is its own)
+    const row = (await pool.query<{ id: number; ref: string; attempts: number; queue: string }>(
+      `with waiting as (select id, next_at, coalesce(payload->>'org', id::text) as c, row_number() over (partition by coalesce(payload->>'org', id::text) order by id) as k
+          from outbox where kind = 'reader' and status in ('pending', 'working') and attempts < 6),
+        served as (select coalesce(payload->>'org', id::text) as c, max(case when status = 'working' then now() else sent_at end) as at
+          from outbox where kind = 'reader' and status in ('working', 'sent', 'skipped', 'failed') group by 1)
+      update outbox set status = 'working', attempts = attempts + 1, next_at = ${LEASE}
+        where id = (select o.id from outbox o join waiting using (id) left join served using (c) where waiting.next_at <= now()
+          order by waiting.k, served.at nulls first, o.id limit 1 for update of o skip locked)
+        returning id, ref, attempts, coalesce(payload->>'org', id::text) as queue`)).rows[0];
     if (!row) break;
     try {
-      // (held while it runs, a minute at a time: ops/lease.ts, FB-109)
-      const code = await whileLeased(pool, row.id, () => measure(pool, r, row.ref));
+      // (held while it runs, a minute at a time: ops/lease.ts, FB-109; as its company's work, in that company's turns of
+      // the OCR: ops/turns.ts)
+      const code = await whileLeased(pool, row.id, () => forCompany(row.queue, () => measure(pool, r, row.ref)));
       await pool.query("update outbox set status = $2, sent_at = now(), last_error = null, payload = payload || $3 where id = $1", [row.id, code === "OFF" ? "skipped" : "sent", { code }]);
       if (code !== "OFF") log.info({ doc: row.ref, code }, "reader");
     } catch (e) {

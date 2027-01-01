@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { companyNow, Turns } from "../ops/turns";
 import { arabicText, failedForNow, linesOf, OcrFailed, readingOrder, rightToLeftPage, wordsOf, type PdfText, type TextLine, type Word } from "./text";
 
 // Sila's own OCR, on the server it runs on (nothing leaves it): Tesseract 5 reads each page image twice, with its
@@ -13,7 +14,7 @@ import { arabicText, failedForNow, linesOf, OcrFailed, readingOrder, rightToLeft
 // generative model: an engine that writes out what it believes is on the page can give a clean, wrong value.
 //
 // Uploaded files are untrusted: the page is drawn by poppler and read by Tesseract as separate processes, as Sila's
-// user, without a shell, each within a time limit, one file at a time.
+// user, without a shell, each within a time limit, one page at a time, in turns between companies (ops/turns.ts).
 
 /** pixels per inch a PDF page is drawn at: small print in Arabic needs about 300 */
 const DPI = 300;
@@ -65,9 +66,10 @@ let probed: Promise<boolean> | undefined;
 export const engineHere = () => (probed ??= Promise.all([run("tesseract", ["--list-langs"], 10_000), run("pdftoppm", ["-v"], 10_000).catch((e: { stderr?: string }) => { if (e instanceof OcrFailed) throw e; return e.stderr ?? ""; })])
   .then(([langs]) => /\bara\b/.test(langs) && /\beng\b/.test(langs)).catch((e) => { if (failedForNow(e)) { probed = undefined; throw e; } return false; }));
 
-/** one file at a time: the engine's memory (about 150 MB a page) stays within a small server's */
-let queue: Promise<unknown> = Promise.resolve();
-const oneAtATime = <T>(f: () => Promise<T>): Promise<T> => { const p = queue.then(f, f); queue = p.catch(() => {}); return p; };
+/** one page at a time: the engine's memory (about 150 MB a page) stays within a small server's; the pages in turns
+ * between the companies whose documents are read, so a company's long file never holds another's (audit run 2 t8-03) */
+const pages = new Turns();
+const onePage = <T>(f: () => Promise<T>): Promise<T> => pages.run(companyNow(), f);
 
 /** A word as Tesseract gives it (a TSV row of level 5): its box in the image's pixels, from the top left. */
 /** `run`: the PDF's own piece of text the word was split from (ownWords), its words one run in their order */
@@ -331,27 +333,28 @@ async function readImage(file: string): Promise<{ ar: Seen[]; en: Seen[] }> {
  */
 export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: Word[][]; sizes: { w: number; h: number }[] }): Promise<PdfText | null> {
   if (!(await engineHere())) throw new OcrFailed("Sila's OCR isn't on this machine");
-  return oneAtATime(async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "sila-ocr-"));
-    try {
-      const isPdf = bytes.subarray(0, 5).toString("latin1") === "%PDF-";
-      const lines: TextLine[] = [], turned: number[] = [];
-      if (isPdf) {
-        await fs.writeFile(path.join(dir, "in.pdf"), bytes);
-        const want = (pages?.length ? pages : Array.from({ length: own?.sizes.length ?? MAX_PAGES }, (_, i) => i + 1)).slice(0, MAX_PAGES);
-        for (const p of want) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "sila-ocr-"));
+  try {
+    const isPdf = bytes.subarray(0, 5).toString("latin1") === "%PDF-";
+    const lines: TextLine[] = [], turned: number[] = [];
+    if (isPdf) {
+      await fs.writeFile(path.join(dir, "in.pdf"), bytes);
+      const want = (pages?.length ? pages : Array.from({ length: own?.sizes.length ?? MAX_PAGES }, (_, i) => i + 1)).slice(0, MAX_PAGES);
+      for (const p of want) {
+        // (each page drawn and read in its turn: onePage)
+        const went = await onePage(async (): Promise<"stop" | undefined> => {
           const out = path.join(dir, `p${p}`);
           // (a PDF whose own reading gave no page sizes is asked its page's size first: never drawn at full size
           // whatever the page, as a 2,000-point page at 300 dpi took the server's memory; audit CR2-004)
           const pt = own?.sizes[p - 1] ?? await pageSize(path.join(dir, "in.pdf"), p);
-          try { await run("pdftoppm", [...(pt ? drawSize(pt) : ["-scale-to", String(MAX_SIDE)]), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch (e) { if (failedForNow(e)) throw e; if (!own) break; continue; }
+          try { await run("pdftoppm", [...(pt ? drawSize(pt) : ["-scale-to", String(MAX_SIDE)]), "-gray", "-png", "-f", String(p), "-l", String(p), "-singlefile", path.join(dir, "in.pdf"), out]); } catch (e) { if (failedForNow(e)) throw e; return own ? undefined : "stop"; }
           const drawn = await fs.readFile(`${out}.png`).catch(() => null);
-          if (!drawn || !pngSize(drawn)) continue;
+          if (!drawn || !pngSize(drawn)) return;
           // (a page with no text of its own is a scan, perhaps turned on its side or upside down, perhaps a little)
           const scan = !(pt && own?.raw[p - 1]?.length);
           if (scan) { if (!(await upright(`${out}.png`))) turned.push(p); await level(`${out}.png`); }
           const size = pngSize(await fs.readFile(`${out}.png`));
-          if (!size) continue;
+          if (!size) return;
           // (a page drawn without its size known is taken as an A4 page: its long side 842 points; a page turned a
           // quarter measured along its long side)
           const k = pt ? Math.max(size.w, size.h) / Math.max(pt.w, pt.h) : Math.max(size.w, size.h) / 842;
@@ -360,36 +363,37 @@ export async function engineText(bytes: Buffer, pages?: number[], own?: { raw: W
           const { ar, en } = await readImage(`${out}.png`);
           lines.push(...asLines(p, stored.length ? checked(ar, en, stored) : merged(ar, en), k, size.h, size.w));
           await fs.rm(`${out}.png`, { force: true });
-        }
-        return { pages: own?.sizes.length ?? want.length, lines, text: lines.map((l) => l.text).join("\n"), ...(turned.length ? { turned } : {}) };
+        });
+        if (went === "stop") break;
       }
-      // an image: upright as the camera held it, in grey, at a size to read (fitImage); a TIFF page by page (audit DR-08)
-      const { default: sharp } = await import("sharp");
-      const count = Math.min((await sharp(bytes, { limitInputPixels: 40_000_000 }).metadata()).pages ?? 1, MAX_PAGES);
-      for (let page = 0; page < count; page++) {
-        const img = sharp(bytes, { page, limitInputPixels: 40_000_000 }).rotate();
-        const meta = await img.metadata();
-        const w = meta.autoOrient?.width ?? meta.width ?? 0, h = meta.autoOrient?.height ?? meta.height ?? 0;
-        const file = path.join(dir, `img${page}.png`);
-        // (its contrast left as it is: stretched, a page with little ink turns the paper's specks into ink)
-        await img.resize(fitImage(w, h)).grayscale().png().toFile(file);
-        if (!(await upright(file))) turned.push(page + 1);
-        await level(file);
-        const size = pngSize(await fs.readFile(file));
-        if (!size) continue;
-        await unruled(file);
-        const { ar, en } = await readImage(file);
-        lines.push(...asLines(page + 1, merged(ar, en), DPI / 72, size.h, size.w));
-        await fs.rm(file, { force: true });
-      }
-      if (!lines.length && !turned.length) return null;
-      return { pages: count, lines, text: lines.map((l) => l.text).join("\n"), ...(turned.length ? { turned } : {}) };
-    } catch (e) {
-      // (the engine failing for now is no answer about the file: passed on, the read tried again; audit FH-107)
-      if (failedForNow(e)) throw e instanceof OcrFailed ? e : new OcrFailed(String((e as Error)?.message ?? e));
-      return null;
-    } finally {
-      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+      return { pages: own?.sizes.length ?? want.length, lines, text: lines.map((l) => l.text).join("\n"), ...(turned.length ? { turned } : {}) };
     }
-  });
+    // an image: upright as the camera held it, in grey, at a size to read (fitImage); a TIFF page by page (audit DR-08)
+    const { default: sharp } = await import("sharp");
+    const count = Math.min((await sharp(bytes, { limitInputPixels: 40_000_000 }).metadata()).pages ?? 1, MAX_PAGES);
+    for (let page = 0; page < count; page++) await onePage(async () => {
+      const img = sharp(bytes, { page, limitInputPixels: 40_000_000 }).rotate();
+      const meta = await img.metadata();
+      const w = meta.autoOrient?.width ?? meta.width ?? 0, h = meta.autoOrient?.height ?? meta.height ?? 0;
+      const file = path.join(dir, `img${page}.png`);
+      // (its contrast left as it is: stretched, a page with little ink turns the paper's specks into ink)
+      await img.resize(fitImage(w, h)).grayscale().png().toFile(file);
+      if (!(await upright(file))) turned.push(page + 1);
+      await level(file);
+      const size = pngSize(await fs.readFile(file));
+      if (!size) return;
+      await unruled(file);
+      const { ar, en } = await readImage(file);
+      lines.push(...asLines(page + 1, merged(ar, en), DPI / 72, size.h, size.w));
+      await fs.rm(file, { force: true });
+    });
+    if (!lines.length && !turned.length) return null;
+    return { pages: count, lines, text: lines.map((l) => l.text).join("\n"), ...(turned.length ? { turned } : {}) };
+  } catch (e) {
+    // (the engine failing for now is no answer about the file: passed on, the read tried again; audit FH-107)
+    if (failedForNow(e)) throw e instanceof OcrFailed ? e : new OcrFailed(String((e as Error)?.message ?? e));
+    return null;
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
 }

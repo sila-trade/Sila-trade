@@ -94,7 +94,7 @@ function Profile() {
         <div className={cx("min-w-0 space-y-6", view === "details" && "max-xl:hidden")}>
           <Card className={cx(view !== "files" && "max-xl:hidden")}>
             <CardHeader title={say(BROKER_CLIENTS_UI.files)} count={c.files.length} sub={say(BROKER_CLIENTS_UI.eachOpenFileAndThe)} />
-            <ClientFiles me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
+            <ClientFiles key={id} me={me} files={c.files} onSubmit={(file, key) => setSel({ id: file, key })} />
           </Card>
           {org.member && (
             <div id="messages" className={cx("scroll-mt-20", view !== "messages" && "max-xl:hidden")}>

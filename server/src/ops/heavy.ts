@@ -165,7 +165,8 @@ export async function packagesAhead(pool: Pool, ids: string[]): Promise<number> 
     if (!s.broker || !packageDue(s)) continue;
     const report = reportIdOf(s);
     if (declarationOf(s).package?.report === report) continue;
-    await queueJob(pool, `package:${s.id}:${report}`, { job: "package", file: s.id, broker: s.broker, person: "system" });
+    // (in its brokerage's queue, made ahead: after what anyone asked for now; ops/jobs.ts)
+    await queueJob(pool, `package:${s.id}:${report}`, { job: "package", file: s.id, broker: s.broker, person: "system", org: s.broker });
     n++;
   }
   return n;

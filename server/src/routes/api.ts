@@ -578,7 +578,8 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     if (!at) throw new HttpError(404, "not_found");
     const mine = (await projection(pool, w.viewer as Viewer, { only: [at.shipment] })).bankSets?.find((x) => x.id === id);
     if (!mine) throw new HttpError(404, "not_found");
-    const made = mine.pdf ? undefined : await worker<NonNullable<typeof mine.pdf>>(`set:${id}`, { job: "set", set: id, shipment: at.shipment });
+    // (in the queue of the company that asked for it, asked now: ops/jobs.ts, audit run 2 t8-03)
+    const made = mine.pdf ? undefined : await worker<NonNullable<typeof mine.pdf>>(`set:${id}`, { job: "set", set: id, shipment: at.shipment, org: w.viewer.org, by: uploader(w) });
     const pdf = mine.pdf ?? (made?.done ? made.result : undefined);
     if (!pdf) return notYet(reply);
     const n = Number((req.query as { part?: string }).part ?? 1);
@@ -599,7 +600,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const s = held.shipments.find((x) => x.id === id)!;
     const report = reportIdOf(s);
     const was = declarationOf(s).package;
-    const made = was?.report === report ? undefined : await worker<NonNullable<typeof was>>(`package:${id}:${report}`, { job: "package", file: id, broker: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system" });
+    const made = was?.report === report ? undefined : await worker<NonNullable<typeof was>>(`package:${id}:${report}`, { job: "package", file: id, broker: seen.broker, person: v.kind === "seat" && !admin ? v.person : "system", org: seen.broker, by: uploader(w) });
     const pkg = (was?.report === report ? was : undefined) ?? (made?.done ? made.result : undefined);
     if (!pkg) return notYet(reply);
     const n = Number((req.query as { part?: string }).part ?? 1);
@@ -625,7 +626,7 @@ export function apiRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     // (in the reader's language: the page's own, else their company's country's; audit 228 KUX-11)
     const asked = (req.query as { lang?: string }).lang;
     const lang: "en" | "ar" = asked === "ar" || asked === "en" ? asked : langOfCountry(st.orgs[v.org]?.country);
-    const made = await worker<{ sha256: string }>(`record:${id}:${v.org}:${v.person}:${lang}:${requestOf(req)}`, { job: "record", file: id, viewer: v, lang });
+    const made = await worker<{ sha256: string }>(`record:${id}:${v.org}:${v.person}:${lang}:${requestOf(req)}`, { job: "record", file: id, viewer: v, lang, org: v.org, by: uploader(w) });
     if (!made.done) return notYet(reply);
     return servePdf(reply, made.result.sha256, `${id}-record.pdf`);
   });

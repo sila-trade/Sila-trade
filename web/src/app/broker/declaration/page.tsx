@@ -9,6 +9,7 @@ import { WcoDownload } from "@/components/sila/wco";
 import {  flags } from "@/lib/sila/procedure";
 import { GoAhead } from "@/components/sila/go-ahead";
 import { Suspense, useState } from "react";
+import { Paged } from "@/components/sila/pages";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
 import { Btn, btn, Card, CardHeader, cx, field, More, reach, tap, PageEmpty, Scroll } from "@/components/ui";
@@ -22,7 +23,7 @@ import { MetaLine, StepList } from "@/components/sila/steps";
 import { declarationSheetPage, declarationSteps } from "@/lib/sila/declaration-page";
 import { AfterFiling } from "@/components/sila/after-filing";
 import { EndingCard } from "@/components/sila/ending";
-import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetCopy, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
+import { attachOnItsOwn, govChecks, packagesIn, packedLines, producerOf, producerOwed, reportIdOf, SHEET_GROUPS, sheetDuty, sheetGroups, sheetCopy, sheetLineOrder, sheetRows, sheetSource, tariffQty, tariffUnitWord, type SheetRow } from "@/lib/sila/filing";
 import { SignDrawer } from "@/components/sign-drawer";
 import { fmtDate, fmtFils, fmtFilsNum, fmtNum, kwDayOf } from "@/lib/format";
 import { lineName, lineOf } from "@/lib/sila/tariff";
@@ -126,6 +127,8 @@ function Inner() {
   const totalSaid = vs.one ? `${vs.one} ${n(shipped?.total ?? 0)}` : vs.totals.map((x) => `${x.currency} ${n(x.amount)}`).join(" + ");
   const header = sheetRows(st, s, me.org, { L, tx, lang });
   const est = sheetDuty(st, s), dumped = est.each.some((x) => x.antiDumping);
+  // (the lines a page at a time, those the broker has to look at first: filing.ts sheetLineOrder, audit run 2 t8-09)
+  const order = sheetLineOrder(s, lines, { est, packed, producer });
   // (a line whose duty-free origin claim its group's certificate doesn't bear out: the tariff's rate the estimate takes,
   // and that the claim isn't met, as the line's own estimate says; audit ASG-05, audit 4 RL-03)
   const gccRate = say(DECLARATION_UI.gccFree), notMet = say(DECLARATION_UI.claimNotMet);
@@ -292,15 +295,16 @@ function Inner() {
         {lines.length > 0 && (
           // below a laptop's width, each line as a short block with the values to copy; the full table from xl, where all its
           // columns fit the page (run C1, N16: at 1360 px the rate and the duty, keyed last, were off the edge)
-          <ul className="divide-y divide-line text-[12.5px] xl:hidden">
-            {lines.map((l, i) => {
+          <div className="xl:hidden"><Paged items={order} resetOn={s.id} apart={false}>{(shown) => <ul className="divide-y divide-line text-[12.5px]">
+            {shown.map(({ at: i }) => {
+              const l = lines[i];
               const plLine = packed.lines[i];
               const e = est.each[i];
               const tq = tariffQty(l, plLine);
               const kw = lineOf(l.hs);
               const bx = (b: readonly FormBox[]) => <span className="text-faint"> · {boxNumbers(b, lang)}</span>;
               return (
-                <li key={i} className="space-y-1.5 px-5 py-3">
+                <li key={i} data-row className="space-y-1.5 px-5 py-3">
                   <div className="flex items-start justify-between gap-2"><span className="font-medium"><span className="text-faint">{i + 1}. </span>{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>
                   {kw && <div className="text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}
                   {producer(l, i) ? <div className="text-[12px] text-muted">{say(DECLARATION_UI.producer)}: {producer(l, i)}</div> : producerOwed(s, plLine.packages) ? <div className="text-[12px] text-warn">{say(DECLARATION_UI.producerNotStated)}</div> : null}
@@ -315,10 +319,10 @@ function Inner() {
               );
             })}
             <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{say(DECLARATION_UI.total)}</span><span className="tabular-nums">{totalSaid} · {fmtFils(est.dutyKwd, lang)}{est.antiDumpingKwd > 0 && <> + {fmtFils(est.antiDumpingKwd, lang)}</>}</span></li>
-          </ul>
+          </ul>}</Paged></div>
         )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(DECLARATION_UI.waitingForTheInvoice)}</p> : (
-          <Scroll label={say(DECLARATION_UI.items)} className="hidden overflow-x-auto xl:block">
+          <div className="hidden xl:block"><Paged items={order} resetOn={s.id} apart={false}>{(shown) => <Scroll label={say(DECLARATION_UI.items)} className="overflow-x-auto">
             <table className="w-full text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
                 {/* each column with the box of the customs declaration it goes in */}
@@ -326,13 +330,14 @@ function Inner() {
                   ...(dumped ? [[say(bulletinWords()), ITEM_BOXES.bulletin], [say(antiDumpingEstWords()), ITEM_BOXES.antiDumping]] : [])] as [string, (readonly FormBox[])?][]).map(([h, b], i) => <th key={i} className={cx("subhead px-2 py-3 align-bottom font-medium", i >= 4 ? "text-end" : "text-start")}>{h}{b && <span className="block font-normal text-faint">{boxNumbers(b, lang)}</span>}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-line">
-                {lines.map((l, i) => {
+                {shown.map(({ at: i }) => {
+                  const l = lines[i];
                   const used = history(l.hs);
                   const plLine = packed.lines[i];
                   const tq = tariffQty(l, plLine);
                   const kw = lineOf(l.hs);
                   return (
-                    <tr key={i}>
+                    <tr key={i} data-row>
                       <td className="px-2 py-3 text-faint">{i + 1}</td>
                       <td className="min-w-[160px] px-2 py-3"><div className="flex items-center gap-1.5"><span className="min-w-0">{L(l.desc)}</span><CopyBtn value={L(l.desc)} /></div>{kw && <div className="mt-0.5 text-[12px] text-muted">{say(DECLARATION_UI.tariff)}: {L(lineName(kw))}</div>}{producer(l, i) ? <div className="mt-0.5 text-[12px] text-muted">{say(DECLARATION_UI.producer)}: {producer(l, i)}</div> : producerOwed(s, packed.lines[i]?.packages) ? <div className="mt-0.5 text-[12px] text-warn">{say(DECLARATION_UI.producerNotStated)}</div> : null}</td>
                       <td className="px-2 py-3"><div className="flex items-center gap-1"><span className={cx("ltr font-mono", l.hs.length !== 12 && "text-bad")}>{l.hs}</span><CopyBtn value={l.hs} /></div>{used > 0 && <div className="text-[12px] text-ok">{say(usedBeforeWords(used))}</div>}</td>
@@ -365,7 +370,7 @@ function Inner() {
                 {dumped && <><td /><td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{fmtFilsNum(est.antiDumpingKwd, lang)}</td></>}
               </tr></tfoot>
             </table>
-          </Scroll>
+          </Scroll>}</Paged></div>
         )}
       </Card>
       <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", args: [s.id] }}
