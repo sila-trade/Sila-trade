@@ -24,7 +24,7 @@ import { flagLine } from "./flag-words";
 import { agencyFindings } from "./agency-words";
 import { bodyName } from "./law";
 import { actPlan } from "./workflow/act-plan";
-import { leadAct } from "./workflow/acts";
+import { actsRead, leadAct, readOnce } from "./workflow/acts";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
 // it, and the server tests it for every party at every stage.
@@ -200,6 +200,8 @@ const ENGLISH: Words = { L: (b) => b.en, lang: "en", tx: (en) => en };
 /** Whether the reader's step on a file is its own to take (do), a correction (fix), a wait or nothing (done): what its
  * lists say of the file beside it (list-page.ts fileBadge). */
 export const stepTone = (s: Shipment, me: Me, now: number): Plan["tone"] => planFor(s, me, now, ENGLISH).tone;
+/** The file's plan for the reader in English, as the lists decide by it (whose step it is, its tone). */
+export const planInEnglish = (s: Shipment, me: Me, now: number): Plan => planFor(s, me, now, ENGLISH);
 /** What a collection waits on before its bank takes it on, said once for the step and the line under another step alike
  * (URC 522 Art. 1(c): a bank is never bound to handle a collection). */
 const collectAgreeWait = (tx: Words["tx"], st: State, bank: string) => inLang(tx, msg("lead.collectAgreeWait.1", { bank: { org: bank } }), { st });
@@ -367,16 +369,25 @@ function asksOf(s: Shipment, me: Me, now: number, { L, tx }: Words): Ask[] {
 /** The step leading a page in both languages, as the page model reads it (file-page.ts): its title, its lines, the
  * collection step it is, and where its buttons lead. */
 export function planBi(s: Shipment, me: Me, now: number) {
-  const en = planFor(s, me, now, { L: (x) => x.en, lang: "en", tx: (e) => e }), ar = planFor(s, me, now, { L: (x) => x.ar, lang: "ar", tx: (_e, a) => a });
+  // (the file's acts and the reader's lead on it worked out once for both languages: acts.ts actsRead)
+  return actsRead(() => planBiOf(s, me, now));
+}
+function planBiOf(s: Shipment, me: Me, now: number) {
+  const en = planFor(s, me, now, ENGLISH), ar = planFor(s, me, now, { L: (x) => x.ar, lang: "ar", tx: (_e, a) => a });
   return { title: { en: en.title, ar: ar.title }, body: { en: en.body, ar: ar.body }, step: en.step, links: [en.primary, en.secondary].flatMap((x) => x?.kind === "link" ? [x.href] : []),
     // (the payment is the step's own act: the advance payment card would only repeat it)
     pays: [en.primary, en.secondary].some((x) => x?.kind === "payment") };
 }
 
 export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
+  return actsRead(() => planForOf(s, me, now, words));
+}
+function planForOf(s: Shipment, me: Me, now: number, words: Words): Plan {
   // (as it reads: one space between words and sentences, one full stop at the end of each)
   const read = (x: string) => tidy(x.replace(/ {2,}/g, " ").trim());
-  let p = planWith(s, me, now, words);
+  // (the English plan and asks, and the agencies' findings, once for every language that asks them: acts.ts readOnce)
+  const englishPlan = () => readOnce(s, me, `plan|${now}`, () => planWith(s, me, now, ENGLISH));
+  let p = words === ENGLISH ? englishPlan() : planWith(s, me, now, words);
   // what the party asked others for and still waits on, where the step doesn't say it already: with nothing of its own
   // to do, the oldest leads; with a step of its own, a line each under it (the owner, 3 November: each screen shows
   // exactly where the file stands, so the next step is clear)
@@ -386,8 +397,8 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   // correct, never the engine's bare wait; audit ACT-004, the presentation waits on the corrections)
   const lw = leadAct(me.st, s, now, me.org.id), lwOn = lw.tone === "wait" && lw.on && !("time" in lw.on) ? lw.on : undefined;
   const onBack = p.tone === "wait" && !!lwOn?.row && sentBack(s.checklist.find((i) => i.key === lwOn.row));
-  const en = words.lang === "en" ? p : planWith(s, me, now, ENGLISH), said = onBack ? "" : unnamed(me.st, s, `${en.title} ${en.body}`);
-  const enAsks = asksOf(s, me, now, ENGLISH), asks = asksOf(s, me, now, words).filter((_, i) => !enAsks[i].seen(said));
+  const en = words.lang === "en" ? p : englishPlan(), said = onBack ? "" : unnamed(me.st, s, `${en.title} ${en.body}`);
+  const enAsks = readOnce(s, me, `asks|${now}`, () => asksOf(s, me, now, ENGLISH)), asks = (words === ENGLISH ? enAsks : asksOf(s, me, now, words)).filter((_, i) => !enAsks[i].seen(said));
   // (the engine's lead already ranks what the party waits on, what it asked of others among it: the rest go under it)
   // (on the engine's lead a document it sent back or asked for still leads a wait, as before: what it waits on, dated)
   // (a document it asked for itself leads the same way: the others it waits on go under it)
@@ -461,7 +472,7 @@ export function planFor(s: Shipment, me: Me, now: number, words: Words): Plan {
   if (importerSeat(s, me.org.id)) for (const q of importerSteps(s))
     p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, msg("lead.importerStep", { body: { text: bodyName(q.body) }, what: { text: q.what } }), { st: me.st, s }))] };
   // what an agency's rules find on a document this party sent, said to it at once (audit 228 KRL-08)
-  for (const m of agencyFindings(me.st, s, me.org.id)) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, m, { st: me.st, s }))] };
+  for (const m of readOnce(s, me, "agencies", () => agencyFindings(me.st, s, me.org.id))) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, m, { st: me.st, s }))] };
   // the dates the goods ship and arrive, the party's to give where it books the carriage (file-page.ts datesCard) and none
   // is set: with nothing else to do, they lead, what it waits on under them (run C1, N5: under CFR the supplier read
   // "There is nothing for you to do until then" with the dates blank, the documents' due dates counting from them)

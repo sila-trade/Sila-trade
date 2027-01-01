@@ -536,7 +536,10 @@ function rowEvents(s: Shipment, i: ChecklistItem): string[] {
 // read, as the supplier's proforma before its invoice to the broker)
 export type ActNow = { act: Act; org?: string; row?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true; unseen?: string };
 /** The acts on a file, with the events that have happened on it. */
-export type Acts = ActNow[] & { events?: Set<string> };
+/** `before`: what must happen before an event by the trade's order, from the orders that hold on the file read once for
+ * all its acts (a file's choices, its Incoterms rule among them, parsed again at every step of the waiting tree made a
+ * broker's desk of 625 files take ten seconds: audit run 2 t8-01) */
+export type Acts = ActNow[] & { events?: Set<string>; before?: (events: string[]) => string[] };
 
 /**
  * The acts of the file's checklist: each row is its sender's act, asked for by whoever asked for the row
@@ -648,6 +651,13 @@ function beforeOf(held: typeof ORDERS): (events: string[]) => string[] {
     return [...new Set([...hit].sort((a, b) => a - b).flatMap((i) => held[i].after))];
   };
 }
+/** The same for a file's acts: the orders that hold on it read when first asked, then kept with the acts. */
+const beforeOn = (s: Shipment): ((events: string[]) => string[]) => {
+  let f: ((events: string[]) => string[]) | undefined;
+  return (events) => (f ??= beforeOf(ORDERS.filter((o) => holds(o, choicesOf(s)))))(events);
+};
+/** What must happen before these events on the file the acts are of: by the orders kept with them, else read now. */
+const beforeBy = (s: Shipment, acts: Acts, events: string[]) => (acts.before ? acts.before(events) : before(s, events));
 /** Each file's requests, the state's list read once while one view is made (audit SC-03). */
 let byFile: WeakMap<object, Map<string, State["requests"]>> | undefined;
 function requestsOf(all: Pick<State, "requests">, file: string): State["requests"] {
@@ -667,20 +677,53 @@ function requestsOf(all: Pick<State, "requests">, file: string): State["requests
  * for the same file, state and moment, not again for its steps; outside it nothing is kept (audit SC-03).
  */
 let once: WeakMap<Shipment, { k: unknown[]; acts: Acts }> | undefined;
-/** What one view keeps while it is made: each file's acts, and each file's requests. */
-export type ActsKept = { once: NonNullable<typeof once>; byFile: NonNullable<typeof byFile> };
-export const actsKept = (): ActsKept => ({ once: new WeakMap(), byFile: new WeakMap() });
+/** the same for the acts a view carries, by what it carries of them */
+let onceSeen: WeakMap<ActsSeen, { s: Shipment; acts: Acts }> | undefined;
+/** and each company's lead on a file, by the file's acts (leadAct reads nothing else the acts aren't kept by) */
+let leads: WeakMap<Acts, Map<string, Lead>> | undefined;
+/** and what else a screen's reading works out for a file that no language or card changes (readOnce), by whom it was for */
+let worked: WeakMap<object, Map<string, { by: object; v: unknown }>> | undefined;
+/** What one view keeps while it is made: each file's acts, each file's requests, each company's lead on each file, and
+ * what else was worked out for a file once. */
+export type ActsKept = { once: NonNullable<typeof once>; byFile: NonNullable<typeof byFile>; seen: NonNullable<typeof onceSeen>; leads: NonNullable<typeof leads>; worked: NonNullable<typeof worked> };
+export const actsKept = (): ActsKept => ({ once: new WeakMap(), byFile: new WeakMap(), seen: new WeakMap(), leads: new WeakMap(), worked: new WeakMap() });
 /** `f` with what `kept` holds (a view made in parts keeps its acts across them: view.ts viewForPaced). */
 export function actsWith<T>(kept: ActsKept, f: () => T): T {
-  const was = once, wasBy = byFile;
-  once = kept.once; byFile = kept.byFile;
-  try { return f(); } finally { once = was; byFile = wasBy; }
+  const was = once, wasBy = byFile, wasSeen = onceSeen, wasLeads = leads, wasWorked = worked;
+  once = kept.once; byFile = kept.byFile; onceSeen = kept.seen; leads = kept.leads; worked = kept.worked;
+  try { return f(); } finally { once = was; byFile = wasBy; onceSeen = wasSeen; leads = wasLeads; worked = wasWorked; }
+}
+/**
+ * What `f` works out for the file `on`, for `by` (the reader, or the state it reads), under `name`: once while a screen
+ * reads (actsRead), the same answer for every language and card that asks it; outside one, worked out each time.
+ */
+export function readOnce<T>(on: object, by: object, name: string, f: () => T): T {
+  if (!worked) return f();
+  let m = worked.get(on);
+  if (!m) worked.set(on, (m = new Map()));
+  const k = m.get(name);
+  if (k && k.by === by) return k.v as T;
+  const v = f();
+  m.set(name, { by, v });
+  return v;
 }
 export const actsOnce = <T>(f: () => T): T => actsWith(actsKept(), f);
+/**
+ * A screen's reading of many files (a desk, a list, a file's plan in both languages), synchronous and changing nothing:
+ * each file's acts and each company's lead on it worked out once for all of it, in the one kept already where `f` runs
+ * inside another (audit run 2 t8-01: the desk worked each file's lead out six times over, for its languages and cards).
+ */
+export const actsRead = <T>(f: () => T): T => (once ? f() : actsOnce(f));
 export function actsNow(all: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number): Acts {
   // (a company's view of the file: the acts the server worked out on the whole of it)
   const seen = actsSeenOf(s);
-  if (seen) return fromSeen(s, seen);
+  if (seen) {
+    const kept = onceSeen?.get(seen);
+    if (kept && kept.s === s) return kept.acts;
+    const acts = fromSeen(s, seen);
+    onceSeen?.set(seen, { s, acts });
+    return acts;
+  }
   const k = [all.requests, all.notices, all.bankSets, all.docs, all.orgs, now], hit = once?.get(s);
   if (hit && hit.k.every((x, i) => x === k[i])) return hit.acts;
   const acts = actsNowOf(all, s, now);
@@ -736,7 +779,7 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     const ended = !done && ((has(ev, "cancelled") && !act.afterCancel) || over || (!!by && !!st.orgs[by]?.removed && !(asker && !act.stays)));
     return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined || ended ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
-  return Object.assign(list, { events: ev });
+  return Object.assign(list, { events: ev, before: beforeAct });
 }
 
 /** The acts a view carries for the file (view.ts actsSeenBy), if it carries them. */
@@ -761,7 +804,7 @@ function fromSeen(s: Shipment, seen: ActsSeen): Acts {
   const table = new Map([...ACTS, ...docActs(s)].map((a) => [a.id, a]));
   const deals = dealActs(s);
   const list: ActNow[] = seen.acts.flatMap((x) => { const act = x.deal ? deals.find((a) => a.id === x.id && a.deal === x.deal) : table.get(x.id); return act ? [{ act, ...(x.org ? { org: x.org } : {}), ...(x.row ? { row: x.row } : {}), state: x.state, on: x.on, ...(x.offline ? { offline: true as const } : {}) }] : []; });
-  return Object.assign(list, { events: new Set(seen.events) });
+  return Object.assign(list, { events: new Set(seen.events), before: beforeOn(s) });
 }
 
 /**
@@ -804,7 +847,7 @@ export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<strin
   const happened = (x: string) => !!acts.events && has(acts.events, x);
   // (an act waiting only for a time, everything before that time done: the act itself, due once the time comes; who
   // waits on it waits for its doer, as for the bill of lading the carrier issues once the goods are loaded)
-  if (a.on.length && a.on.every((e) => !!TIMES[e] && before(s, [e]).every(happened))) return a;
+  if (a.on.length && a.on.every((e) => !!TIMES[e] && beforeBy(s, acts, [e]).every(happened))) return a;
   const found: (ActNow | { time: string })[] = [];
   // (a document the act itself waits on, not the trade's order behind it (held), that this view holds no row for: the act
   // itself, waiting on it)
@@ -815,14 +858,14 @@ export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<strin
     seen.add(e);
     // (a time the trade's order holds back, as the goods loaded only once the deal stands: what it waits on first)
     if (TIMES[e]) {
-      const held = before(s, [e]).filter((x) => !seen.has(x) && !happened(x));
+      const held = beforeBy(s, acts, [e]).filter((x) => !seen.has(x) && !happened(x));
       const r = held.length ? waitsOn(s, acts, { ...a, state: "waiting", on: held }, seen, true) : undefined;
       found.push(r ?? { time: e });
       continue;
     }
     for (const p of producers(s, acts, e)) { const r = waitsOn(s, acts, p, seen); if (r) found.push(r); }
     // (an event no act produces: Sila's own, as asking for the documents; what it waits for, in turn)
-    const deeper = before(s, [e]).filter((x) => !seen.has(x) && !happened(x));
+    const deeper = beforeBy(s, acts, [e]).filter((x) => !seen.has(x) && !happened(x));
     if (deeper.length) { const r = waitsOn(s, acts, { ...a, state: "waiting", on: deeper }, seen, true); if (r) found.push(r); }
   }
   return found.sort((x, y) => rank(s, acts, x) - rank(s, acts, y))[0] ?? (unseen && a.org ? { ...a, unseen } : undefined);
@@ -839,15 +882,24 @@ export function nextNeed(s: Shipment, acts: Acts, a: ActNow): ActNow | { time: s
  * it has yet to do and what it asked others for, the act or time that comes first in the file's order, and who does it;
  * else nothing left for it. One chain for every party: two parties waiting on the same thing are told the same thing.
  */
-export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, org: string):
-  { tone: "do"; act: ActNow } | { tone: "wait"; act: ActNow; on: ActNow | { time: string } | undefined; need: ActNow | { time: string } | undefined } | { tone: "done"; finished: boolean } {
+export type Lead = { tone: "do"; act: ActNow } | { tone: "wait"; act: ActNow; on: ActNow | { time: string } | undefined; need: ActNow | { time: string } | undefined } | { tone: "done"; finished: boolean };
+export function leadAct(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, org: string): Lead {
   const all = actsNow(st, s, now);
+  // (once for the file's acts while a screen reads many: actsRead)
+  if (!leads) return leadOf(st, s, now, org, all);
+  let m = leads.get(all);
+  if (!m) leads.set(all, (m = new Map()));
+  let lead = m.get(org);
+  if (!lead) m.set(org, (lead = leadOf(st, s, now, org, all)));
+  return lead;
+}
+function leadOf(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "orgs">, s: Shipment, now: number, org: string, all: Acts): Lead {
   // (a file cancelled: nothing more is asked of anyone on it)
   if (all.events?.has("cancelled")) return { tone: "done", finished: true };
   // (while the credit's cancellation the importer asked stands unanswered, its acts are the file's only ones: the
   // beneficiary answers it, the bank sends and records it, and nobody is asked to ship or send documents under a credit
   // being cancelled with the beneficiary's agreement; UCP 600 Art. 10(a), round 2 FC-113)
-  const acts: Acts = creditCancelOf(s) && !cancelOutcome(s) ? Object.assign(all.filter((a) => a.act.id.startsWith("cancel.")), { events: all.events }) : all;
+  const acts: Acts = creditCancelOf(s) && !cancelOutcome(s) ? Object.assign(all.filter((a) => a.act.id.startsWith("cancel.")), { events: all.events, before: all.before }) : all;
   const mine = acts.filter((a) => a.org === org && a.state !== "done" && !a.act.optional).sort(byStage(s, acts));
   // (of its open acts, one taken in Sila before one taken outside it: the draft eBL before the booking it runs beside;
   // then by urgency, as a worklist orders its items (Pega's urgency, by SLA): what is asked of it now before a document
