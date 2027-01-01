@@ -5525,6 +5525,7 @@ export const MESSAGES = {
   "lookup.t1": { en: "No file sent to you carries this number.", ar: "لا يحمل أي ملف مرسل إليكم هذا الرقم." },
   "lookup.t2": { en: "No file sent to customs carries this number.", ar: "لا يحمل أي ملف مرسل إلى الجمارك هذا الرقم." },
   "lookup.t3": { en: "Registered on Sila. File not sent to you", ar: "مسجّل في صلة، والملف غير مرسل إليكم" },
+  "lookup.addedBy": { en: "Received outside Sila. Added by {from}", ar: "استُلم خارج صلة، أضافه {from}", p: { from: "org" } },
   "lookup.t4": { en: "Registered on Sila. File not sent to customs", ar: "مسجّل في صلة، والملف غير مرسل إلى الجمارك" },
   "mail.t1": { en: "Open your link to see what is asked of you and send it there. You don't need an account.", ar: "افتحوا رابطكم لتروا ما يُطلب منكم وأرسلوه من خلاله. لا تحتاجون إلى حساب." },
   "mail.t2": { en: "Send the documents", ar: "أرسلوا المستندات" },

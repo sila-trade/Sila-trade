@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, ShieldCheck } from "lucide-react";
+import { FileText, Search, ShieldCheck } from "lucide-react";
 import { useT } from "../i18n-provider";
 import { useSay } from "./bits";
 import { DocModal } from "./paper";
@@ -87,8 +87,8 @@ export function Lookup({ files: visible, Row, examples }: { files: Shipment[]; R
               <ul className="divide-y divide-line">
                 {page.docs.map((r) => { const d = st.docs[r.data.doc]; return (
                   <li key={d.id} className="flex items-center gap-3 px-5 py-3">
-                    <ShieldCheck className="size-4 text-ok" />
-                    <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(r.name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span> · {r.from && L(r.from)}</span>
+                    {r.verified ? <ShieldCheck className="size-4 shrink-0 text-ok" /> : <FileText className="size-4 shrink-0 text-faint" />}
+                    <span className="min-w-0 flex-1 text-[13px]"><span className="font-medium">{L(r.name)}</span> · <span className="ltr font-mono text-[12px]">{d.number}</span>{r.issued && <> · {L(r.issued)}</>}{r.added && <span className="block text-[12px] text-muted">{L(r.added)}</span>}</span>
                     {r.data.open
                       ? <button onClick={() => setView(d.id)} className={cx(btn.ghost, "px-2.5 py-1.5")}>{say(UI.view)}</button>
                       : <span className="text-[12px] text-faint">{say(r.closed)}</span>}
