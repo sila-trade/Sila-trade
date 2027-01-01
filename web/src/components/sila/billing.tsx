@@ -11,11 +11,11 @@ import { SILA_ENTITY } from "@/lib/sila/entity";
 import type { Charge } from "@/lib/sila/types";
 import { PrintDocs } from "./paper";
 import { A_BILLING_UI } from "@/lib/sila/billing-ui";
-import { canAskRefund, canTopUp, paysForFiles } from "@/lib/sila/policy";
+import { awaitsVerification, canAskRefund, canTopUp, paysForFiles } from "@/lib/sila/policy";
 import { askBalanceRefund } from "@/lib/sila/store";
 import { api, ApiError } from "@/lib/live/api";
-import { fmtDate, fmtFils } from "@/lib/format";
-import { TEXT_MAX } from "@/lib/sila/types";
+import { filsTyped, fmtDate, fmtFils } from "@/lib/format";
+import { NumberField } from "./number-field";
 
 // What an importer pays Sila (billing.ts; OD-42): its balance, the free files it has left and the fee after them, a
 // payment through the payment gateway (KNET or a card), and its statement. Shown only where Sila charges.
@@ -71,7 +71,8 @@ export function BillingCard({ me }: { me: Me }) {
   const [receipt, setReceipt] = useState<Charge | null>(null);
   if (!b || !paysForFiles(me.st, me.actor)) return null;
   const acc = accountOf(me.org), left = freeLeft(me.st, me.org.id), own = paysForFiles(me.st, me.actor), may = canTopUp(me.st, me.actor) && !paymentsOff(me.org);
-  const fils = Math.round(Number(kd) * 1000), ok = Number.isFinite(fils) && fils >= PAY_LEAST && fils <= PAY_MOST;
+  // (typed in any digits, a dinar to 3 decimals: format.ts filsTyped, the one reader of an amount in dinars)
+  const fils = filsTyped(kd), ok = fils !== undefined && fils >= PAY_LEAST && fils <= PAY_MOST;
   const lines = (me.st.charges ?? []).filter((c) => c.org === me.org.id);
   // (a payment's receipt, printed on its own page: audit 228 KBS-04)
   const seller = SILA_ENTITY, shown = receipt && seller ? paymentReceipt(me.st, receipt, seller) : null;
@@ -81,12 +82,12 @@ export function BillingCard({ me }: { me: Me }) {
       <div className="space-y-4 px-5 pb-5 text-[13px]">
         <PaymentBack state={back} />
         <p className="text-[15px] font-semibold">{say(balanceWords(acc.balance))}</p>
-        {own && !may && !paymentsOff(me.org) && <p className="text-muted">{say(A_BILLING_UI.afterVerified)}</p>}
+        {own && awaitsVerification(me.st, me.org.id) && !paymentsOff(me.org) && <p className="text-muted">{say(A_BILLING_UI.afterVerified)}</p>}
         {may && <div className="grid gap-2">
           <label htmlFor="pay-amount" className="text-muted">{say(A_BILLING_UI.amount)}</label>
           <span className="flex flex-wrap items-center gap-2">
-            <input maxLength={TEXT_MAX.amount} id="pay-amount" inputMode="decimal" value={kd} onChange={(e) => setKd(e.target.value)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
-            {ok ? <PayButton amount={fils} back={me.ws === "broker" ? PAY_BACK.brokerBilling : PAY_BACK.billing} /> : <span role="status" className="text-[12.5px] text-muted">{say(amountRangeWords(PAY_LEAST, PAY_MOST))}</span>}
+            <NumberField id="pay-amount" value={kd} onValue={(_, t) => setKd(t)} className={cx(field, "ltr w-32 py-1.5 text-[13px]")} />
+            {ok ? <PayButton amount={fils!} back={me.ws === "broker" ? PAY_BACK.brokerBilling : PAY_BACK.billing} /> : <span role="status" className="text-[12.5px] text-muted">{say(amountRangeWords(PAY_LEAST, PAY_MOST))}</span>}
           </span>
         </div>}
         {refundAsked(me.org) ? <p className="text-muted">{say(refundAskedWords(refundAsked(me.org)!.at))}</p>

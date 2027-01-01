@@ -1,5 +1,6 @@
 import type { Charge, Org, State } from "./types";
 import { billingCodeSet, billingSet } from "./env";
+import { latinDigits } from "./paper-number";
 
 // What an importer pays Sila (OD-42; the owner, 6 December): a fee per shipment file, charged once as the file is set up,
 // however often it changes after; the first files of a company free; no refund when a file is closed or deleted. Paid
@@ -39,7 +40,8 @@ export function forgoBalance(st: State, org: string, at: string, by: string) {
 export const paymentsOff = (o: Pick<Org, "billing"> | undefined) => o?.billing?.off;
 /** Whether a code given at the last step opens the file without its fee: checked against the server's code; a browser,
  * which never holds it, lets the server decide (env.ts billingCode). */
-export const codeOpens = (code?: string) => { const c = (code ?? "").trim(); if (!c) return false; const real = billingCodeSet(); return real === undefined ? true : c === real; };
+// (typed in any digits: an Arabic keyboard's "١٣٧٧" is the code 1377, audit run 2 t2-10)
+export const codeOpens = (code?: string) => { const c = latinDigits((code ?? "").normalize("NFKC")).trim(); if (!c) return false; const real = billingCodeSet(); return real === undefined ? true : c === real; };
 
 /** What setting up one more file takes from the company: nothing (charging is off), a free file (the nth of the free
  * ones), or the fee from its balance; "short" where its balance doesn't cover the fee. */

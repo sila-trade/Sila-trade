@@ -55,6 +55,8 @@ export function problemWords(e: unknown): Bi {
     case "weak_password": return weakPasswordWords(detail, PASSWORD_RULE_AR[detail]);
     case "email_taken": return A_AUTH_UI.anAccountWithThisE;
     case "link_expired": case "invitation_expired": return A_AUTH_UI.thisLinkHasExpiredOr;
+    case "link_replaced": return A_AUTH_UI.linkReplaced;
+    case "registration_waiting": return A_AUTH_UI.registrationWaiting;
     case "invitation_used": return A_AUTH_UI.invitationUsed;
     case "licence_needed": return A_AUTH_UI.giveTheLicenceNumberThe;
     case "customs_code_needed": return A_AUTH_UI.giveTheCompanySCustoms;

@@ -38,6 +38,9 @@ export function tapGateway(opts: { key: string; api: string; merchant?: string; 
       const c = await call<TapCharge>("POST", "/charges", {
         amount: dinars(p.amount), currency: "KWD", customer_initiated: true, threeDSecure: true, save_card: false,
         description: p.description,
+        // (the payer's card statement names Sila; the name at the top of Tap's page is the Tap account's business name,
+        // set in Tap's dashboard, not by a charge: audit run 2 t2-15 saw the test account's "Tap Payments")
+        statement_descriptor: "Sila",
         metadata: { org: p.org, person: p.person, back: p.back },
         reference: { transaction: `${p.org}-${Date.now()}` },
         receipt: { email: true, sms: false },

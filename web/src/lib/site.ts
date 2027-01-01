@@ -2,6 +2,7 @@ import {
   Anchor, Banknote, BarChart3, BriefcaseBusiness, Building2, CircleHelp, ClipboardCheck, FileCheck2, FileStack, Info, Landmark, type LucideIcon, Mail, Receipt, ShieldCheck, Ship, Truck,
 } from "lucide-react";
 import { PRICE } from "./sila/price";
+import { fmtFils } from "./format";
 import type { Tri } from "./i18n";
 import { CONTACT } from "./sila/home";
 
@@ -44,10 +45,10 @@ export const SITE_NAV: NavMenu[] = [
 ];
 
 /** What a shipment file costs and who pays, one line each, from the published price (sila/price.ts; audit 228 KBS-03):
- * the price page and the FAQ say these. */
+ * the price page and the FAQ say these, the fee written as the app writes money (format.ts fmtFils; audit run 2 t1-15). */
 const KD = PRICE.feeFils / 1000;
 export const PRICE_LINES = [
-  b(`KD ${KD} per shipment file, charged from the company's Sila balance when the file is opened.`, `${KD} د.ك لكل ملف شحنة، تُخصم من رصيد الشركة في صلة عند فتح الملف.`, `${KD} кувейтских динаров за файл поставки, списываются с баланса компании в Sila при открытии файла.`),
+  b(`${fmtFils(KD, "en")} per shipment file, charged from the company's Sila balance when the file is opened.`, `${fmtFils(KD, "ar")} لكل ملف شحنة، تُخصم من رصيد الشركة في صلة عند فتح الملف.`, `${fmtFils(KD, "en")} за файл поставки, списываются с баланса компании в Sila при открытии файла.`),
   b(`The first ${PRICE.free} files of each company are free.`, `أول ${PRICE.free} ملفات لكل شركة مجانية.`, `Первые ${PRICE.free} файлов каждой компании бесплатны.`),
   b("The company that opens the file pays: the importer, or its customs broker opening it for a client.", "تدفع الشركة التي تفتح الملف: المستورد، أو مخلّصه الجمركي حين يفتحه لعميل.", "Платит компания, открывшая файл: импортёр или его таможенный брокер, открывший файл для клиента."),
   b("Exporters, suppliers, forwarders, shipping agents, carriers, banks, customs and the agencies pay nothing.", "لا يدفع المصدّرون والموردون ووكلاء الشحن والوكلاء الملاحيون والناقلون والبنوك والجمارك والجهات الرقابية شيئاً.", "Экспортёры, поставщики, экспедиторы, судовые агенты, перевозчики, банки, таможня и ведомства не платят."),

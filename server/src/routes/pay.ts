@@ -4,8 +4,7 @@ import type { Pool } from "pg";
 import { z } from "zod";
 import type { Config } from "../config";
 import { HttpError } from "../core/execute";
-import { awaitsVerification, paysForFiles } from "@core/policy";
-import { isAdmin } from "@core/roles";
+import { canTopUp, paysForFiles } from "@core/policy";
 import { billingSet } from "@core/env";
 import { PAY_BACK, PAY_LEAST, PAY_MOST, type PayBack, payBackOf } from "@core/billing";
 import type { Bus } from "../http/bus";
@@ -33,9 +32,12 @@ export function payRoutes(app: FastifyInstance, pool: Pool, config: Config, bus:
     const w = await who(pool, config, req, { write: true, link: false });
     const b = billingSet(), g = gateway();
     if (!g || !b) throw new HttpError(409, "payments_off");
-    // (the company's admin alone, decision 3, final audit FB-01; never before Sila verifies the company: policy.ts canTopUp)
-    if (w.kind !== "seat" || w.key || !paysForFiles({ orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } }, w.caller.actor) || !isAdmin(w.person)) throw new HttpError(403, "not_yours");
-    if (awaitsVerification({ orgs: { [w.org.id]: w.org } }, w.org.id)) throw new HttpError(409, "unverified");
+    // (who may pay is the core's one rule, policy.ts canTopUp: any member of a company that pays for its files, once Sila
+    // verified it; the owner, 1 January, R1)
+    if (w.kind !== "seat" || w.key) throw new HttpError(403, "not_yours");
+    const st = { orgs: { [w.org.id]: w.org }, people: { [w.person.id]: w.person } };
+    if (!paysForFiles(st, w.caller.actor)) throw new HttpError(403, "not_yours");
+    if (!canTopUp(st, w.caller.actor)) throw new HttpError(409, "unverified");
     const q = z.object({ amount: z.number().int().min(PAY_LEAST).max(PAY_MOST), method: z.enum(["knet", "card"]), back: z.enum(Object.values(PAY_BACK) as [PayBack, ...PayBack[]]), lang: z.enum(["en", "ar"]).optional() }).strict().safeParse(req.body);
     if (!q.success) throw new HttpError(422, "invalid");
     await take(pool, LIMITS.pay(w.person.id));

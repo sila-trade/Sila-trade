@@ -1,6 +1,7 @@
 import type { Bi } from "./i18n";
 import { HOSTING } from "./hosting";
 import { PRICE } from "./sila/price";
+import { fmtFils } from "./format";
 import { entityWords } from "./sila/entity";
 import { GTC_VERSION } from "./sila/gtc";
 
@@ -10,7 +11,8 @@ import { GTC_VERSION } from "./sila/gtc";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 /** The price of a shipment file, as the Terms state it (sila/price.ts; audit 228 KBS-03). */
-const PRICING_TERMS = b(`KD ${PRICE.feeFils / 1000} per file, the first ${PRICE.free} files of each company free.`, `${PRICE.feeFils / 1000} د.ك للملف، وأول ${PRICE.free} ملفات لكل شركة مجانية.`);
+// (the fee written as the app writes money, fmtFils: "KWD 10.000", never "KD 10"; audit run 2 t1-15)
+const PRICING_TERMS = b(`${fmtFils(PRICE.feeFils / 1000, "en")} per file, the first ${PRICE.free} files of each company free.`, `${fmtFils(PRICE.feeFils / 1000, "ar")} للملف، وأول ${PRICE.free} ملفات لكل شركة مجانية.`);
 /** The paragraph naming the company behind Sila, where it is set (entity.ts; audit 228 KBS-08). */
 const operator = (): LegalBlock[] => { const w = entityWords(); return [{ p: b(w.en, w.ar) }]; };
 

@@ -76,14 +76,14 @@ describe("registration", () => {
     const q = (await admin.call("GET", "/api/state")).json().state.verifications.filter((v: { org: string }) => v.org === org.id);
     expect(q.length).toBe(1);
   });
-  it("refuses a weak password, and says nothing about whether an address has an account", async () => {
+  it("refuses a weak password, and an address that has an account, with the reason (the owner, R2)", async () => {
     const b = new Browser();
     const base = { terms: GTC_VERSION, kind: "trading", company: { name: "X Co", cr: "CR 100001", city: "Block 1, Street 1, Shuwaikh", email: "x@x.example", licence: "IL-10001", customsCode: "100001" }, person: { name: "Xavier", role: "", email: "xavier@x.example" } };
     expect((await b.call("POST", "/api/auth/register", { ...base, password: "short" })).json().error).toBe("weak_password");
-    // an address with a confirmed account gets the same answer as a new one; its owner is told, nothing is made
+    // an address with a confirmed account is refused with the reason; its owner is told, nothing is made
     const users = (await pool.query("select count(*)::int as n from users")).rows[0].n;
     const taken = await b.call("POST", "/api/auth/register", { ...base, person: { ...base.person, email }, password: "another-long-password" });
-    expect([taken.statusCode, taken.json()]).toEqual([201, { verify: true }]);
+    expect([taken.statusCode, taken.json().error]).toEqual([409, "email_taken"]);
     expect((await pool.query("select count(*)::int as n from users")).rows[0].n).toBe(users);
     expect((await pool.query("select payload->>'template' as t from outbox where kind = 'account' and ref = $1 order by id desc limit 1", [email])).rows[0].t).toBe("registerExisting");
     // nothing was left at Keycloak for the refused ones

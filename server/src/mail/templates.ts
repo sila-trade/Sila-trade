@@ -80,8 +80,11 @@ const NOT_YOU = b("If you didn't ask for this, you can ignore this e-mail.", "إ
 const NOT_KNOWN = (by: Bi) => renderBi(msg("mail.notKnown", { by: { text: by } }));
 
 export const TEMPLATES = {
-  verify: (d: { url: string; name: string | Bi }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),
-    [b(`Hello ${nameIn(d.name).en}, confirm this address to finish setting up your Sila account. The link works for 24 hours.`, `مرحباً ${nameIn(d.name).ar}، أكّدوا هذا العنوان لإكمال إعداد حسابكم في صلة. الرابط صالح لمدة 24 ساعة.`)],
+  // (the company it registers named, where the account comes with a registration: audit run 2 t1-22)
+  verify: (d: { url: string; name: string | Bi; company?: Bi }, lang: "en" | "ar") => render(lang, b("Confirm your e-mail address", "أكّدوا بريدكم الإلكتروني"),
+    [d.company
+      ? renderBi(msg("mail.verifyCompany", { name: { text: nameIn(d.name) }, company: { text: d.company } }))
+      : b(`Hello ${nameIn(d.name).en}, confirm this address to finish setting up your Sila account. The link works for 24 hours.`, `مرحباً ${nameIn(d.name).ar}، أكّدوا هذا العنوان لإكمال إعداد حسابكم في صلة. الرابط صالح لمدة 24 ساعة.`)],
     { url: d.url, label: b("Confirm e-mail", "أكّدوا البريد") }, NOT_YOU),
   // (`back`: the account was just taken back to this address, after someone changed it: the old password may be known,
   // so the person is told to set a new one now, never that the e-mail may be ignored)

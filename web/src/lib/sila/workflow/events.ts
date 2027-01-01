@@ -637,6 +637,12 @@ export const EVENTS = {
   /** The goods are free to leave: the importer and its broker hear it. */
   "file.free": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker" | "goods"> }): EventNotice[] =>
     [...new Set([x.s.importer, x.s.broker].filter((o): o is string => !!o))].map((to) => ({ to, title: msg("notice.tellIfFree.1", { file: { code: x.s.id } }), body: msg("notice.tellIfFree.2", { goods: { text: x.s.goods } }), href: "", file: x.s.id, mail: "update" as const })),
+  /** A payment into the company's balance went through: whoever paid hears it, with its reference and the balance now; the
+   * receipt is on the company's billing (audit run 2 t2-09: a card payment left no e-mail and no receipt). */
+  "payment.received": (_st: unknown, x: { org: string; person?: string; amount: number; balance: number; ref: string }): EventNotice[] =>
+    [{ to: x.org, title: msg("notice.paymentReceived.1", { amount: { money: x.amount / 1000, fils: true } }),
+      body: msg("notice.paymentReceived.2", { ref: { code: x.ref }, balance: { money: x.balance / 1000, fils: true } }),
+      href: (ws: Ws) => (ws === "broker" ? "/broker/team/#billing" : "/trade/settings/#billing"), ...(x.person ? { person: x.person } : {}), mail: "account" as const }],
   /** A check of Sila's own running failed or recovered: its operators hear it. */
   "ops.alert": (_st: unknown, x: { ok: boolean; what: Bi; detail: Bi }): EventNotice[] =>
     [{ to: OPERATOR, title: x.ok ? msg("notice.opsAlert.1", { what: { text: x.what } }) : msg("notice.opsAlert.2", { what: { text: x.what } }), body: x.detail, href: "/admin/monitoring/" }],

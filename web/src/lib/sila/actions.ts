@@ -8040,6 +8040,7 @@ export function toppedUp(st: State, _a: Actor | null, org: string, p: { ref: str
   need(Number.isInteger(p.amount) && p.amount > 0, "bad_amount", catalogued("refuse.badAmount.3"));
   if (!topUp(st, org, p, now())) return;
   audit(st, { org, person: p.by ?? "" }, "trade", renderBi(msg("audit.toppedUp", { amount: { money: p.amount / 1000, fils: true }, ref: { code: p.ref } })));
+  tell(st, "payment.received", { org, ...(p.by ? { person: p.by } : {}), amount: p.amount, balance: billingOf(st.orgs[org]).balance, ref: p.ref });
 }
 
 /**

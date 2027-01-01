@@ -20,7 +20,7 @@ import { linkOfToken, openJoinLinkOf } from "../auth/join";
 import { hit, LIMITS, take } from "../auth/ratelimit";
 import { sessionCookie, csrfFor, endAllSessions, endOtherSessions, endSession, idleFor, readSession, type Session } from "../auth/sessions";
 import { askDeletion, deleteAccount } from "../auth/account-deletion";
-import { claimSent, createAuthToken, invitedOrgOf, peekAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
+import { claimSent, createAuthToken, invitedOrgOf, peekAuthToken, replacedAuthToken, revokeAuthTokens, useAuthToken } from "../auth/tokens";
 import { CONFIRM_DAYS } from "@core/actions";
 import { createApiKey, DAYS, listApiKeys, liveKeyCount, MAX_KEYS, revokeApiKey, type KeyRow } from "../auth/apikeys";
 import type { Config } from "../config";
@@ -115,13 +115,16 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (b.company.customsCode && !customsCodeNumber(b.company.customsCode)) throw new HttpError(422, "customs_code_invalid");
     const problem = passwordProblem(b.password, b.person.email);
     if (problem) throw new HttpError(422, "weak_password", problem);
-    // the same answer whether the address has an account or not: its owner hears of it, nothing else happens
+    // One account per e-mail (the owner, 1 January, R2; audit run 2 t1-22): a second registration with an address that
+    // has an account, or whose registration still waits for its confirmation, is refused with the reason, and never
+    // takes the first one's place; the address's owner hears someone tried
     const existing = await userByEmail(b.person.email);
     if (existing?.email_verified_at) {
       if (await hit(pool, LIMITS.mail(b.person.email))) await queueMail(pool, existing.email, "registerExisting", { signIn: `${config.PUBLIC_URL}/login/` }, (existing.lang as "en" | "ar") ?? "en");
-      reply.code(201);
-      return { verify: true };
+      throw new HttpError(409, "email_taken");
     }
+    if (existing && (await pool.query("select 1 from auth_tokens where purpose = 'verify' and user_id = $1 and data ? 'reg' and used_at is null and expires_at > now()", [existing.id])).rowCount)
+      throw new HttpError(409, "registration_waiting");
     await limited(LIMITS.mail(b.person.email));
     const invite = b.invite ? await peekAuthToken(pool, "client-invite", b.invite) : null;
     const usedBy = b.invite && !invite ? await invitedOrgOf(pool, b.invite) : null;
@@ -135,7 +138,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     if (invited?.member) throw new HttpError(410, "invitation_used");
     // the sign-in is made at Keycloak, with the password, and confirmed once the e-mail link is used. An account made
     // with this address but never confirmed is nobody's yet: this registration takes its place, and whoever opens the
-    // link in the mailbox is the one it ends up with
+    // link in the mailbox is the one it ends up with (only once the earlier registration's link has run out: R2)
     let userId: string, kcId: string | null = null;
     if (existing) {
       await giveSignIn(pool as never, config, existing.id, { email: b.person.email, name: b.person.name, password: b.password, emailVerified: false, lang: b.lang ?? "en" });
@@ -149,7 +152,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       parseArgs("registerCompany", [reg, inviteOrg], system);
       const token = await createAuthToken(pool, "verify", { userId, email: b.person.email, data: { reg, ...(inviteOrg ? { invite: inviteOrg } : {}), ...(b.invite ? { inviteToken: b.invite } : {}) } });
       // (the greeting in each half by the name in that language: the Arabic one where given, audit t1-07)
-      await queueMail(pool, b.person.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: { en: b.person.name, ar: b.person.nameAr || b.person.name } }, b.lang ?? "en");
+      // (and the company it registers, by its name in each language: audit run 2 t1-22)
+      await queueMail(pool, b.person.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: { en: b.person.name, ar: b.person.nameAr || b.person.name },
+        company: { en: b.company.name, ar: b.company.nameAr || b.company.name } }, b.lang ?? "en");
       reply.code(201);
       return { verify: true };
     } catch (e) {
@@ -181,7 +186,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   route("POST", "/api/auth/verify", async (req, _reply) => {
     const b = body(z.object({ token: z.string().max(100) }), req);
     const t = await peekAuthToken(pool, "verify", b.token);
-    if (!t?.user_id) throw new HttpError(410, "link_expired");
+    // (a link a newer one for the same account took the place of says so, not that it ran out: audit run 2 t1-22)
+    if (!t?.user_id) throw new HttpError(410, (await replacedAuthToken(pool, "verify", b.token)) ? "link_replaced" : "link_expired");
     // the company it registered is made now, the address confirmed (audit 228 KON-02); the link used once that is done
     // (a second click meanwhile makes it once: the same key)
     if (t.data?.reg) await registerConfirmed(t.user_id, t.id, t.data);
@@ -205,7 +211,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       const pending = (await pool.query<{ data: Record<string, unknown> | null }>(`select data from auth_tokens where purpose = 'verify' and user_id = $1
         and data ? 'reg' and created_at > now() - make_interval(days => $2) order by created_at desc limit 1`, [u.id, CONFIRM_DAYS])).rows[0]?.data;
       const token = await createAuthToken(pool, "verify", { userId: u.id, email: u.email, ...(pending ? { data: pending } : {}) });
-      await queueMail(pool, u.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: await personName(pool as never, u.id, u.name) }, u.lang as "en" | "ar");
+      const reg = pending?.reg as { name?: string; nameAr?: string } | undefined;
+      await queueMail(pool, u.email, "verify", { url: `${config.PUBLIC_URL}/verify-email/?token=${encodeURIComponent(token)}`, name: await personName(pool as never, u.id, u.name),
+        ...(reg?.name ? { company: { en: reg.name, ar: reg.nameAr || reg.name } } : {}) }, u.lang as "en" | "ar");
     }
     return { ok: true };
   });

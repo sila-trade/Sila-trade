@@ -1,4 +1,5 @@
 "use client";
+import { typedDigits } from "@/lib/sila/paper-number";
 import { useState } from "react";
 import { initialsOf, type Bi } from "@/lib/i18n";
 import { UserPlus } from "lucide-react";
@@ -53,7 +54,7 @@ export function TeamCard({ me, titled = true }: { me: Me; titled?: boolean }) {
       <div><label className={label} htmlFor={`${key}-no`}>{say(A_TEAM_UI.theirCustomsBrokerLicenceNumber)}</label><input maxLength={TEXT_MAX.label} id={`${key}-no`} value={g.no} onChange={(e) => set({ ...g, no: e.target.value })} className={cx(field, "ltr")} /></div>
       <div><label className={label} htmlFor={`${key}-name`}>{say(A_TEAM_UI.nameOnTheLicence)}</label><input maxLength={TEXT_MAX.name} id={`${key}-name`} value={g.name} onChange={(e) => set({ ...g, name: e.target.value })} className={field} /></div>
       <div><label className={label} htmlFor={`${key}-until`}>{say(A_TEAM_UI.licenceValidUntil)}</label><DateField id={`${key}-until`} value={g.expires} onChange={(v) => set({ ...g, expires: v })} className={field} /></div>
-      <div><label className={label} htmlFor={`${key}-civil`}>{say(A_TEAM_UI.civilIdNumber)}</label><input maxLength={TEXT_MAX.label} inputMode="numeric" id={`${key}-civil`} value={g.civilId} onChange={(e) => set({ ...g, civilId: e.target.value })} className={cx(field, "ltr")} /></div>
+      <div><label className={label} htmlFor={`${key}-civil`}>{say(A_TEAM_UI.civilIdNumber)}</label><input maxLength={TEXT_MAX.label} inputMode="numeric" id={`${key}-civil`} value={g.civilId} onChange={(e) => set({ ...g, civilId: typedDigits(e.target.value) })} className={cx(field, "ltr")} /></div>
     </div>
   );
   // (said sent only once Sila took it: a refusal keeps the form, as an address already on the team; audit CR10-004)

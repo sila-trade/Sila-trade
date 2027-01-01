@@ -1,4 +1,6 @@
 "use client";
+import { typedDigits } from "@/lib/sila/paper-number";
+import { NumberField } from "./number-field";
 import { BlockHeader, wordsOf } from "./page-block";
 import type { PageBlock } from "@/lib/sila/page";
 import { CircleCheck } from "lucide-react";
@@ -43,7 +45,7 @@ function CreditAsk({ s, me }: { s: Shipment; me: Me }) {
         <div><label className={label} htmlFor="ca-latest">{say(CREDIT_ASK_UI.latestShipment)}</label><DateField id="ca-latest" value={t.latestShipment?.slice(0, 10) ?? ""} onChange={(v) => setT({ ...t, latestShipment: v || undefined })} className={field} /></div>
         <div><label className={label} htmlFor="ca-expiry">{say(CREDIT_ASK_UI.expiry)}</label><DateField id="ca-expiry" value={t.expiry?.slice(0, 10) ?? ""} onChange={(v) => setT({ ...t, expiry: v || undefined })} className={field} /></div>
         <div><label className={label} htmlFor="ca-place">{say(CREDIT_ASK_UI.expiryPlace)}</label><input id="ca-place" value={t.expiryPlace ?? ""} maxLength={TEXT_MAX.ref} onChange={(e) => setT({ ...t, expiryPlace: e.target.value })} className={field} /></div>
-        <div><label className={label} htmlFor="ca-days">{say(CREDIT_ASK_UI.presentationDays)}</label><input maxLength={TEXT_MAX.amount} id="ca-days" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} className={field} /></div>
+        <div><label className={label} htmlFor="ca-days">{say(CREDIT_ASK_UI.presentationDays)}</label><NumberField integer id="ca-days" value={days} onValue={(_, t) => setDays(typedDigits(t))} className={field} /></div>
         {allowed("partials")}
         {allowed("tranship")}
         <div><label className={label} htmlFor="ca-by">{say(CREDIT_ASK_UI.availableBy)}</label>
@@ -51,7 +53,7 @@ function CreditAsk({ s, me }: { s: Shipment; me: Me }) {
             <option value="">{say(CREDIT_ASK_UI.notStated)}</option>
             {(["sight", "deferred", "acceptance", "negotiation"] as const).map((k) => <option key={k} value={k}>{say(CREDIT_ASK_UI[k])}</option>)}
           </Select></div>
-        {usance && <div><label className={label} htmlFor="ca-tenor">{say(CREDIT_ASK_UI.tenorDays)}</label><input maxLength={TEXT_MAX.amount} id="ca-tenor" inputMode="numeric" value={tenor} onChange={(e) => setTenor(e.target.value.replace(/\D/g, ""))} className={field} /></div>}
+        {usance && <div><label className={label} htmlFor="ca-tenor">{say(CREDIT_ASK_UI.tenorDays)}</label><NumberField integer id="ca-tenor" value={tenor} onValue={(_, t) => setTenor(typedDigits(t))} className={field} /></div>}
         <div className="sm:col-span-2">
           <Btn wait={needOf([[usance && !tenor, CREDIT_ASK_UI.tenorDays]])} onClick={() => setCreditTerms(me.actor, s.id, { ...t, ...(t.latestShipment ? { latestShipment: `${t.latestShipment.slice(0, 10)}T12:00:00Z` } : {}), ...(t.expiry ? { expiry: `${t.expiry.slice(0, 10)}T12:00:00Z` } : {}),
             presentationDays: days ? Number(days) : undefined, usanceDays: usance && tenor ? Number(tenor) : undefined })} className={btn.primary}>{say(CREDIT_ASK_UI.save)}</Btn>

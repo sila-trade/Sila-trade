@@ -261,6 +261,12 @@ export const amountText = (typed: string) => latinDigits(typed.normalize("NFKC")
  * the minus sign. A word typed beside the figure ("80 bundles") comes off as it is typed, so the field never shows text it
  * then reads as no number at all (demo run 3: an invoice's packages read 0 and the packing list stayed asked). */
 export const numberTyped = (typed: string) => typed.replace(/[^\p{Nd}.,٫٬\s-]/gu, "");
+/** An amount in dinars as typed, in fils: none when it isn't a number or has more than 3 decimals, since a dinar has 1,000
+ * fils; never rounded to the nearest fils (audit run 2 t2-11: "10.1234" was paid as 10.123). */
+export function filsTyped(typed: string): number | undefined {
+  const t = amountText(typed);
+  return /^\d+(\.\d{0,3})?$|^\.\d{1,3}$/.test(t) ? Math.round(Number(t) * 1000) : undefined;
+}
 /** An amount as typed, as a number: none when empty or not a number. */
 export function parseAmount(typed: string): number | undefined {
   const t = amountText(typed);

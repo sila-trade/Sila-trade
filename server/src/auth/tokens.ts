@@ -38,6 +38,15 @@ export async function peekAuthToken(q: Q, purpose: Purpose, token: string): Prom
   return rows[0] ?? null;
 }
 
+/** Whether a link is one a newer link of the same purpose for the same account took the place of (LATEST_ONLY): it was
+ * a later one was made for the account. */
+export async function replacedAuthToken(q: Q, purpose: Purpose, token: string): Promise<boolean> {
+  if (!token || token.length > 100) return false;
+  const { rowCount } = await q.query(`select 1 from auth_tokens t where t.id = $1 and t.purpose = $2 and t.user_id is not null
+    and exists (select 1 from auth_tokens n where n.purpose = t.purpose and n.user_id = t.user_id and n.created_at > t.created_at)`, [sha256hex(token), purpose]);
+  return !!rowCount;
+}
+
 /** The company a client invitation was for, whether or not it is still live (an invitation is the company's, not the copy's). */
 export async function invitedOrgOf(q: Q, token: string): Promise<string | null> {
   if (!token || token.length > 100) return null;

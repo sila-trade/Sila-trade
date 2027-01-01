@@ -215,6 +215,8 @@ export const A_AUTH_UI = {
   thisAccountIsSwitchedOff: b("This account is switched off. Contact Sila.", "هذا الحساب موقوف. تواصلوا مع صلة."),
   thisCompanyAlreadyHasAn: b("This company already has an account. Sign in instead.", "لهذه الشركة حساب بالفعل. سجّلوا الدخول بدلاً من ذلك."),
   thisInvitationIsForAnother: b("This invitation is for another kind of company. Open the link from the e-mail again.", "هذه الدعوة لنوع آخر من الشركات. افتحوا الرابط من البريد مجدداً."),
+  registrationWaiting: b("A registration with this e-mail address is waiting for its confirmation: open the link we e-mailed to it. The link works for 24 hours; once it runs out, the address can register again.", "يوجد تسجيل بهذا البريد الإلكتروني ينتظر تأكيده: افتحوا الرابط الذي أرسلناه إليه. الرابط صالح لمدة 24 ساعة، وبعد انتهائه يمكن التسجيل بهذا العنوان مجدداً."),
+  linkReplaced: b("A newer link was sent to this address and replaced this one. Open the latest e-mail from Sila.", "أُرسل رابط أحدث إلى هذا العنوان وحلّ محل هذا الرابط. افتحوا أحدث رسالة من صلة."),
   thisLinkHasExpiredOr: b("This link has expired or was already used.", "انتهت صلاحية هذا الرابط أو استُخدم من قبل."),
   // (another copy of the invitation was used: the company is on Sila, its people sign in; audit t1-29)
   invitationUsed: b("Your company has registered on Sila already, from another copy of this invitation. Sign in instead.", "سُجّلت شركتكم في صلة من نسخة أخرى من هذه الدعوة. سجّلوا الدخول بدلاً من ذلك."),

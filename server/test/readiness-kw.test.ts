@@ -288,12 +288,10 @@ describe("owner, 21 December: the admin alone changes the customs details; no to
     st.orgs.gulf.verified = "pending";
     expect(canTopUp(st, a)).toBe(false);
   });
-  it("a top-up is the company's admin's alone (decision 3, final audit FB-01)", () => {
+  it("any member tops up, not the admin alone (the owner, 1 January, R1)", () => {
     const a = seat("gulf"), admin = st.people[a.person]!;
-    expect(admin.admin).toBe(true);
-    expect(canTopUp(st, a)).toBe(true);
     st.people["p-clerk"] = { ...admin, id: "p-clerk", admin: false, email: "clerk@gulfhorizon.example.com" } as never;
-    expect(canTopUp(st, { org: "gulf", person: "p-clerk" })).toBe(false);
+    expect(canTopUp(st, { org: "gulf", person: "p-clerk" })).toBe(canTopUp(st, a));
   });
 });
 

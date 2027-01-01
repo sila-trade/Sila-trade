@@ -441,10 +441,11 @@ export function paysForFiles(st: Pick<State, "orgs" | "people">, a: Actor) {
   return opensAndPays(st.orgs[a.org]) && !!p && p.org === a.org && !p.left;
 }
 
-/** Adds to the company's balance: the admin of an importer or a brokerage, once Sila has verified it (the owner, 21
- * December: no top-up before verification, readiness audit ws1-12; "Top-up: admin only", decision 3, final audit FB-01;
- * 22 December: the broker pays for the files it opens). */
-export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => paysForFiles(st, a) && isAdmin(st.people[a.person]) && !awaitsVerification(st, a.org);
+/** Adds to the company's balance: any member of an importer or a brokerage, once Sila has verified it (the owner, 21
+ * December: no top-up before verification, readiness audit ws1-12; 22 December: the broker pays for the files it opens;
+ * 1 January, R1: any member, not the admin alone, so a team uses Sila without one admin to pay for everyone; this
+ * replaces decision 3 of 21 December). The server's payment start asks this same rule (server/src/routes/pay.ts). */
+export const canTopUp = (st: Pick<State, "orgs" | "people">, a: Actor) => paysForFiles(st, a) && !awaitsVerification(st, a.org);
 /** Asks Sila to give back what is left of the company's balance (audit 228 KBS-05): its admin, while there is a balance
  * and no ask of it waits; Sila refunds it through the gateway, payment by payment (paymentReversed). */
 export const canAskRefund = (st: Pick<State, "orgs" | "people">, a: Actor) => paysForFiles(st, a) && isAdmin(st.people[a.person]) && accountOf(st.orgs[a.org]).balance > 0 && !refundAsked(st.orgs[a.org]);

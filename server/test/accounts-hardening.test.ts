@@ -69,7 +69,7 @@ describe("changing the sign-in address", () => {
 });
 
 describe("an account nobody confirmed", () => {
-  it("is taken over by a registration with the same address: the squatter's password and seats go", async () => {
+  it("holds off a second registration while the first one's link lives; once it runs out, a registration with the same address takes it over (R2)", async () => {
     const reg = (password: string, company: string, name = "Thuraya Al-Sabah", lang?: "ar") => new Browser().call("POST", "/api/auth/register", {
       terms: GTC_VERSION, kind: "trading", company: { name: company, cr: `CR-${company.length}0077`, city: "Kuwait", email: `info@${company.split(" ")[0].toLowerCase()}.example`, licence: "IL-77", customsCode: "100077" },
       person: { name, role: "Owner", email: "thuraya@thuraya.example" }, password, ...(lang ? { lang } : {}),
@@ -92,7 +92,12 @@ describe("an account nobody confirmed", () => {
     const seats = async () => (await pool.query("select 1 from people p join users u on u.id = p.user_id where lower(u.email) = 'thuraya@thuraya.example'")).rowCount;
     expect(await seats()).toBe(0);
     const squatterLink = (await pool.query<{ url: string }>("select payload->'data'->>'url' as url from outbox where lower(payload->>'to') = 'thuraya@thuraya.example' order by id desc limit 1")).rows[0].url;
-    // the owner of the address registers: the same answer, and the account is theirs to confirm from the mailbox
+    // a second registration with the address is refused with the reason while the first one's link lives: it never takes
+    // the first one's place (the owner, 1 January, R2)
+    const held = await reg("owner-pass-2026-yyy", "Thuraya Trading", "Thuraya Salem Al-Sabah", "ar");
+    expect([held.statusCode, held.json().error]).toEqual([409, "registration_waiting"]);
+    // once that link has run out the account is nobody's: the owner of the address registers, and it is theirs to confirm
+    await pool.query("update auth_tokens set expires_at = now() - interval '1 minute' where purpose = 'verify' and lower(email) = 'thuraya@thuraya.example'");
     expect((await reg("owner-pass-2026-yyy", "Thuraya Trading", "Thuraya Salem Al-Sabah", "ar")).statusCode).toBe(201);
     // the account is the new registrant's: its name and language, the ones the account page reads (audit t1-30)
     expect((await pool.query("select name, lang from users where lower(email) = 'thuraya@thuraya.example'")).rows[0]).toEqual({ name: "Thuraya Salem Al-Sabah", lang: "ar" });
