@@ -177,41 +177,6 @@ describe("the telex release, after opening", () => {
   });
 });
 
-describe("drawing under a credit already issued, after opening", () => {
-  const first = () => {
-    const id = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
-    COMMANDS.shareWithBank(st, imp, id, "qibla", [], [keyOf(id, "LC")]);
-    FORM.submitDocument(st, as(file(id).bank!), id, keyOf(id, "LC"), pdf("lc-1"), "link", undefined,
-      { number: "ILC-26-9", currency: "USD", total: 30000, latestShipment: "2027-03-31", validUntil: "2027-04-30" });
-    return id;
-  };
-
-  it("the importer draws a file opened under a credit on its credit to the same supplier, while the file's own isn't in", () => {
-    const a = first(), b = open({ payment: "lc", incoterm: "CIF Shuwaikh" });
-    expect(item(b, "PROFORMA")).toBeDefined();
-    COMMANDS.correctDetails(st, imp, b, { credit: a });
-    expect(file(b).drawnUnder).toEqual({ file: a, ref: "ILC-26-9" });
-    expect(file(b).bank).toBe(file(a).bank);
-    expect(item(b, "PROFORMA")).toBeUndefined();
-    expect(item(b, "LC")?.doc).toBeTruthy();
-    expect(asked(b, "ningbo")).toContain(keyOf(b, "INV"));
-    // once the file has its own credit, or another supplier's
-    expect(refusal(() => COMMANDS.correctDetails(st, imp, b, { credit: a }))).toBe("no_credit_to_draw");
-    const other = open({ payment: "lc", incoterm: "CIF Shuwaikh", exporter: "mumbai" });
-    expect(refusal(() => COMMANDS.correctDetails(st, imp, other, { credit: a }))).toBe("no_credit_to_draw");
-  });
-
-  it("a file with the client's broker on it: the client draws it under its credit; the broker doesn't", () => {
-    const a = first();
-    COMMANDS.appointBroker(st, imp, "mirqab", true);
-    const b = COMMANDS.createShipment(st, imp, { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
-      codes: ["940542000000"], share: true, broker: "mirqab", payment: "lc", billKind: "paper" } as NewShipment) as string;
-    expect(refusal(() => COMMANDS.correctDetails(st, as("mirqab"), b, { credit: a }))).toBe("not_importer");
-    COMMANDS.correctDetails(st, imp, b, { credit: a });
-    expect(file(b).drawnUnder?.ref).toBe("ILC-26-9");
-  });
-});
-
 describe("the payment to and from no commercial value", () => {
   it("to a sale on open account: the deal comes first, so the supplier is asked for its proforma, the rest once it is in", () => {
     const id = open({ payment: "ncv" });

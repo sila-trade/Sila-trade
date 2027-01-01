@@ -79,7 +79,7 @@ export function amendmentNote(d: Doc | undefined, you = false): Bi | undefined {
  * credit, which is where a credit is authenticated (UCP 600 Art. 9 b): Sila never vouches for it, and holds nothing on
  * it (the owner, audit 228 KTF-08).
  */
-export function creditNote(st: Pick<State, "orgs" | "docs">, s: Pick<Shipment, "creditCancel" | "bank" | "drawnUnder">, it: Pick<ChecklistItem, "type" | "doc" | "amendDeclined">, you = false): Bi | undefined {
+export function creditNote(st: Pick<State, "orgs" | "docs">, s: Pick<Shipment, "creditCancel" | "bank">, it: Pick<ChecklistItem, "type" | "doc" | "amendDeclined">, you = false): Bi | undefined {
   if (it.type !== "LC") return undefined;
   const d = rowDocId(it) ? st.docs[rowDocId(it)!] : undefined, bank = d?.submittedBy ?? s.bank ?? "";
   const out = cancelOutcome(s), ans = cancelAnswer(s);
@@ -88,7 +88,6 @@ export function creditNote(st: Pick<State, "orgs" | "docs">, s: Pick<Shipment, "
   const dec = amendmentDeclined(it), am = amendmentNote(d, you), amAt = amendmentOf(d)?.at;
   if (dec && (!am || !amAt || dec.at > amAt)) return renderBi(msg("docWords.credit.declined", { bank: { org: bank }, at: { date: dec.at }, ref: { code: dec.ref ?? "" } }), { st });
   if (am || !d) return am;
-  if (s.drawnUnder) return renderBi(msg("docWords.credit.copiedFrom", { file: { code: s.drawnUnder.file } }));
   return st.orgs[d.submittedBy]?.kind === "bank" ? undefined : renderBi(msg("docWords.credit.buyersCopy", { you: { key: you ? "yes" : "no" } }));
 }
 

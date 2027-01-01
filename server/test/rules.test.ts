@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { approvedBody } from "@core/agency";
-import { againstTerms } from "@core/bank";
 import { RULES } from "@core/catalog";
 import { sheetRows } from "@core/filing";
 import { blComplete, originClaim, recheck, ruleApplies, itemFor, transportDoc } from "@core/engine";
@@ -122,20 +121,6 @@ describe("a value against Kuwait's imports of the same product", () => {
     expect(cifUplift(st, s)).toBeCloseTo(1.25, 2);
   });
 });
-
-describe("a credit's amount", () => {
-  // the credit is the importer's copy of it, in the file: its number, amount and currency as stated
-  const inv = { id: "D-INV", type: "INV", total: 23520, currency: "USD" };
-  const lc = { id: "D-LC", type: "LC", number: "BB-ILC-1", total: 23520, currency: "USD" };
-  const file = { id: "SF-1", currency: "USD", payment: "lc", checklist: [{ type: "INV", doc: "D-INV" }, { type: "LC", doc: "D-LC" }], docs: [], checks: [] } as never;
-  it("the invoice is made out in the credit's currency, and within its amount (UCP 600 Art. 18 a)", () => {
-    expect(againstTerms({ docs: { "D-INV": inv, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount")).toMatchObject({ ok: true, detail: { en: "Invoice USD 23,520; credit USD 23,520" } });
-    expect(againstTerms({ docs: { "D-INV": { ...inv, currency: "EUR" }, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount"))
-      .toMatchObject({ ok: false, detail: { en: "Invoice EUR 23,520. The credit is in USD, so the invoice must be in USD too" } });
-    expect(againstTerms({ docs: { "D-INV": { ...inv, total: 24000 }, "D-LC": lc } } as never, file).find((r) => r.label.en === "Amount")).toMatchObject({ ok: false });
-  });
-});
-
 describe("a duty-free origin through a free zone", () => {
   // the demo's desks: made in the UAE, sold and shipped by Jebel Ali Distribution from the Jebel Ali Free Zone, its
   // certificate naming Jebel Ali as the producer

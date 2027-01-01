@@ -387,7 +387,7 @@ export const EVENTS = {
     [{ to: x.to, title: msg("notice.chooseSender.1", { importer: { org: x.s.importer } }), body: fileLine(x.s), href: "", file: x.s.id, mail: "documents_asked", asks: [x.key] }],
   /** The applicant asked its bank to amend the credit it issued: the bank hears what to amend. */
   "credit.amendAsked": (_st: unknown, x: { s: Pick<Shipment, "id">; bank: string; by: string; reason: Bi }): EventNotice[] =>
-    [{ to: x.bank, title: msg("notice.returnItem.1", { credit: { docType: "LC" }, org: { org: x.by }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id, mail: "correction" }],
+    [{ to: x.bank, title: msg("notice.returnItem.1", { credit: { docType: "LC" }, org: { org: x.by }, file: { code: x.s.id } }), body: x.reason, href: "", file: x.s.id, mail: "amendment_asked" }],
   /** A document was sent back for correction: its sender hears what to correct, and the importer, who deals with its
    * supplier, hears of it on its desk (the day's e-mail), unless it sent it back or sends it. */
   "document.returned": (_st: unknown, x: { s: Shipment; it: Pick<ChecklistItem, "owner" | "type">; by: string; reason: Bi }): EventNotice[] => [

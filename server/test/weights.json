@@ -142,7 +142,6 @@
   "test/correction-holds-approval.test.ts": 1,
   "test/count-stage.test.ts": 1,
   "test/credit-customs.test.ts": 0,
-  "test/credit-draws.test.ts": 1,
   "test/credit-examined-sentences.test.ts": 0,
   "test/credit-expiry-weekend.test.ts": 1,
   "test/credit-maturity-from.test.ts": 0,

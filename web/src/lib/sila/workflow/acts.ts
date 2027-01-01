@@ -229,9 +229,9 @@ export const ACTS: Act[] = [
     // (only the brokerage answers for itself: the importer waits on it, never takes it over)
     by: "awaited", stays: true, asks: "importer", stage: "papers", done: "broker:in", due: ["broker:asked"], fromRow: true },
   { id: "credit.apply", fromRow: true, openByCommand: true, name: renderBi(msg("workflowActs.n2", { d: { docType: "LC" } })), source: "UCP 600 Art. 2 (applicant); TRADE-FLOWS P4.2",
-    by: "importer", stage: "credit", done: "credit:asked", when: { payment: ["lc"], drawn: false } },
+    by: "importer", stage: "credit", done: "credit:asked", when: { payment: ["lc"] } },
   { id: "credit.issue", fromRow: true, openByCommand: true, name: renderBi(msg("workflowActs.n3", { d: { docType: "LC" } })), source: "UCP 600 Art. 2, 7 (issuing bank); TRADE-FLOWS P4.4",
-    by: "bank", asks: "importer", doc: "LC", stage: "credit", done: "credit:in", when: { payment: ["lc"], drawn: false } },
+    by: "bank", asks: "importer", doc: "LC", stage: "credit", done: "credit:in", when: { payment: ["lc"] } },
   { id: "advance.pay", name: renderBi(msg("workflowActs.n4", { d: { docType: "PROFORMA" } })), source: "TRADE-FLOWS P1.1",
     by: "importer", asks: "supplier", stage: "advance", doc: "SETTLE", done: "advance:said|in:SETTLE", when: { payment: ["advance"], late: false }, fromRow: true, quietOpen: true, if: (_st, s) => advanceFirst(s) },
   { id: "advance.confirm", name: catalogued("workflowActs.t5"), source: "TRADE-FLOWS P1.2–P1.3", fromRow: true, mail: "paid",
@@ -780,7 +780,7 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     // (a collection over with the documents back with the seller, or released to another party: the goods aren't the
     // importer's to clear, so its permits and declaration wait as a cancelled file's do, until the bank releases them to
     // it after all (URC 522 Art. 26; audit ws3-16: "Send the import permit" and "Approve the declaration" led after it))
-    const over = has(ev, "collection:over") && !(holdReleased(s) && !holdReleased(s)!.to) && !act.afterCancel && (act.by === "importer" || act.by === "broker") && ["papers", "approvals", "asked", "declaration", "arrival"].includes(act.stage);
+    const over = has(ev, "collection:over") && !(holdReleased(s) && !holdReleased(s)!.to) && !act.afterCancel && CLEARANCE_SIDE.includes(act.by) && ["papers", "approvals", "asked", "declaration", "arrival"].includes(act.stage);
     const ended = !done && ((has(ev, "cancelled") && !act.afterCancel) || over || (!!by && !!st.orgs[by]?.removed && !(asker && !act.stays)));
     return { act, org: off && asker && !act.stays ? asker : by, ...(off && asker && !act.stays && by ? { doer: by } : {}), row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined || ended ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
@@ -789,6 +789,11 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
 
 /** The acts a view carries for the file (view.ts actsSeenBy), if it carries them. */
 export const actsSeenOf = (s: Pick<Shipment, "actsSeen">) => s.actsSeen;
+
+/** Who acts for the goods' clearance: the importer, its broker, the brokerage it awaits and whoever arranges the
+ * clearance for it. A collection over with the documents elsewhere ends what each of them was asked (audit ws3-16, t4-13:
+ * the brokerage awaited still had "Accept" once the documents went back to the seller). */
+const CLEARANCE_SIDE: readonly Role[] = ["importer", "broker", "awaited", "arranger"];
 
 /** The acts on a file worked out on the whole of it, as a viewer may read them: who does an act left out where `knows`
  * says the viewer may not know it (a company its view doesn't name, a bank's dealings with the parties to the sale). */

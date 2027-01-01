@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
-import { againstTerms } from "@core/bank";
+import { setChecks } from "@core/bank";
 import { runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import { canAskImporter, canAskSellerFor, canReturn } from "@core/policy";
@@ -32,8 +32,7 @@ const asked = (id: string) => file(id).checklist.map((i) => `${i.type}(${i.owner
 const check = (id: string, k: string) => runChecks(st, file(id)).filter((c) => c.key === k).map((c) => `${c.state}: ${c.label.en} :: ${c.detail?.en ?? ""}`);
 const failing = (id: string) => runChecks(st, file(id)).filter((c) => c.state === "fail" || c.state === "warn").map((c) => `${c.key}: ${c.detail?.en}`);
 const all = (id: string, tag: string) => log(`-- ${tag}\n` + runChecks(st, file(id)).map((c) => `   ${c.state} ${c.key}: ${c.label.en} :: ${c.detail?.en ?? ""}`).join("\n"));
-const rows = (id: string) => againstTerms(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ");
-const row = (id: string, label: string) => againstTerms(st, file(id)).find((r) => r.label.en === label);
+const rows = (id: string) => setChecks(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ");
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 1000, sha256: [...n].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64) });
 const actorOf = (org: string): Ac => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id });
 const send = (id: string, a: Ac, t: string, e: Record<string, unknown>, tag = t, dates?: { etd?: string; eta: string }) =>
@@ -199,12 +198,10 @@ describe("Fawaz's packs 43 to 47 through Sila's rules", () => {
     log(`46 asked: ${asked(id)}`);
     const bl = (consignee: string, tag: string) => send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.containers.join(", "), packages: f.packages, grossKg: f.gross, pol: "Dammam", polCode: "SADMM", pod: "Shuwaikh Port", podCode: "KWSWK", consignee }, tag, { etd: f.dates.bl, eta: f.dates.eta });
     bl("fawaz", "bl-v1");
-    const v1 = row(id, "Consignee the credit asks for"); log(`46 v1 ${v1?.ok} ${v1?.detail.en} || ${rows(id)}`);
-    expect(v1?.ok).toBe(false);
+    log(`46 v1 || ${rows(id)}`);
     refusedThenBrokerAsks(id, f, "INV", item(id, "BL").doc!, { en: f.broker.text, ar: f.broker.text });
     invoice(id, f, { tag: "inv-v2", more: { creditRef: f.credit.number } });
     bl(bank, "bl-v2");
-    expect(row(id, "Consignee the credit asks for")?.ok).toBe(true);
     log(`46 after: ${rows(id)} :: ${asked(id)}`);
     all(id, "46 at the end"); log(`46 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -218,20 +215,14 @@ describe("Fawaz's packs 43 to 47 through Sila's rules", () => {
     const bank = bankId(), calls = ["INV", "PL", "BL", "COO"];
     COMMANDS.shareWithBank(st, imp, id, bank, [item(id, "PROFORMA").doc!], [item(id, "LC").key]);
     credit(id, f, calls, "order_issuing_bank");
-    // the planted defect: against the credit as issued, the bill shipped on the sailing booked is late
+    // (the planted defect, a bill shipped after the credit's latest day, is the bank's to find: decision 7, t4-08)
     const bl = (tag: string) => send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.containers.join(", "), packages: f.packages, grossKg: f.gross, pol: "Dammam", polCode: "SADMM", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: bank }, tag, { etd: f.dates.bl, eta: f.dates.eta });
-    const before = structuredClone(st);
-    bl("bl-probe");
-    const v1 = row(id, "Shipped in time"); log(`47 v1 ${v1?.ok} ${v1?.detail.en}`);
-    expect(v1?.ok).toBe(false);
-    st = before;
     amendedCredit(id, f, calls, "order_issuing_bank");
     invoice(id, f, { more: { creditRef: f.credit.number } });
     pl(id, f);
     coo(id, f);
     bl("bl");
-    const v2 = row(id, "Shipped in time"); log(`47 v2 ${v2?.ok} ${v2?.detail.en} || ${rows(id)}`);
-    expect(v2?.ok).toBe(true);
+    log(`47 v2 || ${rows(id)}`);
     all(id, "47 at the end"); log(`47 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
   });
@@ -312,11 +303,8 @@ describe("the owner's packs 48 to 52 through Sila's rules", () => {
     coo(id, f);
     send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross, pol: "Dammam", polCode: "SADMM", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: bank }, "BL", { etd: f.dates.bl, eta: f.dates.eta });
     log(`51 asked: ${asked(id)} :: ${rows(id)}`);
-    const v1 = row(id, "Credit number on the invoice"); log(`51 v1 ${v1?.ok} ${v1?.detail.en}`);
-    expect(v1?.ok).toBe(false);
     refusedThenBrokerAsks(id, f, "INV", item(id, "INV").doc!, { en: f.broker.text, ar: f.broker.text });
     invoice(id, f, { tag: "inv-v2", more: { creditRef: f.credit.number } });
-    expect(row(id, "Credit number on the invoice")?.ok).toBe(true);
     all(id, "51 at the end"); log(`51 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
   });
@@ -330,16 +318,10 @@ describe("the owner's packs 48 to 52 through Sila's rules", () => {
     COMMANDS.shareWithBank(st, imp, id, bank, [item(id, "PROFORMA").doc!], [item(id, "LC").key]);
     credit(id, f, calls, "issuing_bank");
     const awbDoc = (tag: string) => send(id, sup, "AWB", { number: f.awb, date: f.dates.awb, flight: f.flight, packages: f.packages, grossKg: f.gross, pol: "Guangzhou", polCode: "CNCAN", pod: "Kuwait International Airport", podCode: "KWKWI", consignee: bank }, tag, { etd: f.dates.awb, eta: f.dates.eta });
-    const before = structuredClone(st);
-    awbDoc("awb-probe");
-    const v1 = row(id, "Shipped in time"); log(`52 v1 ${v1?.ok} ${v1?.detail.en}`);
-    expect(v1?.ok).toBe(false);
-    st = before;
     amendedCredit(id, f, calls, "issuing_bank");
     invoice(id, f, { more: { creditRef: f.credit.number } });
     awbDoc("awb");
-    const v2 = row(id, "Shipped in time"); log(`52 v2 ${v2?.ok} ${v2?.detail.en} || ${rows(id)}`);
-    expect(v2?.ok).toBe(true);
+    log(`52 v2 || ${rows(id)}`);
     all(id, "52 at the end"); log(`52 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
   });

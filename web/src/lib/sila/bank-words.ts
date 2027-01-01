@@ -3,7 +3,7 @@ import { fileTitled } from "./titles";
 import { type Bi, lowerFirst, owns, upperFirst, listIn } from "../i18n";
 import { fmtDate, fmtMoney, kwDay } from "../format";
 import { clock, nowIso } from "./env";
-import { actName, examinedBy, actSaid, adviceLine, askVsInvoice, adviceSum, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type TermRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
+import { actName, examinedBy, actSaid, adviceLine, askVsInvoice, adviceSum, callsOnFile, chargesOnImporter, creditNames, creditOf, dueFrom, eblWithPresentation, eucp, financedBy, goodsInstructionWhat, importerAsk, type ImporterAsk, instructionWhat, instructionSaid, maturityOf, nextActs, payBySaid, presentationDue, presentBy, proformaPending, protestOnReturn, requestName, shortAsked, shortDue, shortIn, shortList, shortRef, shortOwed, tenorText, type SetRow, titleBankStep, titleNextNow, unpaidAdvice, unpaidInstruction, unpaidInstructionKind } from "./bank";
 import { billAmendingDoc, billIssuer, endorsedMsg, eblActive, eblHolderOf, eblOf, eblOnRegister, eblStage, guaranteeBank, guaranteeGivenBack, guaranteeLine, guaranteeOf, guaranteeStage, holdsActiveEbl, surrenderAsk } from "./bills";
 import { billType, docAs, docOn, billOfTitle, CARRIAGE_TYPES, itemsNamed } from "./catalog";
 import { issuedByOf } from "./doc-words";
@@ -474,7 +474,7 @@ export function collectionTermsLine(s: Shipment, bare?: boolean): Bi | undefined
   // (`again`: the draft just named by the condition isn't named a second time, "If the draft isn't accepted, have it
   // protested"; and the Arabic condition is a noun as under D/P, "عند عدم قبول الكمبيالة": audit of 15 November)
   const again = da && k.onUnpaid === "protest";
-  const said = msg("bank.collectionTerms", { account: { code: k.account }, remitting: { code: k.remitting ?? "" }, charges: { key: k.charges === "drawee" ? "drawee" : "seller" }, tenor: { key: k.tenor ? "yes" : "no" },
+  const said = msg("bank.collectionTerms", { account: { code: k.account }, remitting: { code: k.remitting ?? "" }, charges: { key: k.charges === "drawee" ? "drawee" : "seller" }, cw: { key: k.chargesNoWaiver ? "yes" : "no" }, tenor: { key: k.tenor ? "yes" : "no" },
     tenorText: { text: k.tenor ? tenorText(k.tenor) : { en: "", ar: "" } }, da: { key: da ? "yes" : "no" }, again: { key: again ? "yes" : "no" },
     unpaid: { text: { en: lowerFirst(UNPAID_DO[k.onUnpaid].en), ar: UNPAID_DO[k.onUnpaid].ar } }, protest: { key: k.protest ? "yes" : "no" },
     // (interest and the case-of-need, where the seller gave them: URC 522 Arts. 20, 25)
@@ -678,22 +678,18 @@ export const presentedSetOf = (st: Partial<Pick<State, "bankSets">>, s: Shipment
  * stands on them. `due`: what presentationDue gives now; `eblGoes`: the eBL goes with them.
  */
 /**
- * What the seller does with documents Sila's check holds back from the bank: correct them, have the credit amended, or
- * present them as they are and let the bank decide (UCP 600 Art. 16). One sentence, read by the step leading the page
+ * What the seller does with documents Sila's checks hold back from the bank: correct them, or present them as they are
+ * and let the bank decide (UCP 600 Art. 16). Never "have the credit amended": whether the documents meet the credit's
+ * terms is the bank's to determine (decision 7 of the A to Z audit run 2: t4-06). One sentence, read by the step leading the page
  * (plan.ts) and by the card under it (presentToBankWords), so the page says it once: the lead said "Correct the
  * documents you can, and ask … to have the credit amended for the rest" and the card "Correct the document, and ask …
  * to have the credit amended for the rest" (manual run E5, F36).
  */
-export function heldNext(held: { credit?: boolean }[], st: Pick<State, "orgs">, buyer: string | undefined): Bi {
-  return renderBi(heldNextSaid(held, buyer), { st });
-}
+export const heldNext = (): Bi => renderBi(heldNextSaid());
 /** The same, as a message. */
-export function heldNextSaid(held: { credit?: boolean }[], buyer: string | undefined): Msg {
-  const name = { org: buyer ?? "", or: msg("part.buyer") };
-  return held.every((r) => r.credit) ? msg("lead.planOf.748", { name }) : held.some((r) => r.credit) ? msg("lead.planOf.749", { name }) : msg("lead.planOf.750");
-}
+export const heldNextSaid = (): Msg => msg("lead.planOf.750");
 
-export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string, due: { held: { credit?: boolean }[] } | undefined, eblGoes: boolean) {
+export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">, s: Shipment, org: string, due: { held: unknown[] } | undefined, eblGoes: boolean) {
   const lc = s.payment === "lc";
   const set = presentedSetOf(st, s);
   const last = lc ? presentBy(st, s) : undefined, ref = creditOf(st, s)?.ref;
@@ -722,7 +718,7 @@ export function presentToBankWords(st: Pick<State, "orgs" | "docs" | "bankSets">
       : !lc && !s.collectionTerms ? catalogued("bankWords.t101")
       : renderBi(msg("bank.set.eachGoes", { lc: { key: lc ? "yes" : "no" }, ref: { code: ref ?? "" }, last: { date: last } })),
     // held by the pre-check: correct, have the credit amended, or present them as they are (the bank decides)
-    heldWhat: held.length ? heldNext(held, st, s.importer) : undefined,
+    heldWhat: held.length ? heldNext() : undefined,
     button: !lc ? held.length ? (eblGoes ? catalogued("bankWords.t102") : catalogued("bankWords.t103"))
         : eblGoes ? renderBi(msg("bank.presentToBankWords.4", { named, bank: { org: s.bank ?? "" } }), { st }) : renderBi(msg("bank.presentToBankWords.5", { named, bank: { org: s.bank ?? "" } }), { st })
       : held.length ? (eblGoes ? catalogued("bankWords.t104") : catalogued("bankWords.t105"))
@@ -742,12 +738,16 @@ export const comingAsReadyWords = (seller: string, lc: boolean, paper = true): M
   : msg("bank.presentToBankWords.13", { seller: { org: seller, owns: true } });
 
 /** The buyer's bank before anything is presented to it: how many of the documents called for are in (bank-present.tsx ComingToBank). */
-export function comingToBankWords(st: Pick<State, "docs" | "orgs">, s: Shipment) {
+export function comingToBankWords(st: Pick<State, "docs" | "orgs" | "bankSets">, s: Shipment) {
   const calls = callsOnFile(st, s), inNow = calls.filter((c) => c.in).length, lc = s.payment === "lc";
   const how = comingAsReadyWords(s.exporter, lc, !eucp(st, s));
+  // all in and held by Sila's check for the seller to decide: the bank reads what the importer reads, that they haven't
+  // gone to it yet (guide-words.ts paymentStepWords; audit t4-16)
+  const held = !!presentationDue(st, s)?.held.length;
   return {
     title: lc ? catalogued("bankWords.t106") : catalogued("bankWords.t107"),
-    sub: renderBi(msg("bank.comingToBankWords.1", { inNow: { n: inNow }, length: { n: calls.length }, how: { msg: how } }), { st }),
+    sub: held ? renderBi(msg("guide.paymentStepWords.3", { bank: { org: s.bank ?? "", or: msg("part.importersBank") }, seller: { org: s.exporter } }), { st })
+      : renderBi(msg("bank.comingToBankWords.1", { inNow: { n: inNow }, length: { n: calls.length }, how: { msg: how } }), { st }),
   };
 }
 
@@ -985,9 +985,9 @@ export function bankFileLine(st: Pick<State, "orgs" | "docs">, s: Shipment, org:
 
 /** The bank the seller's eBL goes to now with its documents, in the one signed presentation (title-pass.tsx, the eBL's
  * card): the card says it once, its steps then say how (D475). */
-export function eblGoesTo(st: State, s: Shipment, a: Actor, nowIso: string): string | undefined {
+export function eblGoesTo(st: State, s: Shipment, a: Actor): string | undefined {
   const w = eblWithPresentation(st, s, a.org);
-  return w && canPresentNow(st, s, a) && presentationDue(st, s, nowIso) ? w.to : undefined;
+  return w && canPresentNow(st, s, a) && presentationDue(st, s) ? w.to : undefined;
 }
 
 /**
@@ -1077,7 +1077,7 @@ export const askedOnWords = (at: string): Bi => renderBi(msg("bank.askVsInvoiceW
  * What Sila's pre-check found in a presentation, as the seller signs it presented as it is: each finding as it reads,
  * never the name of the check it failed, which says the opposite ("Shipped in time" for a late shipment; manual run E5).
  */
-export const heldFound = (held: Pick<TermRow, "detail">[]): Bi => {
+export const heldFound = (held: Pick<SetRow, "detail">[]): Bi => {
   const stop = (x: string) => (/[.!?؟]$/.test(x.trim()) ? x.trim() : `${x.trim()}.`);
   return { en: held.map((r) => stop(r.detail.en)).join(" "), ar: held.map((r) => stop(r.detail.ar)).join(" ") };
 };

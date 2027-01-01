@@ -14,6 +14,7 @@ import { saidTwiceOnPage } from "@core/workflow/text-props";
 import { canAskImporter, canAskSellerFor, canRecordBankReleaseFromNotice, canReturn } from "@core/policy";
 import { brokerAskWords } from "@core/checklist-words";
 import { checklistCard } from "@core/checklist-card";
+import { creditNote } from "@core/doc-words";
 
 // the bank's advice to the importer: its own document, uploaded with what it asks (the documents' amount)
 const advise = (a: Parameters<typeof COMMANDS.sendAdvice>[1], file: string, setId: string, number: string) => {
@@ -84,7 +85,7 @@ describe("the documents under a credit", () => {
     // the bank is told, and the seller
     expect([...st.mails, ...st.notices.map((n) => ({ to: n.org, subject: n.title }))].some((m) => m.to === "siam" && /presented to Qibla Bank/.test(m.subject.en))).toBe(true);
     // once: nothing more is due while the bank examines it
-    expect(presentationDue(st, file(), new Date(Date.parse(AT) + 86_400_000).toISOString())).toBeUndefined();
+    expect(presentationDue(st, file())).toBeUndefined();
     // the seller sends the originals; the bank records them received, then decides
     expect(() => COMMANDS.receiveOriginals(st, seller, FILE, set.id, "BK-REF-1")).toThrow(expect.objectContaining({ code: "not_now" }));
     COMMANDS.sendSetOriginals(st, seller, FILE, set.id, "DHL", "DHL-0415");
@@ -97,7 +98,7 @@ describe("the documents under a credit", () => {
   it("all in before Sila presented with the last of them, are not presented by another change to the file", () => {
     // the file as the seed leaves it: all in, from before automatic presentation existed, not presented
     resetEnv(); st = seed(AT); setEnv({ fabricate: false }); setEnv({ now: () => Date.parse(AT) + 86_400_000 });
-    expect(presentationDue(st, file(), new Date(Date.parse(AT) + 86_400_000).toISOString())?.held).toEqual([]);
+    expect(presentationDue(st, file())?.held).toEqual([]);
     const mails = st.mails.length, notices = st.notices.length;
     // the importer moves the arrival: nothing goes to the bank, nobody is told of a presentation
     COMMANDS.updateDates(st, { org: "kap", person: "p-kap" }, FILE, undefined, new Date(Date.parse(AT) + 6 * 86_400_000).toISOString());
@@ -109,16 +110,15 @@ describe("the documents under a credit", () => {
     expect(sets()[0]).toMatchObject({ org: "siam", to: "qibla" });
   });
 
+  // (Sila holds a set on its documents disagreeing with one another, never on the credit's terms: those are the bank's
+  // to examine, decision 7 of the A to Z audit run 2)
   it("are held when Sila's pre-check finds something, and the seller decides to present them as they are, signed", () => {
-    // late, too: past the 21 days after shipment
-    setEnv({ now: () => Date.parse(AT) + 25 * 86_400_000 });
-    // an invoice over the credit's amount
-    const lc = st.docs[itemOf("LC").doc!];
-    lc.total = (st.docs[itemOf("INV").doc!].total ?? 0) - 500;
+    // the invoice made out to another buyer than the importer
+    st.docs[itemOf("INV").doc!].buyerName = "Gulf Star Trading";
     confirmCoo();
     expect(sets()).toHaveLength(0);
-    const due = presentationDue(st, file(), new Date(Date.parse(AT) + 25 * 86_400_000).toISOString())!;
-    expect(due.held.map((r) => r.label.en)).toEqual(expect.arrayContaining(["Amount", "Within 21 days of shipment"]));
+    const due = presentationDue(st, file())!;
+    expect(due.held.map((r) => r.label.en)).toEqual(["Documents agree with each other"]);
     // the act the seller signs names what Sila found, each finding as its sentence: never the checks' names, which say
     // the opposite of what was found ("Found by Sila's check: Shipped in time, …" over a late shipment; manual run E5, F37)
     const found = heldFound(due.held).en;
@@ -128,19 +128,18 @@ describe("the documents under a credit", () => {
     COMMANDS.presentAsTheyAre(st, seller, FILE);
     expect(sets()[0]).toMatchObject({ to: "qibla" });
     // the seller's call, kept on the file with what Sila had found
-    expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((o) => /Amount/.test(o.reason.en)))).toBe(true);
+    expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((o) => /made out to Gulf Star Trading/.test(o.reason.en)))).toBe(true);
   });
 
   it("held by the pre-check, what the seller does next is said once: the lead and the card under it read one sentence (manual run E5, F36)", () => {
     setEnv({ now: () => Date.parse(AT) + 25 * 86_400_000 });
-    const lc = st.docs[itemOf("LC").doc!];
-    lc.total = (st.docs[itemOf("INV").doc!].total ?? 0) - 500;
+    st.docs[itemOf("INV").doc!].buyerName = "Gulf Star Trading";
     confirmCoo();
     const now = Date.parse(AT) + 25 * 86_400_000, v = viewFor(st, "siam"), s = v.shipments.find((x) => x.id === FILE)!;
     const p = Object.values(v.people).find((x) => x.org === "siam")!;
     const me = { ws: "trade", org: v.orgs.siam, person: p, actor: seller, admin: true, licensed: true, st: v } as never;
     const lead = planFor(s, me, now, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!;
-    const card = presentToBankWords(v, s, "siam", presentationDue(v, s, new Date(now).toISOString()), false);
+    const card = presentToBankWords(v, s, "siam", presentationDue(v, s), false);
     // (the card says what to do with them; the lead says what Sila found, never the card's sentence again in its own words)
     expect(card.heldWhat?.en).toMatch(/^(Correct|They go)/);
     const names = Object.values(v.orgs).flatMap((o) => [o.name.en, o.short.en]);
@@ -150,29 +149,17 @@ describe("the documents under a credit", () => {
     expect(lead.body).toBe("");
   });
 
-  // Readiness audit ws3-10: the set held on Sila's check for what only the credit's amendment settles, the importer's
-  // lead still read "Settle with the bank to receive the documents" and the amendment hid under "Done"; once the bank
-  // declined it, the file said nothing. The applicant's step leads: ask for the amendment; declined, the bank's reference
-  // and reason, and the ways on (UCP 600 Art. 10, 16).
-  it("held on the credit's own terms, the importer's lead is its amendment, then the bank's decline (ws3-10)", () => {
-    const now = Date.parse(AT) + 25 * 86_400_000;
-    setEnv({ now: () => now });
-    const lc = st.docs[itemOf("LC").doc!];
-    lc.total = (st.docs[itemOf("INV").doc!].total ?? 0) - 500;
-    confirmCoo();
+  // Readiness audit ws3-10: once the bank declined the amendment the importer asked, the file said nothing. Declined,
+  // the credit's row says so with the bank's reference, the credit standing as issued, and its history keeps the reason
+  // (UCP 600 Art. 10). (A set is no longer held on the credit's terms, so the decline is no step of the importer's: the
+  // terms are the bank's to examine, decision 7 of the A to Z audit run 2.)
+  it("the bank's decline of the amendment the importer asked is on the credit's row and in the file's history (ws3-10)", () => {
     const imp = { org: "kap", person: "p-kap" };
-    const lead = () => {
-      const v = viewFor(st, "kap"), sv = v.shipments.find((x) => x.id === FILE)!, p = Object.values(v.people).find((x) => x.org === "kap")!;
-      const me = { ws: "trade", org: v.orgs.kap, person: p, actor: imp, admin: true, licensed: true, st: v } as never;
-      return planFor(sv, me, now, { L: (x: { en: string }) => x.en, lang: "en", tx: (en: string) => en } as never)!;
-    };
-    expect(lead()).toMatchObject({ tone: "fix", title: "Ask Qibla Bank to amend the letter of credit", primary: { kind: "amend", key: itemOf("LC").key } });
-    expect(lead().body).toMatch(/credit/i);
     COMMANDS.askCreditAmendment(st, imp, FILE, itemOf("LC").key, { en: "Raise the amount by USD 500", ar: "زيدوا المبلغ" });
-    expect(lead().title).not.toMatch(/^Ask Qibla Bank to amend/);
     COMMANDS.declineAmendment(st, bank, FILE, itemOf("LC").key, "QB-AMD-7-D1", "The credit line doesn't allow it");
-    expect(lead()).toMatchObject({ tone: "fix", title: "Qibla Bank declined the amendment you asked (QB-AMD-7-D1)", primary: { kind: "amend" } });
-    expect(lead().body).toMatch(/The credit line doesn't allow it/);
+    const v = viewFor(st, "kap"), sv = v.shipments.find((x) => x.id === FILE)!;
+    expect(creditNote(v, sv, sv.checklist.find((i) => i.type === "LC")!)?.en).toMatch(/declined the amendment asked.*\(QB-AMD-7-D1\); the credit stands as issued/);
+    expect(file().events.some((x) => /The credit line doesn't allow it/.test(x.action.en))).toBe(true);
   });
 
   it("go again, corrected, once the bank's refusal is answered by a new version of what it sent back", async () => {

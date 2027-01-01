@@ -1,12 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addPaper, registerCompany } from "@core/actions";
 import { FORM } from "./form";
-import { againstTerms } from "@core/bank";
 import { docOf, hasArrived, isDueSoon, isOverdue, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { reviewOf } from "@core/review";
 import { seed } from "@core/seed";
-import type { ChecklistItem, Doc, Shipment, State } from "@core/types";
+import type { ChecklistItem, Shipment, State } from "@core/types";
 import { fmtDate, fmtTime, kwDays, setViewZone } from "../../web/src/lib/format";
 import { installServerEnv } from "../src/core/env";
 import { scenarioState } from "../src/core/fixtures";
@@ -112,24 +111,6 @@ describe("Kuwait days", () => {
     expect(cr(kw("2026-10-10", "00:30"))).toMatchObject({ state: "issue", severity: "high" });
   });
 
-  it("a credit's documents: shipped on the latest shipment day and presented on the expiry day, at any hour, are in time", () => {
-    const docs: Record<string, Doc> = {
-      lc: { id: "lc", type: "LC", number: "LC-1", currency: "USD", total: 1000, latestShipment: picked("2026-10-10"), validUntil: picked("2026-10-31") } as Doc,
-      bl: { id: "bl", type: "BL", number: "BL-1", date: utc("2026-10-10") } as Doc,
-    };
-    const s = { payment: "lc", currency: "USD", importer: "gulf", checklist: [{ type: "LC", doc: "lc" }, { type: "BL", doc: "bl" }], docs: ["lc", "bl"], checks: [] } as unknown as Shipment;
-    // (on paper, presented when the originals reach the bank: the day they did, audit 228 KTF-06)
-    const row = (label: string, at: number) => againstTerms({ docs }, s, { docs: ["bl"], at: new Date(at).toISOString(), reached: new Date(at).toISOString() }).find((r) => r.label.en === label)!;
-    expect(row("Shipped in time", kw("2026-10-31", "15:00")).ok).toBe(true);
-    expect(row("Presented before expiry", kw("2026-10-31", "15:00")).ok).toBe(true);
-    // (the 31st is a Saturday, the banks closed: the last day is Sunday 1 November, UCP 600 Art. 29(a), audit CR1-001)
-    expect(row("Presented before expiry", kw("2026-11-01", "23:30")).ok).toBe(true);
-    expect(row("Presented before expiry", kw("2026-11-02", "00:30")).ok).toBe(false);
-    // 21 days after shipment is the 31st, at any hour of it, and so the next banking day
-    expect(row("Within 21 days of shipment", kw("2026-10-31", "23:30")).ok).toBe(true);
-    expect(row("Within 21 days of shipment", kw("2026-11-01", "23:30")).ok).toBe(true);
-    expect(row("Within 21 days of shipment", kw("2026-11-02", "00:30")).ok).toBe(false);
-  });
 });
 
 describe("clock times on the viewer's own clock (the owner, 3 November)", () => {

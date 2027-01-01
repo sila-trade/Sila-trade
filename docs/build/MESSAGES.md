@@ -213,7 +213,7 @@ for the file's particulars.
 | English | Arabic | E-mail |
 |---|---|---|
 | {name} accepted amendment {n} · {file} | قبلت {name} التعديل {n} · {file} | update |
-| {name} asks for an amendment to the letter of credit · {file} | يطلب المستورد {name} تعديل الاعتماد المستندي · {file} | correction |
+| {name} asks for an amendment to the letter of credit · {file} | يطلب المستورد {name} تعديل الاعتماد المستندي · {file} | amendment_asked |
 | {name} asks you for the letter of credit, against proforma invoice {ref} · {file} | يطلب منكم المستورد {name} الاعتماد المستندي، مقابل الفاتورة المبدئية {ref} · {file} | bank |
 | {name} asks you to cancel letter of credit {ref} · {file} | يطلب المستورد {name} إلغاء الاعتماد {ref} · {file} | update |
 | {name} doesn't waive the discrepancies · {file} | لا يتنازل المستورد {name} عن أوجه عدم المطابقة · {file} | bank_act, decision |

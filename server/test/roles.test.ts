@@ -22,7 +22,6 @@ describe("the opening form's line on the order going to the supplier", () => {
     const w = orderGoesWords({ name: "Ningbo Brightway Housewares Co., Ltd.", email: "sales@nbbw.example", payment: "open", docs: 4 });
     expect(w.ar).toContain("⁨Ningbo Brightway Housewares Co., Ltd.⁩ (⁨sales@nbbw.example⁩)");
     expect(w.en).toBe("Your supplier, Ningbo Brightway Housewares Co., Ltd. (sales@nbbw.example), is sent the order now. Once it accepts, it is asked for its proforma invoice, and for its 3 other documents once that is in.");
-    expect(orderGoesWords({ name: "Ningbo", payment: "lc", credit: "GB-ILC-26-1", docs: 5 }).ar).toContain("⁨GB-ILC-26-1⁩");
     expect(orderGoesWords({ name: "", payment: "advance", docs: 4 }).en).toMatch(/^Your supplier is sent the order now\./);
   });
 });

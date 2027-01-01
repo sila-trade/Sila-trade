@@ -29,13 +29,13 @@ import { codesBlocked, importerIdsNow } from "./filing";
 import { clientProblems } from "./client-fields";
 import { civilIdDigitOk, civilIdNumber, crNumber, licenceNumber, customsCodeNumber, sameNumber, handChecks, highOn, nameKey, registrationNumberOk, reviewOf, reviewSummary, unscreened } from "./review";
 import { PERIODS } from "./periods";
-import { actName, reachedOn, actSaid, advanceFirst, docsGoneAway, docsGoneMsg, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, againstTerms, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
+import { actName, reachedOn, actSaid, advanceFirst, docsGoneAway, docsGoneMsg, advancePending, dealRow, dealSeller, heldForAdvance, ownDeal, creditMatures, chargesOnImporter, shortAdviceOk, maturityFrom, adviceSum, setChecks, askedNow, awaitingOriginals, BANK_DOCS, bankCalls, bankSetDocs, BEFORE_PAYMENT, collectionDue, creditAsks, creditConfirmed, creditOf, DISPOSAL, docsWithBank, dueFrom, eblWithPresentation, eucp, goodsInstructionSaid, heldBack, heldOn, importerAsk, inDue, instructionSaid, maturityDiffers, maturityOf, nextActs, notForBank, presentationDue, presentBy, proformaPending, protestOnReturn, refIn, returnFreeFrom, shortDue, shortRef, bankActAlso, shortOwed, titleNextNow, UNPAID_WAIT_DAYS, unpaidAdvice, unpaidCalls, unpaidInstruction } from "./bank";
 import { bankEmailDomain, kwBank } from "./banks";
 import type { BriefFigures } from "./brief";
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
-import { namedBrokerLapses, canCorrectClientRecord, canEndFileAppointment, filesAppointmentEnds, canAcceptTerms, canRecordDelivered, canRecordLapse, closesIdle, canWithdrawApproval, givesJournal, givesOwnLicence, bankOnSila, canAddCertificate, type AddedAgain, canAnswerBankRelease, canAnswerStop, canMarkManifestFix, canMarkInvoiceOriginal, canAnswerReturn, canAnswerGaming, canAnswerVehicleException, setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, creditsToDraw, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, canDropDutyExempt, exemptionLetter, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canAskRefund, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
+import { namedBrokerLapses, canCorrectClientRecord, canEndFileAppointment, filesAppointmentEnds, canAcceptTerms, canRecordDelivered, canRecordLapse, closesIdle, canWithdrawApproval, givesJournal, givesOwnLicence, bankOnSila, canAddCertificate, type AddedAgain, canAnswerBankRelease, canAnswerStop, canMarkManifestFix, canMarkInvoiceOriginal, canAnswerReturn, canAnswerGaming, canAnswerVehicleException, setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, canDropDutyExempt, exemptionLetter, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canAskRefund, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
 import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
@@ -919,7 +919,7 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
     st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org, shipment), shipment, subject, body, token: req?.token, ...(lines?.length ? { lines } : {}),
       // a bank: its act to take (documents presented, a collection to take on, a draft falling due), news of the file, or
       // else its exchange space; anyone else: what it is asked, or news (the link opens from either), or else its request
-      kind: st.orgs[org]?.kind === "bank" ? (to?.mail && (["bank_act", "update", "collection_asked", "decision", "reminder", "correction"] as MailKind[]).includes(to.mail) ? to.mail : "bank") : to?.mail ?? "request" });
+      kind: st.orgs[org]?.kind === "bank" ? (to?.mail && (["bank_act", "update", "collection_asked", "amendment_asked", "decision", "reminder", "correction"] as MailKind[]).includes(to.mail) ? to.mail : "bank") : to?.mail ?? "request" });
     if (req && (!req.sent || (req.lastAsked && req.sent < req.lastAsked))) req.sent = now();
     return;
   }
@@ -1102,9 +1102,6 @@ export type NewShipment = {
   bulk?: boolean;
   /** by road: carried from origin under one multimodal bill of lading (by sea to a GCC port, then by truck) */
   multimodal?: boolean;
-  /** under a letter of credit: a further shipment under the credit already on this other file of the importer's
-   * (partial shipments, UCP 600 Art. 31 a), instead of a new one applied for with the supplier's proforma */
-  credit?: string;
   /** by sea, the transport document the buyer and seller agreed on: an eBL, a paper bill of lading, or a sea waybill */
   billKind?: BlKind;
   /** a paper bill no bank holds title through (open account, paid in advance): its originals surrendered at origin (a
@@ -1335,11 +1332,6 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   need(!arranging || actsAsImporter(st, { importer }, a), "importer_arranges", catalogued("refuse.importerArranges"));
   need(!arranging || (!d.broker && !d.awaitingBroker), "has_broker", catalogued("refuse.hasBroker"));
   const arranger = arranging ? arrangerOf(st, a, arranging, { exporter: d.exporter, incoterm: d.incoterm, mode: d.mode, bulk: !!d.bulk }) : undefined;
-  // a further shipment under a letter of credit already on another of the importer's files, to this supplier, that
-  // allows partial shipments and hasn't expired (UCP 600 Art. 31 a, 6 d)
-  const drawn = d.credit ? creditsToDraw(st, importer, d.exporter ?? "").find((x) => x.file === d.credit) : undefined;
-  need(!d.credit || (d.payment === "lc" && importer === a.org && !!drawn), "no_credit_to_draw",
-    renderBi(msg("refuse.noCreditToDraw", { lc: { docType: "LC", a: true } })));
   // where Sila charges per file (billing.ts; OD-42): the payer's free files, or the fee from its balance; short of it, the
   // file waits for a payment (the draft kept: the new file's last step offers it)
   // (or a code the owner gives, which opens this one file without its fee: the owner, 24 December 2026)
@@ -1387,7 +1379,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     ...(asked.length ? { asked } : {}),
     ...(buyerInsures && d.insured !== undefined ? { insured: d.insured } : {}),
     ...(arranger ? { clearance: { by: arranger, as: arranging!.as, at: now() } } : {}),
-    ...(drawn ? { drawnUnder: { file: drawn.file, ref: drawn.ref } } : {}) };
+    };
   if (kw) nameFileGoods(s, kw);
   // (an importer not on Sila: the broker opening the file does its part on it)
   if (clientOffSila(st, importer)) s.clientOff = true;
@@ -1416,17 +1408,6 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   if (s.broker === a.org) attachAppointment(st, s, a.org);
   if (asking) askBroker(st, a, s, d.broker!);
   recheck(st, s);
-  // drawn under a credit already on another file: the file takes the importer's copy of it, with the bank that issued
-  // it, and the supplier is asked at once for what it ships and presents under it (applyCredit)
-  if (drawn) {
-    const o = ship(st, drawn.file), k = creditDoc(st, o)!, lc = s.checklist.find((i) => i.type === "LC" && i.owner === importer);
-    // (the bank that issued it works this file from its own space, as on the first: and is asked for the financing
-    // chosen with this file, which it decides for this shipment)
-    if (o.bank) { s.bank = o.bank; spaceFor(st, s, importer, o.bank); }
-    addEvent(s, now(), renderBi(msg("history.createShipment.1", { credit: { docType: "LC", short: true }, ref: { code: `${drawn.ref}` }, id: { code: `${o.id}` } }), { st, s }), nameOf(st, a), "banks");
-    if (lc && k.file) submitDocument(st, a, id, lc.key, k.file, "member", undefined, creditEntered(k));
-    if (s.bank && s.financing) financingAsked(st, s, a);
-  }
   // each further supplier: its invoice (and what goes with it) on the file, asked of it at once, with the certificates
   // only its goods call for; the first supplier is asked for its own after
   for (const o of others) addInvoice(st, a, id, o.exporter);
@@ -1448,18 +1429,6 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   chargeFile(st, payer, id, now(), a.person || undefined, d.code);
   return id;
 }
-
-/** What a credit on another file states, as the importer enters its copy of it on a further shipment under it. */
-const creditEntered = (k: Doc): Entered => ({
-  number: k.number, date: k.date, ...(k.currency ? { currency: k.currency } : {}), ...(k.total !== undefined ? { total: k.total } : {}),
-  ...(k.issuingBody ? { issuingBody: k.issuingBody.en } : {}), ...(k.latestShipment ? { latestShipment: k.latestShipment } : {}), ...(k.validUntil ? { validUntil: k.validUntil } : {}),
-  ...(k.calls?.length ? { calls: k.calls } : {}), ...(k.availableWith ? { availableWith: k.availableWith } : {}), ...(k.rules ? { rules: k.rules } : {}),
-  ...(k.presentationDays !== undefined ? { presentationDays: k.presentationDays } : {}), ...(k.tolerance !== undefined ? { tolerance: k.tolerance } : {}), ...(k.toleranceLess !== undefined ? { toleranceLess: k.toleranceLess } : {}),
-  ...(k.availableBy ? { availableBy: k.availableBy } : {}), ...(k.usanceDays ? { usanceDays: k.usanceDays } : {}), ...(k.usanceFrom ? { usanceFrom: k.usanceFrom } : {}),
-  ...(k.cover !== undefined ? { cover: k.cover } : {}), ...(k.partials ? { partials: k.partials } : {}), ...(k.consigneeAsked ? { consigneeAsked: k.consigneeAsked } : {}), ...(k.invoiceStates ? { invoiceStates: k.invoiceStates } : {}),
-  ...Object.fromEntries(CREDIT_WORDS.filter((f) => k[f] !== undefined).map((f) => [f, k[f]])) });
-/** what a credit states in its own words (types.ts Doc creditGoods): copied as it is */
-const CREDIT_WORDS = ["creditGoods", "creditConditions", "confirmation", "receiptAt", "finalAt", "about"] as const;
 
 /**
  * The supplier's request: under a letter of credit its proforma comes first (the importer applies for the credit with
@@ -1559,6 +1528,8 @@ export type Entered = Partial<Pick<Doc,
   pol?: string; pod?: string; polCode?: string; podCode?: string;
   /** a new version of a letter of credit: the bank's amendment number (none: it corrects the upload) */
   amendment?: string;
+  /** and the amendment's date (MT707 field 30), apart from the credit's issue date (31C) */
+  amendedOn?: string;
 };
 /** Whether two versions of a document say the same: everything entered from it, leaving out what each sending stamps
  * (its id, time, version, sender, file and fingerprint). */
@@ -1583,7 +1554,7 @@ function enteredSound(e: Entered) {
 function applyEntered(doc: Doc, e?: Entered) {
   if (!e) return;
   enteredSound(e);
-  const { issuingBody, pol, pod, polCode, podCode, amendment: _amendment, ...rest } = e;
+  const { issuingBody, pol, pod, polCode, podCode, amendment: _amendment, amendedOn: _amendedOn, ...rest } = e;
   for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "") (doc as Record<string, unknown>)[k] = typeof v === "string" ? v.trim() : v;
   const bi = (x?: string) => (x?.trim() ? { en: x.trim(), ar: x.trim() } : undefined);
   if (bi(issuingBody)) doc.issuingBody = bi(issuingBody);
@@ -1823,7 +1794,8 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   // without its number replaces it while it waits (D438, run L1: a correction sent then superseded amendment 1, and the
   // beneficiary was never asked)
   needSaid(type !== "LC" || amends || prev?.amendment?.state !== "pending", "amendment_open", msg("refuse.amendmentOpen", { no: { code: prev?.amendment?.no ?? "" }, next: { key: "no" } }));
-  if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending" }; it.amendAsked = undefined; it.amendDeclined = undefined; }
+  // (the amendment's date is its own; the credit's issue date stays as issued: an amendment never reissues it, audit t4-07)
+  if (amends) { doc.amendment = { no: entered!.amendment!.trim(), state: "pending", ...(entered!.amendedOn ? { on: entered!.amendedOn } : {}) }; if (prev?.date) doc.date = prev.date; it.amendAsked = undefined; it.amendDeclined = undefined; }
   if (file) { doc.fingerprint = file.sha256 ?? digest(`${file.name}|${file.size}|${doc.id}`); doc.file = file; }
   // the very file already in, sent again with nothing in it changed, isn't a corrected version: a correction changes the
   // file or what is entered from it (W5: the same invoice sent twice made a third version, every party told of it)
@@ -3892,9 +3864,6 @@ export type Correction = { codes?: string[];
   /** by sea on a paper bill no bank holds title through: its originals surrendered at origin (a telex release), as the
    * buyer and seller agree, until the bill is in */
   telex?: boolean;
-  /** under a letter of credit: a further shipment under the credit already on this other file of the importer's, to
-   * the same supplier, while this file's own credit isn't in (UCP 600 Art. 31 a) */
-  credit?: string;
   /** the country the goods originate in, as the supplier's invoice states it and the certificate of origin certifies it */
   origin?: string };
 
@@ -4022,11 +3991,6 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(opensOn(st, s.importer, { payment: c.payment ?? s.payment, billKind: c.billKind ?? s.billKind }), "client_off_sila",
     renderBi(msg("refuse.clientOffSila", { lc: { docType: "LC" }, ebl: { docType: "EBL" }, bl: { docType: "BL", a: true }, telex: { docType: "TELEX", a: true }, swb: { docType: "SWB", short: true, a: true } })));
   need(!c.payment || c.payment === "ncv" || s.payment !== "ncv" || untouched(s, s.exporter), "ncv_sent", catalogued("policy.t2"));
-  // a further shipment under a credit already issued: the importer's own, with its bank
-  need(!c.credit || importerSeat(s, a.org), "importer_draws", renderBi(msg("refuse.importerDraws", { lc: { docType: "LC", of: "it" } })));
-  const drawn = c.credit ? creditsToDraw(st, s.importer, s.exporter).find((x) => x.file === c.credit && x.file !== s.id) : undefined;
-  need(!c.credit || ((c.payment ?? s.payment) === "lc" && !!drawn && !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && !!i.doc)), "no_credit_to_draw",
-    renderBi(msg("refuse.noCreditToDraw.2", { lc: { docType: "LC", a: true } })));
   // the country of origin: one of the world's, and not one the law bars
   need(!c.origin || !!COUNTRY[c.origin], "not_a_country", catalogued("refuse.notACountry"));
   // (the file as it would be: its goods, their origin, its supplier; one the law bars outright isn't made: audit LW-01)
@@ -4120,22 +4084,6 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     // what the supplier and the forwarder are asked for follows: a deal that now comes first, a credit or a payment to wait for
     requestsFollow(st, s, s.importer, moved);
     changed.push("payment");
-  }
-  if (drawn) {
-    // drawn under a credit already on another file: the file takes the importer's copy of it, with the bank that issued
-    // it; the sale's proforma is on that file, and the supplier is asked for what it ships and presents under it
-    const o = ship(st, drawn.file), k = creditDoc(st, o)!, lc = s.checklist.find((i) => i.type === "LC" && i.owner === s.importer);
-    if (lc && s.bank && s.bank !== o.bank) for (const r of st.requests) if (r.shipment === s.id && r.to === s.bank && r.keys.includes(lc.key)) { r.keys = r.keys.filter((x) => x !== lc.key); if (!r.keys.length) r.state = "done"; }
-    s.drawnUnder = { file: drawn.file, ref: drawn.ref };
-    const fresh = !!o.bank && s.bank !== o.bank;
-    if (o.bank) { s.bank = o.bank; spaceFor(st, s, s.importer, o.bank); }
-    // (a bank new to this file is asked for the financing chosen with it)
-    if (fresh && s.financing) { delete s.financing.answer; delete s.financing.promiseReminded; financingAsked(st, s, a); }
-    const pf = s.checklist.find((i) => i.rule === "P-PROFORMA" && !i.doc);
-    if (pf) { s.checklist = s.checklist.filter((i) => i !== pf); for (const r of st.requests) if (r.shipment === s.id) r.keys = r.keys.filter((x) => x !== pf.key); }
-    addEvent(s, now(), renderBi(msg("history.createShipment.1", { credit: { docType: "LC", short: true }, ref: { code: `${drawn.ref}` }, id: { code: `${o.id}` } }), { st, s }), nameOf(st, a), "banks");
-    if (lc && k.file) submitDocument(st, a, s.id, lc.key, k.file, "member", undefined, creditEntered(k));
-    changed.push("credit");
   }
   if (c.billKind && c.billKind !== s.billKind) {
     // (one multimodal bill from origin is the forwarder's, on paper)
@@ -4272,7 +4220,6 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     changed.includes("payment") && line("payment", pay(before.payment), pay(s.payment)),
     changed.includes("transport") && line("transport", billName(before.billKind), billName(s.billKind)),
     changed.includes("originals") && line("originals", before.telex ? TELEX : catalogued("actions.t19"), s.originals?.how === "telex" ? TELEX : catalogued("actions.t19")),
-    changed.includes("credit") && renderBi(msg("act.drawnUnder", { lc: { docType: "LC", short: true }, ref: { code: s.drawnUnder?.ref ?? "" } }), { s }),
     changed.includes("origin") && line("origin", land(before.origin), land(s.origin.country)),
     changed.includes("supplier") && line("supplier", name(before.exporter), name(s.exporter)),
     changed.includes("forwarder") && line("forwarder", name(before.forwarder), name(s.forwarder)),
@@ -4969,7 +4916,7 @@ export function presentBankSet(st: State, a: Actor, shipId: string, setId: strin
   need(canPresentSet(st, s, a, set), "not_seller", catalogued("refuse.notSeller.2"));
   // a set without every document called for, or one Sila's pre-check found something in: the seller's call, on the
   // file, and the bank examines it as it would any presentation (UCP 600 Art. 14, 16; URC 522 Art. 12)
-  const held = againstTerms(st, s, { docs: set.docs, at: now() }).filter((r) => r.ok === false);
+  const held = setChecks(st, s, { docs: set.docs }).filter((r) => r.ok === false);
   if (held.length) goneAhead(st, s, a, "bank:present", held.map((r, i) => flagSaid(`precheck_${i}`, msg("line.docSays", { doc: { name: r.label }, said: { text: r.detail } }))));
   presentSet(st, a, s, set, through);
 }
@@ -5007,8 +4954,8 @@ function presentSet(st: State, a: Actor, s: Shipment, set: BankSet, through: str
   // under eUCP the documents presented here are the presentation: received at once, or once the eBL reaches the bank
   const electronic = eucp(st, s), eblAway = s.docs.some((d) => st.docs[d]?.ebl?.state === "active" && st.docs[d]?.ebl?.holder !== bank);
   if (electronic && !eblAway) set.received = { at: t, by: a.person };
-  // the pre-check as of the day it is presented, not the day the set was made
-  set.terms = againstTerms(st, s, { docs: set.docs, at: t, reached: reachedOn(set) });
+  // Sila's checks as they stand the day it is presented, not the day the set was made
+  set.terms = setChecks(st, s, { docs: set.docs });
   // through the seller's own bank: the one it named on the file, else the one it says
   const own = s.sellerBank ? orgName(st, s.sellerBank).en : "";
   if (own || through.trim()) set.through = own || through.trim();
@@ -5054,7 +5001,7 @@ function consentToPresent(st: State, s: Shipment, a: Actor) {
 function presentWhenReady(st: State, s: Shipment, was?: string) {
   // (only under the seller's standing consent: presentation is its act, UCP 600 Art. 2; without it, it presents itself)
   if (!s.presentConsent) return;
-  const due = presentationDue(st, s, now());
+  const due = presentationDue(st, s);
   if (!due || due.held.length) return;
   // all in and clear before the command already (documents in before Sila presented with the last of them): presenting
   // is then the seller's step (PresentToBank), never a side effect of something else changing on the file
@@ -5070,7 +5017,7 @@ function presentWhenReady(st: State, s: Shipment, was?: string) {
 /** The presentation due and clear of Sila's pre-check, as its documents stand (each by its version). */
 const dueKey = (st: State, docs: string[]) => JSON.stringify(docs.map((id) => [id, st.docs[id]?.at]));
 const clearDue = (st: State, s: Shipment) => {
-  const due = presentationDue(st, s, now());
+  const due = presentationDue(st, s);
   return due && !due.held.length ? dueKey(st, due.docs) : "";
 };
 
@@ -5078,7 +5025,7 @@ const clearDue = (st: State, s: Shipment) => {
 function presentDocs(st: State, a: Actor, s: Shipment, docs: string[], auto: boolean) {
   const at = now();
   const id = bankSetId(st, s);
-  const set: BankSet = { id, shipment: s.id, org: s.exporter, by: a.person, at, docs, terms: againstTerms(st, s, { docs, at }), ...(auto ? { auto: true as const } : {}) };
+  const set: BankSet = { id, shipment: s.id, org: s.exporter, by: a.person, at, docs, terms: setChecks(st, s, { docs }), ...(auto ? { auto: true as const } : {}) };
   (st.bankSets ??= []).push(set);
   presentSet(st, a, s, set, "", auto);
 }
@@ -5090,7 +5037,7 @@ function presentDocs(st: State, a: Actor, s: Shipment, docs: string[], auto: boo
 export function presentAsTheyAre(st: State, a: Actor, shipId: string, withEbl = false, acceptTerms = false) {
   const s = ship(st, shipId);
   need(canPresentNow(st, s, a), "not_seller", catalogued("refuse.notSeller.3"));
-  const due = presentationDue(st, s, now());
+  const due = presentationDue(st, s);
   need(due, "not_due", catalogued("refuse.notDue"));
   // the eBL the seller holds goes with them, under the same signature, when that bank is its next holder
   const ebl = withEbl ? eblWithPresentation(st, s, a.org) : undefined;
@@ -5363,7 +5310,6 @@ export function recordDelivered(st: State, a: Actor, shipId: string, setId: stri
   need(!Number.isNaN(Date.parse(on)) && kwDay(on) >= kwDay(sent.at) && kwDay(on) <= kwDay(t), "bad_day", renderBi(msg("refuse.badDay.delivered", { from: { date: sent.at } })));
   const day = `${kwDay(on)}T12:00:00Z`;
   set.originalsSent = { ...sent, delivered: day };
-  set.terms = againstTerms(st, s, { docs: set.docs, at: presentedOn(set) ?? set.at, reached: day });
   addEvent(s, t, renderBi(msg("history.recordDelivered", { seller: { org: a.org }, id: { code: set.id }, bank: { org: set.to! }, on: { date: day } }), { st }), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.recordDelivered", { id: { code: set.id }, on: { date: day } })));
 }
@@ -5429,8 +5375,6 @@ export function receiveOriginals(st: State, a: Actor, shipId: string, setId: str
     return;
   }
   set.received = { at: t, by: a.person, ...(yours ? { ref: yours } : {}) };
-  // (under a credit, the pre-check as of the day the originals reached the bank: audit 228 KTF-06)
-  if (s.payment === "lc") set.terms = againstTerms(st, s, { docs: set.docs, at: presentedOn(set) ?? set.at, reached: t });
   const by = s.payment === "lc" ? presentBy(st, s) : undefined;
   if (by && !set.through && kwDay(t) > kwDay(by))
     goneAhead(st, s, a, "bank:received", [flagSaid("received_late", msg("refuse.receivedLate", { by: { date: by } }))]);
@@ -5580,7 +5524,7 @@ export function declineAmendment(st: State, a: Actor, shipId: string, key: strin
  * is protested and what the bank does with documents that go unpaid, and under D/A the draft's tenor. Its documents go
  * for collection with it; the collecting bank and the importer see it.
  */
-export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction; tenor?: { days: number; from: "sight" | "bl" };
+export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: { account: string; remitting?: string; charges: "drawee" | "drawer"; chargesNoWaiver?: boolean; protest: boolean; onUnpaid: CollectionInstruction; tenor?: { days: number; from: "sight" | "bl" };
   interest?: NonNullable<Shipment["collectionTerms"]>["interest"]; caseOfNeed?: NonNullable<Shipment["collectionTerms"]>["caseOfNeed"]; other?: string }) {
   const s = ship(st, shipId);
   need(s.payment === "cad" && actsAsSeller(st, s, a), "not_seller", catalogued("refuse.notSeller.4"));
@@ -5606,7 +5550,7 @@ export function setCollectionTerms(st: State, a: Actor, shipId: string, terms: {
   const need_ = terms.caseOfNeed, needName = need_?.name.trim().slice(0, 120);
   need(!need_ || (!!needName && ["advise", "act"].includes(need_.powers)), "bad_case_of_need", catalogued("refuse.badCaseOfNeed"));
   const had = !!s.collectionTerms;
-  s.collectionTerms = { account, ...(terms.remitting?.trim() ? { remitting: terms.remitting.trim().slice(0, 120) } : {}), charges: terms.charges, protest: !!terms.protest, onUnpaid: terms.onUnpaid,
+  s.collectionTerms = { account, ...(terms.remitting?.trim() ? { remitting: terms.remitting.trim().slice(0, 120) } : {}), charges: terms.charges, ...(terms.charges === "drawee" && terms.chargesNoWaiver ? { chargesNoWaiver: true as const } : {}), protest: !!terms.protest, onUnpaid: terms.onUnpaid,
     ...(da ? { tenor: { days: days!, from: terms.tenor!.from } } : {}),
     ...(i ? { interest: { rate: Math.round(i.rate * 100) / 100, from: i.from, basis: i.basis, noWaiver: !!i.noWaiver } } : {}), ...(need_ && needName ? { caseOfNeed: { name: needName, powers: need_.powers } } : {}),
     ...(terms.other?.trim() ? { other: terms.other.trim().slice(0, 500) } : {}), at: now(), by: a.person };
@@ -8134,7 +8078,7 @@ export function makeBankSet(st: State, a: Actor, shipId: string, docs: string[],
   // a reference the bank verifies the set by, random enough that no one finds a set by guessing; never one another set has
   const id = bankSetId(st, s);
   const bank = other?.bank.trim(), ref = other?.ref.trim();
-  (st.bankSets ??= []).push({ id, shipment: s.id, org: a.org, by: a.person, at, docs: pick, terms: againstTerms(st, s, { docs: pick, at }), ...(bank ? { bank } : {}), ...(ref ? { ref } : {}) });
+  (st.bankSets ??= []).push({ id, shipment: s.id, org: a.org, by: a.person, at, docs: pick, terms: setChecks(st, s, { docs: pick }), ...(bank ? { bank } : {}), ...(ref ? { ref } : {}) });
   const n = pick.length;
   addEvent(s, at, renderBi(msg("history.makeBankSet.1", { id: { code: `${id}` }, count: counted("document", n) })), nameOf(st, a), "banks");
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.makeBankSet.1", { id: { code: `${id}` }, id2: { code: `${s.id}` } })));

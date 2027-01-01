@@ -73,7 +73,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // (a party's page carries these cards in its model, file-page.ts: the documents for the bank, those coming to it, the
   // sets at the bank, the amendment to answer; the importer's side reads them here)
   if (onImporterSide(s, org)) {
-    add("card for the documents to the bank", presentCard(st, s, org, a, nowIso()));
+    add("card for the documents to the bank", presentCard(st, s, org, a));
     add("card for the documents coming to the bank", comingCard(st, s, org));
     add("sets presented to the bank", presentedCard(st, s, org));
     add("amendment to the credit", amendmentCard(st, s, a));
@@ -88,13 +88,13 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   if (canAskAnotherBank(st, s, a)) add("asking another bank for the credit", anotherBankWords(st, s));
   // the eBL its holder passes on, each step it may take (title-pass.tsx), and a bank's desk and line (titles.tsx)
   for (const doc of s.docs.map((id) => st.docs[id]).filter((d) => holdsActiveEbl(d, org))) {
-    add("the eBL's next holder", titlePassWords(st, s, doc, org, eblGoesTo(st, s, a, nowIso())));
+    add("the eBL's next holder", titlePassWords(st, s, doc, org, eblGoesTo(st, s, a)));
     add("the eBL's next holder", titleNextNow(st, s, eblOf(doc)!, doc.consignee).map((x) => titleStepWords(st, doc, x, org, s)));
   }
   if (bankRole(s, org)) add("the bank's desk", [bankFileLine(st, s, org)]);
   // the eBL's card on the file, for every party it concerns (party-screen.tsx EblHeld)
   const bill = s.checklist.find((i) => isBill(i.type) && rowDocId(i)), eblDoc = rowDoc(st, bill);
-  if (isEbl(eblDoc) && onImporterSide(s, org)) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a, nowIso())));
+  if (isEbl(eblDoc) && onImporterSide(s, org)) add("card for the eBL", eblCardWords(st, s, eblDoc, org, eblGoesTo(st, s, a)));
   // a party's own page on the file (party-screen.tsx): its head, and each document asked of it with its line
   const o = st.orgs[org], now = Date.parse(nowIso());
   if (o && !importerSeat(s, org)) {
@@ -145,7 +145,7 @@ export function pageOpens(st: State, s: Shipment, org: string, a: Actor): PageBl
   // each document's requirement sheet, and the guide's steps (sheet.tsx, guide.tsx), to the importer's side
   if (onImporterSide(s, org)) {
     add("a document's sheet", s.checklist.map((i) => { const w = sheetWords(st, s, i, a, now); return [w.steps.map((x) => [x.text, x.when]), w.now]; }));
-    add("the guide", [paymentStepWords(st, s, org, nowIso()), hasArrived(s) ? arrivedWords(st, s, org) : undefined, org === s.broker ? brokerWaitsWords(st, s) : undefined, dutyExemptWords(s)]);
+    add("the guide", [paymentStepWords(st, s, org), hasArrived(s) ? arrivedWords(st, s, org) : undefined, org === s.broker ? brokerWaitsWords(st, s) : undefined, dutyExemptWords(s)]);
     add("the guide", fileSteps(st, s, now).flatMap((step) => step.items.map((i) => guideItemLine(st, s, i, org, step, now))));
   }
   // the bill prepared in Sila, to its issuer (bl-screen.tsx)

@@ -38,6 +38,7 @@ export const BANK_ACTS_UI = {
   year360: b("360-day year", "سنة من 360 يوماً"),
   year365: b("365-day year", "سنة من 365 يوماً"),
   mayBeWaived: b("May be waived", "يجوز التنازل عنها"),
+  chargesRefused: b("If the importer refuses the charges", "إن رفض المستورد الرسوم"),
   notToBeWaived: b("Not to be waived", "لا يجوز التنازل عنها"),
   caseOfNeed: b("Representative in case of need", "ممثل عند الحاجة"),
   representative: b("Name and contact", "الاسم وبيانات الاتصال"),

@@ -131,8 +131,13 @@ const currencyRow = (need?: (c: FieldCtx) => Bi | undefined): Row => ({ key: "cu
   ...(need ? { need, why: "An amount the document states means nothing without its currency: the declaration converts it at the customs rate, the bank pays it in it." } : {}) });
 // (the bank's request, its trust receipt and its Murabaha contract are one type, told apart by the file's financing: the
 // prompt names the same document its label does; run C19b, a trust receipt asked "the amount the request asks")
-const amountNeed = (c: FieldCtx) => c.type === "BANKADV" && c.s && financedBy(c.s) === "trust_receipt" ? catalogued("docFields.t6")
-  : c.type === "BANKADV" && c.s && financedBy(c.s) === "murabaha" ? catalogued("docFields.t7") : STATES_AMOUNT[c.type];
+// (the bank's request names its amount as the document does: a Murabaha contract its sale price, cost plus the profit
+// agreed (AAOIFI Shari'ah Standard No. 8); a credit's issuing bank the amount it claims in reimbursement (UCP 600 Art. 7(c));
+// a collection's the amount it asks; audit t4-14)
+const bankAsks = (c: FieldCtx) => c.type !== "BANKADV" || !c.s ? undefined : financedBy(c.s) === "trust_receipt" ? "trust" as const
+  : financedBy(c.s) === "murabaha" ? "sale" as const : c.s.payment === "lc" ? "claim" as const : "ask" as const;
+const amountNeed = (c: FieldCtx) => { const k = bankAsks(c); return k === "trust" ? catalogued("docFields.t6") : k === "sale" ? catalogued("docFields.t7")
+  : k === "claim" ? catalogued("docFields.claimed") : STATES_AMOUNT[c.type]; };
 /** the documents whose amount is what they are: a credit's limits what it pays (UCP 600 Art. 18(b)), a bill of exchange
  * orders a sum certain, a bank's advice asks one, and the freight to Kuwait is part of the customs value (CIF) */
 const AMOUNT_WHY = "The amount is what the document is for: a credit's limits what it pays, a bill of exchange orders a sum certain, a bank's advice asks one, the freight is part of the customs value, and a repair's charge is what goods returned after repair pay duty on.";
@@ -400,12 +405,14 @@ export function docFields(type: DocType): Row[] {
   if (type === "SETTLE") add(currencyRow(), num("total", ui(ENTRY_UI.amountSent)), text("payAccount", ui(ENTRY_UI.accountPaidIntoAsThe), { ltr: true, wide: true, start: () => "" }));
   if (type === "BANKADV") add(currencyRow(amountNeed),
     // (financed by the bank, its document is the trust receipt the importer signs, or the Murabaha contract)
-    num("total", (c) => { const f = c.s ? financedBy(c.s) : undefined; return f === "trust_receipt" ? ENTRY_UI.amountOfTheTrustReceipt : f === "murabaha" ? ENTRY_UI.amountOfTheContract : ENTRY_UI.amountItAsks; }, { need: amountNeed, why: AMOUNT_WHY, empty: positive }),
+    num("total", (c) => { const k = bankAsks(c); return k === "trust" ? ENTRY_UI.amountOfTheTrustReceipt : k === "sale" ? ENTRY_UI.salePrice : k === "claim" ? ENTRY_UI.amountClaimed : ENTRY_UI.amountItAsks; }, { need: amountNeed, why: AMOUNT_WHY, empty: positive }),
     day("validUntil", (c) => { const f = c.s ? financedBy(c.s) : undefined; return f === "trust_receipt" ? ENTRY_UI.loanRepaidByIfIt : f === "murabaha" ? ENTRY_UI.pricePayableByIfIt : c.s?.payment === "cad" && c.s.collection === "da" ? ENTRY_UI.toAcceptBy : ENTRY_UI.toPayBy; }, { start: () => "" }));
   // (the sum the draft orders paid, which the amount a collection asks is taken from)
   if (type === "BOE") add(currencyRow(amountNeed), num("total", ui(ENTRY_UI.amount), { need: amountNeed, why: AMOUNT_WHY, empty: positive }));
   if (type === "LC") add(
     text("amendment", (c) => c.s && c.st && amendmentWaiting(c.st, c.s) ? ENTRY_UI.amendmentNumber : ENTRY_UI.amendmentNumberLeaveEmptyIf, { ltr: true, show: (c) => c.value.amendment !== undefined }),
+    // (an amendment's own date, MT707 field 30: the date above stays the credit's issue date, field 31C; audit t4-07)
+    day("amendedOn", ui(ENTRY_UI.amendmentDate), { show: (c) => !!c.value.amendment?.trim() }),
     text("issuingBody", ui(ENTRY_UI.issuingBank), { start: () => "" }),
     currencyRow(amountNeed),
     num("total", ui(ENTRY_UI.amount), { need: amountNeed, why: AMOUNT_WHY, empty: positive }),

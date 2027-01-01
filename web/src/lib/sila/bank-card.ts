@@ -73,9 +73,9 @@ export type CardCall = ReturnType<typeof callsOf>[number];
 
 /** The seller's card for presenting to the buyer's bank (bank-present.tsx PresentToBank), for one reader; undefined where it
  * doesn't show. `now`: the day the presentation is worked out for. */
-export function presentCard(st: State, s: Shipment, org: string, a: Actor, now: string) {
+export function presentCard(st: State, s: Shipment, org: string, a: Actor) {
   if (org !== s.exporter || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad")) return undefined;
-  const set = presentedSetOf(st, s), due = s.bank ? presentationDue(st, s, now) : undefined;
+  const set = presentedSetOf(st, s), due = s.bank ? presentationDue(st, s) : undefined;
   // the eBL the seller holds goes with the documents, under the same signature, when the bank is its next holder
   const ebl = eblWithPresentation(st, s, org), eblGoes = !!ebl && eblReady(st, org) && eblReady(st, ebl.to);
   const words = presentToBankWords(st, s, org, due, eblGoes);

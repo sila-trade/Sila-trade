@@ -101,7 +101,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
   // (a party on its link's page: what it is asked for, unless its order waits on its answer or it declined it)
   const asked = own ? undefined : askedList(st, s, org, now);
   const ordering = org === s.exporter && canAcceptOrder(s, a);
-  const first = presentsFirst(st, s, org, asked), present = presentBlock(st, s, org, a, now);
+  const first = presentsFirst(st, s, org, asked), present = presentBlock(st, s, org, a);
   const register = opts.register ?? mustRegister(st, s, org);
   const head = o && !own ? linkHeadWords(st, s, o, { from: opts.from, space: bankSpace(st, s, org), now }) : undefined;
   // (with the seller's collection instruction under them, which the bank acts on: bank-card.ts collectionTermsRows)
@@ -130,7 +130,7 @@ export function partyFilePage(st: State, s: Shipment, org: string, a: Actor, lea
     draftBlock(st, s, org),
     { id: "the draft answered", shown: !!head?.draft, title: head?.draft?.title, line: head?.draft?.sub },
     billBlock(st, s, org),
-    eblBlock(st, s, org, a, now),
+    eblBlock(st, s, org, a),
     card("its verification refused", !own && !!o?.kyb?.refused, () => verifyCard(st, a)),
     amendmentBlock(st, s, org, a),
     only("the advance payment", !own && (org === s.exporter || importerSeat(s, org) || !!ownDeal(s, org)), () => partyAdvanceCard(st, s, a, !!lead?.pays)),
@@ -272,11 +272,11 @@ function releasedBlocks(st: State, s: Shipment, org: string): PageBlock[] {
 export const orderChangeToAnswer = (s: Shipment, a: Actor) => { const ch = orderChange(s); return ch && canAnswerOrderChange(s, a) ? ch : undefined; };
 /** The file's eBL as this party's card shows it (party-screen.tsx EblHeld): the bill issued, and what it says to this
  * party, or nothing where the party has no part in it. */
-export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor, now = clock()): { doc: Doc; words: NonNullable<ReturnType<typeof eblCardWords>> } | undefined {
+export function eblHeldCard(st: State, s: Shipment, org: string, a: Actor): { doc: Doc; words: NonNullable<ReturnType<typeof eblCardWords>> } | undefined {
   const it = s.checklist.find((i) => isBill(i.type) && rowDocId(i));
   const doc = rowDoc(st, it);
   if (!isEbl(doc)) return undefined;
-  const words = eblCardWords(st, s, doc, org, eblGoesTo(st, s, a, new Date(now).toISOString()));
+  const words = eblCardWords(st, s, doc, org, eblGoesTo(st, s, a));
   return words ? { doc, words } : undefined;
 }
 /** What the party asked another for on the file (party-screen.tsx RequestedByYou): in, or still to come. */
@@ -296,8 +296,8 @@ function amendmentBlock(st: State, s: Shipment, org: string, a: Actor): PageBloc
 
 /** The seller's documents for the bank (bank-present.tsx PresentToBank): where they stand, and what Sila's check holds
  * before they are presented, each with what it found, then what the seller may do. */
-function presentBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
-  const m = presentCard(st, s, org, a, new Date(now).toISOString()), held = m && !m.words.presented ? m.due?.held ?? [] : [];
+function presentBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
+  const m = presentCard(st, s, org, a), held = m && !m.words.presented ? m.due?.held ?? [] : [];
   return { id: "the documents for the bank", shown: !!m, title: m?.words.title, line: m?.words.sub, act: true, card: m,
     rows: held.map((r) => ({ heading: r.label, line: r.detail })), text: m && !m.words.presented && m.words.heldWhat ? [m.words.heldWhat] : undefined };
 }
@@ -318,8 +318,8 @@ function draftBlock(st: State, s: Shipment, org: string): PageBlock {
 }
 
 /** The eBL's card (party-screen.tsx EblHeld): who holds it and what this party does with it. */
-function eblBlock(st: State, s: Shipment, org: string, a: Actor, now: number): PageBlock {
-  const c = eblHeldCard(st, s, org, a, now);
+function eblBlock(st: State, s: Shipment, org: string, a: Actor): PageBlock {
+  const c = eblHeldCard(st, s, org, a);
   return { id: "the eBL", shown: !!c, title: c?.words.title, line: c?.words.sub, act: true, card: c };
 }
 
@@ -362,7 +362,7 @@ export function underLead(st: State, s: Shipment, org: string, a: Actor, step?: 
   const list = collectsHere(st, s, org) && !stepsLead(st, s, org, a, step) ? collectionStepList(st, s, org, a) : undefined;
   // (the sets presented to a bank too, each row with its last act and reference: the lead said a returned set's act
   // over its row, run 355, D470)
-  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a, now), comingBlock(st, s, org), presentedBlock(st, s, org), draftBlock(st, s, org), askedBlock(st, s, org, a, now)].filter((x) => x.shown);
+  return [{ id: "the collection's steps", shown: !!list?.length, steps: list }, amendmentBlock(st, s, org, a), presentBlock(st, s, org, a), comingBlock(st, s, org), presentedBlock(st, s, org), draftBlock(st, s, org), askedBlock(st, s, org, a, now)].filter((x) => x.shown);
 }
 
 /** The file's own page (file-view.tsx), for the importer and its broker: the step leading it, then the import step by
@@ -447,7 +447,7 @@ function stepStatus(st: State, s: Shipment, org: string, a: Actor, x: Step, now:
   const leadLinks = (set: string) => !!lead?.links?.some((h) => h.includes(`set=${set}`));
   if (x.key === "payment") {
     if (x.state === "upcoming") return undefined;
-    const w = paymentStepWords(st, s, org, new Date(now).toISOString());
+    const w = paymentStepWords(st, s, org);
     if (!w || w.open) return undefined;
     // (a link to the documents only, where the step leading the page links to them already)
     if (w.ask && leadLinks(w.ask)) return undefined;

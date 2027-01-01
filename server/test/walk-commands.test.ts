@@ -135,7 +135,7 @@ describe("every command the walks use, run by the server from its database as by
       // a signed act: what its signer is shown is built by the server on the records the act reads, the same as on the
       // whole state (audit 228 KSEC-02)
       if (isSigned(parsed.name) && caller.kind !== "system") {
-        expect(await statementFor(pool, caller, parsed.name as CommandName, parsed.args)).toEqual(statementOf(start, caller.actor, { name: parsed.name, args: parsed.args } as SignedAct, new Date(at).toISOString()));
+        expect(await statementFor(pool, caller, parsed.name as CommandName, parsed.args)).toEqual(statementOf(start, caller.actor, { name: parsed.name, args: parsed.args } as SignedAct));
       }
       const memory = structuredClone(start);
       // (the rules as the server hands them out, in the release's order: projection.ts, slice.ts)

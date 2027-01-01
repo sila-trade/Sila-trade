@@ -3,7 +3,7 @@ import { type Msg, msg, renderBi, fragment,  } from "./msg";
 import { fmtAmount, fmtNum, fmtPrice } from "../format";
 import { type Bi, arFem, listBi, listIn, lowerFirst, unitIn } from "../i18n";
 import { billOfTitle, COUNTRY, docOn, POSTS, CARRIAGE_TYPES, termsWords } from "./catalog";
-import { creditCallsFor, docOf, paperOf } from "./engine";
+import { creditCallsFor, docOf, linesAnswering, paperOf } from "./engine";
 import { BANK_TYPES, invoiceStatesUnderCredit } from "./bank";
 import { incotermOf, termsOf } from "./incoterms";
 import type { DocType, Shipment, State } from "./types";
@@ -52,9 +52,15 @@ export function creditDetails(st: Pick<State, "docs" | "orgs" | "papers">, s: Sh
     rows.push({ k: catalogued("credit.t3"), v: fragment(msg("credit.payBank", { bank: { code: pf.payBank.trim() }, bic: { code: pf.payBic?.trim().toUpperCase() ?? "" }, account: { code: pf.payAccount?.trim() ?? "" } })) });
   }
   if (pf?.total !== undefined) rows.push({ k: catalogued("bankWords.t79"), v: fragment(msg("credit.amountAsProforma", { cur: { code: cur }, amount: { text: amount(pf.total) }, pro: { docType: "PROFORMA" }, number: { code: pf.number ?? "" } }), { s }) });
-  // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither)
-  (pf?.lines ?? []).forEach((l, i) => {
-    const hs = l.hs || s.lines[i]?.hs, o = country(l.origin || s.lines[i]?.origin || s.origin.country);
+  // the goods as the proforma offers them; their codes and origin as the file has them (the proforma asks neither):
+  // each proforma line paired with the file's line of the same goods, as the checks pair them (engine linesAnswering),
+  // never by its place alone; where the file has one tariff line, every line is of it (audit t4-17: the code on the
+  // first line only)
+  const pfLines = pf?.lines ?? [], at = linesAnswering(s.lines, pfLines), fileOf = new Map<number, (typeof s.lines)[number]>();
+  at.forEach((j, i) => { if (j !== undefined) fileOf.set(j, s.lines[i]); });
+  const only = new Set(s.lines.map((x) => x.hs).filter(Boolean)).size === 1 ? s.lines[0] : undefined;
+  pfLines.forEach((l, i) => {
+    const line = fileOf.get(i) ?? only, hs = l.hs || line?.hs, o = country(l.origin || line?.origin || s.origin.country);
     rows.push({ k: catalogued("credit.t4"), v: fragment(msg("credit.goodsLine", { desc: { text: l.desc }, hs: { code: hs ?? "" }, qty: { text: n(l.qty) }, unit: { text: { en: unitIn(l.unit, "en"), ar: unitIn(l.unit, "ar") } }, cur: { code: cur }, price: { text: price(l.unitPrice) },
       origin: { key: o ? "yes" : "no" }, o: { text: o ?? b("", "") } })) });
   });

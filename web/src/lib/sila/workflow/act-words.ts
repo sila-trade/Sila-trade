@@ -17,7 +17,7 @@ import { eblToAmend } from "./trace";
 import { issueDeliveryMsg } from "../sheet-words";
 import { askerOf as actAsker, bankToLink, actsNow, creditHeld, leadAct, orgIn, presentableOn, producers, strayHold, TIMES, type ActNow, type Acts } from "./acts";
 import { hadEarlier, heldFromBroker, releasePlan, seesDoc, usersOf } from "../view";
-import { dueReason, previousVersion, amendmentAsked, amendmentDeclined, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
+import { dueReason, previousVersion, amendmentAsked, rowAskedAt, docIn, fromQuestion, questionOpen, questionThread, keptByImporter, requestSent, rowDoc, rowDocId, rowQuestion, rowReason, refusingBank, sentBack, sentBackBy, stillToCome } from "../rows";
 import { customsQuestions, declarationOf, declStage } from "../declared";
 import { dutyOnFiling } from "../filing";
 import { arFem, lowerFirst, upperFirst } from "../../i18n";
@@ -26,7 +26,7 @@ import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
 import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
-import { awaitsVerification, bankCredit, bankJoined, bankKeepsGoods, byLink, canReclassify, papersMissing, remindable } from "../policy";
+import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
@@ -349,7 +349,13 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     return msg("plan.set.originals.kept", { kept: docs(kept), fresh: docs(x.docs.filter((d) => !kept.includes(d))) }); },
   // (the bank's request under a collection: what it presented, when, what it asks and how to pay or accept, and the charges
   // the seller's instruction puts on the importer; presented again, on the seller's new terms; URC 522 Art. 21, 26)
-  "importer.honour": (st, s) => { const x = setAtBank(st, s), adv = adviceOf(x), last = x ? actsOf(x)?.at(-1) : undefined; if (!x || !adv || !last) return undefined;
+  "importer.honour": (st, s) => { const x = setAtBank(st, s), adv = adviceOf(x), acts = x ? actsOf(x) ?? [] : [], last = acts.at(-1); if (!x || !adv || !last) return undefined;
+    // presented again only when the bank presented them after they went unpaid (on the seller's new terms); unpaid and
+    // held (the seller said keep holding, or hasn't said yet), they are as the bank last presented them: the importer
+    // may still pay, or accept, while it holds them (URC 522 Art. 26(c)(iii); audit t4-03)
+    const presented = [...acts].reverse().find((k) => k.kind === "presented") ?? last, held = last.kind === "unpaid";
+    const again = { key: last.kind === "presented" && acts.slice(0, -1).some((k) => k.kind === "unpaid") ? "yes" : "no" };
+    const still = held ? [msg("bank.presentationAnswerWords.still", { bank: { org: x.to ?? "" }, accept: { key: s.collection === "da" ? "yes" : "no" } })] : [];
     // (financed by its bank, the importer pays nothing now: it agrees the bank's Murabaha sale, or signs its trust receipt;
     // AAOIFI Shari'ah Standard No. 8, the bank's facility)
     const fin = financedBy(s);
@@ -357,19 +363,20 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
       const a = financingAnswer(s), line = msg("plan.financed.line", { kind: { key: fin === "trust_receipt" ? "trust" : "other" }, refIn: { code: (a?.ref)?.trim() ?? "" }, hasDue: { key: a?.due ? "yes" : "no" }, due: { date: a?.due } });
       const how = msg(fin === "trust_receipt" ? "lead.planOf.173" : "lead.planOf.172");
       if (s.payment === "lc") return [msg((actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "lead.planOf.835" : "lead.planOf.836", { ref: { code: (last.ref)?.trim() ?? "" } }), line, how];
-      return [msg("plan.honour.presented", { anew: { key: (actsOf(x) ?? []).some((k) => k.kind === "unpaid") ? "yes" : "no" }, sellerOwns: { org: s.exporter, owns: true }, count: counted("document", x.docs.length),
-        day: { date: last.at }, request: { docType: "BANKADV", short: true }, ref: { code: last.ref ? ` ${last.ref}` : "" } }), line, how];
+      return [msg("plan.honour.presented", { anew: again, sellerOwns: { org: s.exporter, owns: true }, count: counted("document", x.docs.length),
+        day: { date: presented.at }, request: { docType: "BANKADV", short: true }, ref: { code: presented.ref ? ` ${presented.ref}` : "" } }), ...still, line, how];
     }
     // (under a credit, the bank honoured the documents, or the applicant's waiver of them, and asks to be reimbursed; UCP 600 Art. 7, 16(b))
     if (s.payment === "lc") return msg("plan.honour.credit.body", { waived: { key: (actsOf(x) ?? []).some((k) => k.kind === "discrepant") ? "yes" : "no" },
       line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: adviceSum(adv), by: { msg: payBySaid(adv.payBy) }, bank: { org: "", or: msg("part.bank") } }) } });
     if (s.payment !== "cad") return undefined;
     const ebl = (x.docs ?? []).some((d) => !!eblOf(st.docs[d]) && !eblBackOnPaper(st.docs[d]));
-    return msg("plan.honour.body", { anew: { key: (actsOf(x) ?? []).some((k) => k.kind === "unpaid") ? "yes" : "no" }, sellerOwns: { org: s.exporter, owns: true },
-      count: counted("document", x.docs.length), day: { date: last.at }, request: { docType: "BANKADV", short: true }, hasNo: { key: last.ref ? "yes" : "no" }, no: { code: last.ref ?? "" },
+    const body = msg("plan.honour.body", { anew: again, sellerOwns: { org: s.exporter, owns: true },
+      count: counted("document", x.docs.length), day: { date: presented.at }, request: { docType: "BANKADV", short: true }, hasNo: { key: presented.ref ? "yes" : "no" }, no: { code: presented.ref ?? "" },
       kind: { key: s.collection === "da" ? "da" : "other" }, payBy: { msg: payBySaid(adv.payBy) }, ebl: { key: ebl ? "yes" : "no" },
       line: { msg: msg("bankRules.adviceLine.1", { adviceTotal: adviceSum(adv), by: { msg: payBySaid(adv.payBy) }, bank: { org: "", or: msg("part.bank") } }) },
-      charges: { key: chargesOnImporter(s, x) ? "yes" : "no" }, vs: { msg: askVsInvoiceSaid(st, s, x, "importer") } }); },
+      charges: { key: chargesOnImporter(s, x) ? "yes" : "no" }, vs: { msg: askVsInvoiceSaid(st, s, x, "importer") } });
+    return still.length ? [body, ...still] : body; },
   // (the importer refused, on the file, to pay, to accept the draft, or to pay it at maturity: its refusal and reason on the
   // bank's step that records the documents unpaid, as the seller reads them under its own; URC 522 Art. 26(c)(i), audit
   // ws3-14)
@@ -678,26 +685,6 @@ function fileCondition(st: St, s: Shipment, org: string): LeadWords | undefined 
     if (supplier && org === s.broker) return { tone: "wait", title: msg("plan.suspended", { org: { org: barred } }), body: why, also: [msg("plan.decides", { org: { org: s.importer } })] };
   }
   return undefined;
-}
-
-/**
- * Sila's check holds the seller's documents back from the bank on findings settled only on the credit (its latest
- * shipment date, its expiry, its amount): the applicant's own step is to ask its bank to amend the credit, leading its
- * page while no amendment is asked or waiting; once the bank declined one, the bank's reference and reason, and the ways
- * on: ask again, or the documents go as they are and the bank decides on them (UCP 600 Art. 10, 16; audit ws3-10).
- */
-function amendWords(st: St, s: Shipment, org: string, now: number): LeadWords | undefined {
-  if (s.payment !== "lc" || !importerSeat(s, org) || !st.orgs || isCancelled(s)) return undefined;
-  const lc = s.checklist.find((i) => i.type === "LC" && bankCredit(st, i));
-  if (!lc || amendmentAsked(lc) || amendmentWaiting(st, s)) return undefined;
-  const held = presentationDue({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, new Date(now).toISOString())?.held.filter((r) => r.credit) ?? [];
-  if (!held.length) return undefined;
-  const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: upperFirst(x.en.replace(/[.\s]+$/, "")), ar: x.ar.replace(/[.\s]+$/, "") } } });
-  const no = amendmentDeclined(lc), bank = { org: lc.owner };
-  return { tone: "fix", fix: "amend", row: lc.key,
-    title: no ? msg("lead.amendDeclined", { bank, ref: { code: no.ref ?? "" }, has: { key: no.ref ? "yes" : "no" } }) : msg("lead.amendCredit", { bank, credit: { docType: "LC" } }),
-    body: no ? line({ en: no.reason, ar: no.reason }) : line(held[0].detail),
-    also: [...(no ? [] : held.slice(1).map((r) => line(r.detail))), (no ? msg("lead.amendDeclined.next", { bank }) : msg("lead.amendCredit.next"))] };
 }
 
 /**
@@ -1096,7 +1083,6 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   const closing = !!creditCancelOf(s) && !cancelOutcome(s);
   const hold = (closing ? undefined : holdWords(st, s, org)) ?? fileWords(st, s, org);
   if (hold) return hold;
-  { const a = amendWords(st, s, org, now); if (a) return a; }
   { const g = guaranteeWords(st, s, org, l, now); if (g) return g; }
   // (released by customs: the file's story ends there for the importer and its broker, who marked it when, with customs'
   // own reference where it was given)
@@ -1127,11 +1113,11 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     const time = l.act.on.length && l.act.on.every((e) => TIME_ORDER.includes(e)) ? latestTime(...l.act.on) : undefined;
     // (its documents held by Sila's check before they go to the bank: each problem, and what it may do)
     if (l.act.act.id === "set.present" && st.orgs) {
-      const due = presentationDue({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, new Date(now).toISOString());
+      const due = presentationDue({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets ?? [] }, s);
       if (due?.held.length) {
         const line = (x: Bi) => msg("notice.applyRules.2", { note: { text: { en: upperFirst(x.en.replace(/[.\s]+$/, "")), ar: x.ar.replace(/[.\s]+$/, "") } } });
         return { tone: "fix", title: msg("plan.presentHeld", { n: { n: due.held.length }, bank: { org: s.bank ?? s.importer } }),
-          body: line(due.held[0].detail), also: [...due.held.slice(1).map((r) => line(r.detail)), msg("notice.said", { what: { msg: heldNextSaid(due.held, s.importer), clause: true, opens: true } })], held: true };
+          body: line(due.held[0].detail), also: [...due.held.slice(1).map((r) => line(r.detail)), msg("notice.said", { what: { msg: heldNextSaid(), clause: true, opens: true } })], held: true };
       }
     }
     // (a document already on another file, sent back: the one issued for this shipment is sent, never a correction of

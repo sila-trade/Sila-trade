@@ -8,7 +8,7 @@ import { catalogued } from "./catalogued";
 
 export type MailKind =
   | "request" | "invite_client" | "invite_broker" | "registered" | "appointed" | "appointment_asked" | "appointment_answered" | "new_file" | "order" | "order_change" | "amendment" | "documents_asked" | "reminder"
-  | "received" | "released" | "correction" | "ready" | "approve" | "bill_of_lading" | "ebl" | "bank" | "bank_act" | "collection_asked" | "presented" | "paid" | "decision" | "customs_file"
+  | "received" | "released" | "correction" | "ready" | "approve" | "bill_of_lading" | "ebl" | "bank" | "bank_act" | "collection_asked" | "amendment_asked" | "presented" | "paid" | "decision" | "customs_file"
   | "question" | "answered" | "agency_file" | "message" | "verification" | "account" | "update" | "digest" | "clearance_asked" | "broker_named" | "declined";
 
 /** `seat`: what someone working in Sila is asked instead, where a link party is asked something else. */
@@ -49,6 +49,9 @@ export const MAIL: Record<MailKind, MailTemplate> = {
   bank_act: { ask: catalogued("mail.t37"), cta: catalogued("lead.planOf.138") },
   // (the line above it says the documents come once the bank agrees: said once, run K, 10 November)
   collection_asked: { ask: catalogued("mail.t38"), cta: catalogued("bankCard.t5") },
+  // (an amendment the applicant asks of the bank that issued its credit: the bank decides it, issuing it or declining it,
+  // never a document to correct; UCP 600 Art. 10(a), audit t4-09)
+  amendment_asked: { ask: catalogued("mail.amendmentAsked"), cta: catalogued("bankCard.t5") },
   presented: { ask: catalogued("mail.t39"), cta: catalogued("lead.planOf.138") },
   paid: { ask: catalogued("mail.t40"), cta: catalogued("mail.t41") },
   decision: { ask: catalogued("mail.t42"), cta: catalogued("mail.t16") },
@@ -75,11 +78,11 @@ export const MAIL: Record<MailKind, MailTemplate> = {
  * the round's other reminders to the same person as one e-mail (burst.ts; by link, each file's own). Customs and the agencies are not
  * e-mailed about files (actions.ts notify): customs_file and agency_file only name e-mails sent before that.
  */
-export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["order", "order_change", "amendment", "documents_asked", "correction", "question", "ready", "approve", "bank", "bank_act", "collection_asked", "presented", "paid", "decision", "bill_of_lading", "ebl",
+export const AT_ONCE: ReadonlySet<MailKind> = new Set<MailKind>(["order", "order_change", "amendment", "documents_asked", "correction", "question", "ready", "approve", "bank", "bank_act", "collection_asked", "amendment_asked", "presented", "paid", "decision", "bill_of_lading", "ebl",
   "new_file", "customs_file", "agency_file", "reminder", "declined", "invite_client", "invite_broker", "registered", "appointed", "appointment_asked", "appointment_answered", "verification", "account", "digest", "clearance_asked", "broker_named"]);
 
 /** Of several e-mails sent as one, the kind whose ask and button lead it: what asks the reader to act, before news. */
-export const LEADS: readonly MailKind[] = ["correction", "declined", "question", "order", "order_change", "amendment", "documents_asked", "received", "bank_act", "collection_asked", "presented", "paid", "decision", "ready", "approve", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
+export const LEADS: readonly MailKind[] = ["correction", "declined", "question", "order", "order_change", "amendment", "documents_asked", "received", "bank_act", "collection_asked", "amendment_asked", "presented", "paid", "decision", "ready", "approve", "bill_of_lading", "ebl", "bank", "request", "released", "customs_file", "agency_file", "answered", "message", "new_file", "update"];
 
 /** The kind of an e-mail written before kinds existed: a request link, or a link into Sila. */
 export const mailKind = (m: { kind?: MailKind; token?: string; lines?: Bi[] }): MailKind => m.kind ?? (m.token ? "request" : m.lines?.length ? "digest" : "update");

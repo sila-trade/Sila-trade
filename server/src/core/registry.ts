@@ -90,7 +90,7 @@ const enteredFields = {
   masterNo: text(M.number).optional(),
   latestShipment: iso.optional(), creditBy: iso.optional(), freeUntil: iso.optional(), arrives: iso.optional(), calls: z.array(docType).max(L.calls).optional(), creditRef: text(M.creditRef).optional(), buyerName: text(M.buyerName).optional(), premium: money.optional(), premiumCurrency: currency.optional(), effective: iso.optional(), cover: z.number().min(L.coverMin).max(L.coverMax).optional(), availableWith: text(M.availableWith).optional(), rules: text(M.rules).optional(), presentationDays: z.number().int().min(L.presentationMin).max(L.presentationMax).optional(), tolerance: z.number().min(0).max(L.toleranceMax).optional(), toleranceLess: z.number().min(0).max(L.toleranceMax).optional(),
   availableBy: z.enum(["sight", "deferred", "acceptance", "negotiation", "mixed"]).optional(), usanceDays: z.number().int().min(L.usanceMin).max(L.usanceMax).optional(), usanceFrom: z.enum(["sight", "bl"]).optional(), partials: z.enum(["allowed", "not allowed"]).optional(), tranship: z.enum(["allowed", "not allowed"]).optional(), transhipAt: z.string().max(120).optional(), consigneeAsked: z.enum(["order_issuing_bank", "issuing_bank", "applicant", "order_shipper"]).optional(), invoiceStates: z.enum(["origin_packing", "origin", "packing", "neither"]).optional(), charterParty: iso.optional(),
-  amendment: text(M.amendment).optional(),
+  amendment: text(M.amendment).optional(), amendedOn: iso.optional(),
   // (a D-term invoice: what its price includes after import, shown apart: value.ts afterImport)
   afterImport: money.optional(),
   marks: text(M.marks).optional(),
@@ -318,7 +318,7 @@ export const TYPED = {
   recordDelivered: spec(t(id, id, iso), onFile, { link: true }),
   // (a collection's documents found missing or other than listed, advised at once: URC 522 Art. 12(a))
   receiveOriginals: spec(t(id, id, text(T.ref), z.array(z.object({ doc: id, how: z.enum(SHORTS), note: text(T.name).optional() }).strict()).max(60).optional()), onFile, { link: true }),
-  setCollectionTerms: spec(t(id, z.object({ account: text(T.ref), remitting: text(T.title).optional(), charges: z.enum(["drawee", "drawer"]), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
+  setCollectionTerms: spec(t(id, z.object({ account: text(T.ref), remitting: text(T.title).optional(), charges: z.enum(["drawee", "drawer"]), chargesNoWaiver: z.boolean().optional(), protest: z.boolean(), onUnpaid: z.enum(["hold", "return", "protest"]),
     tenor: z.object({ days: z.number().int().min(1).max(360), from: z.enum(["sight", "bl"]) }).strict().optional(),
     interest: z.object({ rate: z.number().positive().max(50), from: z.enum(["presentation", "bl", "maturity"]), basis: z.union([z.literal(360), z.literal(365)]), noWaiver: z.boolean() }).strict().optional(),
     caseOfNeed: z.object({ name: text(T.title), powers: z.enum(["advise", "act"]) }).strict().optional(), other: text(T.note).optional() }).strict()), onFile, { link: true }),

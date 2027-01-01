@@ -50,7 +50,7 @@ export const ACT_RULES: Record<string, Rule> = {
   "collection.take": (st, s, a) => canAnswerCollection(st, s, a),
   "collection.instruct": (st, s, a) => canSetCollectionTerms(st, s, a),
   // (the seller presents once every document the presentation takes is in: actions.ts presentAsTheyAre)
-  "set.present": (st, s, a, now) => canPresentNow(st, s, a) && !!presentationDue(st, s, new Date(now).toISOString()),
+  "set.present": (st, s, a) => canPresentNow(st, s, a) && !!presentationDue(st, s),
   // (the set's originals, to the bank it was presented to: never the originals owed the importer; audit ACT-003)
   "set.originals": onSet((st, s, a, set) => canSendSetOriginals(st, s, a, set)),
   "set.receive": onSet((st, s, a, set) => canReceiveOriginals(st, s, a, set)),

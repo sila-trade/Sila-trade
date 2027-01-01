@@ -92,7 +92,7 @@ function Panel({ onClose, onSigned, tone = "company", confirmLabel, signer, act:
   const shown = JSON.stringify({ act: opened, lang });
   const begun = made && (made.for === shown || phase !== "idle") ? made.b : null;
   const act = LIVE ? made?.act ?? opened : opened;
-  const said = (LIVE && begun?.statement) || (by ? statementOf(by.st, by.actor, opened, new Date(clock()).toISOString()) : { title: SIGN_UI.couldNotSign, fields: [] });
+  const said = (LIVE && begun?.statement) || (by ? statementOf(by.st, by.actor, opened) : { title: SIGN_UI.couldNotSign, fields: [] });
   const title = L(said.title), certify = !!said.certify;
   const fields = said.fields.map((f) => ({ label: L(f.label), value: L(f.value), mono: f.mono }));
   // signed: "Signed" shows a moment, then the panel eases out before the act goes on

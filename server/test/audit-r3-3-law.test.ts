@@ -52,18 +52,3 @@ describe("D-03 the sheet's boxes against the published form (Customs Instruction
     expect(off).toEqual([]);
   });
 });
-
-describe("eUCP 2.1: an eBL is presented electronically only under a credit subject to eUCP (Art. e1(a), e3(a) as banks quote them)", () => {
-  it("the pre-check marks an eBL under a UCP credit, and passes it under an eUCP credit", async () => {
-    const { againstTerms } = await import("@core/bank");
-    const at = (rules: string) => {
-      const st0 = fresh(), s0 = st0.shipments.find((x) => x.payment === "lc")!;
-      const st = { ...st0, docs: { ...st0.docs } } as State, s = { ...structuredClone(s0), billKind: "ebl" } as Shipment;
-      st.shipments = st0.shipments.map((x) => (x.id === s.id ? s : x));
-      const kid = s.checklist.find((i) => i.type === "LC" && i.doc)?.doc ?? s.docs.find((d) => st.docs[d]?.type === "LC")!;
-      st.docs[kid] = { ...st.docs[kid], rules } as Doc;
-      return againstTerms(st, s).find((r) => /eUCP|electronic/i.test(r.detail.en + r.label.en))?.ok;
-    };
-    expect([at("UCP LATEST VERSION"), at("EUCP LATEST VERSION")]).toEqual([false, true]);
-  });
-});

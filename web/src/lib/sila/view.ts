@@ -839,8 +839,6 @@ function releasedTo(st: State, org: string, now = clock()): State {
         // broker included: not when or by whom)
         // (and what the importer says it paid is the sale's own: only whether the seller has confirmed)
         advanceReceived: undefined, advanceSent: undefined, advancePending: s.payment === "advance" && !gov ? advancePending(s) : undefined,
-        // (and under which credit, on which other file, it is drawn: the sale's and the banks')
-        drawnUnder: undefined,
         // (and by collection or on open account, whether the seller's proforma is in yet)
         proformaPending: (s.payment === "cad" || s.payment === "open") && !gov ? proformaPending(s) : undefined,
         // (and paid through the banks, whether the documents are still with the importer's bank, and what releases them:

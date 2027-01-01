@@ -95,7 +95,7 @@ function financedWords(s: Shipment, bank: Bi, said: { on?: string; at: string })
   return fin === "trust_receipt" || fin === "murabaha" ? renderBi(msg("guide.financed", { fin: { key: fin }, on: { date: on }, bank: { text: opening(bank) } })) : undefined;
 }
 
-export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: string): { text?: Bi; open?: string; ask?: string } | undefined {
+export function paymentStepWords(st: State, s: Shipment, org: string): { text?: Bi; open?: string; ask?: string } | undefined {
   const bank = short(st, s.bank, importerSeat(s, org) ? catalogued("part.yourBank") : catalogued("part.importersBank"));
   const bankOrg = { org: s.bank ?? "", or: msg(importerSeat(s, org) ? "part.yourBank" : "part.importersBank") };
   // released by a bank not on Sila, in its own system: the bank's act, as the importer recorded it with its reference
@@ -107,7 +107,7 @@ export function paymentStepWords(st: State, s: Shipment, org: string, nowIso: st
   const last = presented.at(-1);
   if (!last) {
     const by = s.payment === "lc" ? presentBy(st, s) : undefined;
-    const due = presentationDue(st, s, nowIso);
+    const due = presentationDue(st, s);
     if (due?.held.length) return { text: renderBi(msg("guide.paymentStepWords.3", { bank: bankOrg, seller: { org: s.exporter } }), { st }) };
     if (due) return { text: fragment(msg("guide.paymentStepWords.4", { seller: { org: s.exporter, owns: true }, bank: bankOrg }), { st }) };
     // a collection: the bank takes it on first, and the documents go to it with the last of them (URC 522 Art. 1(c))

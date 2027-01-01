@@ -13,6 +13,7 @@ import { listBi } from "../i18n";
 import { msg, renderBi, fragment, dotted } from "./msg";
 import { brokerAskedOn, brokerAwaited, filesWaitingFor, isCancelled } from "./stage";
 import { catalogued } from "./catalogued";
+import { docsGoneAway } from "./bank";
 
 // The broker's requests (broker/requests/page.tsx), as the brokerage reads them: the shipments its clients asked it to
 // take on, the appointments importers signed with the shipments each was signed for, and the importers that invited it
@@ -21,8 +22,10 @@ import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
-/** The shipments asked of a brokerage that aren't its own yet (the real product hands them over as `asked`). */
-export const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => brokerAwaited(s) === broker && s.broker !== broker && !isCancelled(s) && (!!brokerAskedOn(s) || !s.broker)).map((s) => askedBrief(st, s));
+/** The shipments asked of a brokerage that aren't its own yet (the real product hands them over as `asked`). A file
+ * whose collection ended with the documents away from the importer has nothing to declare: its request closes, as
+ * acceptShipment refuses it (URC 522 Art. 26; audit t4-13). */
+export const askedOf = (st: State, broker: string): Asked[] => st.asked ?? st.shipments.filter((s) => brokerAwaited(s) === broker && s.broker !== broker && !isCancelled(s) && !docsGoneAway(st, s) && (!!brokerAskedOn(s) || !s.broker)).map((s) => askedBrief(st, s));
 /** A brokerage's requests: the appointments importers signed that it hasn't answered, each with the shipments it was
  * signed for. */
 export function requestsOf(st: State, broker: string): { m: Mandate; files: Asked[] }[] {

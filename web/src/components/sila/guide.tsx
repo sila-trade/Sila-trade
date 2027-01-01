@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot } from "lucide-react";
 import { fmtDate } from "@/lib/format";
-import { clock } from "@/lib/sila/env";
 import { askedAgain, hasAgent } from "@/lib/sila/catalog";
 import { importerSeat, agentOf, docOf, isOpen } from "@/lib/sila/engine";
 import { sheetDuty } from "@/lib/sila/filing";
@@ -98,7 +97,7 @@ export function Guide({ s, me, onOpen }: { s: Shipment; me: Me; onOpen: (key: st
     if (st.state === "upcoming") return null;
     // what it says, from the rules core (guide-words.ts); the documents to open where the bank asks the importer, once:
     // here unless the step at the top of the file links to them
-    const w = paymentStepWords(me.st, s, me.org.id, new Date(clock()).toISOString());
+    const w = paymentStepWords(me.st, s, me.org.id);
     if (!w) return null;
     if (w.open) return <Link href={bankSetHref(me, s, w.open)} className={cx(tap, "text-accent-text hover:underline")}>{say(L_GUIDE_UI.openTheDocuments)}</Link>;
     if (w.ask) {

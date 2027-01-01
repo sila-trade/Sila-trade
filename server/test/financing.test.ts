@@ -99,8 +99,8 @@ describe("financing by the importer's bank", () => {
     // the bank holds the documents until it releases them against the trust receipt, not until it is repaid (B6, 8 Nov)
     expect(heldBy(st, file(), "qibla").en).toBe("Held by Qibla Bank until it releases the documents to Kuwait Auto Parts");
     // the importer's step reads what it marked: the trust receipt signed, never a payment (B6, 8 Nov)
-    expect(paymentStepWords(st, file(), "kap", AT)?.text?.en).toMatch(/^You marked its trust receipt signed on .*\. Qibla Bank releases the documents against it$/);
-    expect(paymentStepWords(st, file(), "kap", AT)?.text?.ar).toMatch(/^علّمتم إيصال الأمانة موقّعاً في /);
+    expect(paymentStepWords(st, file(), "kap")?.text?.en).toMatch(/^You marked its trust receipt signed on .*\. Qibla Bank releases the documents against it$/);
+    expect(paymentStepWords(st, file(), "kap")?.text?.ar).toMatch(/^علّمتم إيصال الأمانة موقّعاً في /);
     COMMANDS.recordBankAct(st, bank, FILE, set, "released", "QB-REL-1");
     expect(file().bankSettled).toBeTruthy();
   });

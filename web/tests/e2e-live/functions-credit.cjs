@@ -15,7 +15,7 @@ let t;
   const acted = async (name, party) => ((await (await fetch(`${B}/api/test/acts`)).json()) ?? []).some((x) => x.name === name && x.party === party);
   const wait = async (name, party) => { for (let i = 0; i < 30 && !(await acted(name, party)); i++) await new Promise((r) => setTimeout(r, 400)); return acted(name, party); };
 
-  // a file by letter of credit on a sea waybill: LED panels from China by sea, CIF (as credit-draws.cjs opens it)
+  // a file by letter of credit on a sea waybill: LED panels from China by sea, CIF
   const openFile = async (supplier) => {
     await col.goto(`${B}/trade/new/`); await col.waitForTimeout(1500);
     if (supplier) await col.getByRole("button", { name: supplier }).first().click();

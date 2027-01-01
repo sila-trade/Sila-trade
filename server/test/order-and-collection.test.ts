@@ -118,7 +118,7 @@ describe("the collecting bank named before the supplier answered the order (manu
   it("its documents for the bank read as not asked yet until its proforma is in, then as to send", () => {
     const id = open({ payment: "cad", collection: "da" });
     bankFor(id);
-    const rows = () => presentCard(st, file(id), "ningbo", supplier, AT)!.calls!.map((c) => c.status.en);
+    const rows = () => presentCard(st, file(id), "ningbo", supplier)!.calls!.map((c) => c.status.en);
     expect(rows().length).toBeGreaterThan(0);
     expect(rows().every((x) => x === "Not asked yet")).toBe(true);
     COMMANDS.answerOrder(st, supplier, id, true);
@@ -163,7 +163,7 @@ describe("the collecting bank", () => {
     sendListed(id);
     // all in, but the bank hasn't taken it on: nothing goes to it yet
     expect(sets(id)).toHaveLength(0);
-    expect(presentationDue(st, file(id), AT)).toBeUndefined();
+    expect(presentationDue(st, file(id))).toBeUndefined();
     terms(id);
     COMMANDS.answerCollection(st, desk, id, true, "STB-COL-1");
     expect(collectingOf(file(id))).toMatchObject({ answer: "accepted", ref: "STB-COL-1" });

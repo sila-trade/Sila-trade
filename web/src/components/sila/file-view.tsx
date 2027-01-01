@@ -31,7 +31,7 @@ import { useCompanyAt } from "./company-at";
 import { useSila, appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, endFileAppointment, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemWords } from "@/components/live/auth";
-import { canEndFileAppointment, correctionsFor, customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { canEndFileAppointment, correctionsFor, customsConsentDefault, paymentFixed, termsFixed, atCustoms, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment, TEXT_MAX } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -72,7 +72,7 @@ import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
 import { CreditCancel } from "./credit-cancel";
 import { brokerChoices } from "@/lib/sila/broker-window";
-import { amendWords, brokerModalWords, endAuthorizationWords, cancelReasons, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
+import { amendWords, brokerModalWords, endAuthorizationWords, cancelReasons, closeOf, closeWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { listIn, type Bi } from "@/lib/i18n";
@@ -149,8 +149,8 @@ export function CustomsCard({ s, me, card }: { s: Shipment; me: Me; card?: unkno
   const canShare = mayShare(me.st, me.actor, s);
   // sharing is one step: the documents in now that the post and the agencies use go with it
   const share = canShare && !sharedWithCustoms(s) ? govShare(me.st, s, me.org.id) : undefined;
-  const now = useNow(), say = useSay();
-  const w = (card as ReturnType<typeof customsCardWords> | undefined) ?? customsCardWords(me.st, s, { canShare, share, now });
+  const say = useSay();
+  const w = (card as ReturnType<typeof customsCardWords> | undefined) ?? customsCardWords(me.st, s, { canShare, share });
   return (
     <Card>
       {/* whoever has the switch reads where things stand on it; anyone else in the header and the card */}
@@ -718,9 +718,6 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   // a paper bill no bank holds title through: its originals by courier, or released by telex at origin, until it is in
   const [telex, setTelex] = useState(telexRelease(s));
   const telexOpen = way.mode === "sea" && (bill || "paper") === "paper" && !!f.payment && !throughBanks(f) && !billFixed;
-  // under a letter of credit, a further shipment under one already issued to this supplier, while this file's own isn't in
-  const draws = !s.drawnUnder && !s.checklist.some((i) => i.type === "LC" && docIn(i)) && importerSeat(s, me.org.id) ? creditsToDraw(st, s.importer, s.exporter).filter((x) => x.file !== s.id) : [];
-  const [credit, setCredit] = useState("");
   const save = async () => {
     if (codesOnly) { if (!recoded || await correctDetails(me.actor, s.id, { codes: f.codes, fromCodes })) onClose(); return; }
     if (only === "forwarder") {
@@ -738,8 +735,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
     const ok = await correctDetails(me.actor, s.id, { codes: recoded ? f.codes : undefined, fromCodes: recoded ? fromCodes : undefined, payment: f.payment || undefined, exporter, forwarder: forwarder === (s.forwarder ?? "") ? undefined : forwarder || null, broker: f.broker || undefined,
       ...(termsChanged ? { terms: { rule: terms.rule, ...(terms.place ? { place: terms.place.name, code: terms.place.code } : {}) } } : {}),
       ...(agentChanged ? { agent } : {}), ...(bill && bill !== s.billKind && !billFixed && way.mode === "sea" ? { billKind: bill } : {}),
-      ...(origin !== s.origin.country ? { origin } : {}), ...(telexOpen && telex !== (telexRelease(s)) ? { telex } : {}),
-      ...(f.payment === "lc" && credit && draws.some((x) => x.file === credit) ? { credit } : {}) });
+      ...(origin !== s.origin.country ? { origin } : {}), ...(telexOpen && telex !== (telexRelease(s)) ? { telex } : {}) });
     if (ok) onClose();
   };
   // (a value the choices don't hold reads as unset: ui.tsx Select)
@@ -786,7 +782,6 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
             [{ v: "own", l: say(way.mode === "air" ? DOC.AWB.name : DOC.CMR.name) }, { v: "fbl", l: say(FILE_UI.multimodalBillOfLadingFrom) }], wayFixed)}
           {way.mode === "sea" && sel("cd-bill", say(FILE_UI.transportDocument), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? say(FILE_UI.itSInTheFile) : undefined)}
           {telexOpen && sel("cd-originals", say(FILE_UI.originalBillsOfLading), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: say(FILE_UI.sentByCourier) }, { v: "telex", l: say(FILE_UI.releasedByTelexAtOrigin) }])}
-          {f.payment === "lc" && draws.length > 0 && sel("cd-credit", say(DOC.LC.name), credit, setCredit, [{ v: "", l: say(FILE_UI.aNewCreditForThis) }, ...draws.map((k) => ({ v: k.file, l: say(creditDrawWords(k)) }))])}
           {ownSupplier && sel("cd-supplier", say(FILE_UI.supplier), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewSupplier) }], supplierFixed ? say(FILE_UI.alreadySentDocuments) : undefined)}
           {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={say(FILE_UI.supplierSCompanyName)} fresh={fresh} setFresh={setFresh} home={false} />}
           {sel("cd-forwarder", say(FILE_UI.forwarder), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: say(FILE_UI.none) }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewForwarder) }], forwarderFixed ? say(FILE_UI.alreadySentDocuments) : undefined)}

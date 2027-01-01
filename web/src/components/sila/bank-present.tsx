@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { CircleCheck, CircleDashed, Send, TriangleAlert } from "lucide-react";
 import { docAs } from "@/lib/sila/catalog";
-import { clock } from "@/lib/sila/env";
 import type { Me } from "@/lib/sila/me";
 import { presentAsTheyAre } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
@@ -52,7 +51,7 @@ export function PresentToBank({ s, me, token, className, block }: { s: Shipment;
   const [signing, setSigning] = useState(false);
   const st = me.st;
   // whether it shows, what it holds and what it says: the rules core decides (bank-card.ts presentCard)
-  const m = (block?.card as ReturnType<typeof presentCard> | undefined) ?? presentCard(st, s, me.org.id, me.actor, new Date(clock()).toISOString());
+  const m = (block?.card as ReturnType<typeof presentCard> | undefined) ?? presentCard(st, s, me.org.id, me.actor);
   if (!m) return null;
   const { set, due, can, eblGoes, words: w } = m;
   // (its title, line and what holds it, as its page's model has them, said once: page.ts onePage)

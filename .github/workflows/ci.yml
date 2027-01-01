@@ -393,7 +393,7 @@ jobs:
           # functions-demo, functions-credit, agency-desk, payments) fill the groups that ended early, so the live stage
           # takes no longer than its slowest group, features (the owner, 11 December: "in a minute max")
           - group: features
-            suites: live stale apikeys reader screening regulation empty credit-draws public
+            suites: live stale apikeys reader screening regulation empty public
           - group: ebl
             suites: everyone-ebl-credit everyone-ebl functions-credit
           - group: imports-sea-air

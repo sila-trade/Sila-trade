@@ -2,7 +2,7 @@ import { HOME } from "./home";
 import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { modeTerms } from "./mode-words";
 import { BILL_KINDS, COUNTRY, docOn, GCC, originGroup, PAYMENTS, postsFrom, transportRowType } from "./catalog";
-import { creditsToDraw, customsConsentDefault, opensOn } from "./policy";
+import { customsConsentDefault, opensOn } from "./policy";
 import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { BUYER_INSURANCE, buyerCarries, insuresAtChoice } from "./incoterms";
 import { incotermChoices } from "./incoterm-words";
@@ -51,8 +51,6 @@ export type WizardForm = {
   collection?: "dp" | "da";
   /** a paper bill no bank holds title through: its originals surrendered at origin (a telex release), not couriered */
   telex?: boolean;
-  /** under a letter of credit: a further shipment under one already on another file (its file), or a new one ("") */
-  credit?: string;
   /** by sea: bulk on a chartered vessel, under a charter party bill of lading, a sea waybill or an eBL */
   bulk?: boolean;
   /** under one multimodal bill from origin (by road: by sea to a GCC port, then by truck; by sea or air: every leg to the
@@ -232,9 +230,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const bulk = mode === "sea" && !!f.bill && !!f.bulk;
   // one multimodal bill from origin, by any mode: by sea on paper, never in bulk (actions.ts createShipment)
   const multimodal = !!mode && !!f.multimodal && !bulk && (mode !== "sea" || f.bill === "paper");
-  // the importer's credits to this supplier a further shipment may be drawn under, and the one picked
-  const credits = f.exporter && f.exporter !== "__new" ? creditsToDraw(st, importer, f.exporter) : [];
-  const drawing = f.payment === "lc" ? credits.find((k) => k.file === f.credit) : undefined;
   // the forwarder is named by whoever books the main transport: the importer under E and F terms; under C and D terms the
   // supplier books it and sends the transport document itself (or names its line from its own link)
   const fwdPick = buyerCarries(incoterm) ? f.forwarder : "";
@@ -256,8 +251,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     ...(agentAtOpening(mode ?? "sea", fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, fwdPick === "__new" ? f.fwdCountry : st.orgs[fwdPick]?.country) ? { agent: fwdPick === "__new" ? "__new_forwarder" : fwdPick } : {}),
     currency: f.currency, incoterm, lines: kw ? standInLines("draft", goods, country, f.codes) : [], refs: {}, checklist: [], docs: [], checks: [], declaration: { state: "not_ready" },
     customs: { shared: false, questions: [], notes: [], views: [] }, events: [], createdAt: "", createdBy: by ?? importer, asked: askedNow,
-    // a further shipment under a credit already issued: no proforma of its own (engine.ts wanted)
-    ...(f.payment === "lc" && f.credit && credits.some((k) => k.file === f.credit) ? { drawnUnder: { file: f.credit, ref: credits.find((k) => k.file === f.credit)!.ref } } : {}),
   };
   const kindKnown = !!kw;
   // only what the answers so far decide: a layer shows once what it follows is given
@@ -342,6 +335,6 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     broker: brokerOk ? null : needOf([[true, WIZARD_UI.whoArrangesTheCustomsClearance]]),
     payment: null,
   };
-  return { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, shipsFrom, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, credits, drawing, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found, asksInsured };
+  return { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, forClient, stepNeeds: needs, atMail, keys, last, exporters, usual, keepSup, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, kw, codesOk, others, otherHome, shipsFrom, othersOk, category, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, clrNew, arrangeOk, brokerOk, telex, bulk, multimodal, fwdPick, fwdOk, supplierEmail, draft, kindKnown, payBi, known, firstList, inv1, checklist, optional, asking, unnamedAgent, senderOfDraft, sections, fromSupplier, fwdAsk, ok, valid, found, asksInsured };
 }
 export type WizardModel = ReturnType<typeof wizardModel>;

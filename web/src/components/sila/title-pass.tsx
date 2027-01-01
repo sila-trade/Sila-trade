@@ -39,7 +39,7 @@ export function TitlePass({ s, doc, me }: { s: Shipment; doc: Doc; me: Me }) {
   const hand = byHand(e, doc.consignee);
   // the seller's documents not yet presented to the bank that is the eBL's next holder: the eBL goes with them, in the
   // one signed presentation (bank-present.tsx), not by a step of its own
-  const goesTo = eblGoesTo(me.st, s, me.actor, new Date(clock()).toISOString());
+  const goesTo = eblGoesTo(me.st, s, me.actor);
   const next = titleNextNow(me.st, s, e, doc.consignee).filter((x) => !(goesTo && x.to === goesTo));
   const [pick, setPick] = useState<TitleStep | null>(null);
   const [ref, setRef] = useState("");

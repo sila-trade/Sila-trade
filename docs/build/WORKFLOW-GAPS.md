@@ -224,13 +224,9 @@ Row 9 (several suppliers on one shipment) is set aside for now (the owner, 27 Oc
   after the transport document: the importer pays it against the bill's copy and uploads the transfer confirmation,
   checked against the seller's account. By sea the seller keeps the title (originals, telex release or eBL) until it
   confirms the balance, and the delivery order waits. Tests: `server/test/balance.test.ts`; live: `balance.cjs`.
-- **Row 11, one credit over several shipments.** The credit states whether it allows partial shipments (field 43P;
-  unstated, it does: UCP 600 Art. 31 a). Opening a file under a credit, the importer can choose one already issued on
-  another of its files to the same supplier, if it allows partial shipments and hasn't expired: the file takes the
-  importer's copy of it, has no proforma of its own, and the supplier is asked at once for its documents. The checks on
-  each file show what the others drew on the credit and what it has left, within its tolerance (Art. 30 a), and flag a
-  second drawing on a credit that doesn't allow partial shipments. Tests: `server/test/credit-draws.test.ts`; walks:
-  `drawn-under-credit`; live: `credit-draws.cjs`.
+- **Row 11, one credit over several shipments.** Removed (the owner, A to Z audit run 2, decision 4): each file stands
+  alone. A further shipment under a credit is a new file with its own credit copy; what the credit has left, and whether
+  it allows partial shipments (field 43P, UCP 600 Art. 31 a), is its bank's to examine, not Sila's (decision 7).
 - **Row 12, originals late outside the banks.** Paid in advance, on open account or nothing paid, by sea on a paper bill
   (an eBL switched to paper included), the delivery order waits for an original in the importer's hands: the importer
   records the bills received. The goods in first, its bank's shipping guarantee stands in (not while the seller keeps

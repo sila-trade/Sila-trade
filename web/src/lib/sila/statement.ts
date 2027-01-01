@@ -65,12 +65,12 @@ const money = (n: number, currency: string): Bi => ({ en: fmtMoney(n, currency, 
 const none: Bi = { en: "", ar: "" };
 
 /** The statement of a signed act, as `a` signs it now; a document's sender certifies what it states, in the statement. */
-export function statementOf(st: State, a: Actor, act: SignedAct, now: string): SignStatement {
-  const s = built(st, a, act, now);
+export function statementOf(st: State, a: Actor, act: SignedAct): SignStatement {
+  const s = built(st, a, act);
   return s.certify ? { ...s, fields: [...s.fields, { label: SIGN_UI.certified, value: SIGN_UI.iCertifyThatWhatThis }] } : s;
 }
 
-function built(st: State, a: Actor, act: SignedAct, now: string): SignStatement {
+function built(st: State, a: Actor, act: SignedAct): SignStatement {
   const org = (id: string | undefined) => st.orgs[id ?? ""];
   const full = (id: string | undefined) => org(id)?.name ?? none;
   const short = (id: string | undefined) => org(id)?.short ?? same(id);
@@ -192,7 +192,7 @@ function built(st: State, a: Actor, act: SignedAct, now: string): SignStatement 
     }
     case "presentAsTheyAre": {
       const [sid, eblGoes, acceptTerms] = act.args;
-      const s = file(sid), m = presentCard(st, s, a.org, a, now);
+      const s = file(sid), m = presentCard(st, s, a.org, a);
       const bank = s.bank ? short(s.bank) : none, ref = creditOf(st, s)?.ref, eblDoc = m?.ebl ? st.docs[m.ebl.doc] : undefined;
       return { title: m?.words.signTitle ?? none, fields: [code(BANK_PRESENT_UI.shipment, s.id), ...(ref ? [code(BANK_PRESENT_UI.credit, ref)] : []),
         line(BANK_PRESENT_UI.documents, listBi((m?.due?.docs ?? []).map((d) => docAs(s, st.docs[d])), { things: true, and: false })),
@@ -241,6 +241,8 @@ function built(st: State, a: Actor, act: SignedAct, now: string): SignStatement 
       return { title: w.signTitle, fields: [
         { label: BANK_ACTS_UI.proceedsTo, value: parts(t.account.trim(), t.remitting?.trim()), mono: true },
         line(BANK_ACTS_UI.collectionCharges, t.charges === "drawer" ? BANK_ACTS_UI.ours : BANK_ACTS_UI.theImporterS),
+        // (charges for the importer: whether the bank may deliver without them if it refuses them, URC 522 Art. 21(b))
+        ...(t.charges === "drawee" ? [line(BANK_ACTS_UI.chargesRefused, t.chargesNoWaiver ? BANK_ACTS_UI.notToBeWaived : BANK_ACTS_UI.mayBeWaived)] : []),
         ...(da ? [line(BANK_ACTS_UI.protestAtMaturity, yes(t.protest, { yes: BANK_ACTS_UI.yes, no: BANK_ACTS_UI.no }))] : []),
         line(da ? BANK_ACTS_UI.ifNotAccepted : BANK_ACTS_UI.ifUnpaid, unpaidDo(t.onUnpaid)),
         ...(da && t.tenor ? [line(BANK_ACTS_UI.tenor, tenorText(t.tenor))] : []),

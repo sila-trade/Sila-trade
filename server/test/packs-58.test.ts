@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
-import { againstTerms } from "@core/bank";
+import { setChecks } from "@core/bank";
 import { goodsAtBankCard } from "@core/file-page";
 import { runChecks } from "@core/engine";
 import { seed } from "@core/seed";
@@ -58,18 +58,13 @@ describe("pack 58 through Sila's rules", () => {
     send(id, sup, "COO", { number: f.coo.number, date: f.coo.date, issuedIn: "IN", issuingBody: f.coo.chamber, lines: lines(f) });
     const bl = (consignee: string, tag: string) => send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross,
       pol: "Mundra", polCode: "INMUN", pod: "Shuwaikh Port", podCode: "KWSWK", consignee }, tag, { etd: f.dates.bl, eta: f.dates.eta });
-    const asks = () => againstTerms(st, file(id)).find((r) => r.label.en === "Consignee the credit asks for");
-    bl("jebel", "bl-v1");
-    const v1 = asks(); log(`58 v1 ${v1?.ok} ${v1?.detail.en}`);
-    expect(v1?.ok).toBe(false);
+    // (the planted defect, a bill not made out as the credit asks, is the bank's to find: decision 7, t4-08)
     bl("qibla", "bl-v2");
-    const v2 = asks(); log(`58 v2 ${v2?.ok} ${v2?.detail.en}`);
-    expect(v2?.ok).toBe(true);
     // (the bank's card of the goods it holds says the bill is made out to its order, not that it names the bank as
     // consignee: run on Test, 20 December)
     expect(goodsAtBankCard(st, file(id), "qibla", qibla)?.sub?.en).toBe("The transport document is made out to your order.");
-    log(`58 bank rows: ${againstTerms(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
-    expect(againstTerms(st, file(id)).filter((r) => r.ok === false).map((r) => `${r.label.en}: ${r.detail.en}`)).toEqual([]);
+    log(`58 bank rows: ${setChecks(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
+    expect(setChecks(st, file(id)).filter((r) => r.ok === false).map((r) => `${r.label.en}: ${r.detail.en}`)).toEqual([]);
     all(id, "58 at the end");
     log(`58 open: ${asked(id)}`);
     expect(file(id).checklist.filter((i) => !i.doc && !["MANDATE", "DO"].includes(i.type)).map((i) => i.type)).toEqual([]);

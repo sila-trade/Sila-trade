@@ -16,7 +16,7 @@ import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, t
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Paper, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
-import { dayStart, fmtAmount, fmtPrice, halfUnit, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
+import { dayStart, fmtPrice, halfUnit, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
 import { authority, authorityOf, BODY, PAFN_BAN_LIST, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, ISSUED_ONLY_BY, namesBody, type Cite, cite, citeText, goodsOfNumber, isFoodBy, noExpiry, numbersOf } from "./law";
 import { agenciesNamed, type FileFacts, fileMeets, linesMeeting, meets, readsLines } from "./regulation/trigger";
 import { REQUIREMENTS, type Requirement } from "./regulation/requirements";
@@ -24,11 +24,11 @@ import { eblReady, kybStatus, plainAccount } from "./kyb";
 import { PERIODS } from "./periods";
 import { VET_POSTS } from "./desk";
 import { IMPORT_LAW_EXCLUDED, LIVE_ANIMALS } from "./regulation/lists";
-import { sameCompany } from "./parties";
 import { filedInCustoms, registeredAt, releaseMarkedEarly } from "./declared";
 import { LIBRARY } from "./library";
 import { currentDocs, docIn, dueReason, fromQuestion, offChecklist, optionalAsked, rowDoc, rowDocId, stillToCome } from "./rows";
 import { arabicOf, bareName, isLocode, placeBi, placeInArabic } from "./places";
+import { sameCompany } from "./parties";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -548,10 +548,8 @@ function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: P
 }
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
-export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions"> & Partial<Pick<Shipment, "drawnUnder">>) => !s.exemptions?.some((x) => x.rule === r.id)
-  && (!r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id))
-  // (a further shipment under a credit already on another file: the sale's proforma is on that one)
-  && !(r.id === "P-PROFORMA" && s.drawnUnder);
+export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions">) => !s.exemptions?.some((x) => x.rule === r.id)
+  && (!r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id));
 
 /**
  * The requirement a body may lift behind an item, where it may: every requirement asking the item's document of these
@@ -1873,18 +1871,6 @@ export function amendmentWaiting(st: Pick<State, "docs">, s: Shipment): Doc | un
   return d?.amendment?.state === "pending" ? d : undefined;
 }
 /**
- * The importer's other live files under a letter of credit of the same number (partial shipments, UCP 600 Art. 31 a),
- * each with what its invoice draws on it, in the credit's currency (nothing before its invoice is in).
- */
-export function drawnElsewhere(st: Pick<State, "docs"> & Partial<Pick<State, "shipments">>, s: Shipment): { file: string; amount: number }[] {
-  const lc = s.payment === "lc" ? creditDoc(st, s) : undefined, ref = refOf(lc?.number);
-  if (!lc || !ref) return [];
-  const cur = lc.currency?.trim().toUpperCase() || s.currency;
-  return (st.shipments ?? []).filter((o) => o.id !== s.id && !o.cancelled && o.importer === s.importer && o.payment === "lc" && refOf(creditDoc(st, o)?.number) === ref)
-    .map((o) => { const inv = docOf(st, o, "INV"); return { file: o.id, amount: (inv?.currency?.trim().toUpperCase() || o.currency) === cur ? inv?.total ?? 0 : 0 }; });
-}
-
-/**
  * What the shipping agent gives the delivery order against, by the bill the file carries: an eBL surrendered to it, a
  * sea waybill's named consignee (no original), the origin office's telex release, or an original paper bill handed in.
  */
@@ -2660,14 +2646,16 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   }
   // 5b'. the insurance against what the terms of sale set (Incoterms 2020 CIF A5, CIP A5): the risks, on at least
   //     Institute Cargo Clauses (C) under CIF and (A) under CIP; the amount, at least the contract price plus 10 % (110 %)
-  //     in the contract's currency, under CIF and CIP whatever the payment (audit t5-05, t3b-04; under a credit its own
-  //     check reads the credit's cover too, UCP 600 Art. 28(f)(ii)). Flagged for the buyer, never sent back, as the cover
-  //     is theirs to agree (OD-49, audit DOC-004)
+  //     in the contract's currency, under CIF and CIP whatever the payment (audit t5-05, t3b-04); and the insurance
+  //     against the transport document, its date and its voyage (insuranceVoyage). Never the credit's cover: that is the
+  //     bank's to determine (decision 7, t4-08). Flagged for the buyer, never sent back, as the cover is theirs to agree
+  //     (OD-49, audit DOC-004)
   {
-    const ins = docOf(st, s, "INSCERT") ?? docOf(st, s, "INSPOL"), rule = incotermOf(s.incoterm).rule;
+    // (the file's insurance wherever it is: on its row, or added beside the checklist)
+    const ins = docOf(st, s, "INSCERT") ?? docOf(st, s, "INSPOL") ?? insuranceDoc(st, s), rule = incotermOf(s.incoterm).rule;
     const min = rule === "CIP" ? "A" : rule === "CIF" ? "C" : undefined;
-    const cover = min && ins ? coverShort(s, ins, inv) : undefined;
-    if (min && ins && (ins.clauses || cover)) {
+    const cover = min && ins ? coverShort(s, ins, inv) : undefined, voyage = min && ins ? insuranceVoyage(ins, tr) : [];
+    if (min && ins && (ins.clauses || cover || voyage.length)) {
       const rank = { A: 3, B: 2, C: 1, other: 0 } as const, below = !!ins.clauses && rank[ins.clauses] < rank[min];
       const doc = { doc: ins.id, short: true as const, numbered: true as const };
       const parts = [
@@ -2676,10 +2664,33 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
         ...(!cover ? [] : cover.currency ? [msg("engine.cover.currency", { doc, has: { code: cover.currency }, contract: { code: cover.contract }, rule: { code: rule } })]
           : cover.short ? [msg("engine.cover.short", { doc, total: { money: cover.total, currency: cover.contract }, rule: { code: rule }, min: { money: cover.min, currency: cover.contract } })]
           : [msg("engine.cover.meets", { doc, total: { money: cover.total, currency: cover.contract } })]),
+        ...voyage.map((x) => x.m),
       ];
-      checks.push({ key: "insurance-clauses", label: checkLabel("insurance-clauses"), state: below || cover?.currency || cover?.short ? "warn" : "pass",
+      checks.push({ key: "insurance-clauses", label: checkLabel("insurance-clauses"), state: below || cover?.currency || cover?.short || voyage.some((x) => !x.ok) ? "warn" : "pass",
         detail: renderBi(msg("check.validity.pass", { certs: { list: parts.map((m) => ({ msg: m })), join: "semi" } }), { st, s }),
         docs: [ins.id] });
+    }
+  }
+  // 5b''. the transport document's freight against the terms of sale: under C and D terms the seller pays the carriage,
+  //     so a document marked freight collect conflicts with the invoice (Incoterms 2020 CFR, CIF, CPT, CIP A4; UCP 600
+  //     Art. 14(d) where a bank examines them). Documents against each other, on every payment (decision 7, t4-08); a
+  //     bill drafted in Sila says it on its form, an uploaded one as its sender stated it, none assumed (audit DCT-03)
+  {
+    const freight = !tr ? undefined : s.bl?.doc === tr.id ? s.bl.freight : tr.freight;
+    if (tr && freight && sellerCarries(s.incoterm)) {
+      const rule = incotermOf(s.incoterm).rule, collect = freight === "collect", doc = { doc: tr.id, short: true as const };
+      checks.push({ key: "bill-freight", label: checkLabel("bill-freight"), state: collect ? "fail" : "pass",
+        detail: renderBi(msg(collect ? "engine.freight.collect" : "engine.freight.prepaid", { doc, rule: { code: rule } }), { st, s }), docs: [tr.id] });
+    }
+  }
+  // 5b'''. the invoice made out to the importer, where it names its buyer: the invoice against the file, on every payment
+  //     (UCP 600 Art. 18(a)(ii) where a bank examines it; decision 7, t4-08), by the company's name as the invoice writes it
+  {
+    const named = inv?.buyerName?.trim(), imp = st.orgs?.[s.importer];
+    if (inv && named && imp) {
+      const ok = sameCompany(imp, named);
+      checks.push({ key: "invoice-buyer", label: checkLabel("invoice-buyer"), state: ok ? "pass" : "fail", docs: [inv.id],
+        detail: ok ? fragment(msg("engine.madeOutTo.1", { imp: { text: imp.name } })) : fragment(msg("engine.madeOutTo.2", { named: { code: named }, imp: { text: imp.name } })) });
     }
   }
   // 5c'. the halal certificate's dates, on the file as on the desk (PAFN Resolution 6/2023 Arts. 23, 26, 54(5)-(6)):
@@ -3011,12 +3022,6 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   {
     const others = new Set(s.suppliers ?? []);
     const c = proformaCheck(st, s, partDocs(st, s, "INV").filter((d) => !s.checklist.some((i) => i.doc === d.id && others.has(i.owner))));
-    if (c) checks.push(c);
-  }
-  // 9. under a letter of credit, each document against the credit's terms as it arrives: the invoice within the credit's
-  //    amount, in its currency, stating its number; the goods shipped by its latest shipment date (UCP 600 Art. 18, 20)
-  {
-    const c = creditCheck(st, s, inv, tr);
     if (c) checks.push(c);
   }
   // 9b. goods returned after repair abroad: the repairer's invoice states the value the importer's exemption records. A
@@ -3438,13 +3443,6 @@ function reuseCheck(st: Pick<State, "docs" | "shipments">, s: Shipment): Check {
  * one shipment, so its sender sends the one issued for this shipment (the owner, 31 October: the issue is reuse).
  */
 export const reusedHere = (s: Pick<Shipment, "checks">, it: Pick<ChecklistItem, "doc">) => !!it.doc && s.checks.some((c) => c.key === "duplicate" && c.state === "fail" && !!c.reused?.includes(it.doc!));
-/** Under a credit, whom the invoice is made out to, where it says: the applicant, the importer (UCP 600 Art. 18(a)(ii)). */
-export function madeOutTo(st: Partial<Pick<State, "orgs">>, s: Shipment, inv?: Doc): { ok: boolean; m: Bi } | undefined {
-  const named = inv?.buyerName?.trim(), imp = st.orgs?.[s.importer];
-  if (!named || !imp) return undefined;
-  return sameCompany(imp, named) ? { ok: true, m: fragment(msg("engine.madeOutTo.1", { imp: { text: imp.name } })) }
-    : { ok: false, m: fragment(msg("engine.madeOutTo.2", { named: { code: `${named}` }, imp: { text: imp.name } })) };
-}
 /**
  * The insurance's sum against the least Incoterms 2020 asks under CIF and CIP (A5): the contract price plus 10 % (110 %),
  * in the contract's currency, the invoice standing for the contract. `currency`: the cover is stated in another currency;
@@ -3460,80 +3458,26 @@ export function coverShort(s: Pick<Shipment, "currency">, ins: Pick<Doc, "total"
 export const insuranceDoc = (st: Pick<State, "docs">, s: Shipment) =>
   s.docs.map((id) => st.docs[id]).filter((d) => d?.type === "INSCERT" || d?.type === "INSPOL").sort((a, b) => b.at.localeCompare(a.at))[0];
 /**
- * The insurance document against the credit, as a bank reads it (UCP 600, art. 28): in the credit's currency (f)(i); for
- * at least the cover the credit calls for, 110 % of the CIF or CIP value where it doesn't say (f)(ii); dated no later
- * than the shipment, unless it shows its cover effective by then (e); and covering the voyage from the country the goods
- * are loaded in to the country they are discharged in, as the transport document gives them (f)(iii): the places
- * themselves, and the risks covered, the bank reads. Each part said where the documents show it, `ok` or not.
+ * The insurance document against the transport document, documents against each other: dated no later than the
+ * shipment, unless it shows its cover effective by then; covering the voyage from the country the goods are loaded in
+ * to the country they are discharged in, by the places' UN/LOCODE codes (Incoterms 2020 CIF and CIP A5, cover from the
+ * point of delivery; UCP 600 Art. 28(e), (f)(iii) reads the same for a credit). Each part said where the documents show
+ * it, `ok` or not. Never against a credit's own terms, its currency or the cover it calls for: those are the bank's to
+ * determine (decision 7 of the A to Z audit run 2: t4-08).
  */
-export function insuranceAgainst(s: Shipment, ins: Doc | undefined, inv: Doc | undefined, tr: Doc | undefined, credit: { currency: string; cover?: number }): { ok: boolean; m: Bi }[] {
-  if (!ins) return [];
-  const out: { ok: boolean; m: Bi }[] = [], cur = credit.currency;
-  const fmt = (n: number) => fmtAmount(n, cur, "en");
-  if (ins.total !== undefined && inv?.total) {
-    const pct = credit.cover ?? 110, nc = ins.currency?.trim().toUpperCase() || s.currency, min = roundTo(cur, inv.total * pct / 100);
-    if (nc !== cur) out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.1", { nc: { code: `${nc}` }, cur: { code: `${cur}` } })) });
-    else if (ins.total + halfUnit(cur) < min) out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.2", { total: { money: ins.total, currency: nc }, pct: { n: pct }, min: { money: min, currency: cur } })) });
-    else out.push({ ok: true, m: fragment(msg("engine.insuranceAgainst.3", { nc: { code: `${nc}` }, total: { code: `${fmt(ins.total)}` } })) });
-  }
+export function insuranceVoyage(ins: Doc, tr: Doc | undefined): { ok: boolean; m: Msg }[] {
+  const out: { ok: boolean; m: Msg }[] = [];
   if (tr?.date && ins.date && kwDay(ins.date) > kwDay(shippedOn(tr))) {
-    if (ins.effective && kwDay(ins.effective) <= kwDay(shippedOn(tr))) out.push({ ok: true, m: fragment(msg("engine.insuranceAgainst.4", { effective: { date: ins.effective } })) });
-    else out.push({ ok: false, m: fragment(msg("engine.insuranceAgainst.5", { date: { date: ins.date }, shipped: { date: shippedOn(tr) } })) });
+    if (ins.effective && kwDay(ins.effective) <= kwDay(shippedOn(tr))) out.push({ ok: true, m: msg("engine.insuranceAgainst.4", { effective: { date: ins.effective } }) });
+    else out.push({ ok: false, m: msg("engine.insuranceAgainst.5", { date: { date: ins.date }, shipped: { date: shippedOn(tr) } }) });
   }
-  // (the countries of the places, by their UN/LOCODE codes: the voyage from where the goods are loaded to where they are discharged)
   for (const k of ["polCode", "podCode"] as const) {
     const a = ins[k]?.slice(0, 2), t = tr?.[k]?.slice(0, 2);
     if (!a || !t || a === t) continue;
-    out.push({ ok: false, m: k === "polCode"
-      ? fragment(msg("engine.insuranceAgainst.6", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } }))
-      : fragment(msg("engine.insuranceAgainst.7", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } })) });
+    out.push({ ok: false, m: k === "polCode" ? msg("engine.insuranceAgainst.6", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } })
+      : msg("engine.insuranceAgainst.7", { landIn: { msg: landInMsg(a) }, t: { msg: landInMsg(t) } }) });
   }
   return out;
-}
-
-function creditCheck(st: Pick<State, "docs" | "orgs" | "shipments">, s: Shipment, inv?: Doc, tr?: Doc): Check | undefined {
-  if (s.payment !== "lc") return undefined;
-  const lc = creditDoc(st, s);
-  // Sila's own comparison, for the supplier and the importer: the bank examines the presentation and decides
-  const label = catalogued("engine.t25");
-  if (!lc) return undefined;
-  // (the credit among its documents: whoever doesn't see the credit doesn't see the check)
-  if (!inv && !tr) return { key: "credit", label, state: "pending", detail: catalogued("engine.t26"), docs: [lc.id] };
-  const cur = lc.currency?.trim().toUpperCase() || s.currency;
-  const bad: { m: Bi; doc: string }[] = [], good: Bi[] = [];
-  if (inv) {
-    const ic = inv.currency?.trim().toUpperCase() || s.currency;
-    if (ic !== cur) bad.push({ m: fragment(msg("engine.creditCheck.1", { ic: { code: `${ic}` }, cur: { code: `${cur}` } })), doc: inv.id });
-    // within the credit's amount and its tolerance either way ("about": 10 %, UCP 600 art. 30 (a)). What the importer's
-    // other files drew on it through Sila is said, never taken off: a credit may be drawn outside Sila too, and a
-    // presentation refused draws nothing, so its bank keeps the balance (the owner, audit 228 KTF-09)
-    else if (lc.total !== undefined) {
-      const others = drawnElsewhere(st, s).filter((x) => x.amount > 0), drawn = others.reduce((n, x) => n + x.amount, 0);
-      const left = lc.total * (1 + (lc.tolerance ?? 0) / 100), on = listIn(others.map((x) => x.file), "en", { and: false });
-      if ((inv.total ?? 0) > left + halfUnit(cur)) bad.push({ m: fragment(msg("engine.credit.over", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${cur}` }, credit: { code: fmt(lc.total) }, tol: { code: lc.tolerance ? `${lc.tolerance}` : "" } })), doc: inv.id });
-      // (an invoice over the credit's amount within its tolerance is within the amount and the tolerance: said so; run C14)
-      else { const more = (inv.total ?? 0) > lc.total + halfUnit(cur);
-        good.push(fragment(msg("engine.creditCheck.3", { cur: { code: `${cur}` }, total: { code: fmt(more ? left : lc.total) }, credit: { code: fmt(lc.total) }, tol: { code: `${lc.tolerance ?? 0}` }, more: { key: more ? "yes" : "no" } }))); }
-      if (others.length) good.push(fragment(msg("engine.creditCheck.2", { cur: { code: `${cur}` }, drawn: { code: fmt(drawn) }, on: { code: on } })));
-    }
-    const norm = (x?: string) => (x ?? "").replace(/[\s\-/]/g, "").toUpperCase();
-    // a document need not state the credit's number unless the credit asks it to; one that states another credit's
-    // conflicts with the credit (UCP 600, art. 14 (d))
-    if (!inv.creditRef?.trim()) { /* not stated: not a discrepancy */ }
-    else if (norm(inv.creditRef) !== norm(lc.number)) bad.push({ m: fragment(msg("engine.creditCheck.4", { creditRef: { code: `${inv.creditRef}` }, number: { code: `${lc.number}` } })), doc: inv.id });
-    else good.push(fragment(msg("engine.creditCheck.5", { number: { code: `${lc.number}` } })));
-  }
-  const buyer = madeOutTo(st, s, inv);
-  if (buyer) { if (buyer.ok) good.push(buyer.m); else bad.push({ m: buyer.m, doc: inv!.id }); }
-  const ins = insuranceDoc(st, s);
-  for (const x of insuranceAgainst(s, ins, inv, tr, { currency: cur, cover: lc.cover })) if (x.ok) good.push(x.m); else bad.push({ m: x.m, doc: ins!.id });
-  if (tr && lc.latestShipment) {
-    const on = { shipped: { date: shippedOn(tr), year: false as const }, latest: { date: lc.latestShipment, year: false as const } };
-    if (kwDay(shippedOn(tr)) > kwDay(lc.latestShipment)) bad.push({ m: fragment(msg("engine.credit.late", { type: { docType: tr.type, short: true }, ...on }), { st, s }), doc: tr.id });
-    else good.push(fragment(msg("engine.credit.shipped", on)));
-  }
-  if (bad.length) return { key: "credit", label, state: "fail", detail: renderBi(msg("check.validity.pass", { certs: { list: bad.map((x) => ({ text: x.m })), join: "semi" } })), docs: [...new Set([...bad.map((x) => x.doc), lc.id])] };
-  return { key: "credit", label, state: !inv || !tr ? "pending" : "pass", detail: renderBi(msg("engine.credit.good", { items: { list: good.map((x) => ({ text: x })), join: "bare" }, waiting: { key: !inv ? "invoice" : !tr ? "transport" : "none" } })), docs: [inv?.id, tr?.id, lc.id].filter((x): x is string => !!x) };
 }
 
 // ------------------------------------------------------------------ origin and the export declaration

@@ -491,7 +491,9 @@ export type Doc = {
   supersedes?: string;
   /** a new version of a letter of credit its bank sent as an amendment: it binds the beneficiary once it accepts it
    * (UCP 600, Art. 10); until then the credit stands as before */
-  amendment?: { no: string; state: "pending" | "accepted" | "rejected"; at?: string; by?: string };
+  /** `on`: the amendment's own date (MT707 field 30), kept apart from the credit's issue date (field 31C), which stays
+   * the document's date: an amendment never reissues the credit (UCP 600 Art. 10; audit t4-07) */
+  amendment?: { no: string; state: "pending" | "accepted" | "rejected"; at?: string; by?: string; on?: string };
   fingerprint: string;
   source: "member" | "link" | "papers";
   /** the uploaded file (live mode: the fingerprint is its SHA-256) */
@@ -1377,6 +1379,9 @@ export type Shipment = {
    */
   collectionTerms?: { account: string; remitting?: string; charges: "drawee" | "drawer"; protest: boolean; onUnpaid: CollectionInstruction;
     tenor?: { days: number; from: "sight" | "bl" };
+    /** charges for the importer that it may refuse: whether the bank may then deliver the documents without them (URC
+     * 522 Art. 21(b): unless the instruction says they may not be waived, it may; audit t4-12) */
+    chargesNoWaiver?: true;
     /** interest to be collected (URC 522 Art. 20): its rate a year, the day it runs from to the day of payment, the
      * year it is counted on, and whether the bank may deliver the documents without it (unless stated, it may) */
     interest?: { rate: number; from: "presentation" | "bl" | "maturity"; basis: 360 | 365; noWaiver: boolean };
@@ -1497,12 +1502,6 @@ export type Shipment = {
    * documents, once it confirms its money arrived.
    */
   advances?: Record<string, { part: number; sent?: Paid; received?: Paid }>;
-  /**
-   * A further shipment under a letter of credit already on another file, which allows partial shipments (UCP 600 Art.
-   * 31 a): the file opens with the importer's copy of that credit and no proforma of its own (the sale's is on the
-   * first), and its invoice draws on what the credit has left.
-   */
-  drawnUnder?: { file: string; ref: string };
   /** in the view of a party that doesn't see the proforma: whether the file still waits for it (collection, open account) */
   proformaPending?: boolean;
   /**

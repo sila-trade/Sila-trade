@@ -384,6 +384,7 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
   const [remitting, setRemitting] = useState(k?.remitting ?? "");
   const [charges, setCharges] = useState<"drawee" | "drawer">(k?.charges ?? "drawer");
   const [protest, setProtest] = useState(k?.protest ?? false);
+  const [chargesNoWaiver, setChargesNoWaiver] = useState(!!k?.chargesNoWaiver);
   const [onUnpaid, setOnUnpaid] = useState<CollectionInstruction>(k?.onUnpaid ?? "hold");
   const [days, setDays] = useState(k?.tenor ? String(k.tenor.days) : "");
   const [from, setFrom] = useState<"sight" | "bl">(k?.tenor?.from ?? "sight");
@@ -424,6 +425,8 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
             <div className="w-64"><label htmlFor="ct-bank" className={label}>{say(BANK_ACTS_UI.yourBankOptional)}</label><input id="ct-bank" value={remitting} onChange={(e) => setRemitting(e.target.value)} maxLength={TEXT_MAX.title} className={field} /></div>
           </div>
           <div><div className={label}>{say(BANK_ACTS_UI.collectionCharges)}</div><div className="flex flex-wrap gap-2">{opt(charges === "drawer", () => setCharges("drawer"), say(BANK_ACTS_UI.ours))}{opt(charges === "drawee", () => setCharges("drawee"), say(BANK_ACTS_UI.theImporterS))}</div></div>
+          {/* (charges for the importer: may the bank deliver without them if it refuses them; URC 522 Art. 21(b)) */}
+          {charges === "drawee" && <div><div className={label}>{say(BANK_ACTS_UI.chargesRefused)}</div><div className="flex flex-wrap gap-2">{opt(!chargesNoWaiver, () => setChargesNoWaiver(false), say(BANK_ACTS_UI.mayBeWaived))}{opt(chargesNoWaiver, () => setChargesNoWaiver(true), say(BANK_ACTS_UI.notToBeWaived))}</div></div>}
           {/* (under D/P, protest is among what the bank does if unpaid, below; under D/A, apart, at maturity) */}
           {da && <div><div className={label}>{say(BANK_ACTS_UI.protestTheDraftIfIt)}</div><div className="flex flex-wrap gap-2">{opt(!protest, () => setProtest(false), say(BANK_ACTS_UI.no))}{opt(protest, () => setProtest(true), say(BANK_ACTS_UI.yes))}</div></div>}
           <div><div className={label}>{say(w.ifUnpaid)}</div><div className="flex flex-wrap gap-2">{(draft ? ["hold", "return", "protest"] as const : ["hold", "return"] as const).map((x) => <Fragment key={x}>{opt(onUnpaid === x, () => setOnUnpaid(x), say(unpaidDo(x)))}</Fragment>)}</div></div>
@@ -451,7 +454,7 @@ export function CollectionTerms({ s, me, card }: { s: Shipment; me: Me; card?: u
             <Btn wait={needOf([[!account.trim(), BANK_ACTS_UI.accountForTheProceeds], [da && !(Number(days) >= 1 && Number(days) <= 360), BANK_ACTS_UI.tenorDays], [interest && !(Number(rate) > 0 && Number(rate) <= 50), BANK_ACTS_UI.ratePerYear], [inNeed && !needName.trim(), BANK_ACTS_UI.representative]])} onClick={() => setSigning(true)} className={btn.primary}>{k ? say(BANK_ACTS_UI.saveTheInstruction) : say(BANK_ACTS_UI.giveTheInstruction)}</Btn>
             {k && <button onClick={() => setEditing(false)} className={btn.ghost}>{say(UI.cancel)}</button>}
           </div>
-          <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "setCollectionTerms", args: [s.id, { account, remitting, charges, protest: da ? protest : onUnpaid === "protest", onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}),
+          <SignDrawer on={me} open={signing} onClose={() => setSigning(false)} tone="company" signer={signer(me)} act={{ name: "setCollectionTerms", args: [s.id, { account, remitting, charges, ...(charges === "drawee" ? { chargesNoWaiver } : {}), protest: da ? protest : onUnpaid === "protest", onUnpaid, ...(da ? { tenor: { days: Math.round(Number(days)), from } } : {}),
               ...(interest ? { interest: { rate: Number(rate), from: da || iFrom !== "maturity" ? iFrom : "presentation", basis, noWaiver } } : {}), ...(inNeed ? { caseOfNeed: { name: needName.trim(), powers } } : {}), ...(other.trim() ? { other: other.trim() } : {}) }] }}
             confirmLabel={say(BANK_ACTS_UI.signAndSend)}
             onSigned={(a) => { setCollectionTerms(me.actor, ...a); setSigning(false); setEditing(false); }} />

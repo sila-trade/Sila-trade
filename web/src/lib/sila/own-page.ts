@@ -75,7 +75,7 @@ export function ownFilePage(st: State, s: Shipment, org: string, a: Actor, lead?
   const customs: PageBlock[] = gov ? [
     card("goods and duty", true, dutyCard(st, s, org, side)),
     card("the declaration", true, declarationCard(st, s)),
-    card("customs", true, customsCardWords(st, s, { canShare: mayShare, share: mayShare && !sharedWithCustoms(s) ? govShare(st, s, org) : undefined, now })),
+    card("customs", true, customsCardWords(st, s, { canShare: mayShare, share: mayShare && !sharedWithCustoms(s) ? govShare(st, s, org) : undefined })),
     // (while the agencies aren't on Sila, the tests one still makes in Kuwait that no document answers, as customs reads
     // them: PAFN's samples and the like; the importer and its broker act on them, OD-56)
     card("the agencies", true, { tests: testsOwed(st, s) }),

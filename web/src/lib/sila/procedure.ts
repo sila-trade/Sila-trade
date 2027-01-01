@@ -7,7 +7,7 @@ import { workingDaysAfter } from "./ending";
 import { clock } from "./env";
 import type { Bi } from "../i18n";
 import { finalFor, outcomeName } from "./agency";
-import { againstTerms, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
+import { setChecks, docsWithBank, heldForAdvance, heldForCredit, heldForProforma } from "./bank";
 import { eblHeldByView, eblHolderOf, eblInHand, eblSurrenderedTo, guaranteeOf, isEbl, issuedBillDoc, originalsLine, originalsReceived, originalsSending, originalsSentOut, originalsToReturn } from "./bills";
 import { importerSeat, arrivalCome, ownWord, askedOfImporter, bankReleasedAt, beingPrepared, datesInOrder, declarationOf, declStage, filedInCustoms, fromFiling, gateOf, goodsLines, hasArrived, heldByBank, holdsApproval, isAsk, isDeclared, isOpen, meant, ON_ARRIVAL, rowSender, waitsFor } from "./engine";
 import { bankJoined, inChain, isLicensedOn, licenceLapsed, type Actor } from "./policy";
@@ -172,10 +172,10 @@ export function submitBlockers(st: St, s: Shipment, a: Actor, it: ChecklistItem)
   // not the refusal named them: UCP 600 Art. 16)
   const refused = s.payment === "lc" && docIn(it) && it.owner === a.org && (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x)
     && x.docs.includes(rowDocId(it)!) && ["discrepant", "returned"].includes(actsOf(x)?.at(-1)?.kind ?? ""));
-  // (before they are presented, a document Sila's check against the credit holds them on is the sender's to correct: a
-  // new version takes its place, and they go to the bank once nothing holds them)
+  // (before they are presented, a document Sila's checks hold them on is the sender's to correct: a new version takes its
+  // place, and they go to the bank once nothing holds them)
   const toCorrect = s.payment === "lc" && docIn(it) && it.owner === a.org && !inBankSet(st, s, rowDocId(it)!)
-    && againstTerms(st, s).some((r) => r.ok === false && !r.credit && r.docs.includes(rowDocId(it)!));
+    && setChecks(st, s).some((r) => r.ok === false && r.docs.includes(rowDocId(it)!));
   if (!isOpen(it) && !amending && !refused && !toCorrect && !correctsOwn(st, s, a, it)) out.push(holds("already_in", msg("decl.alreadyIn", { doc: labelOf(it) }), { s }));
   // a paper bill sent back once its originals were out: the corrected one is issued against the full set, which comes back
   // first from whoever holds it

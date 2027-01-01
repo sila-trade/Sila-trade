@@ -46,7 +46,7 @@ const sets = () => (st.bankSets ?? []).filter((x) => x.shipment === id);
 const live = () => sets().filter((x) => !x.replacedBy);
 const ebl = () => { const d = item("BL")?.doc; return d && st.docs[d].ebl ? st.docs[d] : undefined; };
 const banks = () => file().payment === "lc" || file().payment === "cad";
-const due = () => presentationDue(st, file(), iso(now));
+const due = () => presentationDue(st, file());
 const fail = (where: string, what: string) => problems.push(`${where}: ${what}`);
 const refused = (f: () => void, code: string) => { try { f(); return `went through (expected ${code})`; } catch (e) { return (e as { code?: string }).code === code ? "" : `refused with ${(e as { code?: string }).code}, expected ${code}`; } };
 

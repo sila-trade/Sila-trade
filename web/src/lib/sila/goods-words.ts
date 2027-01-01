@@ -1,7 +1,6 @@
 import { edged, msg, renderBi, fragment, type RefOf, dotted,  } from "./msg";
 import { type Bi, isolate, lowerFirst } from "../i18n";
 import { WIZARD_UI } from "./wizard-ui";
-import type { CreditDraw } from "./policy";
 import type { BlKind, Financing, Mode, Payment, Shipment, State } from "./types";
 import { financeable, throughBanks } from "./types";
 import { buyerCarries } from "./incoterms";
@@ -136,10 +135,10 @@ export const autoSendWords = (listed: number) => (listed
  * reference are set apart from the sentence's direction (a phone in Arabic showed "(sila.team.kw+sup-) … (w1@gmail.com"
  * scrambled around the name, 7 November).
  */
-export function orderGoesWords(o: { name: string; email?: string; payment: string; credit?: string; docs: number; client?: boolean }): Bi {
+export function orderGoesWords(o: { name: string; email?: string; payment: string; docs: number; client?: boolean }): Bi {
   const who = { name: { text: b(o.name, isolate(o.name)) }, email: { text: b(o.email ?? "", o.email ? isolate(o.email) : "") }, named: { key: o.name ? "yes" : "no" }, mailed: { key: o.email ? "yes" : "no" } };
-  const how = o.payment === "lc" && o.credit ? "credit" : o.payment === "lc" || o.payment === "advance" || o.payment === "cad" ? o.payment : "other";
-  return renderBi(msg("order.goes", { ...who, buyer: { key: o.client ? "client" : "you" }, how: { key: how }, docs: { n: o.docs }, others: { n: o.docs - 1 }, credit: { text: b(o.credit ?? "", o.credit ? isolate(o.credit) : "") }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
+  const how = o.payment === "lc" || o.payment === "advance" || o.payment === "cad" ? o.payment : "other";
+  return renderBi(msg("order.goes", { ...who, buyer: { key: o.client ? "client" : "you" }, how: { key: how }, others: { n: o.docs - 1 }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
 }
 
 /**
@@ -148,7 +147,7 @@ export function orderGoesWords(o: { name: string; email?: string; payment: strin
  * financing, how the bill reaches the importer, and bulk or multimodal carriage. `supplier`: its name once chosen;
  * `client`: a broker opens it for its client.
  */
-export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; collection?: "dp" | "da"; drawing?: { ref: string }; financing?: Financing;
+export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; collection?: "dp" | "da"; financing?: Financing;
   mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean; client?: boolean }, supplier?: Bi): Bi[] {
   // (said to whoever opens the file: the importer, or a broker opening it for its client, as the order line is)
   const buyer = { key: d.client ? "client" : "you" };
@@ -159,8 +158,7 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
   if (d.incoterm) out.push(buyerCarries(d.incoterm)
     ? renderBi(msg("goodsWords.t20", { buyer }))
     : renderBi(msg("goods.deal.sellerBooks", { ...named, buyer, terms: { key: d.incoterm === "DDP" ? "ddp" : d.incoterm === "CIF" || d.incoterm === "CIP" ? "insured" : "other" } })));
-  if (d.payment === "lc" && d.drawing) out.push(renderBi(msg("goods.deal.furtherDrawing", { ...named, lc: { docType: "LC", short: true }, ref: { code: d.drawing.ref }, pro: { docType: "PROFORMA" } })));
-  else if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
+  if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
   // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
   else if (d.payment === "cad" && d.collection === "da") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "acceptance" }, buyer })));
   else if (d.payment === "cad") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "payment" }, buyer })));
@@ -232,7 +230,6 @@ export const openingWords = {
   },
   awaited: (broker: Bi): Bi => renderBi(msg("goods.dealMeansWords.10", { broker: { text: broker } })),
   /** a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */
-  creditCopy: (ref: string, file: string): Bi => renderBi(msg("goods.dealMeansWords.11", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` }, file: { code: `${file}` } })),
   /** the credit asked for with the proforma; the permits the goods need before they ship applied for first */
   creditAsked: (permits: Bi[]): Bi => renderBi(msg("goods.creditAsked", { pro: { docType: "PROFORMA" }, permits: { list: permits.map((x) => ({ text: x, noun: true })) }, has: { key: permits.length ? "yes" : "no" }, lc: { docType: "LC" } })),
   appointed: (broker: Bi): Bi => renderBi(msg("goods.dealMeansWords.12", { broker: { text: broker } })) };
@@ -255,9 +252,6 @@ export const wizardWords = {
     return chosen.length ? renderBi(msg("goods.carryingOn", { chosen: { list: chosen.map((y) => ({ text: y })), join: "semi" } })) : catalogued("goodsWords.t31");
   },
   howPay: (supplier?: Bi, client = false): Bi => renderBi(msg("goods.dealMeansWords.19", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, buyer: { key: client ? "client" : "you" } })),
-  underCredit: (ref: string): Bi => renderBi(msg("goods.dealMeansWords.20", { doc: { docType: "LC", short: true }, ref: { code: `${ref}` } })),
-  creditDrawn: (k: CreditDraw): Bi => renderBi(msg("goods.dealMeansWords.21", { file: { code: `${k.file}` }, state: { key: k.state },
-    most: { money: k.most, currency: k.currency }, drawn: { money: k.drawn, currency: k.currency }, day: { date: k.latestShipment } })),
   /** In containers, the line's own bill: the one agreed (a sea waybill or an eBL), else its bill of lading. */
   lineBill: (bill?: BlKind | ""): Bi => renderBi(msg("goods.lineBill", { carrier: termOf("sea", "carrier"), doc: { docType: billForm({ mode: "sea", billKind: bill || undefined }, "BL") } })),
   asAgreed: (supplier?: Bi): Bi => renderBi(msg("goods.dealMeansWords.22", { named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } } })) };

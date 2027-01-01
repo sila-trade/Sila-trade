@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyCredit, COMMANDS } from "@core/actions";
 import { FORM } from "./form";
-import { againstTerms, presentBy, dueFrom } from "@core/bank";
-import { docOf } from "@core/engine";
+import { presentBy, dueFrom } from "@core/bank";
+import { docOf, runChecks } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { submitBlockers } from "@core/procedure";
 import { seed } from "@core/seed";
@@ -56,21 +56,19 @@ describe("the documents a letter of credit calls for", () => {
     // issued the day after the goods went on board: the on-board date is the date of shipment
     bl.date = "2026-10-21T09:00:00.000Z"; bl.onBoard = "2026-10-20T09:00:00.000Z";
     expect(presentBy(st, f)).toMatch(/^2026-11-10/);
-    const shipped = againstTerms(st, f).find((r) => r.label.en === "Shipped in time");
-    expect(shipped).toMatchObject({ ok: true });
-    expect(shipped?.detail.en).toMatch(/shows shipment on 20 Oct 2026/);
   });
 
-  it("a bill marked freight collect under terms where the seller pays the carriage is held for the seller (UCP 600 Art. 14(d))", () => {
+  it("a bill marked freight collect under terms where the seller pays the carriage is held for the seller (Incoterms 2020 A4; the file's check)", () => {
     const f = file(), bl = st.docs[itemOf("BL").doc!];
+    const freight = () => runChecks(st, f).find((c) => c.key === "bill-freight");
     f.incoterm = "CIF Shuwaikh Port";
     f.bl = { doc: bl.id, freight: "collect" } as unknown as typeof f.bl;
-    expect(againstTerms(st, f).find((r) => r.label.en === "Freight on the bill")).toMatchObject({ ok: false, credit: true });
+    expect(freight()).toMatchObject({ state: "fail" });
     f.bl = { doc: bl.id, freight: "prepaid" } as unknown as typeof f.bl;
-    expect(againstTerms(st, f).find((r) => r.label.en === "Freight on the bill")).toMatchObject({ ok: true });
+    expect(freight()).toMatchObject({ state: "pass" });
     // under FOB the buyer pays the carriage: nothing to say
     f.incoterm = "FOB Ningbo";
-    expect(againstTerms(st, f).find((r) => r.label.en === "Freight on the bill")).toBeUndefined();
+    expect(freight()).toBeUndefined();
   });
 
   it("are due 21 days from the transport document's date; before it, by the credit's own expiry, nothing worked out from the plan", () => {
@@ -131,22 +129,6 @@ describe("before the credit is in, the last day to present by the terms its appl
     for (const t of ["BL", "EBL", "AWB", "CMR"] as const) { const d = docOf(st, file(), t); if (d) Reflect.deleteProperty(d, "date"); }
     expect(presentBy(st, asked({ presentationDays: 21, expiry: "2026-12-29" }))).toMatch(/^2026-12-(29|30|31)/);
     expect(presentBy(st, asked({}))).toBeUndefined();
-  });
-});
-
-describe("the consignee against the credit", () => {
-  it("a transport document consigned to a name no company on the file holds is not to the consignee the credit asks for", () => {
-    const f = file(), bl = st.docs[itemOf("BL").doc!];
-    // (the credit asks the goods consigned to the applicant)
-    (st.docs[itemOf("LC").doc!] as { consigneeAsked?: string }).consigneeAsked = "applicant";
-    Reflect.deleteProperty(bl, "consignee");
-    (bl as { consigneeName?: { en: string; ar: string } }).consigneeName = { en: "Some Other Trading Co", ar: "Some Other Trading Co" };
-    const row = againstTerms(st, f).find((r) => r.label.en === "Consignee the credit asks for");
-    expect(row).toMatchObject({ ok: false });
-    expect(row!.detail.en).toContain("Some Other Trading Co");
-    // (nor a name: nothing to judge yet)
-    Reflect.deleteProperty(bl, "consigneeName");
-    expect(againstTerms(st, f).find((r) => r.label.en === "Consignee the credit asks for")?.ok ?? null).toBeNull();
   });
 });
 
@@ -241,8 +223,9 @@ describe("a refusal", () => {
     // the seller corrects it and presents again
     FORM.submitDocument(st, seller, FILE, itemOf("INV").key, pdf("INV-2"), "link", undefined, { number: "INV-0415-2" });
     expect(itemOf("INV").state).not.toBe("needs_correction");
-    const second = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
-    COMMANDS.presentBankSet(st, seller, FILE, second, "");
+    // (under the seller's standing consent, the corrected set goes as its last document comes in: presentWhenReady)
+    const second = st.bankSets!.at(-1)!.id;
+    expect(st.bankSets!.find((x) => x.id === second)).toMatchObject({ auto: true });
     const old = st.bankSets!.find((x) => x.id === first)!;
     expect(old.replacedBy).toBe(second);
     // the bank held the refused documents: it still has the bill's original, so only the corrected invoice goes again

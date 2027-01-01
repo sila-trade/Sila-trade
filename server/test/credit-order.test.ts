@@ -237,7 +237,6 @@ describe("under a letter of credit", () => {
     const id = open();
     FORM.submitDocument(st, imp, id, item(id, "LC").key, pdf("lc"), "member", undefined, { number: "ILC-26-5", currency: "USD", total: 30000 });
     FORM.submitDocument(st, supplier, id, item(id, "INV").key, pdf("inv"), "link", undefined, { number: "INV-5", currency: "USD", total: 31000 });
-    expect(file(id).checks.find((c) => c.key === "credit")?.state).toBe("fail");
     for (const org of ["mirqab", "kgac"]) {
       const v = viewFor(st, org);
       const x = v.shipments.find((y) => y.id === id)!;

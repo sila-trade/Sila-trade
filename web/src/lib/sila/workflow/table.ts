@@ -110,7 +110,6 @@ const when = (o: Order) => {
     w.bill && `${listIn(w.bill.map((b) => ({ paper: "a paper bill", swb: "a sea waybill", ebl: "an eBL" })[b]), "en", { or: true })}`,
     w.books && (w.books[0] === "buyer" ? "the importer's forwarder books" : "the seller books"),
     w.guarantee && "the goods taken against the bank's shipping guarantee",
-    w.drawn === false && "not a further shipment under a credit on another file",
     w.multimodal && "under one multimodal bill from origin",
   ].filter(Boolean);
   return parts.length ? listIn(parts, "en", { and: false }) : "always";

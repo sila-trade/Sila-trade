@@ -104,7 +104,7 @@ function Wizard({ client }: { client: string }) {
   // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)
   const WIZARD_UI = wizardUiFor(st, importer, forClient ? me.org.id : undefined);
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, shipsFrom, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, credits, drawing, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
+  const { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, shipsFrom, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
   // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
   // its view carries no client's account: readiness audit ws4-02, ws4-07)
@@ -165,7 +165,6 @@ function Wizard({ client }: { client: string }) {
       ...(f.payment === "cad" ? { collection: f.collection ?? "dp" } : {}),
       ...(mode === "sea" && f.bill ? { billKind: f.bill } : {}),
       ...(telex ? { telex: true } : {}),
-      ...(drawing ? { credit: drawing.file } : {}),
       ...(f.financing && financeable(f) ? { financing: f.financing } : {}),
       ...(bulk ? { bulk: true } : {}),
       ...(multimodal ? { multimodal: true } : {}),
@@ -224,7 +223,7 @@ function Wizard({ client }: { client: string }) {
 
   // what this deal means for the file: who books the transport, whether a bank is in it, how the originals travel (goods-words.ts)
   const supplierBi = f.exporter === "__new" ? { en: f.newName.trim(), ar: f.newName.trim() } : st.orgs[f.exporter]?.short;
-  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, drawing, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal, bulk, client: forClient }, supplierBi);
+  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal, bulk, client: forClient }, supplierBi);
   // a bank holds title to the goods through the documents: under a credit or a collection
   const banks = throughBanks(f);
 
@@ -419,17 +418,6 @@ function Wizard({ client }: { client: string }) {
                       </button>
                     ))}
                   </div>
-                  {/* under a credit: a new one, or a further shipment under one already issued that allows partial shipments (UCP 600 Art. 31 a) */}
-                  {f.payment === "lc" && credits.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
-                    <button onClick={() => set({ credit: "" })} aria-pressed={!drawing} className={cx(choiceCard(!drawing), "flex-1 basis-56")}>
-                      <span className="block font-medium text-fg">{say(WIZARD_UI.aNewLetterOfCredit)}</span><span className="mt-0.5 block text-[12px] text-muted">{say(WIZARD_UI.yourBankIssuesItAgainst)}</span>
-                    </button>
-                    {credits.map((k) => (
-                      <button key={k.file} onClick={() => set({ credit: k.file })} aria-pressed={drawing?.file === k.file} className={cx(choiceCard(drawing?.file === k.file), "flex-1 basis-56")}>
-                        <span className="block font-medium text-fg">{say(wizardWords.underCredit(k.ref))}</span><span className="mt-0.5 block text-[12px] text-muted">{say(wizardWords.creditDrawn(k))}</span>
-                      </button>
-                    ))}
-                  </div>}
                   {/* a collection is against payment or against acceptance of a draft (URC 522) */}
                   {f.payment === "cad" && <div className="mt-3 flex flex-wrap gap-2">
                     {([["dp", say(WIZARD_UI.againstPaymentDP), say(WIZARD_UI.youPayThenYourBank)],
@@ -659,7 +647,7 @@ function Wizard({ client }: { client: string }) {
                 <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.whatHappensWhenYouOpen)}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   {/* the order first; under a credit the supplier's proforma follows, and what it ships and presents follows the credit */}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(orderGoesWords({ name: supplierName, email: supplierEmail, payment: f.payment, credit: drawing?.ref, docs: fromSupplier, client: forClient }))}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(orderGoesWords({ name: supplierName, email: supplierEmail, payment: f.payment, docs: fromSupplier, client: forClient }))}</li>
                   {/* each further supplier: its own invoice, asked as the file opens, on its own link (D248) */}
                   {others.map((_, k) => <li key={`other-${k}`} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(ow.asked(otherName(k)))}</li>)}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
@@ -684,9 +672,7 @@ function Wizard({ client }: { client: string }) {
                   {/* (once the post is chosen: a broker opening its client's file has the post on this last step) */}
                   {post && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(customsSwitchWords(pst, pv, forClient ? me.org.id : importer, false).state)}</li>}
                   {/* paid by a credit: the bank's part comes from the file, through its own link */}
-                  {/* a further shipment under a credit already issued: the importer's copy of it goes on the file, with its bank */}
-                  {f.payment === "lc" && drawing && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.creditCopy(drawing.ref, drawing.file))}</li>}
-                  {f.payment === "lc" && !drawing && (() => {
+                  {f.payment === "lc" && (() => {
                     // the permits the goods need before they ship are applied for with the proforma, before the credit
                     const permits = permitsFirst({ payment: f.payment, checklist }).map((i) => i.label);
                     return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(openingWords.creditAsked(permits))}</li>;

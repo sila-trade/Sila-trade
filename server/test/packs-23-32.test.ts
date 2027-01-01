@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
-import { againstTerms } from "@core/bank";
+import { setChecks } from "@core/bank";
 import { runChecks } from "@core/engine";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -222,14 +222,9 @@ describe("packs 23 to 32 through Sila's rules", () => {
     coo(id, f);
     send(id, sup, "GTEC", { number: f.gmark.number, date: f.gmark.date, validUntil: f.gmark.until, issuingBody: f.gmark.body, verifyRef: f.gmark.gcts, covers: { models: f.lines.map((l: F) => l.model) } });
     const bl = (consignee: string, tag: string) => send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross, pol: "Dammam", polCode: "SADMM", pod: "Shuwaikh Port", podCode: "KWSWK", consignee }, tag, { etd: f.dates.bl, eta: f.dates.eta });
-    const asks = () => againstTerms(st, file(id)).find((r) => r.label.en === "Consignee the credit asks for");
-    bl("fawaz", "bl-v1");
-    const v1 = asks(); log(`29 v1 ${v1?.ok} ${v1?.detail.en}`);
-    expect(v1?.ok).toBe(false);
+    // (the planted defect, a bill not made out as the credit asks, is the bank's to find: decision 7, t4-08)
     bl(bank, "bl-v2");
-    const v2 = asks(); log(`29 v2 ${v2?.ok} ${v2?.detail.en}`);
-    expect(v2?.ok).toBe(true);
-    log(`29 bank rows: ${againstTerms(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
+    log(`29 bank rows: ${setChecks(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
     // (consigned to the bank, under a credit: the delivery order follows the bank's release once it has the original
@@ -288,16 +283,11 @@ describe("packs 23 to 32 through Sila's rules", () => {
     COMMANDS.answerBl(st, sup, id, true);
     COMMANDS.issueBl(st, line, id, "ebl", true, LINE as never, loadedOn(id));
     log(`31 after the eBL: ${asked(id)}`);
-    invoice(id, f, { prices: { 0: f.badPrice }, total: 124000, tag: "inv-v1" });
     send(id, sup, "PL", { number: f.plNo, date: f.dates.inv, lines: lines(f) });
     coo(id, f);
     send(id, sup, "INSCERT", { number: f.insurance.number, date: f.dates.ins, currency: f.currency, total: f.insurance.sum, effective: f.dates.board });
-    const v1 = check(id, "credit"); log(`31 v1 ${v1}`);
-    expect(v1[0]).toMatch(/^fail/);
-    setEnv({ fabricate: false, now: () => Date.parse(NOW) + 2 * 3600_000 });
+    // (the planted defect, an invoice over the credit's amount, is the bank's to find: decision 7, t4-08)
     invoice(id, f, { tag: "inv-v2" });
-    const v2 = check(id, "credit"); log(`31 v2 ${v2}`);
-    expect(v2[0]).toMatch(/^(pass|pending)/);
     all(id, "31 at the end");
     log(`31 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);
@@ -312,19 +302,16 @@ describe("packs 23 to 32 through Sila's rules", () => {
     COMMANDS.shareWithBank(st, imp, id, bank, [item(id, "PROFORMA").doc!], [item(id, "LC").key]);
     send(id, actorOf(bank), "LC", { number: f.credit.number, date: f.dates.lc, currency: f.currency, total: f.total, latestShipment: f.credit.latest, validUntil: f.credit.expiry,
       availableWith: "Any bank", presentationDays: f.credit.days, calls: ["INV", "PL", "BL"], consigneeAsked: "order_issuing_bank" }, "LC");
-    const ref = () => againstTerms(st, file(id)).find((r) => r.label.en === "Credit number on the invoice");
     send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm, total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: f.credit.badRef }, "inv-v1");
     log(`32 asked: ${asked(id)}`);
-    const v1 = ref(); log(`32 v1 ${v1?.ok} ${v1?.detail.en} | credit ${check(id, "credit")}`);
-    expect(v1?.ok).toBe(false);
+    // (the planted defect, the invoice stating another credit's number, is the bank's to find: decision 7, t4-08)
     send(id, sup, "INV", { originCertified: true, number: f.invoiceNo, date: f.dates.inv, currency: f.currency, incoterm: f.incoterm, total: f.total, marks: f.marks, lines: lines(f), ...pay, creditRef: f.credit.number }, "inv-v2");
-    expect(ref()?.ok).toBe(true);
     send(id, sup, "PL", { number: f.plNo, date: f.dates.inv, lines: lines(f) });
     send(id, sup, "ENTRYDECL", { number: f.entry.number, date: f.entry.date, issuedIn: "SA", issuingBody: f.entry.office, entitlement: f.entry.entitlement, dutyPaid: true });
     send(id, sup, "BL", { number: f.bl, date: f.dates.bl, vessel: f.vessel, voyage: f.voyage, container: f.container, packages: f.packages, grossKg: f.gross, pol: "Jeddah", polCode: "SAJED", pod: "Shuwaikh Port", podCode: "KWSWK", consignee: bank }, "BL", { etd: f.dates.bl, eta: f.dates.eta });
     COMMANDS.correctDetails(st, imp, id, { agent: LINE });
     COMMANDS.updateDates(st, imp, id, file(id).etd, NOW);
-    log(`32 bank rows: ${againstTerms(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
+    log(`32 bank rows: ${setChecks(st, file(id)).map((r) => `${r.ok} ${r.label.en}: ${r.detail.en}`).join(" | ")}`);
     all(id, "32 at the end");
     log(`32 open: ${asked(id)}`);
     expect(failing(id)).toEqual([]);

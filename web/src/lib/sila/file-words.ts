@@ -11,7 +11,7 @@ import { importerSeat, isDeclared, landFilingLapse, registeredAt, agentPartOf, c
 import { eblHolderOf, eblLive, originalsRecord, originalsToReturn, originalsTracking, originalsWhere } from "./bills";
 import { govName } from "./law";
 import { partAr } from "./parties";
-import { type CreditDraw, atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, sellerEnds, type Actor } from "./policy";
+import { atCustoms, bankCredit, bankHolds, bankKeepsGoods, canAskImporter, closeDeletes, creditStands, releaseTargets, sellerEnds, type Actor } from "./policy";
 import { FILE_UI } from "./file-ui";
 import { brokerAskWords } from "./checklist-words";
 import { partyLabel } from "./plan";
@@ -46,7 +46,7 @@ const agenciesFor = (st: Pick<State, "orgs" | "docs">, s: Shipment) => Object.va
  * switch), the post, the agencies that see it, and what goes with it when it is shared.
  * `share`: the documents in now that go with sharing it.
  */
-export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { canShare, share, now }: { canShare: boolean; share?: { docs: string[] }; now: number }) {
+export function customsCardWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { canShare, share }: { canShare: boolean; share?: { docs: string[] } }) {
   const post = POSTS[s.post], agencies = agenciesFor(st, s), set = commercialSetSaid(s), arrived = hasArrived(s);
   // what turning it on sends, while it is off (on, or on once the broker accepts, the switch says what customs sees)
   const sends = sharesOnAccept(s) ? [] : [...new Set((share?.docs ?? []).map((d) => st.docs[d].type))];
@@ -208,9 +208,6 @@ export function amendWords(st: Pick<State, "orgs" | "docs">, s: Shipment, { plac
     place: place ? renderBi(msg("fileWords.amendWords.3", { place: { code: `${place}` } })) : catalogued("fileWords.t11"),
     agentStays: s.mode === "land" ? undefined : renderBi(msg("fileWords.amendWords.4", { agentOf: { msg: agentPartOf(st, s) }, agent: { org: s.agent ?? "" } }), { st }) };
 }
-/** A credit the importer already drew under on another file, offered for this one. */
-export const creditDrawWords = (k: CreditDraw): Bi => renderBi(msg("fileWords.amendWords.5", { ref: { code: `${k.ref}` }, file: { code: `${k.file}` },
-  state: { key: k.state }, drawn: { money: k.drawn, currency: k.currency }, day: { date: k.latestShipment } }));
 
 /**
  * Closing a file (file-view.tsx CloseModal): deleted when nobody else worked on it, else cancelled with a reason. It stays

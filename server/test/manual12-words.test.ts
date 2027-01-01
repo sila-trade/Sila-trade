@@ -470,7 +470,7 @@ describe("the customs card says what turning the switch on sends only while it i
     send(id, "COO", { number: "GCC-26-1", form: "gcc", issuedIn: "SA", issuingBody: "Ministry of Industry and Mineral Resources", producerName: "Qassim Valley Meat Processing Co." });
     for (const t of ["PL", "HEALTH", "HALAL"]) if (file(id).checklist.some((i) => i.type === t && !i.doc)) send(id, t, {});
     const s = file(id);
-    const card = () => customsCardWords(st, s, { canShare: true, share: govShare(st, s, s.importer), now: Date.parse(AT) });
+    const card = () => customsCardWords(st, s, { canShare: true, share: govShare(st, s, s.importer) });
     s.customs.shareOnAccept = true;
     expect(card().theySee).toBeUndefined();
     delete s.customs.shareOnAccept;

@@ -3,8 +3,7 @@ import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import { HOME } from "@core/home";
 import { PERIODS } from "@core/periods";
-import { addBankingDays, againstTerms, bankOpenFrom, presentBy } from "@core/bank";
-import { creditsToDraw } from "@core/policy";
+import { addBankingDays, bankOpenFrom, presentBy, setChecks } from "@core/bank";
 import { hasArrived, isDueSoon, isOverdue, runChecks } from "@core/engine";
 import { actsNow, stepsNow } from "@core/workflow/acts";
 import { signalsOf } from "@core/signals";
@@ -70,7 +69,7 @@ describe("T1: every rule on a date gives the same answer at every hour of the sa
       steps: strip(stepsNow(st, s, now)),
       checks: runChecks(st, s).map((c) => [c.key, c.state, c.detail?.en]),
       signals: strip(signalsOf(st, s, now)),
-      terms: s.payment === "lc" ? againstTerms(st, s).map((r) => [r.label?.en, r.ok]) : [],
+      terms: s.payment === "lc" ? setChecks(st, s).map((r) => [r.label?.en, r.ok]) : [],
     });
   };
   it("T1 the demo's files, every day for 45 days, at nine moments of each day", () => {
@@ -128,31 +127,13 @@ describe("T5, T6: the last day to present and the expiry (UCP 600 Arts. 14(c), 2
     }
     expect(bad).toEqual([]);
   });
-  it("T6 a credit expiring on Friday 2 April 2027 (extended to Sunday 4 April) still stands on Saturday 3 April for a further shipment under it", () => {
-    // UCP 600 Art. 29(a) and the Commercial Code Art. 373(2): the expiry runs to the first banking day after a closure.
-    // Every reader of the expiry reads the extended day: the bank's terms (againstTerms, via lastDayOf), the last day to
-    // present (presentBy), and the credits a new file to the same supplier may draw under (creditsToDraw).
+  it("T6 a credit expiring on Friday 2 April 2027 (extended to Sunday 4 April): the last day to present is Sunday 4 April", () => {
+    // UCP 600 Art. 29(a) and the Commercial Code Art. 373(2): the expiry runs to the first banking day after a closure,
+    // and the last day to present (presentBy) reads the extended day
     const { st, s } = credit("2027-04-02", "2027-03-20");
     expect(kwDay(bankOpenFrom("2027-04-02T09:00:00.000Z"))).toBe("2027-04-04");
     setEnv({ now: () => kw("2027-04-03", "10:00") });
     expect(kwDay(presentBy(st, s)!)).toBe("2027-04-04");
-    // the credit allows partial shipments unless it says otherwise (Art. 31(a)): a further file may draw on it until it expires
-    const lc = Object.values(st.docs).find((d) => d.type === "LC" && s.docs.includes(d.id))!;
-    lc.partials = "allowed";
-    // (on its expiry day itself it is offered: what differs on the Saturday is the expiry alone)
-    setEnv({ now: () => kw("2027-04-02", "10:00") });
-    expect(creditsToDraw(st, s.importer, s.exporter!).map((x) => x.ref), "creditsToDraw on Friday 2 April, its stated expiry").toContain(lc.number);
-    setEnv({ now: () => kw("2027-04-03", "10:00") });
-    const draw = creditsToDraw(st, s.importer, s.exporter!);
-    expect(draw.map((x) => x.ref), "creditsToDraw on Saturday 3 April, the credit extended to Sunday 4 April").toContain(lc.number);
-  });
-  it("T6 the latest date for shipment is never extended (Art. 29(c)): shipped on the Sunday after a Friday latest date fails", () => {
-    const { st, s, tr } = credit("2027-05-30", "2027-04-04");
-    const lc = Object.values(st.docs).find((d) => d.type === "LC" && s.docs.includes(d.id))!;
-    lc.latestShipment = "2027-04-02";
-    expect(tr).toBeTruthy();
-    const row = againstTerms(st, s).find((r) => r.label?.en && /latest|ship/i.test(r.label.en) && r.ok !== null && r.docs.includes(tr!.id));
-    expect(row?.ok).toBe(false);
   });
 });
 

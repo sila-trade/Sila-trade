@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { cooIn, cooOff } from "./coo-last";
-import { addBankingDays, againstTerms, creditOf, nextActs, presentBy, presentation, dueFrom, shortAdviceOk } from "@core/bank";
+import { addBankingDays, creditOf, nextActs, presentBy, dueFrom, shortAdviceOk } from "@core/bank";
 import { collectionStepList } from "@core/bank-card";
 import { bankSetPage } from "@core/set-page";
 import { blDraft, runChecks } from "@core/engine";
@@ -44,7 +44,7 @@ function planOf(org: string) {
 }
 
 describe("a credit's own terms", () => {
-  it("set the days to present within and the tolerance on its amount", () => {
+  it("set the days to present within", () => {
     const bl = st.docs[itemOf("BL").doc!];
     credit().validUntil = "2027-06-30";
     const at21 = presentBy(st, file())!;
@@ -52,12 +52,6 @@ describe("a credit's own terms", () => {
     expect(creditOf(st, file())!.presentationDays).toBe(30);
     expect(Date.parse(presentBy(st, file())!) - Date.parse(at21)).toBe(9 * 86_400_000);
     expect(Date.parse(presentBy(st, file())!) - Date.parse(bl.date!)).toBe(30 * 86_400_000);
-    // an invoice 5% over an "about" amount stands within its 10%
-    const inv = st.docs[itemOf("INV").doc!];
-    credit().total = 100_000; inv.total = 105_000; inv.currency = credit().currency;
-    expect(againstTerms(st, file()).find((r) => r.label.en === "Amount")!.ok).toBe(false);
-    credit().tolerance = 10;
-    expect(againstTerms(st, file()).find((r) => r.label.en === "Amount")!.ok).toBe(true);
   });
 
   it("a late presentation is said at the bank the credit is available with, the place for presentation (UCP 600 Art. 6(d)(ii); manual run 14, M154)", () => {
@@ -83,70 +77,61 @@ describe("a credit's own terms", () => {
   });
 });
 
-describe("the insurance against the credit (UCP 600 Art. 28)", () => {
-  const row = (label: string) => againstTerms(st, file()).find((r) => r.label.en === label);
+describe("the insurance against the transport document, the file's own check (Incoterms 2020 CIF A5; decision 7)", () => {
+  const insured = () => runChecks(st, file()).find((c) => c.key === "insurance-clauses");
+  const buyer = () => runChecks(st, file()).find((c) => c.key === "invoice-buyer");
   // the seller's certificate for 110 % of the invoice, in the credit's currency, dated the day after the bill
   function insure(extra: Record<string, unknown> = {}) {
     const inv = st.docs[itemOf("INV").doc!], bl = st.docs[itemOf("BL").doc!];
-    inv.currency = credit().currency;
+    file().incoterm = "CIF Shuwaikh Port"; inv.currency = credit().currency;
     const day = new Date(Date.parse(bl.date) + 86_400_000).toISOString().slice(0, 10);
     FORM.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0415", date: day, currency: credit().currency, total: Math.ceil((inv.total ?? 0) * 1.1), ...extra });
     return Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
   }
 
-  it("is dated by the shipment, or shows its cover effective by then (e)", () => {
+  it("is dated by the shipment, or shows its cover effective by then", () => {
     setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
     const ins = insure(), bl = st.docs[itemOf("BL").doc!];
-    expect(row("Insurance")).toMatchObject({ ok: false, docs: [ins.id] });
-    expect(row("Insurance")!.detail.en).toMatch(/^The insurance is dated .+, after the goods were shipped on .+, and shows no cover effective by then$/);
-    expect(row("Insurance")!.detail.ar).toMatch(/ولا يبيّن تغطية سارية/);
-    // Sila's own check says it too, and holds the presentation on it for the seller to decide
-    expect(runChecks(st, file()).find((c) => c.key === "credit")).toMatchObject({ state: "fail" });
+    expect(insured()).toMatchObject({ state: "warn", docs: [ins.id] });
+    expect(insured()!.detail.en).toMatch(/insurance is dated .+, after the goods were shipped on .+, and shows no cover effective by then/);
+    expect(insured()!.detail.ar).toMatch(/ولا يبيّن تغطية سارية/);
     // the cover effective from the day of shipment: it stands
     ins.effective = bl.date.slice(0, 10);
-    expect(row("Insurance")).toMatchObject({ ok: true });
-    expect(row("Insurance")!.detail.en).toMatch(/^Insured for USD [0-9,]+; insurance dated after shipment, its cover effective from /);
+    expect(insured()).toMatchObject({ state: "pass" });
+    expect(insured()!.detail.en).toMatch(/insurance dated after shipment, its cover effective from /);
     // (effective only from the day after: no better)
     ins.effective = new Date(Date.parse(bl.date) + 86_400_000).toISOString().slice(0, 10);
-    expect(row("Insurance")!.ok).toBe(false);
+    expect(insured()!.state).toBe("warn");
     // dated on the day of shipment: no effective date needed
     ins.date = bl.date; delete ins.effective;
-    expect(row("Insurance")!.ok).toBe(true);
+    expect(insured()!.state).toBe("pass");
   });
 
-  it("covers the voyage from the country of loading to the country of discharge ((f)(iii))", () => {
+  it("covers the voyage from the country of loading to the country of discharge", () => {
     setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
     const bl = st.docs[itemOf("BL").doc!];
     bl.polCode = "THLCH"; bl.podCode = "KWSWK";
     const ins = insure({ effective: bl.date.slice(0, 10), polCode: "THLCH", podCode: "AEJEA" });
-    expect(row("Insurance")).toMatchObject({ ok: false });
-    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage to the United Arab Emirates, but the goods are discharged in Kuwait");
+    expect(insured()).toMatchObject({ state: "warn" });
+    expect(insured()!.detail.en).toMatch(/insurance covers the voyage to the United Arab Emirates, but the goods are discharged in Kuwait/);
     ins.podCode = "KWSWK"; ins.polCode = "CNNBO";
-    expect(row("Insurance")!.detail.en).toBe("The insurance covers the voyage from China, but the goods are loaded in Thailand");
+    expect(insured()!.detail.en).toMatch(/insurance covers the voyage from China, but the goods are loaded in Thailand/);
     ins.polCode = "THBKK";
-    expect(row("Insurance")!.ok).toBe(true);
-    // without the places as codes on both, Sila says nothing of them: the bank reads them
+    expect(insured()!.state).toBe("pass");
+    // without the places as codes on both, Sila says nothing of them
     delete bl.podCode; ins.podCode = "AEJEA";
-    expect(row("Insurance")!.ok).toBe(true);
+    expect(insured()!.state).toBe("pass");
   });
 
-  it("holds the presentation on what it finds, as on any other term", () => {
-    setEnv({ now: () => Date.parse(AT) + 30 * 86_400_000 });
-    insure();
-    const held = presentation(st, file(), new Date(Date.parse(AT) + 30 * 86_400_000).toISOString())?.held ?? againstTerms(st, file()).filter((r) => r.ok === false);
-    expect(held.map((r) => r.label.en)).toContain("Insurance");
-  });
-
-  it("an invoice that names its buyer is made out to the applicant (Art. 18(a)(ii)), its legal form aside", () => {
+  it("an invoice that names its buyer is made out to the importer, its legal form aside", () => {
     const inv = st.docs[itemOf("INV").doc!], imp = st.orgs[file().importer];
     delete inv.buyerName;
-    expect(row("Invoice made out to the applicant")).toBeUndefined();
+    expect(buyer()).toBeUndefined();
     inv.buyerName = `${imp.name.en.toUpperCase()} CO. W.L.L.`;
-    expect(row("Invoice made out to the applicant")).toMatchObject({ ok: true, docs: [inv.id] });
+    expect(buyer()).toMatchObject({ state: "pass", docs: [inv.id] });
     inv.buyerName = "Al Rawdah Foods Co.";
-    expect(row("Invoice made out to the applicant")).toMatchObject({ ok: false });
-    expect(row("Invoice made out to the applicant")!.detail.en).toBe(`The invoice is made out to Al Rawdah Foods Co., not the applicant ${imp.name.en}`);
-    expect(runChecks(st, file()).find((c) => c.key === "credit")?.detail.en).toMatch(/the invoice is made out to Al Rawdah Foods Co\., not the applicant/i);
+    expect(buyer()).toMatchObject({ state: "fail" });
+    expect(buyer()!.detail.en).toBe(`The invoice is made out to Al Rawdah Foods Co., not to the importer ${imp.name.en}`);
   });
 
   it("reads a company's name as a bank does: case, punctuation and legal form aside, nothing else", () => {
@@ -155,41 +140,19 @@ describe("the insurance against the credit (UCP 600 Art. 28)", () => {
     expect(["Gulf Horizon Logistics", "Horizon Trading", "", undefined].map((x) => sameCompany(o, x))).toEqual([false, false, false, false]);
   });
 
-  it("an invoice that states a credit's number states this credit's (Art. 14(d))", () => {
-    const inv = st.docs[itemOf("INV").doc!];
-    delete inv.creditRef;
-    expect(row("Credit number on the invoice")).toBeUndefined();
-    inv.creditRef = "LC-2026-0999";
-    expect(row("Credit number on the invoice")).toMatchObject({ ok: false, docs: [inv.id, credit().id] });
-    expect(row("Credit number on the invoice")!.detail.en).toBe(`The invoice states credit LC-2026-0999; this credit is ${credit().number}`);
-    inv.creditRef = ` ${credit().number.toLowerCase()} `;
-    expect(row("Credit number on the invoice")!.ok).toBe(true);
-  });
 });
 
 describe("a presentation", () => {
-  it("is checked as of the day it is presented, and presenting after the last day is on the file", () => {
+  it("presenting after the last day is on the file, as is a set without every document the credit calls for", () => {
     const set = COMMANDS.makeBankSet(st, seller, FILE, [itemOf("INV").doc!, itemOf("BL").doc!], { bank: "Siam Commercial Bank", ref: "" })!;
     const late = Date.parse(presentBy(st, file())!) + 3 * 86_400_000;
     setEnv({ now: () => late });
     COMMANDS.presentBankSet(st, seller, FILE, set, "");
     const s = st.bankSets!.find((x) => x.id === set)!;
-    expect(s.terms.find((r) => /days of shipment/.test(r.label.en))?.ok).toBe(false);
+    expect(s.terms.find((r) => r.label.en === "Documents called for")?.ok).toBe(false);
     expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => x.code === "presented_late"))).toBe(true);
     // without every document the credit calls for: the seller's call too, Sila's pre-check on the file for the bank
     expect(file().wentAhead?.some((w) => w.step === "bank:present" && w.open.some((x) => /^Documents called for: Not in this set/.test(x.reason.en)))).toBe(true);
-  });
-
-  it("of an eBL is held under a credit not subject to eUCP, and passes once it is (eUCP 2.1, field 40E)", () => {
-    file().billKind = "ebl";
-    const row = () => againstTerms(st, file()).find((r) => /eUCP/.test(r.label.en));
-    credit().rules = "UCP LATEST VERSION";
-    expect(row()?.ok).toBe(false);
-    credit().rules = "EUCP LATEST VERSION";
-    expect(row()?.ok).toBe(true);
-    // a paper bill under the same credit: nothing to say
-    file().billKind = "paper";
-    expect(row()).toBeUndefined();
   });
 
   it("under eUCP is the presentation itself: nothing goes to the bank by courier, and the paper originals go to the importer direct (owner, 5 Nov)", () => {
@@ -255,35 +218,9 @@ describe("a presentation", () => {
     expect(certsToBank(st, file(), [cert.id])).toEqual([cert.id]);
   });
 
-  it("warns the seller when the transport document isn't made out as the credit asks (field 46A), and holds nothing back (owner, 5 Nov)", () => {
-    const row = () => againstTerms(st, file()).find((r) => r.label.en === "Consignee the credit asks for");
-    const bl = st.docs[itemOf("BL").doc!], bank = file().bank!;
-    // the credit doesn't say: nothing to check
-    expect(row()).toBeUndefined();
-    credit().consigneeAsked = "order_issuing_bank";
-    bl.consignee = bank;
-    expect(row()?.ok).toBe(true);
-    expect(row()?.detail.en).toMatch(/^Made out to the order of .+, as .+ asks$/);
-    // made out to the importer instead: a warning naming both, the seller's call, the bank's decision
-    bl.consignee = file().importer;
-    expect(row()?.ok).toBe(false);
-    expect(row()?.detail.en).toMatch(/asks for the bill of lading made out to the order of .+; it is made out to the order of .+\. The bank may refuse it/);
-    expect(presentation(st, file(), AT)?.held.some((r) => r.label.en === "Consignee the credit asks for") ?? true).toBe(true);
-    // the applicant asked: the importer named is right
-    credit().consigneeAsked = "applicant";
-    expect(row()?.ok).toBe(true);
-    // consigned to the issuing bank
-    credit().consigneeAsked = "issuing_bank";
-    bl.consignee = bank;
-    expect(row()?.ok).toBe(true);
-    // to the shipper's order, endorsed on (ISBP 821 E5; B6, 8 Nov): the bill to the bank's order isn't what it asks
+  it("the carrier's draft follows the consignee the credit states (field 46A): to the shipper's order, or the bank's", () => {
+    const bank = file().bank!;
     credit().consigneeAsked = "order_shipper";
-    expect(row()?.ok).toBe(false);
-    expect(row()?.detail.en).toMatch(/asks for the bill of lading made out to the shipper's order and endorsed; it is made out to the order of .+\. The bank may refuse it/);
-    bl.consignee = file().exporter;
-    expect(row()?.ok).toBe(true);
-    expect(row()?.detail.en).toMatch(/^Made out to the shipper's order and endorsed, as .+ asks$/);
-    // the carrier's draft follows what the credit asks: to the shipper's order, to be endorsed on
     expect(blDraft(st, file(), "line")).toMatchObject({ consignee: file().exporter, toOrder: true });
     credit().consigneeAsked = "order_issuing_bank";
     expect(blDraft(st, file(), "line").consignee).toBe(bank);
@@ -440,40 +377,3 @@ describe("the seller's collection instruction step, against acceptance (Y7, 8 No
 // units or items exactly, and less only with partial shipments allowed (Art. 30(a), (b)); with them prohibited, the
 // amount drawn no less than the tolerance the credit states, else "about"'s 10% or 5% (Art. 30(c)); the place of final
 // destination (44B) the transport document's place of delivery (audit 228 KTF-10).
-describe("the goods, their quantity and the amount drawn against the credit (UCP 600 Arts. 18(c), 30)", () => {
-  const row = (label: string) => againstTerms(st, file()).find((r) => r.label.en === label);
-  it("holds every description, quantity, tolerance and partial-shipment term to the rules", () => {
-    const inv = st.docs[itemOf("INV").doc!], line = inv.lines![0];
-    const WORDS = ["LED", "CEILING", "LAMPS", "ALUMINIUM", "HOUSING", "WARM", "WHITE"].filter((w) => w.length >= 4);
-    for (let n = 1; n <= WORDS.length; n++) for (let missing = 0; missing <= n; missing++) {
-      credit().creditGoods = WORDS.slice(0, n).join(" ");
-      inv.lines = [{ ...line, desc: { en: WORDS.slice(missing, n).join(" ") || "Goods", ar: line.desc.ar } }];
-      expect(row("Goods as the credit describes them")?.ok, `${n} words, ${missing} missing`).toBe(missing <= n / 2);
-    }
-    const MEASURES = [["KGS", 5], ["MT", 5], ["CBM", 5], ["LTRS", 5], ["PCS", 0], ["CTNS", 0], ["SETS", 0]] as const;
-    for (const about of [false, true]) for (const partials of ["allowed", "not allowed"] as const) for (const [unit, five] of MEASURES)
-      for (const r of [0.89, 0.91, 0.94, 0.96, 0.999, 1, 1.001, 1.04, 1.06, 1.09, 1.11]) {
-        credit().creditGoods = `LED CEILING LAMPS, ${about ? "ABOUT " : ""}1000 ${unit}`; credit().about = about ? "yes" : undefined; credit().partials = partials;
-        inv.lines = [{ ...line, desc: { en: "LED ceiling lamps", ar: line.desc.ar }, qty: 1000 * r, unit }];
-        const tol = about ? 10 : five, ok = 1000 * r <= 1000 * (1 + tol / 100) && (partials === "allowed" || 1000 * r >= 1000 * (1 - tol / 100));
-        expect(row("Quantity within the credit's tolerance")?.ok, `${about ? "about " : ""}${unit}, ${partials}, ${r}`).toBe(ok);
-      }
-    // (a quantity in two measures, or one Sila doesn't read, is no row: the bank examines it)
-    credit().creditGoods = "LED CEILING LAMPS, 1000 PCS, 500 KGS";
-    expect(row("Quantity within the credit's tolerance")).toBeUndefined();
-    inv.lines = [line];
-    for (const tolerance of [0, 3]) for (const about of [false, true]) for (const r of [0.89, 0.93, 0.96, 0.98, 1]) {
-      credit().partials = "not allowed"; credit().tolerance = tolerance || undefined; credit().about = about ? "yes" : undefined;
-      credit().total = 100_000; credit().currency = inv.currency; inv.total = 100_000 * r;
-      const less = tolerance || (about ? 10 : 5);
-      expect(row("Drawn in full, partial shipments prohibited")?.ok, `${tolerance}, ${about}, ${r}`).toBe(100_000 * r >= 100_000 * (1 - less / 100) - 0.005);
-    }
-    credit().partials = "allowed";
-    expect(row("Drawn in full, partial shipments prohibited")).toBeUndefined();
-    const tr = st.docs[itemOf("BL").doc!];
-    for (const [at, has, ok] of [["KUWAIT", "Kuwait", true], ["SHUWAIKH PORT, KUWAIT", "Shuwaikh", true], ["RIYADH", "Kuwait", false]] as const) {
-      credit().finalAt = at; tr.deliveryAt = has;
-      expect(row("Place of final destination")?.ok, `${at} against ${has}`).toBe(ok);
-    }
-  });
-});

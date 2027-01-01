@@ -7,7 +7,7 @@ import type { State, Ws } from "@core/types";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { dateFormat } from "../../../web/src/lib/format";
 import { Conflict, tx, type Q } from "../db/q";
-import { beginRun, clock } from "@core/env";
+import { beginRun } from "@core/env";
 import { withFileRef } from "./env";
 import { diff, write, type Written } from "./persist";
 import { openedBy } from "../auth/sandbox";
@@ -164,7 +164,7 @@ export async function statementFor(pool: Pool, caller: Caller, name: CommandName
     checkLinkScope(slice, caller);
     checkRegistered(slice, caller, name);
     try {
-      return statementOf(slice.st, caller.actor, { name, args } as SignedAct, new Date(clock()).toISOString());
+      return statementOf(slice.st, caller.actor, { name, args } as SignedAct);
     } catch {
       // (no statement where the act can't run: its own refusal, from the rules on a copy of what it reads, as running
       // it would answer; a file the caller has no part in reads as one that doesn't exist, as in execute)

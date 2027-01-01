@@ -1,11 +1,9 @@
-import { termOf } from "./mode-words";
 import { counted, msg, renderBi, fragment, type Msg, type RefOf } from "./msg";
-import { type Bi, lowerFirst, listIn } from "../i18n";
-import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, sellerCarries, TRANSPORT_ITEMS, DOC } from "./catalog";
-import { bareName, placeInArabic } from "./places";
-import { addDays, amendmentWaiting, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, drawnElsewhere, insuranceAgainst, insuranceDoc, isDeclared, land, leavesFrom, madeOutOf, madeOutTo, meant, orderBill, owedBy, shippedOn } from "./engine";
+import { type Bi, lowerFirst } from "../i18n";
+import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, TRANSPORT_ITEMS } from "./catalog";
+import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, isDeclared, land, leavesFrom, meant, owedBy, shippedOn } from "./engine";
 import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
-import { closedOn, fmtAmount, fmtMoney, halfUnit, kwDay, kwDays } from "../format";
+import { closedOn, fmtMoney, halfUnit, kwDay } from "../format";
 import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { byHand, titleNext, type TitleStep } from "./parties";
@@ -53,10 +51,9 @@ export type Credit = { doc: string; ref: string; amount?: number; currency: stri
    * states its amount or quantity "about", allowing 10% either way (UCP 600 Art. 30(a)); the tolerance it states less on
    * the amount (39A) */
   goods?: string; finalAt?: string; about: boolean; less: number };
-export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment, amended?: Doc): Credit | undefined {
+export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>, s: Shipment): Credit | undefined {
   if (s.payment !== "lc") return undefined;
-  // (`amended`: the credit as an amendment waiting for the beneficiary's answer would make it; againstTerms)
-  const d = amended ?? creditDoc(st, s);
+  const d = creditDoc(st, s);
   if (!d) return undefined;
   // (issued by the file's own bank, which sent it in: named as that bank is everywhere else, never as the credit happened
   // to print it, a page listing "Sila Test Bank" as issuer over "بنك صلة التجريبي" as the bank presented to; review after
@@ -69,26 +66,6 @@ export function creditOf(st: Pick<State, "docs"> & Partial<Pick<State, "orgs">>,
     ...(d.pol?.en.trim() ? { pol: d.pol.en.trim() } : {}), ...(d.pod?.en.trim() ? { pod: d.pod.en.trim() } : {}),
     goods: d.creditGoods?.trim() || undefined, finalAt: d.finalAt?.trim() || undefined, about: d.about === "yes", less: d.toleranceLess ?? 0 };
 }
-/** A quantity's unit as the trade writes it, read to one measure: a weight in kilograms, a volume, or a count of packing
- * units or individual items (UCP 600 Art. 30(b): no 5% tolerance on a count) */
-const UNITS: Record<string, { of: "kg" | "m3" | "l" | "item"; by: number }> = {
-  MT: { of: "kg", by: 1000 }, MTS: { of: "kg", by: 1000 }, TNE: { of: "kg", by: 1000 }, TON: { of: "kg", by: 1000 }, TONS: { of: "kg", by: 1000 }, TONNES: { of: "kg", by: 1000 },
-  KG: { of: "kg", by: 1 }, KGS: { of: "kg", by: 1 }, KGM: { of: "kg", by: 1 }, CBM: { of: "m3", by: 1 }, M3: { of: "m3", by: 1 }, MTQ: { of: "m3", by: 1 },
-  L: { of: "l", by: 1 }, LTR: { of: "l", by: 1 }, LTRS: { of: "l", by: 1 }, LITRES: { of: "l", by: 1 }, LITERS: { of: "l", by: 1 },
-  ...Object.fromEntries(["PCS", "PC", "PIECES", "NOS", "UNITS", "UNIT", "SETS", "SET", "CTN", "CTNS", "CARTONS", "BAGS", "BOXES", "DRUMS", "ROLLS", "PAIRS", "PCE", "NAR"].map((u) => [u, { of: "item" as const, by: 1 }])),
-};
-const unitOf = (u?: string) => UNITS[(u ?? "").trim().toUpperCase().replace(/\.$/, "")];
-/** The quantity a credit's goods state (field 45A), where every figure it gives is in one measure: summed in it. */
-export function creditQuantity(goods?: string): { n: number; of: string } | undefined {
-  const found = [...(goods ?? "").toUpperCase().matchAll(/(\d[\d,]*(?:\.\d+)?)\s*([A-Z0-9]{1,7})\b/g)].map((m) => ({ n: Number(m[1].replace(/,/g, "")), u: unitOf(m[2]) })).filter((x) => !!x.u);
-  return found.length && found.every((x) => x.u!.of === found[0].u!.of) ? { n: found.reduce((t, x) => t + x.n * x.u!.by, 0), of: found[0].u!.of } : undefined;
-}
-// (words in any description of goods that name none: measures, terms, the trade's own words)
-const GENERIC = new Set([...Object.keys(UNITS), "ABOUT", "APPROXIMATELY", "CIRCA", "QUANTITY", "PRICE", "UNIT", "TOTAL", "VALUE", "AMOUNT", "GOODS", "DESCRIPTION", "ORIGIN", "PROFORMA",
-  "INVOICE", "DATED", "SHIPMENT", "PACKED", "PACKING", "EACH", "WITH", "FROM", "THAN", "MORE", "LESS", "CONTRACT", "ORDER", "NUMBER", "DATE", "TERMS", "INCOTERMS", "DELIVERY", "PLUS", "MINUS",
-  "TOLERANCE", "ALLOWED", "BRAND", "MODEL", "MODELS", "TYPE", "AS", "PER", "AND", "THE", "OF", "FOR", "CIF", "CFR", "FOB", "CIP", "CPT", "DAP", "DDP", "EXW", "FCA", "FAS", "DPU", "SALES", "CONFIRMATION"]);
-/** The words in a description of goods that name them (four letters or more, none of a measure or a term). */
-const goodsWords = (t: string) => new Set((t.toUpperCase().match(/[A-Z]{4,}/g) ?? []).filter((w) => !GENERIC.has(w)));
 /**
  * What a credit asks the commercial invoice itself to state: each line's origin where it calls for no certificate of
  * origin, and each line's packages and weights with the shipping marks where it calls for no packing list or weight
@@ -426,14 +403,14 @@ export function readyForBank(st: Pick<State, "docs">, s: Shipment): string[] | u
 }
 
 /**
- * The presentation as it stands, once the documents are all in: what is presented, and what Sila's pre-check against
- * the credit found wrong with it, if anything (the seller then decides whether to present them as they are). The bank
- * examines the documents itself either way.
+ * The presentation as it stands, once the documents are all in: what is presented, and what Sila's own checks found
+ * wrong with it, if anything (setChecks; the seller then decides whether to present them as they are). The bank examines
+ * the documents itself either way.
  */
-export function presentation(st: Pick<State, "docs">, s: Shipment, at: string): { docs: string[]; held: TermRow[] } | undefined {
+export function presentation(st: Pick<State, "docs">, s: Shipment): { docs: string[]; held: SetRow[] } | undefined {
   const docs = readyForBank(st, s);
   if (!docs) return undefined;
-  return { docs, held: againstTerms(st, s, { docs, at }).filter((r) => r.ok === false) };
+  return { docs, held: setChecks(st, s, { docs }).filter((r) => r.ok === false) };
 }
 
 /**
@@ -442,13 +419,13 @@ export function presentation(st: Pick<State, "docs">, s: Shipment, at: string): 
  * credit is in, while a presentation waits for the bank's decision, or once the bank took the documents up. A set the
  * bank refused is due again once every document it sent back is corrected.
  */
-export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s: Shipment, at: string) {
+export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s: Shipment) {
   if (s.cancelled || s.bankSettled || !(s.payment === "lc" ? creditConfirmed(st, s) : s.payment === "cad") || !s.bank || !st.orgs[s.bank]) return undefined;
   // a collection's documents go to the bank once it has taken the collection on (URC 522, Art. 1(c))
   if (s.payment === "cad" && collectingAnswer(s) !== "accepted") return undefined;
   // and with the seller's collection instruction: documents never go for collection without one (URC 522 Art. 4(a))
   if (s.payment === "cad" && !s.collectionTerms) return undefined;
-  const p = presentation(st, s, at);
+  const p = presentation(st, s);
   if (!p) return undefined;
   const last = (st.bankSets ?? []).filter((x) => x.shipment === s.id && x.to === s.bank && !x.replacedBy && !x.declined).sort((x, y) => (x.presentedAt ?? "").localeCompare(y.presentedAt ?? "")).at(-1);
   if (last) {
@@ -477,226 +454,37 @@ export function presentationDue(st: Pick<State, "docs" | "orgs" | "bankSets">, s
 }
 
 /**
- * The documents against the credit's terms, as a bank examiner reads them: the amount, the shipment and presentation
- * dates (by the expiry, and within 21 days of shipment, UCP 600 Art. 14 c), the buyer named on the transport document,
- * and whether the documents agree with each other; under a collection, the documents it lists and the last two. `ok`
- * is null while a document is missing. Over a set for the bank (`set`), only its documents count, and it is presented
- * on the day it was made. A check for the parties before they present: the bank examines the documents itself.
+ * A set's documents as Sila's own checks read them before they go to the bank: every document the credit or the
+ * collection calls for is in it, the buyer is the consignee, and the documents agree with one another. Sila never reads
+ * the documents against the credit's own terms (its amount, dates, goods, ports, or the consignee it asks for): that is
+ * the bank's to determine (UCP 600 Art. 14, 16), and the bank sees the same results as every other party on the file
+ * (decision 7 of the A to Z audit run 2, the owner, 1 January 2027: t4-08, t4-01, t4-02, t4-06; it reverses audit 228
+ * KTF-06's pre-check against the credit). `ok` is null while a check waits on a document. Over a set for the bank
+ * (`set`), only its documents count.
  */
-export type TermRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[];
-  /** settled on the credit (an amendment: its amount, latest shipment date, expiry or presentation period), not by
-   * correcting a document */
-  credit?: true };
+export type SetRow = { label: Bi; ok: boolean | null; detail: Bi; docs: string[] };
 /**
  * The day a set's originals reached the bank, where Sila knows it: the bank's own record of receiving them, else the day
  * the seller entered from its courier's tracking (the owner, audit 228 KTF-06).
  */
 export const reachedOn = (set: Pick<BankSet, "received" | "originalsSent">) => set.received?.at ?? set.originalsSent?.delivered;
-/** `set.reached`: the day its originals reached the bank (reachedOn), where known. */
-export function againstTerms(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set?: { docs: string[]; at: string; reached?: string }): TermRow[] {
-  const rows = termsAgainst(st, s, set, creditOf(st, s));
-  // an amendment waiting for the beneficiary's answer: the documents are read against the credit as it stands and as
-  // the amendment would make it. Until the beneficiary answers, the credit's terms hold; a presentation complying with
-  // the amendment accepts it, one complying with the credit only refuses it (UCP 600 Art. 10(c); the owner, audit 228
-  // KTF-11). Each row says where the two differ; whether it passes is the credit's as it stands.
-  const w = s.payment === "lc" ? amendmentWaiting(st, s) : undefined;
-  if (!w) return rows;
-  const alt = termsAgainst(st, s, set, creditOf(st, s, w)), no = { code: w.amendment?.no ?? "" };
-  const seen = new Map<string, number>();
-  return rows.map((r) => {
-    const n = seen.get(r.label.en) ?? 0;
-    seen.set(r.label.en, n + 1);
-    const a = alt.filter((x) => x.label.en === r.label.en)[n];
-    if (!a || a.ok === null || r.ok === null || a.ok === r.ok) return r;
-    return { ...r, docs: [...new Set([...r.docs, w.id])],
-      detail: renderBi(msg(r.ok ? "bankRules.amendment.refuses" : "bankRules.amendment.accepts", { was: { text: r.detail }, no })) };
-  });
-}
-function termsAgainst(st: Pick<State, "docs"> & Partial<Pick<State, "orgs" | "shipments">>, s: Shipment, set: { docs: string[]; at: string; reached?: string } | undefined, k: Credit | undefined): TermRow[] {
-  if (!k && !set) return [];
-  const fmt = (n: number) => fmtAmount(n, k?.currency ?? s.currency ?? "", "en");
-  const pick = (t: DocType) => (set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === t) : docOf(st, s, t));
-  const inv = pick("INV");
-  const tr = TRANSPORT.map(pick).find(Boolean);
-  const rows: TermRow[] = [];
-  const lc = s.payment === "lc";
-  // presented on paper, the documents are presented when the originals reach the bank, a day Sila knows only from the
-  // bank's record or the courier's delivery the seller entered: until then the set's own day says only whether they
-  // are already late, and the rows say by when the originals must be there; never "presented in time" (UCP 600 Art.
-  // 14(c), 29; the owner, audit 228 KTF-06). Under eUCP the presentation in Sila is the presentation
-  const presented = set?.reached ?? set?.at, known = !lc || eucp(st, s) || !!set?.reached;
+export function setChecks(st: Pick<State, "docs">, s: Shipment, set?: { docs: string[] }): SetRow[] {
+  const rows: SetRow[] = [];
   // everything the credit calls for (or a credit or a collection usually lists) is in the set
   if (set) {
-    const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length;
+    const gone = notIn(st, s, set.docs), n = bankCalls(st, s).length, ref = creditOf(st, s)?.calls ? creditOf(st, s)?.ref : undefined;
     rows.push({ label: catalogued("bankWords.t88"), ok: !gone.length,
       detail: gone.length ? renderBi(msg("bankRules.notInSet", { docs: { list: gone.map((t) => ({ docType: t })), join: "bare" } }), { s })
-        : k?.calls ? renderBi(msg("bankRules.againstTerms.1", { n: { n: n }, ref: { code: `${k.ref}` } })) : renderBi(msg("bankRules.againstTerms.2", { n: { n: n } })), docs: [] });
+        : ref ? renderBi(msg("bankRules.againstTerms.1", { n: { n: n }, ref: { code: ref } })) : renderBi(msg("bankRules.againstTerms.2", { n: { n: n } })), docs: [] });
   }
-  // the amount: an invoice may not exceed the credit, and is made out in its currency (UCP 600 Art. 18 a)
-  const ic = inv?.currency?.trim().toUpperCase() || s.currency;
-  const others = lc ? drawnElsewhere(st, s) : [], drawn = others.filter((x) => x.amount > 0);
-  const drawnSum = drawn.reduce((n, x) => n + x.amount, 0), drawnOn = listIn(drawn.map((x) => x.file), "en", { and: false });
-  if (k?.amount !== undefined) rows.push(!inv
-    ? { label: catalogued("bankWords.t79"), ok: null, detail: catalogued("bank.t1"), docs: [] }
-    : ic !== k.currency
-      ? { label: catalogued("bankWords.t79"), ok: false, detail: renderBi(msg("bankRules.amount.currency", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` } })), docs: [inv.id, k.doc] }
-      : !drawn.length
-      ? { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= creditCeiling(k)! + halfUnit(k.currency), detail: renderBi(msg("bankRules.amount.within", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" } })), docs: [inv.id, k.doc] }
-      // (drawn on the importer's other files too, partial shipments, UCP 600 Art. 31 a: said, never taken off, as a credit
-      // may be drawn outside Sila and its bank keeps the balance; the owner, audit 228 KTF-09)
-      : { label: catalogued("bankWords.t79"), ok: (inv.total ?? 0) <= creditCeiling(k)! + halfUnit(k.currency),
-        detail: renderBi(msg("bankRules.amount.drawn", { ic: { code: `${ic}` }, total: { code: fmt(inv.total ?? 0) }, cur: { code: `${k.currency}` }, amount: { code: fmt(k.amount) }, tol: { code: k.tolerance ? `${k.tolerance}` : "" },
-          drawn: { code: fmt(drawnSum) }, on: { code: drawnOn } })), docs: [inv.id, k.doc] });
-  // a credit drawn on more than one file: one that allows partial shipments (field 43P; unstated, it does)
-  if (lc && k && others.length) rows.push({ label: catalogued("bankWords.t84"), ok: k.partials,
-    detail: k.partials ? renderBi(msg("bankRules.partials.allowed", { ref: { code: `${k.ref}` }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } }))
-      : renderBi(msg("bankRules.partials.refused", { ref: { code: k.ref }, field: { code: "43P" }, files: { list: others.map((x) => ({ code: x.file })), join: "bare" } })),
-    docs: [k.doc], credit: true });
-  // the goods as the credit describes them: the invoice's description corresponds with the credit's (UCP 600 Art. 18(c),
-  // ISBP 821 C3: not a mirror image), read as a fixed rule on the words naming the goods; its quantity within the
-  // credit's tolerance (Art. 30: "about" 10% either way, else 5% unless stated in packing units or items, and less only
-  // where partial shipments are allowed); drawn short with partial shipments prohibited (Art. 30(c), 31); and the place
-  // of final destination (44B) against the transport document's place of delivery. Warnings of the pre-check, as every
-  // row is: the bank examines (the owner, audit 228 KTF-10)
-  if (lc && k?.goods && inv?.lines?.length) {
-    const want = goodsWords(k.goods), has = goodsWords(inv.lines.map((l) => l.desc.en).join(" ")), missing = [...want].filter((w) => !has.has(w));
-    if (want.size) rows.push({ label: catalogued("bankRules.goods.label"), ok: missing.length <= want.size / 2,
-      detail: missing.length <= want.size / 2 ? catalogued("bankRules.goods.ok")
-        : renderBi(msg("bankRules.goods.differs", { goods: { code: k.goods.split("\n")[0].slice(0, 160) }, missing: { list: missing.slice(0, 6).map((w) => ({ code: w })), join: "bare" } })), docs: [inv.id, k.doc], credit: true });
-    const q = creditQuantity(k.goods), units = inv.lines.map((l) => unitOf(l.unit));
-    if (q && units.every((u) => u?.of === q.of)) {
-      const n = inv.lines.reduce((t, l, i) => t + l.qty * units[i]!.by, 0), tol = k.about ? 10 : q.of === "item" ? 0 : 5;
-      const over = n > q.n * (1 + tol / 100) + 1e-9, under = !k.partials && n < q.n * (1 - tol / 100) - 1e-9;
-      rows.push({ label: catalogued("bankRules.quantity.label"), ok: !over && !under,
-        detail: renderBi(msg("bankRules.quantity.detail", { has: { n }, want: { n: q.n }, tol: { key: k.about ? "about" : q.of === "item" ? "items" : "five" }, partials: { key: k.partials ? "yes" : "no" } })), docs: [inv.id, k.doc], credit: true });
-    }
-  }
-  if (lc && k?.amount && inv && !k.partials && ic === k.currency) {
-    const less = k.less || k.tolerance || (k.about ? 10 : 5), within = (inv.total ?? 0) >= k.amount * (1 - less / 100) - halfUnit(k.currency);
-    rows.push({ label: catalogued("bankRules.inFull.label"), ok: within, detail: renderBi(msg("bankRules.inFull.detail", { total: { code: fmt(inv.total ?? 0) }, amount: { code: fmt(k.amount) }, less: { n: less }, within: { key: within ? "yes" : "no" } })), docs: [inv.id, k.doc], credit: true });
-  }
-  if (lc && k?.finalAt && tr?.deliveryAt?.trim()) {
-    const same = (a: string, b: string) => { const x = a.toUpperCase().replace(/[^A-Z0-9]/g, ""), y = b.toUpperCase().replace(/[^A-Z0-9]/g, ""); return !!x && !!y && (x.includes(y) || y.includes(x)); };
-    const ok = same(k.finalAt, tr.deliveryAt);
-    rows.push({ label: catalogued("bankRules.finalAt.label"), ok, detail: renderBi(msg("bankRules.finalAt.detail", { at: { code: k.finalAt }, has: { code: tr.deliveryAt.trim() }, type: { docType: tr.type }, same: { key: ok ? "yes" : "no" } }), { s }), docs: [tr.id, k.doc], credit: true });
-  }
-  // a credit that prohibits transhipment (field 43T), and a bill that states it: a bill of lading or sea waybill covering
-  // the whole carriage still complies where the goods are in containers (UCP 600 Arts. 20(c)(ii), 21(c)(ii)), and a
-  // multimodal document always (Art. 19(c)(ii)); goods out of containers transhipped where the credit prohibits it are
-  // a discrepancy the bank finds
-  const at = tr?.transhipAt?.trim();
-  if (lc && k && !k.tranship && tr && at) {
-    const passes = tr.type === "FBL" ? "multimodal" : tr.container?.trim() ? "containers" : undefined;
-    rows.push({ label: catalogued("bank.t2"), ok: !!passes,
-      detail: renderBi(msg(passes ? "bankRules.tranship.passes" : "bankRules.tranship.refused", { ref: { code: k.ref }, field: { code: "43T" }, type: { docType: tr.type }, port: { code: at }, ...(passes ? { why: { key: passes } } : {}) }), { s }),
-      docs: [tr.id, k.doc], credit: true });
-  }
-  if (lc && k?.latestShipment) rows.push(tr
-    ? { label: catalogued("bank.t3"), ok: kwDay(shippedOn(tr)) <= kwDay(k.latestShipment), detail: renderBi(msg("bankRules.shipped.latest", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, latest: { date: k.latestShipment } }), { s }), docs: [tr.id], credit: true }
-    : { label: catalogued("bank.t3"), ok: null, detail: renderBi(msg("bankRules.shipped.waiting", { latest: { date: k.latestShipment } })), docs: [] });
-  // the bill's freight under terms where the seller pays the carriage: prepaid, as the invoice's terms have it; a bill
-  // marked freight collect there conflicts with the invoice and the credit (UCP 600 Art. 14(d))
-  // (a bill drafted in Sila says it on its form; an uploaded one as its sender stated it: audit DCT-03)
-  const freight = !tr ? undefined : s.bl?.doc === tr.id ? s.bl.freight : tr.freight;
-  if (lc && k && tr && freight && sellerCarries(s.incoterm)) {
-    const rule = incotermOf(s.incoterm).rule, collect = freight === "collect";
-    rows.push({ label: catalogued("bank.t4"), ok: !collect,
-      detail: collect ? renderBi(msg("bankRules.againstTerms.3", { rule: { code: `${rule}` } }))
-        : renderBi(msg("bankRules.againstTerms.4", { rule: { code: `${rule}` } })), docs: [tr.id], credit: true });
-  }
-  const expiredBy = !!k?.expiry && !!presented && kwDay(presented) > kwDay(lastDayOf(k, k.expiry));
-  if (lc && k?.expiry) rows.push(presented && (known || expiredBy)
-    ? { label: catalogued("bank.t5"), ok: !expiredBy, detail: renderBi(msg("bankRules.expiry.presented", { at: { date: presented }, expiry: { date: k.expiry }, reached: { key: set?.reached ? "yes" : "no" } })), docs: [], credit: true }
-    : { label: catalogued("bank.t5"), ok: null, detail: renderBi(msg("bankRules.expiry.only", { expiry: { date: k.expiry } })), docs: [] });
-  // an eBL is presented electronically, which the bank takes only under a credit subject to eUCP (field 40E; eUCP 2.1 Art. e1)
-  if (lc && k && s.billKind === "ebl") {
-    const r = k.rules, ok = r ? /^EUCP/i.test(r) : null;
-    rows.push({ label: catalogued("bank.t6"), ok,
-      detail: !r ? renderBi(msg("bankRules.againstTerms.5", { ref: { code: `${k.ref}` } }))
-        : ok ? fragment(msg("bankRules.againstTerms.6", { ref: { code: `${k.ref}` }, r: { code: `${r}` } }))
-        : fragment(msg("bankRules.againstTerms.7", { carrier: termOf(s, "carrier"), ref: { code: `${k.ref}` }, r: { code: `${r}` } })),
-      docs: tr ? [tr.id] : [], credit: true });
-  }
-  // bulk on a chartered vessel: a charter party bill of lading says it is subject to a charter party, which the banks
-  // don't examine (UCP 600 Art. 22 a, b)
-  if (lc && k && s.bulk && tr) rows.push({ label: DOC.CHARTER.name, ok: !!tr.charterParty,
-    detail: tr.charterParty ? renderBi(msg("bankRules.charterParty", { cp: { docType: "CHARTER" }, on: { date: tr.charterParty } }), { s })
-      : renderBi(msg("bank.charterNotStated", { cp: { docType: "CHARTER", a: true }, bl: { docType: "BL" } })),
-    docs: [tr.id] });
-  // UCP 600 Art. 14 c: original transport documents are presented within 21 days of shipment, unless the credit sets another period
-  if (lc && k && tr && presented) {
-    const days = kwDays(presented, shippedOn(tr)), n = k.presentationDays, last = lastDayOf(k, addDays(shippedOn(tr), n));
-    const late = days > n && kwDay(presented) > kwDay(last), by = k.expiry && kwDay(lastDayOf(k, k.expiry)) < kwDay(last) ? lastDayOf(k, k.expiry) : last;
-    rows.push({ label: renderBi(msg("bankRules.period.label", { count: counted("day", n, "of") })), ok: known || late ? !late : null,
-      detail: known || late ? renderBi(msg("bankRules.period.detail", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, count: counted("day", days, "of") }), { s })
-        : renderBi(msg("bankRules.period.reachBy", { type: { docType: tr.type }, shipped: { date: shippedOn(tr) }, by: { date: by } }), { s }), docs: [tr.id], credit: true });
-  }
-  // a document that states a credit's number states this credit's (UCP 600 Art. 14(d))
-  const norm = (x: string) => x.replace(/[\s\-/]/g, "").toUpperCase();
-  if (lc && k && inv?.creditRef?.trim()) {
-    const same = norm(inv.creditRef) === norm(k.ref);
-    rows.push({ label: catalogued("bank.t7"), ok: same,
-      detail: same ? renderBi(msg("bankRules.againstTerms.8", { ref: { code: `${k.ref}` } })) : renderBi(msg("bankRules.againstTerms.9", { creditRef: { code: `${inv.creditRef}` }, ref: { code: `${k.ref}` } })), docs: [inv.id, k.doc] });
-  }
-  // the invoice made out to the applicant, where it names its buyer (UCP 600 Art. 18(a)(ii))
-  const buyer = lc && k ? madeOutTo(st, s, inv) : undefined;
-  if (buyer && inv) rows.push({ label: catalogued("bank.t8"), ok: buyer.ok, detail: b(buyer.m.en.charAt(0).toUpperCase() + buyer.m.en.slice(1), buyer.m.ar), docs: [inv.id] });
-  // the insurance against the credit: its currency, cover, date and voyage (UCP 600 Art. 28)
-  const ins = set ? set.docs.map((id) => st.docs[id]).find((d) => d?.type === "INSCERT" || d?.type === "INSPOL") : insuranceDoc(st, s);
-  if (lc && k && ins) {
-    const parts = insuranceAgainst(s, ins, inv, tr, { currency: k.currency, cover: k.cover }), bad = parts.filter((x) => !x.ok), said = bad.length ? bad : parts;
-    const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-    rows.push({ label: catalogued("bank.t9"), ok: parts.length ? !bad.length : null,
-      detail: parts.length ? b(cap(said.map((x) => x.m.en).join("; ")), said.map((x) => x.m.ar).join("؛ "))
-        : !inv?.total ? catalogued("bank.t1") : catalogued("bank.t10"), docs: [ins.id] });
-  }
-  // the transport document's ports against the credit's (fields 44E, 44F): a bank refuses ports that differ (UCP 600 Art.
-  // 20(a)(iii)); "any port in China" is the bank's to read. Sila's warning before presenting (audit 228 KDT-03)
-  // (the credit's field quoted as it reads, a SWIFT text; the document's port by its name in either language)
-  if (lc && k && tr) for (const [field, want, has, named] of [["pol", k.pol, tr.pol?.en, tr.pol && placeInArabic(tr.pol, tr.polCode)], ["pod", k.pod, tr.pod?.en, tr.pod && placeInArabic(tr.pod, tr.podCode)]] as const) {
-    if (!want || !has?.trim()) continue;
-    const a = bareName(want), h = bareName(has);
-    const ok = !!a && !!h && (a.includes(h) || h.includes(a)) ? true : /\bany\b/i.test(want) ? null : false;
-    rows.push({ label: renderBi(msg("bankRules.port.label", { field: { key: field } })), ok, docs: [tr.id, k.doc],
-      detail: renderBi(msg("bankRules.port.detail", { said: { key: ok ? "same" : ok === false ? "differs" : "bank" }, doc: { docType: tr.type }, has: { text: named ?? { en: has, ar: has } }, want: { code: want }, ref: { code: k.ref } }), { s }) });
-  }
-  // the buyer must be the consignee (or notify party) on the transport document
+  // the buyer is the consignee (or notify party) on the transport document
+  const tr = set ? set.docs.map((id) => st.docs[id]).find((d) => !!d && TRANSPORT.includes(d.type)) : TRANSPORT.map((t) => docOf(st, s, t)).find(Boolean);
   const consignee = s.checks.find((c) => c.key === CHECK.consignee);
   rows.push(set && !tr
     ? { label: catalogued("bank.t11"), ok: null, detail: catalogued("bank.t12"), docs: [] }
     : { label: catalogued("bank.t11"), ok: consignee ? (consignee.state === "pending" ? null : consignee.state === "pass") : null, detail: consignee?.detail ?? catalogued("bank.t13"), docs: consignee?.docs ?? [] });
-  // the consignee the credit asks for (field 46A): the transport document made out as it says, which a bank checks first
-  // (ISBP 821 E5, E6). Sila's warning before presenting: the seller decides, the bank examines (the owner, 5 November)
-  if (lc && k?.consignee && tr) {
-    const bank = st.orgs ? creditBank(st as Pick<State, "docs" | "orgs">, s) : undefined;
-    // (the issuing bank on Sila by its name, else as the credit names it, else by its part; the applicant the same)
-    const bankName = { org: bank ?? "", named: k.bank, or: msg("part.issuingBank") }, imp = { org: s.importer, or: msg("part.applicant") };
-    const ctx = { st: st as never, s };
-    // made out to order: an eBL's record says it, a bill drafted in Sila its form, an uploaded one what its sender stated
-    // (none assumed: audit DCT-03)
-    const made = madeOutOf(tr, s), order = !orderBill(tr, s) ? false : made ? made === "to_order" : undefined;
-    const toOrder = k.consignee === "order_issuing_bank" || k.consignee === "order_shipper";
-    const wanted = k.consignee === "order_issuing_bank" ? msg("bankRules.againstTerms.10", { bankName })
-      : k.consignee === "issuing_bank" ? msg("bankRules.againstTerms.11", { bankName })
-      : k.consignee === "order_shipper" ? msg("bankRules.againstTerms.orderShipper") : msg("bankRules.againstTerms.11", { bankName: imp });
-    const want = fragment(wanted, ctx);
-    // (a consignee kept by its name, no company on the file: not the one the credit asks for)
-    const ok = !tr.consignee ? (tr.consigneeName ? false : null) : k.consignee === "applicant" ? tr.consignee === s.importer
-      : k.consignee === "order_shipper" ? (tr.consignee !== s.exporter ? false : order ?? null)
-      : !bank ? null : tr.consignee !== bank ? false : k.consignee !== "order_issuing_bank" ? true : order ?? null;
-    // (the consignee on Sila by its name, else as the document names it)
-    const named = tr.consignee ? { org: tr.consignee, named: tr.consignee } : tr.consigneeName ? { org: "", named: tr.consigneeName } : undefined;
-    const has = named ? (order ? fragment(msg("bankRules.againstTerms.13", { named }), ctx) : fragment(msg("bankRules.againstTerms.11", { bankName: named }), ctx)) : undefined;
-    rows.push({ label: catalogued("bank.t14"), ok,
-      detail: ok ? renderBi(msg("bankRules.againstTerms.15", { want: { msg: wanted }, ref: { code: `${k.ref}` } }), ctx)
-        : ok === false ? renderBi(msg("bankRules.againstTerms.madeOut", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { text: want }, has: { text: has ?? b("", "") } }), { s })
-        : toOrder && order === undefined && tr.consignee ? fragment(msg("bankRules.orderUnstated", { ref: { code: k.ref }, doc: { docType: tr.type }, want: { msg: wanted } }), ctx)
-        : !tr.consignee ? fragment(msg("bankRules.againstTerms.16", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), ctx)
-        : fragment(msg("bankRules.againstTerms.17", { ref: { code: `${k.ref}` }, doc: { docType: tr.type }, want: { msg: wanted } }), ctx), docs: [tr.id] });
-  }
   // the documents agree with one another: Sila's own checks (over a set, those that touch its documents)
   const touches = (docs: string[]) => !set || docs.some((id) => set.docs.includes(id));
-  // (the file's credit check is the rows above, said once)
   const fails = s.checks.filter((c) => c.state === "fail" && c.key !== CHECK.consignee && !meant(c).parties && touches(c.docs));
   const pending = s.checks.some((c) => c.state === "pending");
   rows.push({ label: catalogued("bank.t15"), ok: fails.length ? false : pending ? null : true,

@@ -4,7 +4,7 @@ import { lineOf, setRates } from "@core/tariff";
 import { customsValue } from "@core/value";
 import { valuationOf } from "@core/valuation";
 import { runChecks } from "@core/engine";
-import { againstTerms, nextActs, presentBy } from "@core/bank";
+import { nextActs, presentBy } from "@core/bank";
 import { roundTo } from "../../web/src/lib/format";
 import { chargeFile, fileFee, topUp } from "@core/billing";
 import { setEnv } from "@core/env";
@@ -158,18 +158,6 @@ function underCredit(f: (k: Doc, inv: Doc, s: Shipment, st: State) => void) {
   return { st, s };
 }
 
-describe("I3-13 an invoice under a credit within its amount and tolerance (UCP 600 Art. 18(b), 30(a))", () => {
-  it("a dinar credit of KWD 10,000.000: an invoice of KWD 10,000.004 is over it", () => {
-    const { st, s } = underCredit((k, inv) => { k.currency = "KWD"; k.total = 10000; k.tolerance = 0; inv.currency = "KWD"; inv.total = 10000.004; });
-    const row = againstTerms(st, s).find((r) => r.docs.includes(s.docs.find((d) => st.docs[d]?.type === "INV") ?? "") && /amount/i.test(r.label.en));
-    expect(row?.ok).toBe(false);
-  });
-  it("a dollar credit of USD 100,000 at 10%: USD 110,000.00 is within, USD 110,000.01 over", () => {
-    const at = (total: number) => { const { st, s } = underCredit((k, inv) => { k.currency = "USD"; k.total = 100000; k.tolerance = 10; inv.currency = "USD"; inv.total = total; }); return againstTerms(st, s).find((r) => /amount/i.test(r.label.en))?.ok; };
-    expect([at(110000), at(110000.01)]).toEqual([true, false]);
-  });
-});
-
 describe("I3-16 the last day to present (UCP 600 Art. 14(c), 29(a))", () => {
   it("21 days after the bill's on-board date, never past the expiry; a Friday moves to Sunday", () => {
     const day = (shipped: string, expiry: string) => {
@@ -213,16 +201,17 @@ describe("I3-17..20 who acts on the bank's side, by the rulebook (UCP 600 Art. 1
   });
 });
 
-describe("I3-15 the insurance covers 110% of the CIF value (UCP 600 Art. 28(f)(ii))", () => {
+describe("I3-15 the insurance covers 110% of the CIF value (Incoterms 2020 CIF A5; the file's check, decision 7)", () => {
   it("cover of USD 10,999.99 on a CIF invoice of USD 10,000 falls short; USD 11,000 is enough", () => {
     const at = (cover: number) => {
-      const { st, s } = underCredit((k, inv, s, st) => {
-        k.currency = "USD"; k.total = 20000; inv.currency = "USD"; inv.total = 10000; delete (k as { cover?: number }).cover;
+      const { st, s } = underCredit((_k, inv, s, st) => {
+        s.incoterm = "CIF Shuwaikh"; inv.currency = "USD"; inv.total = 10000;
         const id = "a3-ins"; st.docs[id] = { ...inv, id, type: "INSCERT", number: "INS-1", currency: "USD", total: cover, lines: [] } as Doc; s.docs = [...s.docs, id];
+        s.checklist = [...s.checklist.filter((i) => i.type !== "INSCERT"), { type: "INSCERT", doc: id } as never];
       });
-      return againstTerms(st, s).find((r) => r.docs.includes("a3-ins"))?.ok;
+      return runChecks(st, s).find((c) => c.key === "insurance-clauses")?.state;
     };
-    expect([at(10999.99), at(11000)]).toEqual([false, true]);
+    expect([at(10999.99), at(11000)]).toEqual(["warn", "pass"]);
   });
 });
 
