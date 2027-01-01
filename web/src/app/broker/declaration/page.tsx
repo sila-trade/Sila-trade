@@ -8,8 +8,8 @@ import Link from "next/link";
 import { WcoDownload } from "@/components/sila/wco";
 import {  flags } from "@/lib/sila/procedure";
 import { GoAhead } from "@/components/sila/go-ahead";
-import { Suspense, useState, type ReactNode } from "react";
-import { usePages } from "@/components/sila/pages";
+import { Suspense, useState } from "react";
+import { Paged } from "@/components/sila/pages";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CircleCheck, CircleX, Copy, FileCheck2, FileDown, FileUp, PenLine, ShieldAlert, TriangleAlert } from "lucide-react";
 import { Btn, btn, Card, CardHeader, cx, field, More, reach, tap, PageEmpty, Scroll } from "@/components/ui";
@@ -57,12 +57,6 @@ const savedName = (s: Shipment, d: Doc) => {
 
 /** A reference with an Arabic date after it ("IHK-K-26-0418821 · 23 أكتوبر 2026"): only the reference reads left to right. */
 const mixed = (v: string) => /[\u0600-\u06FF]/.test(v) && v.includes(" · ");
-
-/** The sheet's lines a page at a time, in the order the rules list them (filing.ts sheetLineOrder): each row carries `data-row`. */
-function PagedLines<T>({ order, resetOn, children }: { order: T[]; resetOn: unknown; children: (shown: T[]) => ReactNode }) {
-  const { shown, top, pager } = usePages(order, resetOn);
-  return <><div ref={top}>{children(shown)}</div>{pager}</>;
-}
 
 function CopyBtn({ value }: { value: string }) {
   const [done, setDone] = useState(false);
@@ -301,7 +295,7 @@ function Inner() {
         {lines.length > 0 && (
           // below a laptop's width, each line as a short block with the values to copy; the full table from xl, where all its
           // columns fit the page (run C1, N16: at 1360 px the rate and the duty, keyed last, were off the edge)
-          <div className="xl:hidden"><PagedLines order={order} resetOn={s.id}>{(shown) => <ul className="divide-y divide-line text-[12.5px]">
+          <div className="xl:hidden"><Paged items={order} resetOn={s.id} apart={false}>{(shown) => <ul className="divide-y divide-line text-[12.5px]">
             {shown.map(({ at: i }) => {
               const l = lines[i];
               const plLine = packed.lines[i];
@@ -325,10 +319,10 @@ function Inner() {
               );
             })}
             <li className="flex items-center justify-between gap-2 px-5 py-3 font-semibold"><span>{say(DECLARATION_UI.total)}</span><span className="tabular-nums">{totalSaid} · {fmtFils(est.dutyKwd, lang)}{est.antiDumpingKwd > 0 && <> + {fmtFils(est.antiDumpingKwd, lang)}</>}</span></li>
-          </ul>}</PagedLines></div>
+          </ul>}</Paged></div>
         )}
         {lines.length === 0 ? <p className="px-5 py-4 text-[12.5px] text-muted">{say(DECLARATION_UI.waitingForTheInvoice)}</p> : (
-          <div className="hidden xl:block"><PagedLines order={order} resetOn={s.id}>{(shown) => <Scroll label={say(DECLARATION_UI.items)} className="overflow-x-auto">
+          <div className="hidden xl:block"><Paged items={order} resetOn={s.id} apart={false}>{(shown) => <Scroll label={say(DECLARATION_UI.items)} className="overflow-x-auto">
             <table className="w-full text-[12.5px]">
               <thead className="border-b border-line text-faint"><tr>
                 {/* each column with the box of the customs declaration it goes in */}
@@ -376,7 +370,7 @@ function Inner() {
                 {dumped && <><td /><td className="px-2 py-3 text-end tabular-nums whitespace-nowrap">{fmtFilsNum(est.antiDumpingKwd, lang)}</td></>}
               </tr></tfoot>
             </table>
-          </Scroll>}</PagedLines></div>
+          </Scroll>}</Paged></div>
         )}
       </Card>
       <SignDrawer on={me} open={sign} onClose={() => setSign(false)} tone="broker" act={{ name: "approveDeclaration", args: [s.id] }}

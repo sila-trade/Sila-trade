@@ -9,6 +9,7 @@ import { dueOf, hasArrived, isOverdue, leavesFrom } from "@/lib/sila/engine";
 import type { Me } from "@/lib/sila/me";
 import type { Shipment } from "@/lib/sila/types";
 import { openByIssuer } from "@/lib/sila/view";
+import { Paged } from "./pages";
 import { MODE_ICON, notYet, rel, StageBadge, submitWhy, useNow, useSay } from "./bits";
 import { dueWords, issuedByWords, pastFilesWords } from "@/lib/sila/broker-words";
 import { brokerNextStep } from "@/lib/sila/broker-words";
@@ -28,15 +29,16 @@ export function ClientFiles({ me, files, onSubmit }: { me: Me; files: Shipment[]
   return (
     <>
       {open.length === 0 && <p className="px-5 py-4 text-[13px] text-muted">{say(T_CLIENT_UI.noOpenFiles)}</p>}
-      <ul className="divide-y divide-line">
-        {open.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}
-      </ul>
+      {/* (a page at a time: a client with 800 files drew every row, audit run 2 t8-02; a new client is a new list: its key) */}
+      <Paged items={open} resetOn={0} apart={false}>{(shown) => <ul className="divide-y divide-line">
+        {shown.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}
+      </ul>}</Paged>
       {done.length > 0 && (
         <div className="border-t border-line">
           <button onClick={onePress(() => setShowDone(!showDone))} aria-expanded={showDone} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-[12.5px] font-medium text-muted hover:text-fg">
             {say(pastFilesWords(done.length))}<ChevronDown className={cx("size-4 transition", showDone && "rotate-180")} />
           </button>
-          {showDone && <ul className="divide-y divide-line border-t border-line">{done.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}</ul>}
+          {showDone && <Paged items={done} resetOn={0} apart={false}>{(shown) => <ul className="divide-y divide-line border-t border-line">{shown.map((s) => <FileRow key={s.id} me={me} s={s} onSubmit={onSubmit} />)}</ul>}</Paged>}
         </div>
       )}
     </>
@@ -56,7 +58,7 @@ function FileRow({ me, s, onSubmit }: { me: Me; s: Shipment; onSubmit: (file: st
   const n = brokerNextStep(s, st, me.org.id);
   const href = `/broker/file/?id=${s.id}`;
   return (
-    <li className="px-5 py-4">
+    <li data-row className="px-5 py-4">
       <div className="flex items-start justify-between gap-3">
         <Link href={href} className="group min-w-0">
           <div className="line-clamp-2 text-[14px] font-semibold leading-snug text-fg group-hover:underline">{L(s.goods)}</div>

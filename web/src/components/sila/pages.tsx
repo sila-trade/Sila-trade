@@ -62,10 +62,11 @@ export function usePages<T>(rows: T[], resetOn: unknown, apart = false, fewest =
 
 /**
  * A list in pages as a block, for a screen that works its list out after its hooks: `children` lays out the page's items,
- * each carrying `data-row`, inside the measured block (`className`), the page numbers under it.
+ * each carrying `data-row`, inside the measured block (`className`), the page numbers under it (`apart: false`: inside its
+ * card, as `usePages`).
  */
-export function Paged<T>({ items, resetOn, fewest, className, children }: { items: T[]; resetOn: unknown; fewest?: number; className?: string; children: (shown: T[]) => ReactNode }) {
-  const { shown, top, pager } = usePages(items, resetOn, true, fewest);
+export function Paged<T>({ items, resetOn, fewest, apart = true, className, children }: { items: T[]; resetOn: unknown; fewest?: number; apart?: boolean; className?: string; children: (shown: T[]) => ReactNode }) {
+  const { shown, top, pager } = usePages(items, resetOn, apart, fewest);
   return <><div ref={top} className={className}>{children(shown)}</div>{pager}</>;
 }
 
