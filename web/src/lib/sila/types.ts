@@ -2055,4 +2055,4 @@ export const finalOutcome = (kind: Outcome) => kind !== "retest" && kind !== "te
 export type Me = { ws: Ws; org: Org; person: Person; actor: { org: string; person: string }; admin: boolean; licensed: boolean; st: State; via?: string; claimSent?: boolean };
 
 /** The acts on a file as a view carries them: each act by its id, its checklist row, who does it, where it stands and what it waits for. */
-export type ActsSeen = { events: string[]; acts: { id: string; deal?: string; row?: string; org?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true }[] };
+export type ActsSeen = { events: string[]; acts: { id: string; deal?: string; row?: string; org?: string; doer?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true }[] };

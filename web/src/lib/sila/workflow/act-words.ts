@@ -11,7 +11,7 @@ import { adviceNoticeWords, answerNoticeWords, askVsInvoiceSaid, collectingBankS
 import { fileTitled } from "../titles";
 import { billRevisedForGoods, guaranteeBankRef, importersBank, doAgainstSaid, endorsedMsg, eblOnRegister, eblHeldDoc, eblPasser, lastEblStep, handOverBy, handedFor, originalsAt, originalsRecord, originalsSending, originalsLine, originalsSaid, originalsReceived, guaranteeStage, guaranteeSaid, guaranteeBank, deliveredOnGuarantee, billIssuerOnFile, billShipper, billStage, draftBill, eblBackOnPaper, eblDocsOf, eblInSila, eblLive, eblOf, guaranteeOf, isEbl, originalsToReturn, telexRelease, guaranteeOut, eblActiveHolder, eblHolderOf, eblActive, eblLastStep } from "../bills";
 import { actsOf, bankReleaseOf, advanceSentOf, adviceOf, amendmentOf, amendmentState, cancelAccepted, cancelOutcome, collectingAnswer, collectingOf, collectionDeclinedBy, creditCancelled, creditCancelOf, creditDeclinedOf, financingAnswer, financingGranted, financingKind, holdingBank, holdInstruction, holdReleased, instructionKind, instructionOf, keptOf, maturityAnswer, paysAtMaturity, presentedOn, waiverOf, waives } from "../money";
-import { byDue } from "../process";
+import { byDueAt } from "../process";
 import type { Bi } from "../../i18n";
 import { eblToAmend } from "./trace";
 import { issueDeliveryMsg } from "../sheet-words";
@@ -30,7 +30,7 @@ import { awaitsVerification, bankCredit, bankJoined, bankKeepsGoods, byLink, can
 import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
-import { releaseByCustoms, isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
+import { releaseByCustoms, releaseHead, isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms, canClose, onImporterSide } from "../policy";
 import { CUSTOMS } from "../gov";
 import { catalogued } from "../catalogued";
@@ -262,11 +262,12 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
   // (what the proforma asks before shipment: Sila names no figure, and no day, the proforma keeping no validity; F38, FE-110)
   "advance.pay": () => msg("lead.planOf.680"),
   // (the goods taken against the bank's shipping guarantee: the original bills, once in, go one to the agent for it)
-  // (only once the agent has delivered against it, as the line says: before then the guarantee is only recorded)
+  // (from the guarantee recorded on: the delivery order is issued against it, never against an original, and the
+  // original goes to the agent for the guarantee; audit run 2 t3-07)
   "originals.receive": (st, s) => { const g = guaranteeOf(s);
     // (outside the banks, the original bills on their way to it by courier: who sent them, and why it records them; the
     // delivery order is collected against one; CI release run 399, advance-paper)
-    if (!g || !s.agent || !deliveredOnGuarantee(s)) { const sent = originalsSending(s), from = originalsOwed(st, s)?.from ?? s.exporter;
+    if (!g || !s.agent) { const sent = originalsSending(s), from = originalsOwed(st, s)?.from ?? s.exporter;
       if (!sent || throughBanks(s)) return undefined;
       // (original certificates alone: what reaches it, and why it records them; OD-83)
       // (what they are, by name, and as many as they are: "sent the original health certificate", never "the original
@@ -280,7 +281,7 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
         land: { key: s.mode === "land" ? "yes" : "no" }, certs: { key: owed?.certs.length ? "yes" : "no" }, endorsed: { msg: endorsedMsg(st, s, true) } }); }
     const from = originalsOwed(st, s)?.from ?? s.exporter, sent = originalsSending(s);
     const where = sent ? msg("lead.planOf.215", { name: { org: from, role: true }, courier: { code: sent.courier ?? "" }, day: { date: sent.at } }) : msg("lead.planOf.216", { name: { org: from, role: true } });
-    return msg("lead.planOf.219", { agent: { org: s.agent, role: true }, bank: { ...guaranteeBankRef(s, importersBank(s)), owns: true }, ref: { code: g.ref }, where: { msg: where }, endorsed: { msg: endorsedMsg(st, s, true) } }); },
+    return msg("lead.planOf.219", { done: { key: deliveredOnGuarantee(s) ? "yes" : "no" }, order: { docType: "DO" }, agent: { org: s.agent, role: true }, bank: { ...guaranteeBankRef(s, importersBank(s)), owns: true }, ref: { code: g.ref }, where: { msg: where }, endorsed: { msg: endorsedMsg(st, s, true) } }); },
   // (the goods delivered against the bank's guarantee and the original bills free: one handed in for it; bills.ts)
   "guarantee.handIn": (st, s) => msg("plan.guarantee.handIn.body", { endorsed: { msg: endorsedMsg(st, s, true) }, ref: { code: guaranteeOf(s)?.ref ?? "" }, bank: guaranteeBankRef(s, importersBank(s)), why: { key: originalsReceived(s) ? "in" : "released" } }),
   "guarantee.toBank": (st, s) => { const line = guaranteeSaid(st, s, s.importer); return [...(line ? [line.m] : []), msg("lead.planOf.222")]; },
@@ -539,6 +540,11 @@ export const ACT_VALUES: Record<string, (s: Shipment, st?: Pick<State, "docs" | 
 
 /** The times the engine waits for (acts.ts TIMES), as the catalogue keys them. */
 const timeKey = (t: string) => (t === "loaded" || t === "arrived" ? t : "due");
+/** The times in the trade's order, and the latest of some: an act is done no earlier than the last time it waits on, its
+ * own or one an act before it waits on (the delivery order, after the air waybill that waits for the loading, is still
+ * issued once the goods arrive; audit run 2 t5-04). */
+const TIME_ORDER = ["loaded", "arrived", "maturing", "matured"];
+const latestTime = (...ts: (string | undefined)[]) => ts.filter((t): t is string => !!t && TIME_ORDER.includes(t)).sort((a, b) => TIME_ORDER.indexOf(a) - TIME_ORDER.indexOf(b)).at(-1);
 
 /** The seller paid through the banks, its part done: where its documents stand with the bank, once the bank took them up
  * or paid on them, and its payment coming to it through its own bank (never a bare "nothing needed" over them). */
@@ -879,7 +885,7 @@ function owed(st: St, s: Shipment, org: string, owner: string, now: number): { l
   // (a bank reads what reaches it: the documents its credit or its collection calls for, and of the others waited on only
   // those owing it some; never an agency's certificate, nor the importer's own wait; URC 522 Art. 4(b)(iii), audit ws3-04)
   const bankReads = st.orgs?.[org]?.kind === "bank", reaches = (i: ChecklistItem | undefined) => !!i && (!bankReads || bankGets(st as never, s, i));
-  const theirs = owedNow(acts, owner).map(rowOf).filter((i): i is ChecklistItem => reaches(i)).sort(byDue);
+  const theirs = owedNow(acts, owner).map(rowOf).filter((i): i is ChecklistItem => reaches(i)).sort(byDueAt(s, now));
   if (!theirs.length) return undefined;
   // (a document with no day of its own: due before the goods ship or arrive, within the free time, or needed now)
   const when = (m: ChecklistItem["due"]) => momentPassed(s, m, now) ? msg("lead.planOf.892", { start: { key: "no" }, m: { key: m === "before_shipping" ? "ship" : m === "before_arrival" ? "arrive" : "other" } })
@@ -1061,7 +1067,10 @@ function guaranteeWords(st: St, s: Shipment, org: string, l: ReturnType<typeof l
   const line = guaranteeSaid(st, s, org)?.m;
   if (org === s.agent && line) {
     if (stage === "recorded" || stage === "delivered") return { tone: "wait", title: msg("lead.planOf.453", { anOriginal: { msg: anOriginal() } }), body: line,
-      also: [msg(actsNow(st, s, now).events?.has("guarantee:free") ? "lead.planOf.454" : "lead.planOf.455", { imp: { org: s.importer } })] };
+      // (where the originals are, as the file has them: a bank releases them only on a file whose originals go through the
+      // banks; on open account or paid in advance they come from the seller to the importer; audit run 2 t3-06)
+      also: [throughBanks(s) ? msg(actsNow(st, s, now).events?.has("guarantee:free") ? "lead.planOf.454" : "lead.planOf.455", { imp: { org: s.importer } })
+        : msg("lead.guaranteeOriginals", { imp: { org: s.importer }, at: { key: originalsAt(st as never, s) === "importer" ? "importer" : "coming" } })] };
     return { tone: "done", title: msg("lead.planOf.457", { part2: { msg: anOriginal() } }), body: line };
   }
   if (org === guaranteeBank(s) && line && l.tone === "wait" && l.act.act.id === "guarantee.cancel")
@@ -1094,7 +1103,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   const rel = releaseOf(s);
   if (l.tone === "done" && rel && (importerSeat(s, org) || org === s.broker)) {
     const ref = { code: rel.ref ?? "" }, day = { date: rel.on };
-    return { tone: "done", title: msg("lead.planOf.476"), body: rel.org === org ? msg("lead.planOf.477", { day, ref }) : msg("lead.planOf.478", { part2: { org: rel.org, role: true }, day, ref, checked: { key: releaseByCustoms(s) ? "yes" : "no" } }) };
+    return { tone: "done", title: msg(releaseHead(s)), body: rel.org === org ? msg("lead.planOf.477", { day, ref }) : msg("lead.planOf.478", { part2: { org: rel.org, role: true }, day, ref, checked: { key: releaseByCustoms(s) ? "yes" : "no" } }) };
   }
   // (filed in the customs system: the broker's part ends there, while the importer marks the goods released)
   const decl = declarationOf(s);
@@ -1115,7 +1124,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   if (l.tone === "do" && l.act.act.id === "bank.account" && org === l.act.org) return { tone: "wait", title: msg("plan.bank.accountWait"), body: msg("refuse.bankByContact", { contact: { code: CONTACT } }) };
   if (l.tone === "do") {
     // (taken up ahead of the time it waits for: the act, once that time comes)
-    const time = l.act.on.length && l.act.on.every((e) => ["loaded", "arrived", "maturing", "matured"].includes(e)) ? l.act.on[0] : undefined;
+    const time = l.act.on.length && l.act.on.every((e) => TIME_ORDER.includes(e)) ? latestTime(...l.act.on) : undefined;
     // (its documents held by Sila's check before they go to the bank: each problem, and what it may do)
     if (l.act.act.id === "set.present" && st.orgs) {
       const due = presentationDue({ docs: st.docs, orgs: st.orgs, bankSets: st.bankSets ?? [] }, s, new Date(now).toISOString());
@@ -1265,7 +1274,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   }
   // (its own act waiting only for a time: the act, once that time comes)
   if (on && !("time" in on) && on.act.id === l.act.act.id && on.row === l.act.row && mine) {
-    const time = on.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
+    const time = latestTime(...on.on);
     return { tone: "wait", title: time ? onceMsg(s, l.act, time, st) : actMsg(s, l.act, "do", st) };
   }
   // (the broker approves the declaration once the delivery order is in: by sea and air the customs system takes it only
@@ -1291,7 +1300,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
   // (a company's act waiting on a document of its own this party's view doesn't hold, as the supplier's proforma the
   // broker doesn't read: that company's document is what it waits for; run 1, R1-F1)
   if (on && !("time" in on) && on.unseen && on.org && on.org !== org) return { tone: "wait", title: msg("lead.planOf.164", { owns: { org: on.org, owns: true }, requestName: { docType: on.unseen as DocType } }) };
-  if (on && "time" in on) return { tone: "wait", title: mine ? onceMsg(s, l.act, on.time, st) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
+  if (on && "time" in on) return { tone: "wait", title: mine ? onceMsg(s, l.act, latestTime(on.time, ...l.act.on)!, st) : msg("plan.waitingTime", { time: { key: timeKey(on.time) } }) };
   // (waiting on a company its view doesn't name, as a company asked only for its own part: nothing for it now, and its own
   // act next; the owner, 1 November)
   // (waiting on a company its view doesn't name, or on a bank's dealings it doesn't read: its own act as it sees it, once
@@ -1310,7 +1319,7 @@ function leadWordsOf(st: St, file: Shipment, now: number, org: string, l: Return
     if (on.act.id === "advance.pay" || on.act.id === "advance.confirm") { const sent = on.act.id === "advance.confirm", seller = st.orgs?.[s.exporter]?.short;
       return { tone: "wait", title: sent ? msg("lead.planOf.613", { name: { org: s.exporter }, owns: { org: s.importer, owns: true } }) : msg("lead.planOf.609", { owns: { org: s.importer, owns: true } }),
         body: msg("lead.planOf.776", { named: { key: sent || !seller ? "no" : "yes" }, seller: { org: s.exporter } }) }; }
-    const time = need && "time" in need ? need.time : l.act.on.find((e) => ["loaded", "arrived", "maturing", "matured"].includes(e));
+    const time = latestTime(need && "time" in need ? need.time : undefined, ...l.act.on);
     if (mine && time) return { tone: "wait", title: onceMsg(s, l.act, time, st) };
     // (an act it asked of a company it knows: that company is who it waits for, whatever that company waits on in turn)
     if (!mine && l.act.org && l.act.org !== org) return { tone: "wait", title: msg("plan.waitingFor", { org: { org: l.act.org }, act: { msg: waited(l.act) } }) };

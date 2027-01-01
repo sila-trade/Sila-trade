@@ -4,7 +4,7 @@ import { isLicensed, teamOf } from "../roles";
 import { surrenderee } from "../parties";
 import type { Me, Shipment, State } from "../types";
 import { stepsOf, type Step } from "../process";
-import { importerSeat, isOpen, issuerOf, UNNAMED_AGENT } from "../engine";
+import { importerSeat, isOpen, issuerOf, UNNAMED_AGENT, UNNAMED_BROKER } from "../engine";
 import { creditPending, dealRow, rowDeal, unpaidInstructionKind } from "../bank";
 import type { Action, Plan, Words } from "../plan";
 import { bankSetHref, correctable, reachable } from "../plan";
@@ -311,11 +311,14 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
   const rank = new Map(live.map((x) => { const i = order.indexOf(x.key); prev = i >= 0 ? i : prev + 0.001; return [x.key, prev] as const; }));
   return [...live].sort((x, y) => rank.get(x.key)! - rank.get(y.key)!).map((x): Step => {
     const was = dated.get(x.key), rows = x.acts.flatMap((a) => (a.row ? s.checklist.filter((i) => i.key === a.row) : []));
-    // (who does it: whoever has an act in it still to do; finished, whoever did it)
+    // (who does it: whoever the trade gives an act in it still to do; finished, whoever did it. The trade's doer, never the
+    // party chasing an act of a company off Sila (CFR's bill of lading is the seller's, Incoterms 2020 A4/A6: audit run 2
+    // t3-10); a broker's act before the file names one, a customs broker's, never the importer's alone (OD-12; t3-17))
+    const doerOf = (a: ActNow) => a.doer ?? a.org ?? (a.act.by === "broker" ? UNNAMED_BROKER : undefined);
     // (the credit is the importer's to apply for and its bank's to issue: the supplier's proforma is in the step, never the
     // supplier, steps-order.test.ts)
     const inStep = (a: ActNow) => !(x.key === "credit" && a.row && s.checklist.find((i) => i.key === a.row)?.type === "PROFORMA");
-    const doing = x.acts.filter((a) => a.state !== "done" && !!a.org && inStep(a));
+    const doing = x.acts.filter((a) => a.state !== "done" && !!doerOf(a) && inStep(a));
     // (a document of the step its issuer, the carrier's agent, is to send before the file names it: the step is that
     // agent's, as the file's brief says it; manual run 1, M3)
     const unnamed = rows.some((i) => isOpen(i) && issuerOf(s, i) === UNNAMED_AGENT);
@@ -323,7 +326,7 @@ export function stepsFromActs(st: State, s: Shipment, now: number): Step[] {
     // no one: Sila saw only the order come in, so the step is its issuer's; run C5, 14 December, "By you and Al-Wafra" to
     // a broker that had done nothing in it)
     const seen = x.acts.filter((a) => inStep(a) && !(a.act.outside && !a.act.recorded));
-    const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : seen.length ? seen : x.acts.filter(inStep)).map((a) => a.org).filter((o): o is string => !!o))];
+    const who = unnamed ? [UNNAMED_AGENT] : [...new Set((doing.length ? doing : seen.length ? seen : x.acts.filter(inStep)).map(doerOf).filter((o): o is string => !!o))];
     return { key: x.key, state: x.state, who, items: rows, ...(was?.when ? { when: was.when } : {}), ...(was?.since ? { since: was.since } : {}), ...(was?.released ? { released: true as const } : {}) };
   })
     // (a finished step a party is shown nothing of, no one, no document, no day, is off its list: the broker, withheld

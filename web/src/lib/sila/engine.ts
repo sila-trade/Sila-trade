@@ -128,7 +128,7 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
  * systems that own it. Files recorded further along before Sila stopped there count as declared too.
  */
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
-export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, registeredAt, releaseOf, releaseByCustoms, releaseMarkedEarly, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
+export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, registeredAt, releaseOf, releaseByCustoms, releaseHead, releaseMarkedEarly, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
 export { orderOf } from "./stage";
 import { declaredAt } from "./stage";
 import { catalogued } from "./catalogued";
@@ -859,6 +859,18 @@ export const statesOrigin = (d?: Pick<Doc, "lines">) => !(d?.lines ?? []).some((
  */
 export const certifiesOrigin = (d: Pick<Doc, "lines" | "addedFor" | "submittedBy"> | undefined, s: Pick<Shipment, "importer" | "broker">) =>
   statesOrigin(d) && !(d?.addedFor && importerSide(s, d.submittedBy));
+/**
+ * An invoice in place of the certificate of origin (Customs Instruction 43/2024): it stands for it when every line states
+ * its origin, it is the supplier's own, and its sender confirmed the exporter's signature, stamp and statement of origin
+ * on it; "unconfirmed" when only that confirmation is missing. The one condition the invoice's form and its check read
+ * (audit run 2 t3-20: the form said "not needed" while the check still asked for the signature and stamp).
+ */
+export const cooStandIn = (states: boolean, own: boolean, confirmed?: boolean): "stands" | "unconfirmed" | undefined =>
+  !states || !own ? undefined : confirmed ? "stands" : "unconfirmed";
+/** Whether a line's producer is asked for: goods made or packed by someone; a bulk commodity shipped loose (grain, ore)
+ *  has no maker to name (run C7: "Producer not stated: ask the supplier" beside bulk wheat). The supplier's invoice form
+ *  asks its maker wherever the declaration would (audit run 2 t5-08: "ask the supplier" with no box to answer in). */
+export const producerOwed = (s: Pick<Shipment, "bulk">, packages?: number) => !(s.bulk && !packages);
 /** The importer or its broker: who adds a document for a party that won't use its link (procedure.ts addsFor). */
 export const importerSide = (s: Pick<Shipment, "importer" | "broker">, org?: string) => !!org && (org === s.importer || org === s.broker);
 
@@ -1113,7 +1125,16 @@ export const momentPassed = (s: Shipment, m: Milestone | undefined, now: number 
 export const shippedByWords = (it: Pick<ChecklistItem, "dueFrom">, at: string | undefined, passed: boolean, one = false) =>
   at && dueReason(it) === "shipBy" ? msg(one ? "due.shippedBy.one" : "due.shippedBy", { passed: { key: passed ? "yes" : "no" }, dueAt: { date: at } }) : undefined;
 export const rowDueWords = (s: Shipment, it: ChecklistItem, now: number = clock()): Bi | undefined =>
-  isOpen(it) && !dueOf(it) && momentPassed(s, it.due, now) ? catalogued("engine.t1") : dueWords(it);
+  neededNow(s, it, now) ? catalogued("engine.t1") : dueWords(it);
+/** A row still owed with no day of its own whose moment has passed: needed now (rowDueWords says so). */
+export const neededNow = (s: Shipment, it: ChecklistItem, now: number = clock()) => isOpen(it) && !dueOf(it) && momentPassed(s, it.due, now);
+/**
+ * The day a row is due by, as every order of a party's work reads it: its own day, or today where it is needed now. One
+ * day for the lead and the list below it, so the step at the top and the list put the work in the same order (audit run
+ * 2 t3-09: the proforma "Needed now" in the list, led by the bill of lading due on 1 January).
+ */
+export const dueNow = (s: Shipment, it: ChecklistItem, now: number = clock()): string | undefined =>
+  dueOf(it) ?? (neededNow(s, it, now) ? new Date(now).toISOString() : undefined);
 /**
  * What the importer's forwarder is asked for when it books: what it issues that is still open, all but its freight
  * invoice, asked once the goods are loaded (actions.ts askFreight). One rule for every ask and for the new-file wizard's
@@ -2496,7 +2517,7 @@ export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "paper
   if (cooRule && ruleApplies(cooRule, { ...s, invoiceUncertified: true }))
     for (const i of s.checklist.filter((x) => x.type === "INV" && !x.question && !isAsk(x) && !!x.doc)) {
       const d = st.docs[i.doc!], coo = s.checklist.some((x) => x.type === "COO" && x.part === i.part && !x.question && !isAsk(x));
-      if (d && certifiesOrigin(d, s) && !coo && !d.originCertified) checks.push({ key: "invoice-signed", label: checkLabel("invoice-signed"), state: "warn", docs: [d.id],
+      if (d && !coo && cooStandIn(statesOrigin(d), certifiesOrigin(d, s), d.originCertified) === "unconfirmed") checks.push({ key: "invoice-signed", label: checkLabel("invoice-signed"), state: "warn", docs: [d.id],
         detail: renderBi(msg("check.invoiceSigned", { number: { code: d.number || i.key }, coo: { docType: "COO" } }), { s }) });
     }
   // 3c''. a GCC port the transport document says the goods were loaded at, other than where the file says they leave
@@ -4460,6 +4481,9 @@ export const agentIs = (st: Pick<State, "docs" | "orgs">, s: Pick<Shipment, "bl"
 export const agentAtOpening = (mode: Mode, forwarder: string | undefined, country: string | undefined): string | undefined =>
   hasAgent(mode) && forwarder && country === HOME.country ? forwarder : undefined;
 export const UNNAMED_AGENT = "~agent";
+/** A customs broker the file has yet to name: the declaration's acts are a broker's whoever names it (OD-12; audit run
+ * 2 t3-17), never the importer's while none is named */
+export const UNNAMED_BROKER = "~broker";
 /** What the carrier's agent gives the file as the goods arrive: the arrival notice, the delivery order, the papers of a
  * transit or a temporary entry, the master bill under a house bill. */
 export const AGENT_ISSUES: DocType[] = ["ARRIVAL", "DO", "PRE", "TEMP", "MASTER"];

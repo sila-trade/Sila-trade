@@ -1,7 +1,7 @@
 import { HOME } from "./home";
 import { type Bi, lowerFirst, upperFirst } from "../i18n";
 import { modeTerms } from "./mode-words";
-import { BILL_KINDS, COUNTRY, docOn, GCC, originGroup, PAYMENTS, POSTS, transportRowType } from "./catalog";
+import { BILL_KINDS, COUNTRY, docOn, GCC, originGroup, PAYMENTS, postsFrom, transportRowType } from "./catalog";
 import { creditsToDraw, customsConsentDefault, opensOn } from "./policy";
 import { agentAtOpening, agentRoleOf, buildChecklist, fullBanAt, forwarderAsks, goodsOf, packingKept, partnersOf, ruleApplies, rulesAt, standInLines, supplierChoices, issuerOf, UNNAMED_AGENT } from "./engine";
 import { BUYER_INSURANCE, buyerCarries, insuresAtChoice } from "./incoterms";
@@ -206,9 +206,10 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   const barred = fullBanAt([...f.codes.map((hs) => ({ hs })), ...others.flatMap((o) => o.codes.map((hs) => ({ hs, origin: o.origin || otherHome(o) })))],
     { ...(country ? { origin: country } : {}), ...(leaves || country ? { from: leaves || country } : {}), parties: [supplierCountry, ...others.map(otherHome)].filter(Boolean) });
   const mode = f.mode || undefined;
-  const posts = Object.entries(POSTS).filter(([, p]) => p.mode === mode);
+  // (the posts of the mode the goods can come in at from where they leave: a road from Iraq enters at Abdali only)
+  const posts = postsFrom(mode, leaves || country || undefined);
   // a mode with one customs post arrives there; by sea the importer says which port
-  const post = POSTS[f.post]?.mode === mode ? f.post : posts.length === 1 ? posts[0][0] : "";
+  const post = posts.some(([id]) => id === f.post) ? f.post : posts.length === 1 ? posts[0][0] : "";
   const terms = mode ? incotermChoices(mode, mode === "sea" && !!f.bulk, forClient) : [];
   const incoterm = terms.some((t) => t.k === f.incoterm) ? f.incoterm : "";
   // (terms leaving the insurance to the buyer: Sila asks whether it insured the goods; yes asks its insurance document,

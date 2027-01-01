@@ -87,9 +87,9 @@ function dutyOnFilingNow(st: State, s: Shipment): Bi {
 // (who made each line, and its producer: the rules core's, engine.ts, which the duty at stake reads too)
 export { makers, producerOf } from "./engine";
 
-/** Whether a line's producer is asked for: goods made or packed by someone; a bulk commodity shipped loose (grain, ore)
- *  has no maker to name (run C7: "Producer not stated: ask the supplier" beside bulk wheat). */
-export const producerOwed = (s: Pick<Shipment, "bulk">, packages?: number) => !(s.bulk && !packages);
+// (whether a line's producer is asked for: the rules core's, engine.ts, which the invoice's form reads too)
+import { producerOwed } from "./engine";
+export { producerOwed };
 
 /** The groups whose duty-free origin claim fails (its certificate doesn't bear it out): each line of such a group is
  * estimated at the tariff's rate and says so beside it (`claimFails`), as the summary does; a line of the other group keeps its 0%. */

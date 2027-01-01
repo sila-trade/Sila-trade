@@ -67,8 +67,9 @@ describe("marking the goods released", () => {
     COMMANDS.recordRelease(st, owner, OPEN, { on: today, ref: " rel-2026-5531 " });
     expect(file(OPEN).declaration.release).toMatchObject({ on: today, ref: "REL-2026-5531", org: "dhow", by: "p-saud" });
     expect(file(OPEN).events.at(-1)?.action.en).toBe("Marked released by customs, reference REL-2026-5531, not checked against MicroClear");
-    // its finished line names the reference, for the importer and its broker alike
-    expect(step(OPEN, "dhow")).toMatchObject({ tone: "done", title: "Released by customs" });
+    // its finished line names the reference, for the importer and its broker alike (a release recorded: the importer
+    // marked it, not customs; declared.ts releaseHead)
+    expect(step(OPEN, "dhow")).toMatchObject({ tone: "done", title: "Release recorded" });
     expect(String(step(OPEN, "dhow").body)).toMatch(/^You marked it released on .+, customs reference REL-2026-5531, not checked against MicroClear\.$/);
     expect(String(step(OPEN, "mirqab").body)).toMatch(/ marked it released on .+, customs reference REL-2026-5531, not checked against MicroClear\.$/);
   });

@@ -1,8 +1,8 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { billForm, chargesAfterImport, COUNTRY, DOC_GROUPS, transportDocType, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, originGroup, POSTS } from "./catalog";
-import { amendmentWaiting, asksBank } from "./engine";
+import { billForm, chargesAfterImport, COUNTRY, DOC_GROUPS, transportDocType, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, POSTS } from "./catalog";
+import { amendmentWaiting, asksBank, producerOwed } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
 import { afterImportField } from "./goods-words";
@@ -218,9 +218,10 @@ export function docFields(type: DocType): Row[] {
     // (a price carrying costs after import, D rules, CPT and CIP: what it includes after import, where the invoice shows it
     // apart; value.ts afterImport)
     { key: "afterImport", widget: "number", label: () => afterImportField, wide: true, show: (c) => chargesAfterImport(incotermOf(c.value.incoterm || c.s?.incoterm).rule) },
-    // (medical, health and cosmetic products: the Ministry of Health releases them on an invoice naming their maker)
-    // (and goods of a GCC State's national origin: a national invoice names their producer, Customs Instruction 58/2015)
-    text("producerName", ui(ENTRY_UI.makerAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") || originGroup(c.s?.origin.country ?? "") === "gcc" }),
+    // (the goods' maker, wherever the declaration asks for it (engine.ts producerOwed): the Ministry of Health releases
+    // its goods on an invoice naming their maker, a GCC State's national invoice names their producer (Customs
+    // Instruction 58/2015), and the declaration names each line's producer; audit run 2 t5-08)
+    text("producerName", ui(ENTRY_UI.makerAsTheInvoiceNames), { show: (c) => !!c.s && producerOwed(c.s) }),
     // (and its local agent, distributor or licensed branch: MOH Resolution 340/2025 Art. 3(1); audit DOC-009)
     text("agentName", ui(ENTRY_UI.agentAsTheInvoiceNames), { show: (c) => !!c.s?.checklist.some((i) => i.rule === "G-RELREQ") }));
   if (type === "INV" || type === "PROFORMA") add(

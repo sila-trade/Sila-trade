@@ -2,7 +2,7 @@ import { type Carried, termOf } from "./mode-words";
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { DOC, originGroup } from "./catalog";
-import { detailedInvoice, isAsk, packingKept, statesOrigin, suppliersOf } from "./engine";
+import { cooStandIn, detailedInvoice, isAsk, packingKept, statesOrigin, suppliersOf } from "./engine";
 import { ENTRY_UI } from "./entry-ui";
 import { toOrderOffered } from "./entry-rules";
 import { creditOf } from "./bank";
@@ -66,14 +66,14 @@ export function standsInBlock(st: Pick<State, "docs">, s: Shipment, value: Enter
   const lines = value.lines ?? [];
   // (the sender's signature certifies what the invoice states: engine.ts statesOrigin; one added for its supplier is
   // signed by nobody, engine.ts certifiesOrigin)
-  const stated = signed && lines.length > 0 && statesOrigin(value);
+  const standIn = cooStandIn(lines.length > 0 && statesOrigin(value), signed, value.originCertified), stated = standIn === "stands";
   // (what the packing list would hold: each line's packages and weights, and the marks, engine.ts detailedInvoice)
   const weighed = detailedInvoice(value);
   // (why the file needs a packing list whatever the invoice gives)
   const why = value.partial ? "partial" : packingKept(st, s);
   const kept = why ? renderBi(msg("pl.needed", { why: { key: why }, credit: { docType: "LC" } })) : undefined;
   const rows = [
-    ...(origin ? [{ name: DOC.COO.name, needless: stated, says: !signed ? ENTRY_UI.neededAddedForSupplier : stated ? ENTRY_UI.notNeededEveryLineGives : ENTRY_UI.neededUnlessEveryLineAbove, standsIn: signed }] : []),
+    ...(origin ? [{ name: DOC.COO.name, needless: stated, says: !signed ? ENTRY_UI.neededAddedForSupplier : stated ? ENTRY_UI.notNeededEveryLineGives : standIn === "unconfirmed" ? ENTRY_UI.neededUnlessSignedStamped : ENTRY_UI.neededUnlessEveryLineAbove, standsIn: signed }] : []),
     ...(packing ? [{
       name: DOC.PL.name, needless: !kept && weighed, standsIn: !kept,
       says: kept ? fragment(msg("notice.applyRules.2", { note: { text: kept } })) : weighed ? ENTRY_UI.notNeededEveryLineGives2 : ENTRY_UI.neededUnlessEveryLineAbove2,

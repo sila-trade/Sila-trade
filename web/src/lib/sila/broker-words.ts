@@ -1,8 +1,8 @@
-import { countOf, msg, renderBi, fragment, counted, type MsgCtx,  } from "./msg";
+import { countOf, msg, renderBi, fragment, counted, dotted, type MsgCtx,  } from "./msg";
 import type { Bi } from "../i18n";
 import { HOME } from "./home";
 import { itemsNamed } from "./catalog";
-import { agentPartOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseOf, stage } from "./engine";
+import { agentPartOf, beingPrepared, cmpDate, declarationOf, declStage, isActionable, isOpen, owedNow, releaseHead, releaseOf, stage } from "./engine";
 import { docsGoneAway, docsGoneMsg, docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, State } from "./types";
 import { sentBack } from "./rows";
@@ -10,7 +10,7 @@ import { filesAppointmentEnds, openFor } from "./policy";
 import { heldFromBroker } from "./view";
 import { catalogued } from "./catalogued";
 import { clock } from "./env";
-import { workedUntil } from "./stage";
+import { cancellationOf, cancelledBy, workedUntil } from "./stage";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -113,8 +113,13 @@ export const preparedApprovedWords = (prepared: number, approved: number): Bi =>
 /** The broker's next step on a file, in plain words (shown on the desk cards). */
 export function brokerNextStep(s: Shipment, st: State, me: string, now = clock()): { text: Bi; tone: "neutral" | "warn" | "bad" | "ok" | "mark" } {
   const k = stage(s);
+  // (a cancelled file is one line, who cancelled it and when, and asks for nothing: audit run 2 t2-13)
+  const cancelled = cancellationOf(s);
+  if (cancelled) { const by = cancelledBy(st, s)!;
+    const why = (l: "en" | "ar") => cancelled.reason[l].trim().replace(/[.\s]+$/, "");
+    return { text: dotted([renderBi(msg("link.linkClosedWords.2", { at: { date: cancelled.at } }), { st }), renderBi(msg("lead.cancelledBy", { you: { key: by === me ? "yes" : "no" }, by: { org: by }, why: { text: { en: why("en"), ar: why("ar") } } }), { st })]), tone: "neutral" }; }
   const d = declarationOf(s);
-  if (k === "declared") return releaseOf(s) ? { text: catalogued("lead.planOf.476"), tone: "ok" }
+  if (k === "declared") return releaseOf(s) ? { text: catalogued(releaseHead(s)), tone: "ok" }
     : d.tempNo ? { text: renderBi(msg("broker.brokerNextStep.1", { tempNo: { code: `${d.tempNo}` } })), tone: "mark" }
     : { text: catalogued("brokerWords.t7"), tone: "mark" };
   // (the documents gone elsewhere through the banks: nothing to declare, the card says where they went; audit t4-05)

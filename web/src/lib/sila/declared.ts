@@ -33,6 +33,9 @@ export const releaseOf = (s: Pick<Shipment, "declaration">) => s.declaration.rel
 /** The release recorded by customs itself; one the importer or its broker marked is their word, not checked against
  * MicroClear (audit KWF-01). */
 export const releaseByCustoms = (s: Pick<Shipment, "declaration">) => !!s.declaration.release?.customs;
+/** The release's heading, as true as the record: released by customs where customs recorded it, else a release recorded
+ * by whoever marked it (its line names them; audit run 2 t3-02, KWF-01). */
+export const releaseHead = (s: Pick<Shipment, "declaration">) => (releaseByCustoms(s) ? "lead.planOf.476" : "act.afterFiling.releaseRecorded") as "lead.planOf.476" | "act.afterFiling.releaseRecorded";
 /** A release the importer's side marked while the file shows no filing, or an agency's refusal recorded on it: which (audit KWF-01). */
 export function releaseMarkedEarly(s: Pick<Shipment, "declaration" | "after">) {
   const r = s.declaration.release;

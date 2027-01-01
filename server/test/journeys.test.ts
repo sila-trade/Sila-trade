@@ -12,7 +12,7 @@ import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
-import { askedOnly, importerHand, importerSeat, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
+import { UNNAMED_BROKER, askedOnly, importerHand, importerSeat, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
 import { declStage } from "@core/declared";
 import { lineOf, setTariff, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -1995,6 +1995,21 @@ function snapshotOf(where: string) {
   // holds carries its own authorization, signed for it by the importer for that broker, never one given elsewhere
   if (s.broker && s.createdBy === s.importer && s.brokerSigned?.broker !== s.broker)
     problems.push(`${where}: ${nm(s.broker)} holds the file without the importer's authorization signed for this shipment`);
+  // who does a step is the party the trade gives its acts to, never the party chasing an act of a company off Sila (CFR's
+  // bill of lading is the seller's, Incoterms 2020 A4/A6), and a broker's act still open names a broker, one to be named
+  // where the file has none, never the importer alone (OD-12; audit run 2 t3-10, t3-17)
+  for (const [seen, fs] of [["the file", st] as const, [`${nm(s.importer)}'s view`, viewFor(st, s.importer)] as const]) {
+    const fv = fs.shipments.find((x) => x.id === id);
+    if (!fv) continue;
+    const live = stepsNow(fs, fv, now);
+    for (const x of fileSteps(fs, fv, now)) {
+      const open = live.find((l) => l.key === x.key)?.acts.filter((a) => a.state !== "done") ?? [];
+      for (const a of open.filter((a) => a.doer && !x.who.includes(a.doer)))
+        problems.push(`${where}: ${seen} names ${x.who.map(nm).join(", ")} for the ${x.key} step, not ${nm(a.doer!)}, whose ${a.act.id} it is`);
+      if (open.some((a) => a.act.by === "broker" && !a.org) && !x.who.includes(UNNAMED_BROKER))
+        problems.push(`${where}: ${seen} gives the ${x.key} step to ${x.who.map(nm).join(", ")}, though its broker's acts wait for a broker to be named`);
+    }
+  }
   // one item per document, and each its own key: a document is sent to, read from and checked by its key, so two items
   // under one key answer each other (the Arab certificate of origin landing on the GCC's; engine.ts askedDoc, audit 4 RL-02)
   for (const k of new Set(s.checklist.map((i) => i.key))) {

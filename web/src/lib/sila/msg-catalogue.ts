@@ -452,7 +452,7 @@ export const MESSAGES = {
   "checkLaw.cooCountry": { en: "A {coo} is issued in the country the goods are from, or in the country they are shipped from", ar: "تصدر {coo} في بلد منشأ البضاعة أو في البلد الذي تُشحن منه", p: { coo: "docType" } },
   "check.namedPort": { en: "The {doc} loaded the goods at {has}; the terms {terms} name {want} as where they are loaded", ar: "شحن {doc} البضاعة في {has}، وتسمي شروط التسليم {terms} {want} مكاناً لشحنها", p: { doc: "docType", has: "text", terms: "code", want: "text" } },
   // (a step with an agency the importer takes before the goods ship, no document answering it: audit 228 KRG-10)
-  "lead.importerStep": { en: "Before the goods ship, with {body}: {what}", ar: "قبل شحن البضاعة، لدى {body}: {what}", p: { body: "text", what: "text" } },
+  "lead.importerStep": { en: "With {body}: {what}", ar: "لدى {body}: {what}", p: { body: "text", what: "text" }, note: "One step the importer takes with an agency before the goods ship, under its own heading (trade-ui.ts T_NEXT_STEP_UI.beforeShipping)." },
   "lead.manifestFix.title": { en: "Mark the manifest and its correction", ar: "سجّلوا بيان الحمولة وتصحيحه" },
   "rule.manifestFiled": { en: "The manifest is probably filed already: the carrier's agent corrects or cancels it as customs' procedure sets (Customs Instruction 25/2021), and justifies to customs any difference in packages or weight from it (Common Customs Law Arts. 33-34){fix, select, none {} filed {. Manifest filed: {ref}} other {. Manifest correction {fix, select, requested {asked} other {accepted}}: {ref}}}", ar: "يُرجَّح أن بيان الحمولة قُدّم: يصحّحه الوكيل الملاحي أو يلغيه وفق إجراءات الجمارك (التعليمات الجمركية 25/2021)، ويبرّر أمام الجمارك أي اختلاف عنه في عدد الطرود أو الوزن (المادتان 33 و34 من قانون الجمارك الموحد){fix, select, none {} filed {. بيان الحمولة مقدَّم: {ref}} other {. تصحيح بيان الحمولة {fix, select, requested {مطلوب} other {مقبول}}: {ref}}}", p: { fix: "key", ref: "code" } },
   "lead.gaming.title": { en: "Say what the gaming machines or chips are for", ar: "اذكروا الغرض من أجهزة الألعاب أو الفيش" },
@@ -908,7 +908,7 @@ export const MESSAGES = {
   "lead.planOf.214": { en: "Record it handed in", ar: "سجّلوا تسليمه" },
   "lead.planOf.215": { en: "{name} sent the original bills{courier, select, none {} other { by {courier}}} on {day}.", ar: "أرسل {name} أصول سند الشحن{courier, select, none {} other { عبر {courier}}} في {day}.", p: { name: "org", day: "date", courier: "code" } },
   "lead.planOf.216": { en: "{name} sends the original bills by courier.", ar: "يرسل {name} أصول سند الشحن بالبريد السريع.", p: { name: "org" } },
-  "lead.planOf.219": { en: "{agent} delivered the goods against {bank} shipping guarantee {ref}. {where} Once they reach you, record them, then hand one in to {agent}, {endorsed}, so that the guarantee goes back to the bank.", ar: "سلّم {agent} البضاعة مقابل الضمان الملاحي {ref} من {bank}. {where} بعد وصولها إليكم سجّلوها، ثم سلّموا أحدها إلى {agent} {endorsed} ليُعاد الضمان إلى البنك.", p: { endorsed: "msg", agent: "org", bank: "org", ref: "code", where: "msg" } },
+  "lead.planOf.219": { en: "{done, select, yes {{agent} delivered the goods against {bank} shipping guarantee {ref}.} other {{agent} issues the {order} against {bank} shipping guarantee {ref}.}} {where} Once they reach you, record them, then hand one in to {agent}, {endorsed}, so that the guarantee goes back to the bank.", ar: "{done, select, yes {سلّم {agent} البضاعة مقابل الضمان الملاحي {ref} من {bank}.} other {يُصدر {agent} {order} مقابل الضمان الملاحي {ref} من {bank}.}} {where} بعد وصولها إليكم سجّلوها، ثم سلّموا أحدها إلى {agent} {endorsed} ليُعاد الضمان إلى البنك.", p: { endorsed: "msg", agent: "org", bank: "org", ref: "code", where: "msg", done: "key", order: "docType" } },
   "lead.planOf.220": { en: "Record them received", ar: "سجّلوا استلامها" },
   "lead.planOf.222": { en: "The bank cancels it once it is back, and its liability under it ends. Record that you returned it.", ar: "ويلغيه البنك عند إعادته إليه فتنتهي مسؤوليته عنه. سجّلوا أنكم أعدتموه." },
   "lead.planOf.223": { en: "Record it returned", ar: "سجّلوا إعادته" },
@@ -969,6 +969,7 @@ export const MESSAGES = {
   "lead.planOf.451": { en: "Your part on this file is done", ar: "انتهى دوركم في هذا الملف" },
   "lead.planOf.453": { en: "Waiting for {anOriginal}", ar: "بانتظار {anOriginal}", p: { anOriginal: "msg" } },
   "lead.planOf.454": { en: "The bank has released the original bills: when {imp} hands in the endorsed original, give the guarantee back to it and record it.", ar: "وقد أفرج البنك عن أصول سند الشحن: حين يسلّمكم المستورد {imp} الأصل المظهّر، أعيدوا إليه الضمان وسجّلوا ذلك.", p: { imp: "org" } },
+  "lead.guaranteeOriginals": { en: "{at, select, importer {{imp} holds the original bills: when it hands one in, endorsed, give the guarantee back to it and record it.} other {The original bills come to {imp} from the seller: once it hands one in, endorsed, you give the guarantee back to it.}}", ar: "{at, select, importer {أصول سند الشحن لدى المستورد {imp}: حين يسلّمكم أحدها مظهّراً، أعيدوا إليه الضمان وسجّلوا ذلك.} other {تصل أصول سند الشحن إلى المستورد {imp} من البائع، وحين يسلّمكم أحدها مظهّراً تعيدون إليه الضمان.}}", p: { imp: "org", at: "key" }, note: "The carrier's agent holding a shipping guarantee on a file whose originals don't go through a bank." },
   "lead.planOf.455": { en: "Once the bank releases the original bills, {imp} hands one in, endorsed, and you give the guarantee back to it.", ar: "بعد أن يفرج البنك عن أصول سند الشحن، يسلّمكم المستورد {imp} أحدها مظهّراً، فتعيدون إليه الضمان.", p: { imp: "org" } },
   "lead.planOf.456": { en: "Record the original taken", ar: "سجّلوا تسلّم الأصل" },
   "lead.planOf.457": { en: "{part2} was handed in", ar: "سُلّم {part2}", p: { part2: "msg" } },
@@ -4095,6 +4096,7 @@ export const MESSAGES = {
   // ---------------------------------------------------------------- file-page.ts, more as it says each
   "filePage.amendmentBlock.1": { en: "{was} → {now}", ar: "{was} ← {now}", p: { was: "text", now: "text" } },
   "filePage.rowNotes.asked": { en: "{n} asked for it.", ar: "طلبه {n}.", p: { n: "org" } },
+  "filePage.unnamedBroker": { en: "a customs broker", ar: "مخلّص جمركي", note: "A broker the file has yet to name, in the line of who does a step." },
   "filePage.guideBy.1": { en: "By {l}", ar: "المسؤول: {l}", p: { l: "text" }, note: "Its values are the catalogue's own words or data (names, references, terms, a clause said elsewhere), placed as they are: it picks no word by them." },
   "part.together": { en: "{a} {b}", ar: "{a} {b}", p: { a: "text", b: "text" }, note: "Two parts said one after the other, a space between (msg.ts together): a heading and its line, a status and what qualifies it; each the catalogue's own words." },
 
@@ -6377,7 +6379,7 @@ export const MESSAGES = {
   "refuse.notBySea": { en: "Only a shipment by sea has a {bl}", ar: "لا {bl} إلا للشحن البحري", p: { bl: "docType" } },
   "refuse.telexBanks": { en: "A {telex} is for a paper {bl} no bank holds title through: not under a {lc} or a collection", ar: "{telex} ل{bl} ورقي لا يحمله بنك: لا بموجب {lc} أو تحصيل", p: { telex: "docType", bl: "docType", lc: "docType" } },
   "refuse.postMode": { en: "That post doesn't take goods arriving that way: pick one for how they travel", ar: "لا يستقبل هذا المنفذ البضاعة الواصلة بهذه الطريقة: اختاروا منفذاً يناسب وسيلة النقل" },
-  "refuse.postBorder": { en: "Goods by road from there come in at another border", ar: "تدخل البضاعة براً من هناك من منفذ آخر" },
+  "refuse.postBorder": { en: "Pick another customs post: goods by road from there come in at another border", ar: "اختاروا منفذاً آخر: تدخل البضاعة براً من هناك من منفذ آخر", note: "The border post the form offers only for where the goods leave from (catalog.ts postsFrom); this refusal names the field (audit run 2 t5-07)." },
   "refuse.importerArranges": { en: "Only the importer leaves the clearance to another party", ar: "لا يترك التخليصَ لطرف آخر إلا المستورد" },
   "refuse.hasBroker": { en: "The shipment has its broker: the clearance isn't left to another party", ar: "للشحنة مخلّصها: لا يُترك التخليص لطرف آخر" },
   "refuse.noCreditToDraw": { en: "Pick a {lc} on one of your files to this supplier that allows partial shipments and hasn't expired", ar: "اختاروا ملفاً لهذا المورد فيه {lc} يجيز الشحن الجزئي ولم تنتهِ صلاحيته", p: { lc: "docType" } },

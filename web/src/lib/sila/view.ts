@@ -1,3 +1,4 @@
+import { isCancelled } from "./stage";
 import { currentDocs, docsOn } from "./rows";
 import type { Bi } from "../i18n";
 import { msg, renderBi } from "./msg";
@@ -37,12 +38,12 @@ type St = Pick<State, "docs" | "orgs" | "mandates">;
  * recordClient): its broker runs its files, and Sila sends it nothing.
  */
 export const clientOffSila = (st: Pick<State, "orgs" | "mandates">, org: string) =>
-  !!st.orgs[org] && !st.orgs[org].member && st.orgs[org].kind === "trading" && st.mandates.some((m) => m.importer === org && m.outside && m.state === "active");
+  !!st.orgs[org] && !st.orgs[org].member && st.orgs[org].kind === "trading" && (st.mandates ?? []).some((m) => m.importer === org && m.outside && m.state === "active");
 /** What a brokerage recorded of a client off Sila (recordClient): its own record, one per broker (audit run 2 t2-02). */
 export const brokerRecord = (st: Pick<State, "mandates">, importer: string, broker: string) =>
-  st.mandates.find((m) => m.importer === importer && m.broker === broker && m.outside && m.state !== "ended")?.record;
+  (st.mandates ?? []).find((m) => m.importer === importer && m.broker === broker && m.outside && m.state !== "ended")?.record;
 export const inForce = (st: Pick<State, "mandates">, importer: string, broker: string) =>
-  st.mandates.some((m) => m.importer === importer && m.broker === broker && m.state === "active");
+  (st.mandates ?? []).some((m) => m.importer === importer && m.broker === broker && m.state === "active");
 /**
  * The file's broker of record: appointed by its importer and still appointed, or, on a file it declared, the broker that
  * declared it whatever its appointment since. The declaration is its act, and the release and customs' questions on it
@@ -202,6 +203,8 @@ export { currentDocs, docsOn };
  */
 export function openByIssuer(st: Pick<State, "docs" | "orgs">, s: Shipment, me: string): { owner: string; who?: Bi; items: ChecklistItem[] }[] {
   const by = new Map<string, ChecklistItem[]>();
+  // (a cancelled file asks nothing of anyone: its rows still open are no one's to send; audit run 2 t2-13)
+  if (isCancelled(s)) return [];
   for (const i of s.checklist.filter(isOpen)) by.set(issuerOf(s, i), [...(by.get(issuerOf(s, i)) ?? []), i]);
   return [...by].sort(([a], [b]) => Number(b === me) - Number(a === me)).map(([owner, items]) => ({ owner, items, ...(owner === UNNAMED_AGENT ? { who: agentRoleOf(st, s) } : {}) }));
 }

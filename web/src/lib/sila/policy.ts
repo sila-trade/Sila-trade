@@ -16,7 +16,7 @@ import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification, Ws } from "./types";
 import { customsDeclined } from "./declared";
 import { financeable, importerItself, OUTSIDE_BANKS, throughBanks } from "./types";
-import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
+import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
 import { brokerAskedOn, brokerAwaited, clearanceNaming, namedBroker, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
@@ -834,15 +834,30 @@ export const canShare = (st: St, a: Actor, s: Shipment) =>
  * and the agencies, where the importer consented in the appointment to the broker sharing with customs.
  */
 export function releaseTargets(st: St, a: Actor, s: Shipment): string[] {
-  if (!isLive(s) || !person(st, a)) return [];
+  return person(st, a) ? releaseTargetsOf(st, a.org, s) : [];
+}
+/** The same for a company, whoever of it sends (view.ts sendOnNow asks it for the file's importer hand). */
+export function releaseTargetsOf(st: St, org: string, s: Shipment): string[] {
+  const a = { org };
+  if (!isLive(s)) return [];
   const agencies = Object.values(st.orgs).filter((o) => o.kind === "agency" && forAgency(st as State, s, o)).map((o) => o.id);
   // the importer sends on to the parties on its file (never the credit, which its bank issues to the beneficiary's), its
   // bank among them for a new version of what it sent it (view.ts needsDoc: a bank uses nothing else from the release)
   // customs and the agencies the file hasn't reached yet: customs from the commercial set, an agency from its milestone (view.ts getsLater)
   if (importerSeat(s, a.org)) return [...new Set([s.broker, s.exporter, s.forwarder, s.agent, s.line, s.bank, CUSTOMS, ...agencies])].filter((o): o is string => !!o && !importerSeat(s, o) && !!st.orgs[o] && !getsLater(st, s, o));
-  if (a.org === s.broker && canShare(st, a, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !getsLater(st, s, o));
+  if (a.org === s.broker && canShare(st, a as Actor, s)) return [CUSTOMS, ...agencies].filter((o) => !!st.orgs[o] && !getsLater(st, s, o));
   return [];
 }
+/**
+ * What `org` can send on now, each document to the parties it reaches that use it and don't have it yet: one answer for
+ * the act that opens, its rule, the lead's button and the list it opens on (audit run 2 t3-03: "Send a document" opened
+ * on an empty list, the lead asking whether anyone could be sent to, the list what anyone still needed).
+ */
+export function sendOnNow(st: St, s: Shipment, org: string): { doc: string; to: string[] }[] {
+  const targets = releaseTargetsOf(st, org, s);
+  return (releasePlan(st, s)?.plan ?? []).map((x) => ({ doc: x.doc, to: x.to.filter((o) => targets.includes(o) && needsDoc(st, s, o, x.doc) && !seesDoc(st, s, o, x.doc)) })).filter((x) => x.to.length);
+}
+
 /**
  * A new version of a document a company added to a file beyond its checklist: the company that added it, on a live
  * file, replacing the latest version (a checklist item's document is corrected through its item instead).
@@ -1218,6 +1233,10 @@ const bankReleaseDue = (st: Pick<State, "docs"> & Partial<Pick<State, "bankSets"
   if (s.billKind === "ebl" || !s.checklist.some((i) => TRANSPORT_TYPES.includes(i.type) && docIn(i))) return false;
   const w = docsWithBank({ bankSets: st.bankSets ?? [] }, s);
   if (!w || w.bank !== s.bank || w.ended) return false;
+  // (the credit being amended: its documents wait on the amendment, asked of the bank or issued and not yet answered by
+  // the seller, so nothing is settled under it meanwhile (UCP 600 Art. 10); audit run 2 t4-04, "Settle with the bank"
+  // while the amendment was asked)
+  if (s.payment === "lc" && (s.checklist.some((i) => i.type === "LC" && !!amendmentAsked(i)) || !!amendmentWaiting(st, s))) return false;
   // a set the bank has acted on is released only where its next act may be the release: refused under the credit and
   // not honoured, it is returned, never released (UCP 600 Art. 16; bank.ts nextActs; manual run E5 offered "Record its
   // release" once the importer had declined to waive)

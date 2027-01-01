@@ -158,6 +158,7 @@ export const T_NEXT_STEP_UI = {
   customsAndTheAgencies: b("Customs and the agencies", "الجمارك والجهات"),
   customs: b("Customs", "الجمارك"),
   alsoWaiting: b("Also waiting", "بانتظار أيضاً"),
+  beforeShipping: b("Before the goods ship", "قبل شحن البضاعة"),
   confirm: b("Confirm", "تأكيد"),
   nextStep: b("Next step", "الخطوة التالية"),
   sendThemOnAutomaticallyAs: b("Send them on automatically as they come in", "أرسلوها تلقائياً عند وصولها"),

@@ -141,8 +141,9 @@ describe("marking the goods released", () => {
     expect(step("mirqab")).toMatchObject({ tone: "done", title: "Filed in the customs system" });
     expect(step("mirqab").primary?.kind).not.toBe("released");
     COMMANDS.recordRelease(st, owner, OPEN);
-    expect(step("mirqab")).toMatchObject({ tone: "done", title: "Released by customs" });
-    expect(step("dhow")).toMatchObject({ tone: "done", title: "Released by customs" });
+    // (marked by the importer, not customs: a release recorded, its line names who; declared.ts releaseHead)
+    expect(step("mirqab")).toMatchObject({ tone: "done", title: "Release recorded" });
+    expect(step("dhow")).toMatchObject({ tone: "done", title: "Release recorded" });
   });
 
   it("is recorded straight after the approval, with no filing number recorded (the owner, OD-08; PRC-01 undone)", () => {

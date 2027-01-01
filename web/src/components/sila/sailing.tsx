@@ -2,7 +2,7 @@
 import { kwDay, kwStart } from "@/lib/format";
 import { billOn, hasAgent } from "@/lib/sila/catalog";
 import { agentFieldFor, departedField } from "@/lib/sila/mode-words";
-import { addDays, DAY, houseBillExpected } from "@/lib/sila/engine";
+import { addDays, DAY } from "@/lib/sila/engine";
 export { readContainers } from "@/lib/sila/engine";
 import type { NewParty } from "@/lib/sila/actions";
 import type { Me } from "@/lib/sila/me";
@@ -12,7 +12,7 @@ import { cx, field, label, Select } from "../ui";
 import { useSay, useTx } from "./bits";
 import { RequiredNote, required } from "./entry";
 import { HOME } from "@/lib/sila/home";
-import { agentsFor } from "@/lib/sila/carrier";
+import { agentsFor, houseBillFor } from "@/lib/sila/carrier";
 import { containersAsOnWords } from "@/lib/sila/file-words";
 import { T_SAILING_UI } from "@/lib/sila/trade-ui";
 import { UI } from "@/lib/sila/ui-words";
@@ -76,7 +76,7 @@ export function SailingFields({ s, me, value, onChange, containers = true, issue
       )}
       {hasAgent(s.mode) && !s.agent && (
         <div className="sm:col-span-2">
-          <AgentPicker id="sail-agent" mode={s.mode} s={s} issuer={issuer} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s, houseBillExpected(me.st, s)))} />
+          <AgentPicker id="sail-agent" mode={s.mode} s={s} issuer={issuer} value={value.agent} onChange={(agent) => onChange({ ...value, agent })} st={me.st} title={((f) => tx(f.en, f.ar))(agentFieldFor(s, houseBillFor(me.st, s, issuer)))} />
         </div>
       )}
     </div>

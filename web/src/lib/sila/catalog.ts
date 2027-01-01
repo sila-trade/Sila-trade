@@ -352,6 +352,10 @@ export function postTakes(post: (typeof POSTS)[string], from: string): boolean {
   const via = GCC.includes(from) && from !== "KW" ? "SA" : from;
   return !post.faces || !Object.values(POSTS).some((x) => x.faces === via) || post.faces === via;
 }
+/** The posts goods of a mode come in at from where they leave (every one of the mode while that isn't known): the one
+ * list every form picks from, so none offers a border the goods can't cross (audit run 2 t5-07). */
+export const postsFrom = (mode: string | undefined, from?: string) =>
+  Object.entries(POSTS).filter(([, p]) => p.mode === mode && (!from || postTakes(p, from)));
 // (the words a place's name carries beside its own: "Shuaiba", "SHUAIBA PORT, KUWAIT" and "ميناء الشعيبة" are one port)
 const PLACE_NOISE = /\b(?:port|airport|international|intl|border|post|crossing|terminal|state|of|the|kuwait)\b|ميناء|مطار|منفذ|الدولي|دولة|الكويت|[^\p{L}]/giu;
 const placeWord = (x: string) => x.normalize("NFKC").toLowerCase().replace(PLACE_NOISE, "");

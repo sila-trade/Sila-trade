@@ -6,11 +6,11 @@ import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, presentBy, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { kwDay } from "../../format";
 import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
-import { byDue, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
-import { importerSeat, AGENT_ISSUES, dueOf, rowSender, importerHand, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL, servedOut } from "../engine";
+import { byDueAt, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
+import { importerSeat, AGENT_ISSUES, dueNow, rowSender, importerHand, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL, servedOut } from "../engine";
 import { requestOpen } from "../rows";
 import { releasePlan } from "../view";
-import { atCustoms, bankJoined, bankSettlesOutside } from "../policy";
+import { atCustoms, bankJoined, bankSettlesOutside, sendOnNow } from "../policy";
 import { CUSTOMS, isGov } from "../gov";
 import { choicesOf, holds, ORDERS } from "./flows";
 import { eblToAmend, observe, paperToBank } from "./trace";
@@ -74,6 +74,9 @@ export type Act = {
    * order collected, the declaration prepared). A
    * brokerage newly asked hears of the shipment from its own acts (broker.accept, broker.join). */
   quietOpen?: true;
+  /** A liability its doer ends, said under whatever leads until it is done: the shipping guarantee back to its bank once
+   * the original bill is handed in (the owner, 1 January; audit run 2 t3-08). */
+  owed?: true;
   /** Quiet on opening for a company on Sila only: one working from its request link has no page to read the act on, so
    * it is e-mailed as the act opens (audit R3-1-016). */
   tellsByLink?: true;
@@ -308,7 +311,7 @@ export const ACTS: Act[] = [
       return s.checklist.some((i) => i.held && i.state !== "needs_correction") || !to?.length || to.some((o) => !isGov(st, o)); },
     // (none once the collection ended unpaid or unaccepted, its documents back with the seller (URC 522 Art. 26): the
     // goods aren't the importer's to clear; run C25, "Send the documents on" over documents returned unaccepted)
-    stage: "declaration", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !overOn(st, s) && !!releasePlan({ docs: st.docs, orgs: st.orgs, mandates: st.mandates ?? [] }, s)?.plan.length },
+    stage: "declaration", done: "docs:sent-on", entry: [], if: (st, s) => !!st.orgs && !overOn(st, s) && sendOnNow(st as never, s, importerHand(s)).length > 0 },
   { id: "documents.release", fromRow: true, quietOpen: true, name: catalogued("workflowActs.t27"), source: "UCP 600 Art. 16; URC 522 Art. 7",
     by: "bank", asks: "importer", tells: ["supplier"], stage: "payment", done: "bank:released|bank:accepted", exit: ["importer:refused", "bank:returned", "bank:delivered"], when: { payment: BANKS }, if: (st, s) => !eblToBanks(st, s) },
   // (refused: the documents unpaid, the draft not accepted, or the accepted draft unpaid at maturity, the bank records it
@@ -360,7 +363,7 @@ export const ACTS: Act[] = [
   // there and its liability under it ends (bills.ts guaranteeStage; policy.ts canReturnGuarantee, canCancelGuarantee)
   { id: "guarantee.handIn", tells: ["bank"], name: renderBi(msg("workflowActs.n5", { d: { docType: "BL" } })), source: "The carriers' practice: a shipping guarantee (letter of indemnity) stands until an original bill is handed in",
     by: "importer", asks: "agent", stage: "arrival", done: "guarantee:handedIn", entry: [], due: ["guarantee:free"], outside: true, recorded: true, fromRow: true, if: (_st, s) => !!guaranteeOf(s) },
-  { id: "guarantee.toBank", afterCancel: true, fromRow: true, quietOpen: true, name: catalogued("workflowActs.t40"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
+  { id: "guarantee.toBank", afterCancel: true, fromRow: true, quietOpen: true, owed: true, name: catalogued("workflowActs.t40"), source: "The banks' practice: the guarantee returned to its issuer, cancelled",
     by: "importer", stage: "arrival", done: "guarantee:returned", entry: [], due: ["guarantee:handedIn"], outside: true, if: (_st, s) => !!guaranteeOf(s) },
   { id: "guarantee.cancel", afterCancel: true, fromRow: true, quietOpen: true, name: catalogued("workflowActs.t41"), source: "The banks' practice: its liability under the guarantee ends once it is back",
     by: "bank", who: (_st, s) => guaranteeBank(s), stage: "arrival", done: "guarantee:cancelled", entry: [], due: ["guarantee:returned"],
@@ -534,7 +537,9 @@ function rowEvents(s: Shipment, i: ChecklistItem): string[] {
  * collects the delivery order from an agent not on Sila, and uploads it). */
 // (unseen: what a company's act waits on that the reader's view doesn't hold, a document of the same company's it doesn't
 // read, as the supplier's proforma before its invoice to the broker)
-export type ActNow = { act: Act; org?: string; row?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true; unseen?: string };
+/** `doer`: the company the trade gives the act to, where it works off Sila and the act passed to whoever asked for it
+ * (`org`, who chases it): the step list names the doer, never the party chasing it (audit run 2 t3-10) */
+export type ActNow = { act: Act; org?: string; doer?: string; row?: string; state: "done" | "open" | "waiting"; on: string[]; offline?: true; unseen?: string };
 /** The acts on a file, with the events that have happened on it. */
 /** `before`: what must happen before an event by the trade's order, from the orders that hold on the file read once for
  * all its acts (a file's choices, its Incoterms rule among them, parsed again at every step of the waiting tree made a
@@ -777,7 +782,7 @@ function actsNowOf(all: Pick<State, "requests" | "notices" | "bankSets" | "docs"
     // it after all (URC 522 Art. 26; audit ws3-16: "Send the import permit" and "Approve the declaration" led after it))
     const over = has(ev, "collection:over") && !(holdReleased(s) && !holdReleased(s)!.to) && !act.afterCancel && (act.by === "importer" || act.by === "broker") && ["papers", "approvals", "asked", "declaration", "arrival"].includes(act.stage);
     const ended = !done && ((has(ev, "cancelled") && !act.afterCancel) || over || (!!by && !!st.orgs[by]?.removed && !(asker && !act.stays)));
-    return { act, org: off && asker && !act.stays ? asker : by, row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined || ended ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
+    return { act, org: off && asker && !act.stays ? asker : by, ...(off && asker && !act.stays && by ? { doer: by } : {}), row: row?.key, state: done ? "done" as const : (on.length && !early && !back) || declined || ended ? "waiting" as const : "open" as const, on: waits, ...((off && asker) || act.outside ? { offline: true as const } : {}) };
   }).filter((a) => a.state === "done" || !a.act.exit?.some((e) => has(ev, e)));
   return Object.assign(list, { events: ev, before: beforeAct });
 }
@@ -792,7 +797,7 @@ export function actsSeenBy(st: Pick<State, "requests" | "notices" | "bankSets" |
   // (what a view carries is the file's own records alone, the same read whole or a file at a time: never an event worked
   // out from the viewer's own notices, which a file read alone doesn't load; no act waits on it. CI release run 399, the
   // broker's file merged against its whole read)
-  return { events: [...acts.events ?? []].filter((e) => !VIEWER_EVENTS.includes(e)), acts: acts.map((a) => ({ id: a.act.id, ...(a.act.deal ? { deal: a.act.deal } : {}), ...(a.row ? { row: a.row } : {}), ...(a.org && knows(a.org, a.act) ? { org: a.org } : {}), state: a.state, on: a.on, ...(a.offline ? { offline: true as const } : {}) })) };
+  return { events: [...acts.events ?? []].filter((e) => !VIEWER_EVENTS.includes(e)), acts: acts.map((a) => ({ id: a.act.id, ...(a.act.deal ? { deal: a.act.deal } : {}), ...(a.row ? { row: a.row } : {}), ...(a.org && knows(a.org, a.act) ? { org: a.org } : {}), ...(a.doer && knows(a.doer, a.act) ? { doer: a.doer } : {}), state: a.state, on: a.on, ...(a.offline ? { offline: true as const } : {}) })) };
 }
 /** Events worked out from what a viewer's own lists hold (its notices), not the file's records. */
 const VIEWER_EVENTS = ["told:ready"];
@@ -803,7 +808,7 @@ export const MONEY_STAGES: StepKey[] = ["credit", "advance", "payment"];
 function fromSeen(s: Shipment, seen: ActsSeen): Acts {
   const table = new Map([...ACTS, ...docActs(s)].map((a) => [a.id, a]));
   const deals = dealActs(s);
-  const list: ActNow[] = seen.acts.flatMap((x) => { const act = x.deal ? deals.find((a) => a.id === x.id && a.deal === x.deal) : table.get(x.id); return act ? [{ act, ...(x.org ? { org: x.org } : {}), ...(x.row ? { row: x.row } : {}), state: x.state, on: x.on, ...(x.offline ? { offline: true as const } : {}) }] : []; });
+  const list: ActNow[] = seen.acts.flatMap((x) => { const act = x.deal ? deals.find((a) => a.id === x.id && a.deal === x.deal) : table.get(x.id); return act ? [{ act, ...(x.org ? { org: x.org } : {}), ...(x.doer ? { doer: x.doer } : {}), ...(x.row ? { row: x.row } : {}), state: x.state, on: x.on, ...(x.offline ? { offline: true as const } : {}) }] : []; });
   return Object.assign(list, { events: new Set(seen.events), before: beforeOn(s) });
 }
 
@@ -907,7 +912,8 @@ function leadOf(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "
   // (a file opened once the goods had shipped: its proforma is for the record, after what the shipment needs)
   // (a document overdue first, whatever else is open: the importer's permit past its day before recording the bills in;
   // manual run 7, M105)
-  const due = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, at = row ? dueOf(row) : undefined;
+  // (a row needed now is due today, as the list says it: engine.ts dueNow, audit run 2 t3-09)
+  const due = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, at = row ? dueNow(s, row, now) : undefined;
     // (a document customs or an agency asked for leads the party's documents: it holds the file's review; manual run M5)
     return !row ? "1" : fromQuestion(row) ? "0" : row.type === "PROFORMA" && openedShipped(s) ? "4" : at && Date.parse(at) < now ? `0${at}` : at ? `2${at}` : "3"; };
   // (a fix first: something on the file is wrong, as the goods consigned to a bank that declined them)
@@ -916,7 +922,7 @@ function leadOf(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "
   const timed = (a: ActNow) => a.on.some((e) => !!TIMES[e]);
   // (documents due alike in the trade's order: the commercial invoice before the packing list; invoice-first, SF-26-01052)
   const rowOrder = (x: ActNow, y: ActNow) => { const a = x.row ? s.checklist.find((i) => i.key === x.row) : undefined, b = y.row ? s.checklist.find((i) => i.key === y.row) : undefined;
-    return a && b ? byDue(a, b) : 0; };
+    return a && b ? byDueAt(s, now)(a, b) : 0; };
   // (a document sent back to it is a fix too: correcting it comes before what it sends anew; owner-answers 9)
   const fixes = (a: ActNow) => !!a.act.fix || (!!a.row && sentBack(s.checklist.find((i) => i.key === a.row)));
   const open = mine.filter((a) => a.state === "open").sort((x, y) => Number(!fixes(x)) - Number(!fixes(y)) || Number(timed(x)) - Number(timed(y)) || Number(!!x.offline) - Number(!!y.offline) || due(x).localeCompare(due(y)) || rowOrder(x, y))[0];

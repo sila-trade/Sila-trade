@@ -2,7 +2,7 @@ import { fragment, msg, renderBi, together, type Msg } from "./msg";
 import { type Bi, listIn } from "../i18n";
 import { homeAt, kwDay } from "../format";
 import { triggerText } from "./regulation/words";
-import { AGENT_ISSUES, cmpDate, declarationOf, dueOf, fromFiling, orderOf } from "./engine";
+import { AGENT_ISSUES, cmpDate, declarationOf, dueNow, dueOf, fromFiling, orderOf } from "./engine";
 import { agencyNames, agencyRef } from "./tariff";
 import { CARRIAGE_TYPES, GOODS, PERMIT_DOCS, TRANSPORT_ITEMS } from "./catalog";
 import { paperBills } from "./paper-bills";
@@ -30,7 +30,7 @@ export type Step = { key: StepKey; who: string[]; items: ChecklistItem[]; state:
 /** A step as the file's dates and the trade's order place it (stepsOf): where it stands is the act table's, who does it
  * too (workflow/act-plan.ts stepsFromActs); consolidation phase 6. */
 export type DatedStep = Omit<Step, "who">;
-export { UNNAMED_AGENT } from "./engine";
+export { UNNAMED_AGENT, UNNAMED_BROKER } from "./engine";
 
 /** the broker's appointment (the company's own papers are its account's, not a file's) */
 const PAPERS: DocType[] = ["MANDATE"];
@@ -134,6 +134,10 @@ export const stepRank = (i: Pick<ChecklistItem, "type"> & Partial<Pick<Checklist
  * (manual run 6, M84).
  */
 export const byDue = (a: ChecklistItem, b: ChecklistItem) => cmpDate(dueOf(a), dueOf(b)) || stepRank(a) - stepRank(b) || Number(b.type === "INV") - Number(a.type === "INV");
+/** The same on a file at a moment: a row needed now is due today (engine.ts dueNow), the order a party's lead and its
+ * lists both read. */
+export const byDueAt = (s: Shipment, now: number) => (a: ChecklistItem, b: ChecklistItem) =>
+  cmpDate(dueNow(s, a, now), dueNow(s, b, now)) || stepRank(a) - stepRank(b) || Number(b.type === "INV") - Number(a.type === "INV");
 /**
  * Under a credit or paid in advance, the permits the goods need before they ship: the importer gets them, with the
  * seller's proforma, before it asks its bank for the credit or sends the money.

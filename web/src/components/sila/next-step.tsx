@@ -14,8 +14,8 @@ import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { ReleaseModal } from "./release";
 import { AnswerGaming, AnswerReturn, AnswerStop, AnswerVehicleException, MarkManifestFix } from "./stop";
 import { InstructGoods } from "./bank-acts";
-import { autoGov, autoRoute, invoiceIn, needsDoc, releasePlan } from "@/lib/sila/view";
-import { canNameBroker, canSetDistribution, releaseTargets } from "@/lib/sila/policy";
+import { autoGov, autoRoute, invoiceIn } from "@/lib/sila/view";
+import { canNameBroker, canSetDistribution, releaseTargets, sendOnNow } from "@/lib/sila/policy";
 import { NameBank, RecordBankRelease, RecordGuarantee, ReturnGuarantee } from "./bank-space";
 import { NameSupplier } from "./name-supplier";
 import { NameBroker } from "./name-broker";
@@ -153,6 +153,13 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
               {plan.also.map((x) => <li key={x} className="flex items-start gap-1.5"><Hourglass className="mt-px size-3.5 shrink-0 text-faint" aria-hidden />{x}</li>)}
             </ul>
           ) : null}
+          {/* the importer's own steps with the agencies before shipment: a step of their own, not lines of the lead (t7-07) */}
+          {plan.before?.length ? (
+            <div className="mt-3 border-t border-line pt-2.5">
+              <h3 className="text-[13px] font-semibold text-fg">{say(T_NEXT_STEP_UI.beforeShipping)}</h3>
+              <ul className="mt-1 space-y-1 text-[13px] leading-snug text-muted">{plan.before.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+          ) : null}
           {plan.auto && canSetDistribution(me.st, me.actor, s) && <AutoSend s={s} me={me} />}
         </div>
       </div>
@@ -199,8 +206,8 @@ export function NextStep({ s, me, here, onSubmit, onRemind, onMessage, onOpen, o
 }
 
 function sendWaiting(me: Me, s: Shipment) {
-  const targets = releaseTargets(me.st, me.actor, s);
-  const plan = (releasePlan(me.st, s)?.plan ?? []).map((x) => ({ doc: x.doc, to: x.to.filter((o) => targets.includes(o) && needsDoc(me.st, s, o, x.doc)) })).filter((x) => x.to.length);
+  // (what it can send now, as the lead that offers it reads it: policy.ts sendOnNow)
+  const plan = sendOnNow(me.st, s, me.org.id);
   if (plan.length) releaseDocuments(me.actor, s.id, [...new Set(plan.flatMap((x) => x.to))], plan.map((x) => x.doc), plan);
 }
 

@@ -23,6 +23,13 @@ export function billCarrier(st: Pick<State, "orgs" | "docs">, s: Shipment): Org 
 }
 
 /** The carrier on Sila a transport document names as its issuer, by its name: one only, else none. */
+/**
+ * Whether the delivery order comes from a forwarder's agent: the transport document being entered decides it by the
+ * issuer it names (a carrier's bill is the line's own, its agent issues the order; OD-77), else the file's
+ * expectation (engine.ts houseBillExpected). The one answer the agent's field label and the agents offered read
+ * (audit run 2 t3-16: "the forwarder's agent" under the line's master bill).
+ */
+export const houseBillFor = (st: Pick<State, "orgs" | "docs">, s: Shipment, issuer?: string) => !carrierNamed(st, issuer) && houseBillExpected(st, s);
 export function carrierNamed(st: Pick<State, "orgs">, named?: string): Org | undefined {
   const key = named?.trim() ? nameKey(named.trim()) : "";
   if (!key) return undefined;
@@ -43,7 +50,7 @@ export const forwarderOptionWords = (o: Org): Bi => fragment(msg("carrier.option
  */
 export function agentsFor(st: Pick<State, "orgs"> & Partial<Pick<State, "shipments" | "docs">>, mode: Mode, s?: Shipment, issuer?: string): { org: Org; label: Bi }[] {
   const named = new Set((st.shipments ?? []).map((x) => x.agent).filter((x): x is string => !!x));
-  const house = !!s && !!st.docs && houseBillExpected({ orgs: st.orgs, docs: st.docs }, s);
+  const house = !!s && !!st.docs && houseBillFor({ orgs: st.orgs, docs: st.docs }, s, issuer);
   const here = (o: Org) => !o.removed && isHome(o.country) && (o.verified === "verified" || !!o.member || named.has(o.id));
   const listed = Object.values(st.orgs).filter((o) => here(o) && (o.kind === "carrier" ? !o.modes?.length || o.modes.includes(mode) : house && o.kind === "trading" && o.profile === "forwarder"));
   const fwd = house && s?.forwarder ? st.orgs[s.forwarder] : undefined;

@@ -72,8 +72,11 @@ describe("the invoice as the exporter's statement of origin", () => {
   it("the invoice form tells the importer adding it that the certificate is needed", () => {
     const id = open(), s = file(id);
     const value = { lines: s.lines.map((l) => ({ ...l, origin: "CN" })) };
-    const coo = (signed: boolean) => standsInBlock(st, s, value as never, signed)!.rows[0];
-    expect(coo(true)).toMatchObject({ needless: true, says: { en: "Not needed: every line gives its origin, and your signature certifies it." } });
+    const coo = (signed: boolean, originCertified?: boolean) => standsInBlock(st, s, { ...value, ...(originCertified ? { originCertified } : {}) } as never, signed)!.rows[0];
+    // (the invoice stands for the certificate only once its sender confirms the exporter's signature and stamp: the one
+    // condition the check reads too, engine.ts cooStandIn; audit run 2 t3-20)
+    expect(coo(true, true)).toMatchObject({ needless: true, says: { en: "Not needed: every line gives its origin, and the invoice is signed and stamped by the exporter." } });
+    expect(coo(true)).toMatchObject({ needless: false, says: { en: "Needed, unless you confirm the invoice is signed and stamped by the exporter, stating the goods' origin." } });
     expect(coo(false)).toMatchObject({ needless: false, says: { en: "Needed: you are adding the supplier's invoice as you received it, so it doesn't carry their signature certifying the origin." } });
   });
 });

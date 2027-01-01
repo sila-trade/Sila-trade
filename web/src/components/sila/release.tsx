@@ -3,10 +3,10 @@ import { useState } from "react";
 import { fmtDate } from "@/lib/format";
 import {  docOn } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
-import { releaseTargets } from "@/lib/sila/policy";
+import { releaseTargets, sendOnNow } from "@/lib/sila/policy";
 import { releaseDocuments } from "@/lib/sila/store";
 import type { Shipment } from "@/lib/sila/types";
-import { currentDocs, needsDoc, releasePlan, seesDoc } from "@/lib/sila/view";
+import { currentDocs, needsDoc, seesDoc } from "@/lib/sila/view";
 import { useT } from "../i18n-provider";
 import { btn, cx, Modal, Btn } from "../ui";
 import { useSay } from "./bits";
@@ -37,8 +37,9 @@ function Picker({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => void }
   const say = useSay();
   const st = me.st;
   const targets = releaseTargets(st, me.actor, s);
-  // it opens on everything waiting, each document to the parties that use it; or, chosen by hand
-  const plan = releasePlan(st, s);
+  // it opens on everything waiting, each document to the parties that use it (as the lead that offers it reads it:
+  // policy.ts sendOnNow, audit run 2 t3-03); or, chosen by hand
+  const sendable = sendOnNow(st, s, me.org.id), plan = sendable.length ? { docs: sendable.map((x) => x.doc) } : undefined;
   const [byHand, setByHand] = useState(!plan);
   const docs = currentDocs(st, s).map((id) => st.docs[id]).filter(Boolean).sort((a, b) => b.at.localeCompare(a.at));
   const [picked, setPicked] = useState<string[]>(() => (plan?.docs ?? []).filter((id) => docs.some((d) => d.id === id)));

@@ -1,4 +1,5 @@
 import { dotted, msg, renderBi, fragment, together } from "./msg";
+import { catalogued } from "./catalogued";
 import { listBi, type Bi } from "../i18n";
 import { pageOpens } from "./page-opens";
 import { accountLineCard, carriageCard, collectionInstructionCard, eblAccountCard, messagesCard, orderAnswerCard, orderChangeCard, ownChecksCard, partyAdvanceCard, verifyCard } from "./party-cards";
@@ -16,7 +17,7 @@ import { arrivedWords, brokerWaitsWords, dutyExemptWords, guideItemLine, industr
 import { onePage, pageNames, pageThings, type PageBlock, type PageStep } from "./page";
 export { pageNames, pageThings };
 import { sentForSeller, canAcceptOrder, canAnswerOrderChange, canDate, canHandOver, canOpenAsked, canSendOriginals, canRecordGuarantee, canRecordIndustry, canNameForwarder, canSetCarriage, declinedOrder, industryLines, mustRegister, type Actor } from "./policy";
-import { byDue, stepTitle, UNNAMED_AGENT, type Step } from "./process";
+import { byDueAt, stepTitle, UNNAMED_AGENT, UNNAMED_BROKER, type Step } from "./process";
 import { creditNote, ownWarnings } from "./doc-words";
 import { askedByWords, askedDueWords, askedItemLine, askedWords, cameInWords, handedRowWords, declineAskedWords, handOverAskWords, draftCheckWords, lineIssuesWords, linkHeadWords, originalsCardWords } from "./link-words";
 import { releasedCard } from "./link-card";
@@ -404,7 +405,7 @@ export function guideSteps(st: State, s: Shipment, org: string, now: number): St
 export function guideBy(st: State, s: Shipment, org: string, x: Pick<Step, "who">): Bi | undefined {
   // (a party not named yet, the supplier of a file a broker opened, is no one to show; the agent before the file names
   // it, as the file's bill makes it: engine.ts agentOf)
-  const xs = x.who.filter(Boolean).map((o) => (o === org ? b("you", "أنتم") : o === UNNAMED_AGENT ? agentOf(st, s) : st.orgs[o]?.short ?? b(o, o)));
+  const xs = x.who.filter(Boolean).map((o) => (o === org ? b("you", "أنتم") : o === UNNAMED_AGENT ? agentOf(st, s) : o === UNNAMED_BROKER ? catalogued("filePage.unnamedBroker") : st.orgs[o]?.short ?? b(o, o)));
   if (!xs.length) return undefined;
   const l = listBi(xs);
   return renderBi(msg("filePage.guideBy.1", { l: { text: l } }));
@@ -482,7 +483,7 @@ export function askedList(st: State, s: Shipment, org: string, now: number) {
   const owed = s.checklist.filter((i) => owedBy(s, org, i));
   // (what waits for the credit, the payment or the proforma isn't asked yet, bank.ts heldBack: the seller's own and those
   // another company sends for it alike; a forwarder handed them under a credit still to come listed them as asked)
-  const items = owed.filter((i) => !heldBack(st, s, i)).sort((a, b) => first(a) - first(b) || byDue(a, b));
+  const items = owed.filter((i) => !heldBack(st, s, i)).sort((a, b) => first(a) - first(b) || byDueAt(s, now)(a, b));
   // nothing asked yet: what its documents wait for (the credit, the payment, or the supplier's proforma invoice)
   const held = items.length ? undefined : heldOn(st, s, org);
   const left = items.filter(isOpen).length, fixes = items.filter((i) => isOpen(i) && sentBack(i)).length;

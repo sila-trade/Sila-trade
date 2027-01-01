@@ -24,7 +24,7 @@ import { flagLine } from "./flag-words";
 import { agencyFindings } from "./agency-words";
 import { bodyName } from "./law";
 import { actPlan } from "./workflow/act-plan";
-import { actsRead, leadAct, readOnce } from "./workflow/acts";
+import { actsNow, actsRead, leadAct, readOnce } from "./workflow/acts";
 
 // Every party's next step on a file, worked out from the file alone: the screens show it, the e-mails and lists can use
 // it, and the server tests it for every party at every stage.
@@ -164,6 +164,9 @@ export type Action =
 /** `offline`: the step is taken outside Sila (at a counter, in another system), and Sila records what comes of it. */
 /** `also`: what else the party waits on that the step doesn't say: what it asked others for on the file, one line each. */
 export type Plan = { tone: "do" | "wait" | "fix" | "done"; title: string; body: string; primary?: Action; secondary?: Action; help?: Term; auto?: true; offline?: true; also?: string[];
+  /** What the importer does with an agency before the goods ship (engine.ts importerSteps): a step of its own under the lead,
+   * never a line of whatever leads (audit run 2 t7-07: PAFN's steps read as steps of the PAAF permit). */
+  before?: string[];
   /** a hold another body put on the file (its ban): it leads whatever the party waits on, which goes in lines under it */
   hold?: true;
   /** the collecting bank's step it is, on its collection's step list (bank-card.ts collectionStepList): while that step
@@ -470,7 +473,11 @@ function planForOf(s: Shipment, me: Me, now: number, words: Words): Plan {
   }
   // what the importer does with an agency before the goods ship that no document answers (audit 228 KRG-10)
   if (importerSeat(s, me.org.id)) for (const q of importerSteps(s))
-    p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, msg("lead.importerStep", { body: { text: bodyName(q.body) }, what: { text: q.what } }), { st: me.st, s }))] };
+    p = { ...p, before: [...(p.before ?? []), read(inLang(words.tx, msg("lead.importerStep", { body: { text: bodyName(q.body) }, what: { text: q.what } }), { st: me.st, s }))] };
+  // a liability of its own still to end, whatever leads: the shipping guarantee back to its bank once the original bill
+  // is handed in, the carrier having given it back (the owner, 1 January; audit run 2 t3-08)
+  for (const a of actsNow(me.st, s, now).filter((x) => x.act.owed && !!x.act.name && x.org === me.org.id && x.state === "open" && !(lw.tone !== "done" && lw.act.act.id === x.act.id)))
+    p = { ...p, also: [...(p.also ?? []), read(`${words.L(a.act.name!)}: ${inLang(words.tx, msg("lead.planOf.222"), { st: me.st, s })}`)] };
   // what an agency's rules find on a document this party sent, said to it at once (audit 228 KRL-08)
   for (const m of readOnce(s, me, "agencies", () => agencyFindings(me.st, s, me.org.id))) p = { ...p, also: [...(p.also ?? []), read(inLang(words.tx, m, { st: me.st, s }))] };
   // the dates the goods ship and arrive, the party's to give where it books the carriage (file-page.ts datesCard) and none
