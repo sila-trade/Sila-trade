@@ -205,7 +205,7 @@ describe("a supplier's three checks, made by the rules", () => {
     expect(() => COMMANDS.decideVerification(st, mariam, application()!.id, true, "")).toThrow(expect.objectContaining({ code: "no_reason" }));
     expect(() => COMMANDS.decideVerification(st, mariam, application()!.id, false, "")).toThrow(expect.objectContaining({ code: "no_reason" }));
     const id = application()!.id;
-    COMMANDS.decideVerification(st, mariam, id, false, "The registry extract is another company's file");
+    COMMANDS.decideVerification(st, mariam, id, false, "The registry extract is another company's file", undefined, "مستخرج السجل لملف شركة أخرى");
     expect(kybStatus(nb())).toBe("refused");
     expect(nb().kyb!.refused?.reasons.map((r) => r.en)).toEqual(["The registry extract is another company's file"]);
     expect(st.shipments.find((x) => x.id === "SF-26-0412")!.events.some((e) => /couldn't verify|registry extract is another/i.test(e.action.en))).toBe(false);

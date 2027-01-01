@@ -90,9 +90,12 @@ export function TermsBox({ checked, onChange, className }: { checked: boolean; o
   );
 }
 
-/** In the app: a version of the GT&C in force the person hasn't accepted, for themselves and their company (gtc.ts). */
-export function TermsAsk() {
-  return <TermsLinks lead={BITS_UI.toGoOnAccept} and={BITS_UI.andConfirmYouHave} />;
+/** In the app: a version of the GT&C in force the person hasn't accepted, for themselves and their company (gtc.ts);
+ * `first`: they never accepted any, asked as a first acceptance, never as "a new version" (audit run 2 t1-12). */
+/** `self`: an officer of customs or an agency, who accepts for themselves: their authority is no company bound by the
+ * terms (audit run 2 t7-09). */
+export function TermsAsk({ first, self }: { first?: boolean; self?: boolean }) {
+  return <TermsLinks lead={self ? (first ? BITS_UI.toStartAcceptSelf : BITS_UI.toGoOnAcceptSelf) : first ? BITS_UI.toStartAccept : BITS_UI.toGoOnAccept} and={BITS_UI.andConfirmYouHave} />;
 }
 
 /** A link's page: sending from it accepts the GT&C for the company, recorded at its first act (gtc.ts). */

@@ -198,7 +198,7 @@ export const TYPED = {
     mode: z.enum(MODES),
     country: z.string().length(2), from: z.string().length(2).optional(), place: bi.optional(), locode: locode.optional(), post: id, etd: iso.optional(), eta: iso.optional(), exporter: id.optional(), forwarder: id.optional(), broker: id.optional(),
     currency, incoterm: text(T.ref), termsCode: locode.optional(), invoice: text(T.ref).optional(), lines: z.array(line).max(L.lines).optional(), codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(),
-    value: money.optional(), share: z.boolean(), transportRef: text(T.ref).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional(), freeZone: z.boolean().optional(), credit: id.optional(), financing: z.enum(FINANCING).optional(), importer: id.optional(),
+    value: money.optional(), share: z.boolean(), transportRef: text(T.ref).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), telex: z.boolean().optional(), bulk: z.boolean().optional(), multimodal: z.boolean().optional(), freeZone: z.boolean().optional(), financing: z.enum(FINANCING).optional(), importer: id.optional(),
     awaitingBroker: id.optional(), autoRelease: z.boolean().optional(), asked: z.array(id).max(20).optional(), insured: z.boolean().optional(),
     // further suppliers in the same shipment, each with its goods' lines in Kuwait's tariff
     others: z.array(z.object({ exporter: id, codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200), origin: z.string().regex(/^[A-Z]{2}$/).optional(), from: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()).max(9).optional(),
@@ -207,21 +207,20 @@ export const TYPED = {
     // a code that opens this one file without its fee (billing.ts codeOpens; checked here, never sent to a browser)
     code: z.string().trim().max(40).optional(),
   }).strict()), (a, actor) => {
-    const d = a[0] as { importer?: string; exporter?: string; forwarder?: string; broker?: string; awaitingBroker?: string; clearance?: { as: string; org?: unknown }; credit?: string; others?: { exporter: string }[] };
+    const d = a[0] as { importer?: string; exporter?: string; forwarder?: string; broker?: string; awaitingBroker?: string; clearance?: { as: string; org?: unknown }; others?: { exporter: string }[] };
     const importer = d.importer ?? actor.org;
     const by = d.clearance?.org;
     // (a further shipment under a credit on another file: that file, whose credit it takes)
     // (with the company opening it: the importer, or its broker opening the file for it, whose balance pays its fee)
-    return { ...(d.credit ? { files: [d.credit] } : {}), orgs: [importer, actor.org, d.exporter, d.forwarder, d.broker, d.awaitingBroker, typeof by === "string" ? by : undefined, ...(d.others ?? []).map((o) => o.exporter)].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])],
+    return { orgs: [importer, actor.org, d.exporter, d.forwarder, d.broker, d.awaitingBroker, typeof by === "string" ? by : undefined, ...(d.others ?? []).map((o) => o.exporter)].filter((x): x is string => !!x), mandatesOf: [importer], papersOf: [...new Set([importer, actor.org])],
       ...(by && typeof by === "object" ? d.clearance?.as === "line" ? { partyEmails: partyEmail(by, "carrier") } : { orgEmail: (by as { email: string }).email } : {}) };
   }),
   correctDetails: spec(t(id, z.object({ codes: z.array(z.string().regex(/^\d{12}$/)).min(1).max(200).optional(), fromCodes: z.array(z.string().regex(/^\d{12}$/)).max(200).optional(), payment: z.enum(PAYMENT_KINDS).optional(), collection: z.enum(COLLECTIONS).optional(), billKind: z.enum(["ebl", "paper", "swb"]).optional(), exporter: id.optional(), forwarder: id.nullable().optional(), broker: id.optional(), awaiting: id.optional(),
     agent: z.union([id, newParty]).optional(),
     terms: z.object({ rule: z.string().min(3).max(3), place: text(T.ref).optional(), code: locode.optional() }).strict().optional(),
-    telex: z.boolean().optional(), credit: id.optional(), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()),
-    // (drawn under a credit on another file: that file, whose credit it takes)
-    (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown; credit?: string };
-      return { files: [a[0] as string, ...(c.credit ? [c.credit] : [])], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }),
+    telex: z.boolean().optional(), origin: z.string().regex(/^[A-Z]{2}$/).optional() }).strict()),
+    (a) => { const c = a[1] as { exporter?: string; forwarder?: string; broker?: string; agent?: unknown };
+      return { files: [a[0] as string], orgs: [c.exporter, c.forwarder, c.broker, typeof c.agent === "string" ? c.agent : undefined].filter((x): x is string => !!x), partyEmails: partyEmail(c.agent, "carrier") }; }),
   // (the appointments the importer named on the file and never signed go with it, unless another of its files waits for
   // the broker: actions.ts dropUnsigned)
   cancelShipment: spec(t(id, text(T.note)), (a, actor) => ({ files: [a[0] as string], ...unsignedOf(actor.org), filesWhere: [...unsignedOf(actor.org).filesWhere, ...goneWith(a[0] as string)] })),
@@ -530,7 +529,7 @@ export const TYPED = {
   closeCompany: spec(t(z.enum(["refund", "forgo"]).optional()), (_a, actor) => ({ mandatesOf: [actor.org], filesWhere: [{ where: `($1 = any(parties) or awaiting_broker = $1) and not cancelled and (decl_state not in ${DECLARED} or decl_state = 'approved')`, params: [actor.org] }] })),
   removePersonAt: spec(t(id, id), (a) => ({ orgs: [a[0] as string] })),
   renamePersonAt: spec(t(id, id, bi), (a) => ({ orgs: [a[0] as string] })),
-  joined: spec(t(), () => ({})),
+  joined: spec(t(accepted.optional()), () => ({})),
   // the version of the GT&C in force, as the person's screen showed it (core gtc.ts; audit 228 KBS-12)
   acceptTerms: spec(t(z.string().max(20)), () => ({})),
   // people asking to join customs from a colleague's link (customs and its people are always loaded): anyone there makes
@@ -555,7 +554,7 @@ export const TYPED = {
   markRead: spec(t(z.enum(WORKSPACES), z.array(id).max(100).optional()), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 
   // ---- Sila
-  decideVerification: spec(t(id, z.boolean(), text(T.reason).optional(), z.enum(["maker", "trader"]).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
+  decideVerification: spec(t(id, z.boolean(), text(T.reason).optional(), z.enum(["maker", "trader"]).optional(), text(T.reason).optional()), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
   checkByHand: spec(t(id, text(T.ref)), (a) => ({ verifications: [a[0] as string], verificationFiles: true })),
   decideAlert: spec(t(id, id, z.boolean(), text(T.reason)), (a) => ({ orgs: [a[0] as string], filesWhere: [{ where: "$1 = any(parties)", params: [a[0]] }] })),
   // ---- sanctions screening: what the daily screening found on a company or its signatory

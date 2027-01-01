@@ -340,7 +340,9 @@ export const initialsOf = (name: string, article = false) =>
     plainText(name).split(/\s+/).map((w) => (article ? w.replace(/^(Al-|ال)/, "") : w)).filter(Boolean).slice(0, 2).map((w) => w[0]));
 // (Arabic letters set side by side join into a word, "مص" for مريم صالح: a zero-width non-joiner keeps each its own
 // letter; round 2 FF-103)
-/** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two. */
+/** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two, whether
+ * the sentence's stop falls outside the marks that set the name apart or inside them ("لـ⁨… Co., Ltd..⁩" in an Arabic
+ * e-mail: audit run 2 t1-18). */
 // (in Arabic the preposition لـ before the article joins it: "لـالأفق" is written "للأفق")
 // (a stop after an amount that ends in its own, "212.788 د.ك.", with a direction mark between them, is one stop too)
-export const tidy = (s: string) => s.replace(/(?<!\.)\.([\u200e\u200f\u2066-\u2069]*)\.(?!\.)(?=[\s"'”)]|$)/g, ".$1").replace(/([.!?؟])(["'”»])\./g, "$1$2").replace(/لـال/g, "لل").replace(/لـ(?=[\u0621-\u064a])/g, "ل");
+export const tidy = (s: string) => s.replace(/(?<!\.)\.([\u200e\u200f\u2066-\u2069]*)\.(?!\.)(?=[\s"'”)\u200e\u200f\u2066-\u2069]|$)/g, ".$1").replace(/([.!?؟])(["'”»])\./g, "$1$2").replace(/لـال/g, "لل").replace(/لـ(?=[\u0621-\u064a])/g, "ل");

@@ -197,6 +197,9 @@ stage("exceptions", async (k) => {
     await rowBad.getByRole("button", { name: /Reject|Decline/ }).first().click(); await adm.waitForTimeout(300);
     const why = adm.getByRole("dialog").locator("textarea, input[type=text]").first();
     if (await why.count()) await why.fill("The commercial registration uploaded is CR 600113 for Gulf Star Contracting Co., a contracting company: it doesn't match CR 600112 or an import licence holder.");
+    // (and in Arabic: the company reads each half of its e-mail in its own language, audit run 2 t1-20)
+    const whyAr = adm.getByRole("dialog").locator("textarea[lang=ar]");
+    if (await whyAr.count()) await whyAr.fill("السجل التجاري المرفوع هو رقم 600113 لشركة مقاولات، ولا يطابق السجل 600112 ولا حامل ترخيص استيراد.");
     await adm.getByRole("dialog").getByRole("button").last().click(); await adm.waitForTimeout(1200);
     const rej = await until(adm, (st) => Object.values(st.orgs).some((o2) => o2.name.en === "Gulf Star General Trading" && o2.verified !== "pending"));
     ok(Object.values(rej.orgs).some((o2) => o2.name.en === "Gulf Star General Trading" && o2.verified === "unverified"), "Sila's reviewer rejects a registration whose papers name another company, signed, with the reason");

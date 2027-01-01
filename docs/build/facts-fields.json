@@ -146,6 +146,7 @@
         "awaitingBroker": "stage",
         "brokerAskedAt": "stage",
         "brokerSigned": "recorded",
+        "askedSigned": "recorded",
     "workedBy": "recorded",
         "brokerDeclined": "stage",
         "brokerOff": "stage",

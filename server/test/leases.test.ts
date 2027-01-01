@@ -17,8 +17,9 @@ const APART: Record<string, string> = {
   "dcsa/worker.ts": "eBL transfers with other platforms, switched off with interop",
   "mail/burst.ts": "a file's e-mails waiting together for one address (a batch window), no worker's hold",
 };
-/** each statement that holds an outbox row for a while: a claim to 'working', or a page's hold, by its next_at */
-const holds = files(SRC).flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/update outbox set (?:status = 'working', )?(?:attempts = attempts \+ 1, )?next_at = ([^,\n]+?)(?:,| where)/g)]
+/** each statement that holds an outbox row for a while: a claim to 'working', or a page's hold, by its next_at (its
+ * `where` on the same line or the next: a statement laid out over lines is held all the same) */
+const holds = files(SRC).flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/update outbox set (?:status = 'working', )?(?:attempts = attempts \+ 1, )?next_at = ([^,\n]+?)(?:,|\s+where)/g)]
   .map((m) => ({ at: path.relative(SRC, f), lease: m[1].trim() })))
   // (a row let go for the next worker at once, `now()`, is no hold)
   .filter((h) => h.lease !== "now()");

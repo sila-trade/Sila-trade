@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Fingerprint, KeyRound, LoaderCircle, Mail, PenLine, ShieldCheck, Smartphone, TriangleAlert, X } from "lucide-react";
 import { type Bi, initialsOf } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
-import { beginSigning, finishSigning, holdSignature, type Begun, type Method } from "@/lib/live/sign";
+import { beginSigning, finishSigning, holdSignature, resendCode, type Begun, type Method } from "@/lib/live/sign";
 import type { SignedAct } from "@/lib/sila/actions";
 import { statementOf } from "@/lib/sila/statement";
 import type { Actor } from "@/lib/sila/policy";
@@ -17,7 +17,7 @@ import { fmtDate, short } from "@/lib/format";
 import { useT } from "./i18n-provider";
 import { Backdrop, Btn, btn, cx, field, iconTap, Layer, Select, useFocusTrap, Pair } from "./ui";
 import { needOf } from "@/lib/sila/ui-words";
-import { codeConfirmedWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
+import { codeConfirmedWords, codeSentAtWords, codeSentToWords, mobileIdCodeWords, notAskedUntilWords, passwordConfirmedWords } from "@/lib/sila/sign-words";
 import { SIGN_UI } from "@/lib/sila/doc-ui";
 import { clock } from "@/lib/sila/env";
 import { useSay } from "@/components/sila/bits";
@@ -141,6 +141,15 @@ function Panel({ onClose, onSigned, tone = "company", confirmLabel, signer, act:
       if (e.reason) return say(e.reason);
     }
     return say(SIGN_UI.couldNotSign);
+  };
+
+  // a new code to the same mailbox, the one before it no longer signing (audit run 2 t2-01)
+  const [resending, setResending] = useState(false);
+  const sendAgain = () => {
+    if (!made) return;
+    setResending(true); setError("");
+    resendCode(made.b.id).then((r) => { setMade((m) => (m && m.b.id === made.b.id ? { ...m, b: { ...m.b, to: r.to, sent: r.sent } } : m)); setMailed(""); })
+      .catch((e) => setError(message(e))).finally(() => setResending(false));
   };
 
   const begin = (on: () => boolean = () => true) => beginSigning({ act: opened, lang })
@@ -304,6 +313,12 @@ function Panel({ onClose, onSigned, tone = "company", confirmLabel, signer, act:
                 {LIVE && begun && !begun.confirmed && method === "code" && (
                   <input maxLength={TEXT_MAX.signCode} id="sign-code" aria-label={say(SIGN_UI.theCodeFromTheE)} placeholder={say(SIGN_UI.theCodeFromTheE)} value={mailed}
                     onChange={(e) => setMailed(typedDigits(e.target.value).slice(0, 6))} type="text" inputMode="numeric" autoComplete="one-time-code" className={cx(field, "ltr mt-2 font-mono tracking-widest")} />
+                )}
+                {LIVE && begun && !begun.confirmed && method === "code" && !!begun.to && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+                    {begun.sent && <span>{say(codeSentAtWords(begun.sent))}</span>}
+                    <Btn type="button" onClick={sendAgain} busy={resending} className={cx(btn.ghost, "-ms-3")}>{say(SIGN_UI.sendCodeAgain)}</Btn>
+                  </div>
                 )}
                 {error && <p role="alert" className="mt-2 text-[12.5px] text-bad">{error}</p>}
                 {LIVE && out && <button type="button" onClick={signIn} className={cx(btn.secondary, "mt-2")}>{say(SIGN_UI.methodIdp)}</button>}

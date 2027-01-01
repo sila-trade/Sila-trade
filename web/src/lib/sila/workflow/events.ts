@@ -44,6 +44,8 @@ export type EventNotice = {
   /** the documents a notice asking for documents asks of its reader (their keys on the file's list): the e-mail lists them */
   asks?: string[];
   mail?: MailKind;
+  /** one event over many files: its e-mails to one person go as one (Mail.group) */
+  group?: string;
   /** the act on the file it tells of, where the act table tells it from its row: held back while the table tells that
    * company of that file (actions.ts notify) */
   act?: string;
@@ -82,9 +84,9 @@ export const EVENTS = {
   "company.verified": (_st: unknown, x: { org: string; file?: string }): EventNotice[] =>
     [{ to: x.org, title: msg("notice.decideVerification.1"), body: msg("notice.decideVerification.2"), href: x.file ? "" : "/trade/settings/", ...(x.file ? { file: x.file } : {}), mail: "verification" }],
   /** Sila checked a broker's licence with customs: the brokerage hears whether its person approves declarations. */
-  "licence.checked": (_st: unknown, x: { org: string; person: Pick<Person, "id">; approved: boolean; note?: string }): EventNotice[] =>
+  "licence.checked": (_st: unknown, x: { org: string; person: Pick<Person, "id">; approved: boolean; reason?: Bi }): EventNotice[] =>
     [{ to: x.org, title: msg(x.approved ? "notice.decideVerification.3" : "notice.decideVerification.4", { p: { person: x.person.id, owns: true } }),
-      body: x.approved ? msg("notice.decideVerification.5") : msg("notice.decideVerification.6", { note: { code: x.note?.trim() ?? "" } }), href: "/broker/team/", mail: "verification" }],
+      body: x.approved ? msg("notice.decideVerification.5") : x.reason?.en ? x.reason : msg("notice.settled.note"), href: "/broker/team/", mail: "verification" }],
   /** Sila suspended a company, or reinstated it: it hears so, and so do the importer and broker on each of its open files. */
   "company.suspended": (st: Pick<State, "orgs">, x: { org: Org; reason: string | null; files: Shipment[] }): EventNotice[] => {
     const reason = x.reason?.trim() ?? "";
@@ -200,11 +202,11 @@ export const EVENTS = {
    * with what it says (their checks run again). */
   "measure.published": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; kind: string; body: Pick<Org, "short">; ref: string; what: Bi }): EventNotice[] =>
     [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
-      title: fileTitled(x.s, msg("title.publishBan.1", { k: { key: x.kind }, o: { text: x.body.short }, trim: { code: x.ref.trim() } })), body: x.what, href: "", file: x.s.id, mail: "update" as const })),
+      title: fileTitled(x.s, msg("title.publishBan.1", { k: { key: x.kind }, o: { text: x.body.short }, trim: { code: x.ref.trim() } })), body: x.what, href: "", file: x.s.id, mail: "update" as const, group: `measure:${x.ref.trim()}` })),
   /** ...or lifted: the same, on each open file it was on. */
   "measure.lifted": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer" | "broker">; kind: string; body: Bi; ref: string; what: Bi }): EventNotice[] =>
     [x.s.importer, x.s.broker].filter((o): o is string => !!o).map((to) => ({ to,
-      title: fileTitled(x.s, msg("title.liftBan.1", { ms: { key: x.kind }, v: { text: x.body }, ref: { code: x.ref } })), body: x.what, href: "", file: x.s.id, mail: "update" as const })),
+      title: fileTitled(x.s, msg("title.liftBan.1", { ms: { key: x.kind }, v: { text: x.body }, ref: { code: x.ref } })), body: x.what, href: "", file: x.s.id, mail: "update" as const, group: `measure:${x.ref.trim()}` })),
   /** The seller named its own bank on the file (the bank the credit nominates, or the remitting bank): the bank hears it,
    * with its link to the file. */
   "sellerBank.named": (_st: unknown, x: { s: Pick<Shipment, "id" | "goods" | "payment">; seller: string; bank: string }): EventNotice[] =>
@@ -561,8 +563,10 @@ export const EVENTS = {
       body: x.changed ? renderBi(msg("act.sendDocs.3", { fem: { key: x.fem ? "yes" : "no" }, changed: { msg: x.changed } })) : renderBi(msg("act.replacesSame", { fem: { key: x.fem ? "yes" : "no" } })),
       href: "", file: x.s.id, mail: "released" }],
   /** Documents sent to a party: one is named by the title (its line says the file), several by their names. */
-  "documents.sent": (st: State, x: { s: Shipment; to: string; by: string; one?: Bi; n: number; names: Bi }): EventNotice[] =>
-    [{ to: x.to, title: fileTitled(x.s, x.one ? msg("title.sendCorrected.doc", { from: { org: x.by, role: true }, what: { name: x.one } }) : msg("title.sendCorrected.docs", { from: { org: x.by, role: true }, count: counted("document", x.n, "obj") })),
+  /** (`from`: the party that sent them into Sila, where another passes them on: named as theirs, audit run 2 t4-18) */
+  "documents.sent": (st: State, x: { s: Shipment; to: string; by: string; one?: Bi; n: number; names: Bi; from?: string; fem?: boolean }): EventNotice[] =>
+    [{ to: x.to, title: fileTitled(x.s, x.from ? msg("title.sendOn", { by: { org: x.by, role: true }, from: { org: x.from, role: true }, doc: { name: x.one ?? { en: "", ar: "" } }, count: counted("document", x.n, "obj"), one: { key: x.one ? "yes" : "no" }, fem: { key: x.fem ? "yes" : "no" } })
+      : x.one ? msg("title.sendCorrected.doc", { from: { org: x.by, role: true }, what: { name: x.one } }) : msg("title.sendCorrected.docs", { from: { org: x.by, role: true }, count: counted("document", x.n, "obj") })),
       body: x.one ? fileLine(x.s) : x.names, href: "", file: x.s.id, mail: "released" }],
   /** The importer shared documents with its bank, or asked it for some: the bank hears which, by its own e-mail. */
   "bank.sharedWith": (st: Pick<State, "orgs">, x: { s: Shipment; bank: string; by: string; asked: Bi[]; against: boolean; proforma: string; body: Bi }): EventNotice[] =>
@@ -704,9 +708,9 @@ export const EVENTS = {
   "kyb.askedForEbl": (_st: unknown, x: { org: string; file: string; reason: Bi }): EventNotice[] =>
     [{ to: x.org, title: msg("notice.askKyb.1"), body: msg("notice.askKyb.2", { reason: { text: x.reason } }), href: "", file: x.file, mail: "verification" }],
   /** Sila decided a company's verification: it hears the decision, and what it opens (or the reviewer's note). */
-  "verification.decided": (_st: unknown, x: { org: string; approve: boolean; profile?: string; note: string }): EventNotice[] =>
+  "verification.decided": (_st: unknown, x: { org: string; approve: boolean; profile?: string; reason?: Bi }): EventNotice[] =>
     [{ to: x.org, title: msg("notice.settled.title", { ok: { key: x.approve ? "yes" : "no" } }),
-      body: x.approve ? msg("notice.settled.body", { as: { key: x.profile === "exporter" || x.profile === "importer" ? x.profile : "other" } }) : x.note ? { en: x.note, ar: x.note } : msg("notice.settled.note"),
+      body: x.approve ? msg("notice.settled.body", { as: { key: x.profile === "exporter" || x.profile === "importer" ? x.profile : "other" } }) : x.reason?.en ? x.reason : msg("notice.settled.note"),
       // (refused, it corrects its papers: their page holds the reviewer's reason and the paper to replace on its line)
       href: (ws: Ws) => (!x.approve ? `/${ws === "broker" ? "broker" : "trade"}/papers/` : ws === "broker" ? "/broker/team/" : x.profile === "importer" ? "/trade/" : "/trade/settings/"), mail: "verification" }],
   /** A company closed its own account: the company it worked with under an appointment hears it ended, with the

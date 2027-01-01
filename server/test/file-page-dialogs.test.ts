@@ -17,7 +17,7 @@ describe("the file page's dialogs", () => {
   it("are not held by the facts card: it asks the page to open them", () => {
     expect(facts).not.toMatch(/useState\((false|null)\)|useState<"details"|useState<string \| null>/);
     expect(facts).not.toMatch(/<(DatesModal|DetailsModal|BrokerModal|CloseModal|PartyModal)\b/);
-    expect(root).toMatch(/<Facts s=\{s\} me=\{me\} card=\{b\.card as FactsCard\} onDates=\{\(\) => setDating\(true\)\} onDetails=\{\(\) => setDetails\("all"\)\} onBroker=\{\(\) => setChoosing\(true\)\} onCorrect=\{\(\) => setCorrecting\(true\)\} onCloseFile=\{\(\) => setClosing\(true\)\} onParty=\{setParty\} \/>/);
+    expect(root).toMatch(/<Facts s=\{s\} me=\{me\} card=\{b\.card as FactsCard\} onDates=\{\(\) => setDating\(true\)\} onDetails=\{\(\) => setDetails\("all"\)\} onBroker=\{\(\) => setChoosing\(true\)\} onCorrect=\{\(\) => setCorrecting\(true\)\} onCloseFile=\{\(\) => setClosing\(true\)\} onParty=\{setParty\} onEndAuth=\{\(\) => setEndingAuth\(true\)\} \/>/);
     for (const m of ["DatesModal", "DetailsModal", "BrokerModal", "CloseModal", "PartyModal"]) expect(root).toMatch(new RegExp(`<${m}\\b`));
   });
 

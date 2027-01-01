@@ -3,7 +3,7 @@ import { fmtDate } from "../format";
 import { APPROVED_BODIES } from "./agency";
 import { eblBill, originGroup, RULES } from "./catalog";
 import { appointStage } from "./checklist-words";
-import { importerSeat, agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, deliveredAgainstSaid, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
+import { importerSeat, signedFor, agentIs, agentOf, agentPartOf, availableFrom, deliveredAgainst, deliveredAgainstSaid, dueOf, shippedByWords, isAsk, isDeclared, isLater, isOpen, isOverdue, reusedHere, waitsFor } from "./engine";
 import { laterWords, notYet } from "./item-words";
 import { type Actor, canAskForOrder } from "./policy";
 import { agencyOf, isApproval } from "./process";
@@ -158,7 +158,7 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named && m.state !== "ended") : undefined;
   // signed: the copy on the file is dated as its authorization was signed for this shipment; one asked and not answered
   // yet, as it was signed
-  const own = named && s.brokerSigned?.broker === named ? s.brokerSigned.at : undefined;
+  const own = signedFor(s, named)?.at;
   const signedOn = doc?.date ?? own ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
   const appointSteps: { text: Bi; when?: Bi; state: SheetStepState }[] = [
     { text: isImporter ? catalogued("sheetWords.t6") : fragment(msg("sheetWords.sheetWords.10", { impName: { org: s.importer, or: msg("part.importer"), role: true } }), { st }),

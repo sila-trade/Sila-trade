@@ -9,7 +9,7 @@ import { canonDay, CONTACT, HOME, isHome, releaseHolidays, setHolidays, type Hol
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
 import { GCC, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersAsked, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
-import { landFilingLapse, releaseByCustoms, releaseHead, linksFile, namesFile, importerSeat, importerHand, datesInReach, offTheBill, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
+import { landFilingLapse, releaseByCustoms, releaseHead, linksFile, namesFile, importerSeat, signedFor, importerHand, datesInReach, offTheBill, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { bannedAs, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
 import { type CircularReading, proposes, readCircular } from "./regulation/circular";
@@ -797,7 +797,7 @@ const subjAr = (st: State, s: Parameters<typeof partAr>[0], org: string) => `${p
  * that left them out sent nothing above (manual run 2, 15 November; F41, 12 November, the same). The type holds every
  * caller to it.
  */
-type NoticeTo = { post?: string; person?: string; shipment?: string; act?: string }
+type NoticeTo = { post?: string; person?: string; shipment?: string; act?: string; group?: string }
   & ({ mail: "documents_asked"; asks: string[]; lines?: never } | { mail?: Exclude<MailKind, "documents_asked">; lines?: Bi[]; asks?: never });
 /** The documents a notice asks for, each by name, but those its heading or its line already names (said once). */
 function askedMailLines(st: State, shipment: string | undefined, keys: string[], title: Bi, body: Bi): Bi[] {
@@ -834,7 +834,7 @@ function tell<K extends EventKey>(st: State, key: K, x: Parameters<(typeof EVENT
       // (a notice opening on a part of the file's page, its questions, goes with no file of its own and so no e-mail, its
       // link's "#questions" read into the file's id: customs' and the agencies' questions and their answers are the file's
       // chat, never e-mailed, the owner, 30 November)
-      { ...(n.file && !n.part ? { shipment: n.file } : n.about ? { shipment: n.about } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}), ...(n.asks ? { asks: n.asks } : {}), ...(n.act ? { act: n.act } : {}) } as NoticeTo);
+      { ...(n.file && !n.part ? { shipment: n.file } : n.about ? { shipment: n.about } : {}), ...(n.post ? { post: n.post } : {}), ...(n.person ? { person: n.person } : {}), ...(n.mail ? { mail: n.mail } : {}), ...(n.lines ? { lines: n.lines } : {}), ...(n.asks ? { asks: n.asks } : {}), ...(n.act ? { act: n.act } : {}), ...(n.group ? { group: n.group } : {}) } as NoticeTo);
   }
 }
 /** One e-mail address, no list of them and no display name around it. */
@@ -916,11 +916,14 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
     if (st.orgs[org]?.kind === "bank" && !(on && bankJoined(st, on, org))) return;
     const reqs = st.requests.filter((r) => r.to === org && r.shipment === shipment);
     const req = reqs.find((r) => r.state === "open") ?? reqs[reqs.length - 1];
-    st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org, shipment), shipment, subject, body, token: req?.token, ...(lines?.length ? { lines } : {}),
+    // a party working outside Sila gets only its own link, once it has one on the file: an e-mail before its request
+    // would open Sila's home page (audit run 2 t3-05: a forwarder told of new dates before it was asked for anything)
+    if (!req) return;
+    st.mails.unshift({ id: uid("ML"), at: now(), to: org, email: contactOf(st, org, shipment), shipment, subject, body, token: req.token, ...(lines?.length ? { lines } : {}),
       // a bank: its act to take (documents presented, a collection to take on, a draft falling due), news of the file, or
       // else its exchange space; anyone else: what it is asked, or news (the link opens from either), or else its request
       kind: st.orgs[org]?.kind === "bank" ? (to?.mail && (["bank_act", "update", "collection_asked", "amendment_asked", "decision", "reminder", "correction"] as MailKind[]).includes(to.mail) ? to.mail : "bank") : to?.mail ?? "request" });
-    if (req && (!req.sent || (req.lastAsked && req.sent < req.lastAsked))) req.sent = now();
+    if (!req.sent || (req.lastAsked && req.sent < req.lastAsked)) req.sent = now();
     return;
   }
   const told = lines?.length ? b([body.en, sentences(lines.map((x) => x.en))].join(" ").trim(), [body.ar, sentences(lines.map((x) => x.ar))].join(" ").trim()) : body;
@@ -938,12 +941,12 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
  * E-mail the people at a company in Sila: everyone working there, or the one person (an officer assigned a file), or
  * those at the post (customs). Returns whether anyone was e-mailed.
  */
-function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[] }, notice?: string) {
+function mailPeople(st: State, org: string, subject: Bi, body: Bi, href: string, kind: MailKind, shipment?: string, to?: { post?: string; person?: string; lines?: Bi[]; group?: string }, notice?: string) {
   const all = Object.values(st.people).filter((p) => p.org === org && working(p) && !!p.email && (!to?.person || p.id === to.person) && (!to?.post || !p.post || p.post === to.post));
   const s = shipment && !to?.person && !to?.post ? st.shipments.find((x) => x.id === shipment) : undefined;
   // (news of the company itself, its papers or an appointment, no file named: its admins; FB-09)
   const people = s ? concernedBy(st, s, org, all) : !shipment && !to?.person && !to?.post ? adminsOf(all) : all;
-  for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}), ...(notice ? { notice } : {}) });
+  for (const p of people) st.mails.unshift({ id: uid("ML"), at: now(), to: org, person: p.id, email: p.email, shipment, subject, body, href, kind, ...(to?.lines?.length ? { lines: to.lines } : {}), ...(to?.group ? { group: to.group } : {}), ...(notice ? { notice } : {}) });
   return people.length > 0;
 }
 /**
@@ -4485,7 +4488,11 @@ function sendDocs(st: State, a: Actor, s: Shipment, to: string[], docs: string[]
     // a party that works from links gets one for the file if it has none (a line asked only to look)
     if (byLink(st, o)) requestOf(st, s, o, s.importer);
     // (one document is named by the title already: its line says the file, never the name again; several, their names)
-    tell(st, "documents.sent", { s, to: o, by: a.org, one: xs.length === 1 ? named(xs[0]) : undefined, n: xs.length, names: names(xs) });
+    // (the documents another party sent into Sila are named as theirs, passed on by the sender: the broker read the
+    // importer as the sender of the supplier's documents, audit run 2 t4-18)
+    const from = [...new Set(xs.map((d) => st.docs[d].addedFor ?? st.docs[d].submittedBy))];
+    tell(st, "documents.sent", { s, to: o, by: a.org, one: xs.length === 1 ? named(xs[0]) : undefined, n: xs.length, names: names(xs),
+      ...(from.length === 1 && from[0] !== a.org && from[0] !== o ? { from: from[0], fem: arFem(named(xs[0]).ar) } : {}) });
   }
   for (const d of ids) answerWith(st, s, d);
   // what reached the broker may make the file ready for it; what went only to others leaves it as it was (it heard)
@@ -5880,7 +5887,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
   if (m) { Object.assign(m, { state, from: m.state === "active" ? m.from : now(), ...(again ? {} : { shareWithCustoms, signed: { by: a.person, at: now() } }) }); delete m.declined; delete m.until; }
   else st.mandates.push({ id, importer: a.org, broker, state, from: now(), shareWithCustoms, signed: { by: a.person, at: now() } });
   // (signed for this shipment: its own authorization, the one its copy of the appointment carries; the owner, 1 January)
-  if (s0) s0.brokerSigned = { broker, by: a.person, at: now() };
+  if (s0) signBroker(s0, broker, a.person);
   // the answer this signature gives for the file, where it isn't on its way to customs already
   if (s0 && !s0.customs.shared) { if (shareWithCustoms) delete s0.customs.declined; else s0.customs.declined = true; }
   audit(st, a, "trade", s0 ? renderBi(msg("audit.appointBroker.1", { broker: { org: broker }, id: { code: `${s0.id}` } }), { st }) : renderBi(msg("audit.appointBroker.2", { broker: { org: broker } }), { st }));
@@ -5909,7 +5916,7 @@ export function appointBroker(st: State, a: Actor, broker: string, shareWithCust
     // signed from this file, consenting: it goes to customs once the broker accepts
     if (s.id === file && shareWithCustoms && !s.customs.shared) s.customs.shareOnAccept = true;
     // (each shipment named in the signature has its own authorization by it: appointed per shipment, the owner, 1 January)
-    s.brokerSigned = { broker, by: a.person, at: now() };
+    signBroker(s, broker, a.person);
     if (s.awaitingBroker === broker && !s.brokerAskedAt) continue;
     awaitBroker(st, s, broker);
     delete s.brokerAskedAt;
@@ -6111,7 +6118,7 @@ function askBroker(st: State, a: Actor, s: Shipment, broker: string) {
   s.brokerAskedAt = now();
   // (asked by the importer itself, its authorization of this broker for this shipment: appointed per shipment, the owner,
   // 1 January; the file's copy of the appointment carries it, attachAppointment)
-  if (importerItself(s, a.org)) s.brokerSigned = { broker, by: a.person, at: now() };
+  if (importerItself(s, a.org)) signBroker(s, broker, a.person);
   addEvent(s, now(), renderBi(msg("history.appointBroker.2", { broker: { org: broker } }), { st }), nameOf(st, a));
   // (the brokerage hears it from the act table: broker.accept)
 }
@@ -6188,7 +6195,7 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
   // date, as the broker received it from its client)
   const outside = m.outside && m.authorization;
   // (the file's own authorization, signed for this shipment and this broker)
-  const own = s.brokerSigned?.broker === broker ? s.brokerSigned : undefined;
+  const own = signedFor(s, broker);
   if (!st.docs[docId]) st.docs[docId] = { id: docId, type: "MANDATE", number: outside ? m.authorization!.no : m.id, shipment: s.id, issuer: s.importer, submittedBy: outside ? broker : s.importer,
     person: own?.by ?? m.signed?.by ?? "", at: now(), version: before ? before.version + 1 : 1, ...(before ? { supersedes: before.id } : {}),
     fingerprint: digest(`${docId}|${now()}`), source: "member", date: outside ? m.authorization!.on : own?.at ?? m.signed?.at ?? m.from, holder: broker, ...(outside ? { addedFor: s.importer } : {}) };
@@ -6197,6 +6204,16 @@ function attachAppointment(st: State, s: Shipment, broker: string) {
 }
 
 /** A file goes to its broker: what the one before owed on it moves to them, and a copy of its appointment in force is the file's paper. */
+/**
+ * The importer signs its authorization of a broker for this shipment: the file's own, or, while another broker holds the
+ * file, the one the asked broker takes it over under (Shipment.askedSigned): the holder keeps its own until then.
+ */
+function signBroker(s: Shipment, broker: string, by: string) {
+  const signed = { broker, by, at: now() };
+  if (s.broker && s.broker !== broker) s.askedSigned = signed;
+  else { s.brokerSigned = signed; delete s.askedSigned; }
+}
+
 function giveToBroker(st: State, s: Shipment, broker: string) {
   delete s.brokerDeclined;
   delete s.brokerOff;
@@ -6207,6 +6224,10 @@ function giveToBroker(st: State, s: Shipment, broker: string) {
     delete s.declaration.preparedBy; delete s.declaration.preparedAt; delete s.declaration.approvedBy; delete s.declaration.approvedAt;
     addEvent(s, now(), renderBi(msg("history.correctDetails.prepareAgain")), SILA, "gov");
   }
+  // (the broker it leaves keeps the file read-only, with what it had: it answers for what it did under its authorization,
+  // as when its authorization ends, t2-03; and the authorization given the new broker is the file's now)
+  if (s.broker && s.broker !== broker) s.workedBy = [...(s.workedBy ?? []).filter((w) => w.broker !== s.broker && w.broker !== broker), { broker: s.broker, until: now() }];
+  if (s.askedSigned?.broker === broker) { s.brokerSigned = s.askedSigned; delete s.askedSigned; }
   if (s.broker && s.broker !== broker) swapParty(st, s, s.broker, broker);
   // the file had no broker: what the rules give the broker (the agencies' approvals, collecting the delivery order
   // with no agent known) the importer held meanwhile, unless it has applied already; it is the broker's now
@@ -6520,7 +6541,7 @@ export function endFileAppointment(st: State, a: Actor, shipId: string) {
   need(canEndFileAppointment(st, s, a), "not_party", catalogued("refuse.notParty"));
   const broker = (s.broker ?? s.awaitingBroker)!;
   brokerOff(st, s.importer, broker, true, a.org, s.id);
-  delete s.brokerSigned;
+  delete s.brokerSigned; delete s.askedSigned;
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.endFileAppointment", { broker: { org: broker }, id: { code: s.id } }), { st }));
   if (a.org !== broker) tell(st, "broker.fileTaken", { s, broker, what: msg("act.fileAppointmentEnded", { by: { org: a.org } }) });
 }
@@ -7618,9 +7639,11 @@ export function actedOnLink(st: State, a: Actor) {
   if (canAcceptTerms(st, a) && !acceptedGtc(st.people[a.person])) acceptFor(st, a.person, { version: GTC_VERSION, at: now() });
 }
 
-export function joined(st: State, a: Actor) {
+/** `accepted`: the GT&C ticked on the invitation's page, the version in force (audit run 2 t1-12) */
+export function joined(st: State, a: Actor, accepted?: Accepted) {
   const p = st.people[a.person];
   if (p?.invited && p.org === a.org) p.invited = undefined;
+  if (p && p.org === a.org && accepted?.version === GTC_VERSION && canAcceptTerms(st, a) && !acceptedGtc(p)) acceptFor(st, a.person, accepted);
   // (someone at a company registered from an address no one had confirmed signs in from a confirmed one: it is theirs)
   if (p && p.org === a.org && st.orgs[a.org]?.unconfirmed) delete st.orgs[a.org].unconfirmed;
 }
@@ -9694,12 +9717,17 @@ function papersRound(st: State) {
  * Sila's reviewer decides an application. `activity`, verifying a foreign supplier: what its registry says it does, make
  * goods or trade them (a duty-free GCC or Arab origin needs a producer that makes them).
  */
-export function decideVerification(st: State, a: Actor, id: string, approve: boolean, note = "", activity?: "maker" | "trader") {
+/** `note`: a refusal's reason, in English, or an approval's note for the record; `noteAr`: a refusal's reason in Arabic,
+ * asked with it (the company read the reviewer's English in the Arabic half of its e-mail: audit run 2 t1-20) */
+export function decideVerification(st: State, a: Actor, id: string, approve: boolean, note = "", activity?: "maker" | "trader", noteAr = "") {
   needPerm(st, a, "companies");
   const v = st.verifications.find((x) => x.id === id);
   need(v, "no_verification", catalogued("refuse.noVerification"));
   need(v.state === "pending_review", "already_decided", catalogued("refuse.alreadyDecided.4"));
   need(approve || note.trim(), "no_reason", catalogued("refuse.noReason.16"));
+  need(approve || noteAr.trim(), "no_reason", catalogued("refuse.noReasonAr"));
+  // (the reason the company reads, each language its own; an approval's note stays on the record)
+  const reason: Bi | undefined = approve ? undefined : { en: note.trim(), ar: noteAr.trim() };
   // only a complete application, each paper checked with its issuer by the reviewer (Sila can't ask MOCI, KGAC, the
   // Chamber or a bank's regulator itself)
   // (a verified company's change is decided by itself, its papers checked when the company was: audit KON-01)
@@ -9712,7 +9740,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
   need(!approve || !high || note.trim(), "no_reason", catalogued("refuse.noReason.17"));
   // and before its sanctions screening has run (review.ts unscreened)
   needSaid(!approve || !!note.trim() || !unscreened(st, v, now()), "not_screened", msg("review.unscreened"));
-  v.state = approve ? "verified" : "rejected"; v.note = note; v.decidedAt = now(); v.decidedBy = a.person;
+  v.state = approve ? "verified" : "rejected"; v.note = note; if (reason) v.noteAr = reason.ar; else delete v.noteAr; v.decidedAt = now(); v.decidedBy = a.person;
   // (a verified company's changes made on its record only now, approved: audit KON-01)
   if (approve && v.pending?.length && st.orgs[v.org]) applyChanges(st, a, st.orgs[v.org], v.pending);
   if (approve) { delete v.auto; delete v.reasons; }
@@ -9735,7 +9763,7 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
     p.checking = undefined;
     // not confirmed: they keep working on files, without approving declarations
     if (!approve) Object.assign(p, { licence: undefined, licenceName: undefined, licenceExpires: undefined, civilId: undefined });
-    tell(st, "licence.checked", { org: v.org, person: p, approved: approve, note });
+    tell(st, "licence.checked", { org: v.org, person: p, approved: approve, reason });
     audit(st, a, "admin", renderBi(msg("audit.decideVerification.licence", { answer: { key: approve ? "yes" : "no" }, person: { text: p.name, owns: true }, org: { org: v.org } }), { st }));
     return;
   }
@@ -9756,14 +9784,14 @@ export function decideVerification(st: State, a: Actor, id: string, approve: boo
       carryKyb(st, o);
       eblIssuable(st, o.id);
     } else {
-      k.refused = { at: now(), reasons: [{ en: note.trim(), ar: note.trim() }], by: a.person };
+      k.refused = { at: now(), reasons: [reason!], by: a.person };
       o.verified = "unverified";
       supplierRejected(st, o);
     }
     audit(st, a, "admin", renderBi(note.trim() ? msg("audit.decideVerification.orgNote", { answer: { key: approve ? "yes" : "no" }, org: { org: o.id }, note: { code: note.trim() } }) : msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { org: o.id } }), { st }));
     return;
   }
-  settled(st, v, approve, note);
+  settled(st, v, approve, reason);
   audit(st, a, "admin", renderBi(msg("audit.decideVerification.org", { answer: { key: approve ? "yes" : "no" }, org: { org: v.org } }), { st }));
 }
 
@@ -9785,7 +9813,7 @@ export function checkByHand(st: State, a: Actor, id: string, key: string) {
 }
 
 /** A company's verification decided: where it stands, its files checked again, and the company told. */
-function settled(st: State, v: Verification, approve: boolean, note: string) {
+function settled(st: State, v: Verification, approve: boolean, reason?: Bi) {
   const o = st.orgs[v.org];
   if (o) { o.verified = approve ? "verified" : "unverified"; if (approve) o.member = true; }
   // a brokerage verified: the appointments its clients signed meanwhile are asked of it now, with the files waiting
@@ -9793,7 +9821,7 @@ function settled(st: State, v: Verification, approve: boolean, note: string) {
     appointmentAsked(st, m.importer, o.id, st.shipments.filter((s) => s.importer === m.importer && s.awaitingBroker === o.id && !s.broker && !s.cancelled));
   for (const s of st.shipments) if (partiesOf(s).includes(v.org)) { recheck(st, s); if (approve && o?.kind === "bank") applyCredit(st, s); }
   if (approve) eblIssuable(st, v.org);
-  if (o) tell(st, "verification.decided", { org: v.org, approve, profile: o.profile, note });
+  if (o) tell(st, "verification.decided", { org: v.org, approve, profile: o.profile, reason });
 }
 
 /** Sila suspends a company (its licence lapsed, a registry problem) or reinstates it. Everyone on its files is told. */

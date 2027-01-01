@@ -207,6 +207,11 @@ export function turnedDown(st: Pick<State, "verifications">, o: Pick<Org, "id" |
   return st.verifications.filter((v) => v.org === o.id && !v.person && v.state === "rejected").sort((a, c) => (c.decidedAt ?? "").localeCompare(a.decidedAt ?? ""))[0];
 }
 
+/** A refusal's reason as the company reads it, each language its own (a refusal recorded before both were asked reads
+ * its one text in both: audit run 2 t1-20). */
+export const refusalReason = (v: Pick<Verification, "note" | "noteAr">): Bi | undefined =>
+  v.note?.trim() ? b(v.note.trim(), v.noteAr?.trim() || v.note.trim()) : undefined;
+
 /**
  * Where a company's own verification stands, the same on every page that says it (the banner on its own pages, its
  * papers' card, the card it sees until it is verified): being checked, or turned down with the reviewer's reason and
@@ -215,7 +220,8 @@ export function turnedDown(st: Pick<State, "verifications">, o: Pick<Org, "id" |
 export function verifyingWords(st: Pick<State, "verifications">, o: Pick<Org, "id" | "verified">): { title: Bi; banner: Bi; why?: Bi[] } {
   const t = turnedDown(st, o);
   if (!t) return { title: catalogued("kyb.t26"), banner: catalogued("kyb.t27") };
-  const why = t.reasons?.length ? t.reasons : t.note?.trim() ? [b(t.note.trim(), t.note.trim())] : undefined;
+  const said = refusalReason(t);
+  const why = t.reasons?.length ? t.reasons : said ? [said] : undefined;
   return { title: catalogued("kyb.t28"),
     banner: catalogued("kyb.t29"),
     ...(why ? { why } : {}) };

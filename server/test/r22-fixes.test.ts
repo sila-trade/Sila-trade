@@ -365,7 +365,7 @@ describe("an eBL is a سند: masculine wherever its lines speak of it, and its 
 describe("Sila's reviewer sending a supplier's application back is between Sila and the supplier (the owner, 6 November)", () => {
   it("the buyer and its broker read only that it is being verified: no reason, no notice, nothing on the file; the supplier reads why", () => {
     const note = "The registration number on the extract doesn't match the one given";
-    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, "KYB-0091", false, note);
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, "KYB-0091", false, note, undefined, note);
     expect(st.orgs.izmir.kyb!.refused!.reasons[0].en).toBe(note);
     for (const org of ["sahara", "mirqab"]) {
       const v = viewFor(st, org);

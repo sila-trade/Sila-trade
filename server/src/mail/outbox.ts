@@ -6,12 +6,13 @@ import { worksWithoutAccount } from "@core/policy";
 import { reservedEmail } from "@core/banks";
 import { langOfCountry } from "@core/countries";
 import { LEADS, mailKind } from "@core/mail";
+import { msg, renderBi } from "@core/msg";
 import type { Bi } from "../../../web/src/lib/i18n";
 import { arDocs, arN } from "../../../web/src/lib/i18n";
 import type { Config } from "../config";
 import { gmailLink, gmailSender, type Out as GmailOut } from "./gmail";
 import { Later, laterUntil, MaybeSent, sendOnce } from "./once";
-import { fileFacts, fileTopic, TEMPLATES, workflowMail, type Rendered, type Template } from "./templates";
+import { fileFacts, fileTopic, TEMPLATES, workflowMail, type Line, type Rendered, type Template } from "./templates";
 import { openRow } from "../core/sealed";
 import { rowDocId } from "@core/rows";
 import { OPERATOR } from "@core/gov";
@@ -111,6 +112,8 @@ export function threadOf(c: Pick<Config, "PUBLIC_URL">, shipment: string, email:
   try { host = new URL(c.PUBLIC_URL).hostname || host; } catch { /* the default */ }
   return `<shipment.${shipment}.${createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 16)}@${host}>`;
 }
+/** Each desk's list of its files, which a search in its address opens filtered (components/sila/table.tsx). */
+const FILE_LISTS: Record<string, string> = { trade: "shipments", broker: "files" };
 /** (an invitation is a first word to a company new to Sila, read on its own: not a step in a conversation) */
 const ON_ITS_OWN = new Set(["invite_broker", "invite_client", "digest"]);
 
@@ -143,7 +146,18 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
     const thread = threaded ? threadOf(c, ship!.id, m.email) : undefined;
     const account = !!m.token && !worksWithoutAccount(org, ship);
     if (ms.length === 1) return { to: m.email, thread, mail: workflowMail({ kind: mailKind(m), subject: m.subject, body: m.body, lines: m.lines, url, to, link: !!m.token, file, topic, account }, lang) };
-    return { to: m.email, thread, mail: workflowMail({ ...together(ms), url, to, link: !!m.token, file, topic, account }, lang) };
+    // one event over many files (a ban published or lifted): the event once, how many of the reader's files it concerns,
+    // and the list of them on its desk, never a line per file (905 files made 1,782 lines; audit run 2 t8-05)
+    if (m.group && ms.every((x) => x.group === m.group)) {
+      const n = new Set(ms.map((x) => x.shipment)).size, ref = m.group.replace(/^[a-z]+:/, "");
+      const desk = /^\/([a-z]+)\//.exec(m.href ?? "")?.[1] ?? "", list = FILE_LISTS[desk];
+      const at = list ? `${c.PUBLIC_URL}/${desk}/${list}/?q=${encodeURIComponent(ref)}` : url;
+      const head = m.shipment ? { en: m.subject.en.replace(` · ${m.shipment}`, ""), ar: m.subject.ar.replace(` · ${m.shipment}`, "") } : m.subject;
+      return { to: m.email, mail: workflowMail({ kind: mailKind(m), subject: head, body: renderBi(msg("mail.onFiles", { n: { n } })), url: at, to, link: false, many: true }, lang) };
+    }
+    // (several files by link: each file's line opens its own request, the button the newest's; audit run 2 t8-04)
+    const lineUrl = mixed ? (x: Mail) => (x.token ? `${c.PUBLIC_URL}/request/?t=${encodeURIComponent(x.token)}` : undefined) : undefined;
+    return { to: m.email, thread, mail: workflowMail({ ...together(ms, lineUrl), url, to, link: !!m.token, file, topic, account }, lang) };
   }
 }
 
@@ -151,21 +165,30 @@ async function renderMails(pool: Pool | PoolClient, c: Config, ms: Mail[]): Prom
  * Several e-mails about one file as one, each on its line. The subject says what: documents submitted, or else the
  * newest event and how many more ("Declaration approved, and 6 more updates"), so the e-mail says where the file stands.
  */
-export function together(ms: Mail[]): { kind: ReturnType<typeof mailKind>; subject: Bi; body?: Bi; lines: Bi[]; many: true } {
+export function together(ms: Mail[], lineUrl?: (x: Mail) => string | undefined): { kind: ReturnType<typeof mailKind>; subject: Bi; body?: Bi; lines: Line[]; many: true } {
   const id = ms[0].shipment ?? "";
-  const bare = (x: Bi): Bi => ({ en: x.en.replace(` · ${id}`, ""), ar: x.ar.replace(` · ${id}`, "") });
+  // (about several files, each line keeps its own file's reference, the first's too: only one file's e-mail drops it,
+  // its reference ending the subject)
+  const mixed = ms.some((x) => x.shipment !== ms[0].shipment);
+  const bare = (x: Bi): Bi => (mixed ? x : { en: x.en.replace(` · ${id}`, ""), ar: x.ar.replace(` · ${id}`, "") });
   const oldest = [...ms].reverse();
   const kinds = ms.map(mailKind);
   const kind = LEADS.find((k) => kinds.includes(k)) ?? kinds[0];
   // the line each event said under its subject, once when they all said the same ("by Fawaz & co")
   const said = (x: Mail) => !!x.body?.en.trim() && x.body.en !== x.subject.en && !x.body.en.startsWith(id);
   const shared = ms.every((x) => said(x) && x.body!.en === ms[0].body!.en) ? ms[0].body : undefined;
-  const lines = oldest.map((x) => (shared || !said(x) ? bare(x.subject) : { en: `${bare(x.subject).en} · ${x.body!.en}`, ar: `${bare(x.subject).ar} · ${x.body!.ar}` }));
-  const n = ms.length, r = n % 100, head = bare(ms[0].subject), more = n - 1;
-  const subject = ms.every((x) => / submitted$/.test(bare(x.subject).en))
-    ? { en: `${n} documents submitted · ${id}`, ar: `${r >= 3 && r <= 10 ? "قُدّمت" : "قُدّم"} ${arDocs(n)} · ${id}` }
-    : { en: `${head.en}, and ${more} more ${more === 1 ? "update" : "updates"} · ${id}`,
-      ar: `${head.ar}، و${arN(more, ["تحديث آخر", "تحديثان آخران", "تحديثات أخرى", "تحديثاً آخر"])} · ${id}` };
+  const lines: Line[] = oldest.map((x) => {
+    const line = shared || !said(x) ? bare(x.subject) : { en: `${bare(x.subject).en} · ${x.body!.en}`, ar: `${bare(x.subject).ar} · ${x.body!.ar}` };
+    const url = lineUrl?.(x);
+    return url ? { ...line, url } : line;
+  });
+  // (the subject names one file's reference only when the e-mail is about that file alone)
+  const off = (x: Bi): Bi => ({ en: x.en.replace(` · ${id}`, ""), ar: x.ar.replace(` · ${id}`, "") }), ref = mixed ? "" : ` · ${id}`;
+  const n = ms.length, r = n % 100, head = off(ms[0].subject), more = n - 1;
+  const subject = ms.every((x) => / submitted$/.test(off(x.subject).en.replace(/ · \S+$/, "")))
+    ? { en: `${n} documents submitted${ref}`, ar: `${r >= 3 && r <= 10 ? "قُدّمت" : "قُدّم"} ${arDocs(n)}${ref}` }
+    : { en: `${head.en}, and ${more} more ${more === 1 ? "update" : "updates"}${ref}`,
+      ar: `${head.ar}، و${arN(more, ["تحديث آخر", "تحديثان آخران", "تحديثات أخرى", "تحديثاً آخر"])}${ref}` };
   return { kind, subject, ...(shared ? { body: shared } : {}), lines, many: true };
 }
 

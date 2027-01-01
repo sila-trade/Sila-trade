@@ -584,7 +584,8 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
   });
 
   route("POST", "/api/auth/invite/accept", async (req, _reply) => {
-    const b = body(z.object({ token: z.string().max(100), password: password.optional(), lang: z.enum(["en", "ar"]).optional() }), req);
+    // (`terms`: the version of the GT&C ticked on the invitation's page, recorded as the person joins: audit run 2 t1-12)
+    const b = body(z.object({ token: z.string().max(100), password: password.optional(), lang: z.enum(["en", "ar"]).optional(), terms: z.string().max(20).optional() }), req);
     const t = await peekAuthToken(pool, "invite", b.token);
     if (!t?.person || !t.email) throw new HttpError(410, "invitation_expired");
     const p = await pool.query<{ data: Person; user_id: string | null }>("select data, user_id from people where id = $1", [t.person]);
@@ -626,7 +627,7 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       return { ok: true, ...signInNext(u, "/trade/") };
     }
     // in from the invitation: the team no longer shows them as invited
-    heard(await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "joined", [], `joined:${person.id}`, { publicUrl: config.PUBLIC_URL }));
+    heard(await execute(pool, { kind: "system", actor: { org: person.org, person: person.id } }, "joined", b.terms === GTC_VERSION ? [{ version: b.terms, at: new Date().toISOString() }] : [], `joined:${person.id}`, { publicUrl: config.PUBLIC_URL }));
     return { ok: true, ...signInNext(u) };
   });
 

@@ -146,8 +146,6 @@ export function LiveLoginForm() {
   const [error] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("error")));
   // an account just deleted (account page): said, and nobody is taken to the sign-in
   const [deleted] = useState(() => (typeof window === "undefined" ? false : new URLSearchParams(window.location.search).get("deleted") === "1"));
-  const [email, setEmail] = useState("");
-  const [resent, setResent] = useState(false);
   // the page is built ahead without the address's question: the first render matches it, what it says comes after
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   // on the test platform, its own sign-in (server routes/test-sign-in.ts): asked before the page sends anyone to Keycloak,
@@ -166,18 +164,31 @@ export function LiveLoginForm() {
   return (
     <div className="w-full space-y-4">
       <Problem text={signInProblem(error)} />
-      {error === "email_not_verified" && (resent
-        ? <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.ifThereSAnAccount)}</p>
-        : <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); await api("POST", "/api/auth/verify/resend", { email: email.trim() }).catch(() => {}); setResent(true); }}>
-            <div className="min-w-[200px] flex-1"><label htmlFor="resend-email" className={label}>{say(A_AUTH_UI.yourEMailAddress)}</label>
-              <input maxLength={TEXT_MAX.email} id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
-            <button type="submit" className={btn.secondary}>{say(A_AUTH_UI.sendTheLinkAgain)}</button>
-          </form>)}
+      {error === "email_not_verified" && <ResendConfirmation />}
       <a href={signInUrl({ lang })} className={cx(btn.primary, "group w-full py-2.5")}>
         {say(UI.signIn)}<ArrowRight className="size-4 transition group-hover:translate-x-0.5 rtl:-scale-x-100" />
       </a>
       <Link href="/forgot-password/" className={cx(tap, "text-[12.5px] font-medium text-accent-text w-full")}>{say(A_AUTH_UI.forgotYourPassword)}</Link>
     </div>
+  );
+}
+
+/**
+ * The confirmation link sent again, where a sign-in stopped for the address not being confirmed: one form for both
+ * sign-ins, the address typed there prefilled (audit run 2 t2-12: the test platform's sign-in had no way to ask for it).
+ * It says the same whether or not there is an account.
+ */
+function ResendConfirmation({ typed = "" }: { typed?: string }) {
+  const say = useSay();
+  const [email, setEmail] = useState(typed.includes("@") ? typed : "");
+  const [resent, setResent] = useState(false);
+  if (resent) return <p className="text-[12.5px] text-muted">{say(A_AUTH_UI.ifThereSAnAccount)}</p>;
+  return (
+    <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); await api("POST", "/api/auth/verify/resend", { email: email.trim() }).catch(() => {}); setResent(true); }}>
+      <div className="min-w-[200px] flex-1"><label htmlFor="resend-email" className={label}>{say(A_AUTH_UI.yourEMailAddress)}</label>
+        <input maxLength={TEXT_MAX.email} id="resend-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required className={cx(field, "ltr")} /></div>
+      <button type="submit" className={btn.secondary}>{say(A_AUTH_UI.sendTheLinkAgain)}</button>
+    </form>
   );
 }
 
@@ -189,17 +200,21 @@ function SandboxSignIn({ error }: { error?: string }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Bi | null>(() => (error ? signInProblem(error) : null));
+  const [unconfirmed, setUnconfirmed] = useState(error === "email_not_verified");
   return (
+    <div className="w-full space-y-4">
     <form className="w-full space-y-4" onSubmit={async (e) => {
       e.preventDefault();
       setBusy(true);
       setProblem(null);
+      setUnconfirmed(false);
       try {
         const r = await api<{ home: string }>("POST", "/api/auth/test-sign-in", { email: email.trim(), password });
         window.location.replace(r.home);
       } catch (x) {
         setBusy(false);
         const c = x instanceof ApiError ? x.code : "";
+        setUnconfirmed(c === "email_not_verified");
         setProblem(c === "wrong_password" ? A_AUTH_UI.thatEmailOrPasswordIsn : c === "too_many_attempts" ? retryWords(x, clock()) ?? A_AUTH_UI.tooManyAttemptsWaitA
           : c === "invalid_request" ? A_AUTH_UI.someDetailsAreMissingOr : x instanceof ApiError ? signInProblem(c) : A_AUTH_UI.silaCanTBeReached);
       }
@@ -216,6 +231,8 @@ function SandboxSignIn({ error }: { error?: string }) {
       <a href={signInUrl({ lang })} className={cx(tap, "text-[12.5px] font-medium text-accent-text w-full")}>{say(A_AUTH_UI.signInOnTheUsualPage)}</a>
       <Link href="/forgot-password/" className={cx(tap, "text-[12.5px] font-medium text-accent-text w-full")}>{say(A_AUTH_UI.forgotYourPassword)}</Link>
     </form>
+    {unconfirmed && <ResendConfirmation typed={email} />}
+    </div>
   );
 }
 

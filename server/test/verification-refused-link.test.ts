@@ -9,7 +9,7 @@ describe("a company Sila refused to verify", () => {
   for (const ws of ["trade", "broker"] as const)
     for (const profile of ["importer", "exporter", undefined])
       it(`is linked to its papers (${ws}, ${profile ?? "no profile"})`, () => {
-        const [n] = EVENTS["verification.decided"]({} as never, { org: "x", approve: false, profile, note: "a copy of the CR" });
+        const [n] = EVENTS["verification.decided"]({} as never, { org: "x", approve: false, profile, reason: { en: "a copy of the CR", ar: "نسخة من السجل التجاري" } });
         const href = typeof n.href === "function" ? n.href(ws) : n.href;
         expect(href).toBe(`/${ws}/papers/`);
       });

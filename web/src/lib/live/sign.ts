@@ -13,13 +13,16 @@ export type Method = "idp" | "name" | "code";
 /** `confirmed`: the person signed in again a little while ago in this session (or, on a link, typed the e-mailed code in
  * this browser), so this statement signs without it; `name`: on a link, who signed with that code */
 /** `signatories`: on a link, the people the company's papers name as signing for it; the signer is one of them */
-export type Begun = { id: string; digest: string; statement: SignStatement; methods: Method[]; idp?: string; to?: string; confirmed?: { at: string; until: string }; name?: string; signatories?: string[] };
+/** `sent`: when the latest code went */
+export type Begun = { id: string; digest: string; statement: SignStatement; methods: Method[]; idp?: string; to?: string; sent?: string; confirmed?: { at: string; until: string }; name?: string; signatories?: string[] };
 /** `act`: the signed command it is for and the arguments it will be sent with: the server builds its statement from them
  * and takes the signature for that act with that data only (audit 228 KSEC-02); `lang`, the language it is read in.
  * `statement` (of Begun): the server's, the one shown and hashed. */
 export type Statement = { act: { name: string; args: unknown[] }; lang: "en" | "ar" };
 
 export const beginSigning = (s: Statement) => api<Begun>("POST", "/api/sign/begin", s);
+/** A new code to the same mailbox, for a signing on a link still waiting for it: the one sent before no longer signs. */
+export const resendCode = (id: string) => api<{ to: string; sent: string }>("POST", "/api/sign/resend", { id });
 
 /**
  * Keycloak's sign-in, in a window of its own: it tells this page when the person has signed, or why not. A window that

@@ -96,10 +96,11 @@ describe("e-mail without bursts", () => {
     // Sila's own acts (a ban its staff record) tell everyone at once: no company's budget
     const told = await insert(SENDER_HOURLY + 3, (i) => `s${i}@burst-sila.example`);
     expect(await tx(pool, (q) => queueWorkflowMails(q, told, "org:sila"))).toBe(SENDER_HOURLY + 3);
-    // a party's link to a file goes whatever the hour brought it: a busy shipping agent asked on many files
+    // a party by link is held past the hour's number like anyone: a busy shipping agent asked on many files gets the rest
+    // at the next hour as one e-mail, each file's line with its own link (audit run 2 t8-04)
     const links = await insert(RECIPIENT_HOURLY + 5, () => "ops@burst-agent.example", (i) => `tok-burst-${i}`);
-    expect(await tx(pool, (q) => queueWorkflowMails(q, links, "org:burst-c"))).toBe(RECIPIENT_HOURLY + 5);
-    expect((await fate(links)).filter((r) => r.held)).toHaveLength(0);
+    expect(await tx(pool, (q) => queueWorkflowMails(q, links, "org:burst-c"))).toBe(RECIPIENT_HOURLY);
+    expect((await fate(links)).filter((r) => r.held === "recipient" && r.status === "pending" && r.later)).toHaveLength(5);
     // Sila's own rounds have no sender budget
     const round = await insert(5, (i) => `r${i}@burst-round.example`);
     expect(await tx(pool, (q) => queueWorkflowMails(q, round, null))).toBe(5);

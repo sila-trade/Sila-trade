@@ -46,18 +46,22 @@ export const batchOf = (to: string, shipment: string, org = "", person = "") => 
  */
 export async function queueWorkflowMails(q: Q, ids: string[], sender: string | null): Promise<number> {
   if (!ids.length) return 0;
-  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; body: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null; link: boolean }>(
-    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->'body'->>'en' as body, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person, (data ? 'token' or data ? 'tokenSealed') as link from mails where id = any($1)", [ids]);
+  const { rows } = await q.query<{ id: string; email: string | null; subject: string | null; body: string | null; shipment: string | null; kind: MailKind | null; org: string | null; person: string | null; grp: string | null; link: boolean }>(
+    "select id, data->>'email' as email, data->'subject'->>'en' as subject, data->'body'->>'en' as body, data->>'shipment' as shipment, data->>'kind' as kind, data->>'to' as org, data->>'person' as person, data->>'group' as grp, (data ? 'token' or data ? 'tokenSealed') as link from mails where id = any($1)", [ids]);
   const byId = new Map(rows.map((r) => [r.id, r]));
   let out = 0;
   for (const id of ids) {
     const m = byId.get(id);
     const to = m?.email?.trim().toLowerCase();
     // about a file, and not one to send at once: it waits with the file's other e-mails to this address
-    // (a round's reminders to someone with an account go as one e-mail listing their files, whatever the files: a supplier
-    // with 188 files open got 188; audit t8-10. A party by link gets each file's, its only way to that file)
-    const round = to && m?.kind === "reminder" && !m.link && batching.quiet > 0 ? `remind:${heldBatchOf(to, m.org ?? "", m.person ?? "").slice(5)}` : undefined;
-    const batch = round ?? (to && m?.shipment && batching.quiet > 0 && !(m.kind && AT_ONCE.has(m.kind)) ? batchOf(to, m.shipment, m.org ?? "", m.person ?? "") : undefined);
+    // (a round's reminders to one person go as one e-mail listing their files, whatever the files: a supplier with 188
+    // files open got 188, audit t8-10; by link as well, each file's line carrying its own link, the party's only way to
+    // that file: a supplier by link got 248 at once, audit run 2 t8-04)
+    const round = to && m?.kind === "reminder" && batching.quiet > 0 ? `remind:${heldBatchOf(to, m.org ?? "", m.person ?? "").slice(5)}` : undefined;
+    // (one event over many files, a ban published or lifted: one e-mail to each person, whatever the files and however
+    // many pages of them the server takes it in; audit run 2 t8-05)
+    const event = !round && to && m?.grp && batching.quiet > 0 ? `event:${createHash("sha256").update(`${to}\n${m.org ?? ""}\n${m.person ?? ""}\n${m.grp}`).digest("hex").slice(0, 26)}` : undefined;
+    const batch = round ?? event ?? (to && m?.shipment && batching.quiet > 0 && !(m.kind && AT_ONCE.has(m.kind)) ? batchOf(to, m.shipment, m.org ?? "", m.person ?? "") : undefined);
     const joins = batch ? ((await q.query<{ n: number }>("select count(*)::int as n from outbox where kind = 'mail' and status = 'pending' and payload->>'batch' = $1", [batch])).rows[0].n > 0) : false;
     let held: "sender" | "same" | "recipient" | undefined;
     if (to) {
@@ -67,8 +71,9 @@ export async function queueWorkflowMails(q: Q, ids: string[], sender: string | n
       // (Sila's own acts, a ban or a lift its staff record, tell everyone it concerns at once: never under a company's cap)
       if (sender && sender !== `org:${OPERATOR}` && (await bump(q, `mailout:${sender}`, 3600)) > SENDER_HOURLY) held = "sender";
       else if (!joins && (await bump(q, `mailsame:${same}`, SAME_MINUTES * 60)) > 1) held = "same";
-      // an e-mail joining one already waiting adds no e-mail to the address's hour
-      else if (!joins && !m?.link && (await bump(q, `mailto:${to}`, 3600)) > RECIPIENT_HOURLY) held = "recipient";
+      // an e-mail joining one already waiting adds no e-mail to the address's hour (by link too: those held go together
+      // at the next hour, each file's line with its own link; audit run 2 t8-04)
+      else if (!joins && (await bump(q, `mailto:${to}`, 3600)) > RECIPIENT_HOURLY) held = "recipient";
     }
     // the same e-mail again within the half hour is the one already sent: held, never sent twice
     if (held === "same") { await q.query("insert into outbox (kind, ref, payload, status) values ('mail', $1, $2, 'held')", [id, { mail: id, held }]); continue; }

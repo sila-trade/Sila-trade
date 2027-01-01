@@ -76,7 +76,7 @@ describe("a due diligence finding is decided once (SIM-S3-008), and answered onl
       if (c.approve) {
         for (const h of handChecks(st, v)) if (!h.done) COMMANDS.checkByHand(st, who, v.id, h.key);
         try { COMMANDS.decideVerification(st, who, v.id, true, why); approved++; } catch { continue; }
-      } else COMMANDS.decideVerification(st, who, v.id, false, why);
+      } else COMMANDS.decideVerification(st, who, v.id, false, why, undefined, why);
       const f = o.dd!.checks[0], tag = `${v.id} ${c.key} ${c.approve ? "verified" : "refused"}`;
       expect(answerOf(f), tag).toBeUndefined();
       expect(f.weighed, tag).toMatchObject({ verification: v.id, note: why });

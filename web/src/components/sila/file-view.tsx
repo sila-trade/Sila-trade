@@ -345,14 +345,13 @@ const HISTORY = ["history", "details"];
 
 
 /** Who is on the file, the dates that matter and the references: the facts beside the guide (facts-card.ts). */
-function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onCorrect, onParty }: { s: Shipment; me: Me; card?: FactsCard;
+function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onCorrect, onParty, onEndAuth }: { s: Shipment; me: Me; card?: FactsCard;
   /** the dialogs it opens, held by the file's page, which a live update doesn't redraw from scratch (audit t3-19) */
-  onDates: () => void; onDetails: () => void; onBroker: () => void; onCloseFile: () => void; onCorrect: () => void; onParty: (id: string) => void }) {
+  onDates: () => void; onDetails: () => void; onBroker: () => void; onCloseFile: () => void; onCorrect: () => void; onEndAuth: () => void; onParty: (id: string) => void }) {
   // the approvals and the duty come from Kuwait's whole tariff: loaded here, and drawn again once it is in
   useTariff();
   const { L } = useT();
   const say = useSay();
-  const [endingAuth, setEndingAuth] = useState(false);
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && docIn(i));
@@ -425,22 +424,10 @@ function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onCorre
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
             {f.changeBroker?.moving && <span className="me-auto text-[12.5px] text-muted">{say(f.changeBroker.moving)}</span>}
             {/* (a broker's authorization ends per shipment: the owner, 1 January; audit run 2 t2-06) */}
-            {canEndFileAppointment(me.st, s, me.actor) && <button onClick={() => setEndingAuth(true)} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(endAuthorizationWords(me.st, s, me.org.id).button)}</button>}
+            {canEndFileAppointment(me.st, s, me.actor) && <button onClick={onEndAuth} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(endAuthorizationWords(me.st, s, me.org.id).button)}</button>}
             {f.changeBroker && <button onClick={onBroker} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(FILE_UI.changeTheBroker)}</button>}
           </div>
         )}
-        {endingAuth && (() => {
-          const w = endAuthorizationWords(me.st, s, me.org.id);
-          return (
-            <Modal open onClose={() => setEndingAuth(false)} title={say(w.title)}
-              footer={<>
-                <button onClick={() => setEndingAuth(false)} className={btn.ghost}>{say(UI.cancel)}</button>
-                <button onClick={async () => { if (await endFileAppointment(me.actor, s.id)) setEndingAuth(false); }} className={btn.danger}>{say(w.button)}</button>
-              </>}>
-              <p className="text-[13px] text-muted">{say(w.what)}</p>
-            </Modal>
-          );
-        })()}
         {f.broker && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
             <span><span className="text-muted">{say(FILE_UI.broker)}</span> <span className="ms-3 text-fg">{say(f.broker.line)}</span>
@@ -908,6 +895,7 @@ export function FileView({ s, me, back, actions, readOnly }: { s: Shipment; me: 
   const [details, setDetails] = useState<false | "all" | "forwarder">(false);
   // (the booking's dates, from the step leading the page: the same form the file's facts open)
   const [dating, setDating] = useState(false);
+  const [endingAuth, setEndingAuth] = useState(false);
   const [closing, setClosing] = useState(false);
   const [correcting, setCorrecting] = useState(false);
   // (a party on the file, opened to its profile from the file's facts; and whether the checklist shows what is done:
@@ -976,7 +964,7 @@ export function FileView({ s, me, back, actions, readOnly }: { s: Shipment; me: 
       // (paid in advance: the importer's "I have paid", where the next step isn't already the payment)
       case "the advance payment": return <AdvancePayment s={s} me={me} card={b.card as AdvanceCard} />;
       case "how this import goes": return <Guide s={s} me={me} onOpen={setSheetKey} />;
-      case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} onDates={() => setDating(true)} onDetails={() => setDetails("all")} onBroker={() => setChoosing(true)} onCorrect={() => setCorrecting(true)} onCloseFile={() => setClosing(true)} onParty={setParty} />;
+      case "the file's facts": return <Facts s={s} me={me} card={b.card as FactsCard} onDates={() => setDating(true)} onDetails={() => setDetails("all")} onBroker={() => setChoosing(true)} onCorrect={() => setCorrecting(true)} onCloseFile={() => setClosing(true)} onParty={setParty} onEndAuth={() => setEndingAuth(true)} />;
       case "the originals back": return <OriginalsBackCard s={s} me={me} block={b} />;
       case "the checklist": return <Checklist s={s} me={me} card={b.card} initial="open" showDone={showDone} onShowDone={setShowDone} onSubmit={setSubmitKey} onView={setViewDoc} onOpen={setSheetKey} onBroker={choosable ? () => setChoosing(true) : undefined} onReturn={me.ws === "broker" || importerSeat(s, me.org.id) ? setReturnKey : undefined} onRemind={remind} />;
       case "steps taken with something open": return <WentAheadCard block={b} />;
@@ -1051,6 +1039,18 @@ export function FileView({ s, me, back, actions, readOnly }: { s: Shipment; me: 
       {details && <DetailsModal s={s} me={me} only={details === "forwarder" ? "forwarder" : undefined} onClose={() => setDetails(false)} />}
       {dating && <DatesModal s={s} me={me} onClose={() => setDating(false)} />}
       {closing && <CloseModal s={s} me={me} onClose={() => setClosing(false)} />}
+      {endingAuth && (() => {
+        const w = endAuthorizationWords(me.st, s, me.org.id);
+        return (
+          <Modal open onClose={() => setEndingAuth(false)} title={say(w.title)}
+            footer={<>
+              <button onClick={() => setEndingAuth(false)} className={btn.ghost}>{say(UI.cancel)}</button>
+              <button onClick={async () => { if (await endFileAppointment(me.actor, s.id)) setEndingAuth(false); }} className={btn.danger}>{say(w.button)}</button>
+            </>}>
+            <p className="text-[13px] text-muted">{say(w.what)}</p>
+          </Modal>
+        );
+      })()}
       {correcting && <CorrectRecord s={s} me={me} open onClose={() => setCorrecting(false)} />}
       {party && <PartyModal id={party} s={s} me={me} onClose={() => setParty(null)} />}
       <DocModal docId={viewDoc} st={me.st} me={me} onClose={() => setViewDoc(null)} />

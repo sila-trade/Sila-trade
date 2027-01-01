@@ -38,6 +38,8 @@ export default function Verifications() {
   const [q, setQ] = useState("");
   const [decide, setDecide] = useState<{ id: string; approve: boolean } | null>(null);
   const [note, setNote] = useState("");
+  // (a refusal's reason in Arabic too: the company reads each half of its e-mail in its own language, audit run 2 t1-20)
+  const [noteAr, setNoteAr] = useState("");
   // a foreign supplier: whether it makes the goods or only trades them (a duty-free GCC origin needs a producer)
   const [activity, setActivity] = useState<"" | "maker" | "trader">("");
   const [view, setView] = useState<string | null>(null);
@@ -52,7 +54,8 @@ export default function Verifications() {
   const queued = (v: Verification) => v.state === "pending_review" && complete(v);
   const registering = st.verifications.filter((v) => v.state === "pending_review" && !complete(v));
   // (an application found by its company's name in either language, its e-mail or an identifier, or the person checked)
-  const named = (v: Verification) => { const o = st.orgs[v.org], p = v.person ? st.people[v.person] : undefined; return found(q, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {}), p?.name.en, p?.name.ar, p?.email); };
+  // (by the application's own number, as its card prints it, too: audit run 2 t1-26)
+  const named = (v: Verification) => { const o = st.orgs[v.org], p = v.person ? st.people[v.person] : undefined; return found(q, v.id, o?.name.en, o?.name.ar, o?.short.en, o?.short.ar, o?.email, ...Object.values(o?.ids ?? {}), p?.name.en, p?.name.ar, p?.email); };
   const list = st.verifications.filter((v) => (tab === "pending" ? queued(v) : v.state !== "pending_review") && named(v));
   const target = decide ? st.verifications.find((v) => v.id === decide.id) : undefined;
   // verifying what weighs high takes the reviewer's reason, on the record
@@ -60,7 +63,7 @@ export default function Verifications() {
   // (and verifying before the sanctions screening has run: review.ts unscreened)
   const early = !!target && !!decide?.approve && !high && unscreened(st, target);
   const supplier = !!target && decide?.approve && !!st.orgs[target.org]?.kyb && st.orgs[target.org].profile !== "forwarder";
-  const open = (id: string, approve: boolean) => { setNote(""); setActivity(st.orgs[st.verifications.find((v) => v.id === id)?.org ?? ""]?.activity ?? ""); setDecide({ id, approve }); };
+  const open = (id: string, approve: boolean) => { setNote(""); setNoteAr(""); setActivity(st.orgs[st.verifications.find((v) => v.id === id)?.org ?? ""]?.activity ?? ""); setDecide({ id, approve }); };
   // (the note the save waits on, and the box says why where it is needed: round 2 FF-118, "Optional note" on a note Verify required)
   const noteNeeded = !decide?.approve || high > 0 || early;
   return (
@@ -81,7 +84,7 @@ export default function Verifications() {
         </div>
       )}
       {list.length === 0 ? <Card><Empty icon="verify" title={q.trim() ? say(AD_VERIFICATIONS_UI.nothingFound) : tab === "pending" ? say(AD_VERIFICATIONS_UI.nothingToReview) : say(AD_VERIFICATIONS_UI.nothingDecidedYet)} /></Card> : (
-        <Paged items={list} resetOn={`${tab}|${q}`} fewest={2} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((v) => {
+        <Paged items={list} resetOn={`${tab}|${q}`} fewest={10} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((v) => {
             const o = st.orgs[v.org];
             const inviter = st.requests.find((r) => r.to === v.org);
             return (
@@ -129,7 +132,7 @@ export default function Verifications() {
       )}
       <DocModal docId={view} st={st} onClose={() => setView(null)} />
       <Modal open={!!decide} onClose={() => setDecide(null)} title={target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.confirmTheLicence) : say(AD_VERIFICATIONS_UI.donTConfirmTheLicence)) : decide?.approve ? say(AD_VERIFICATIONS_UI.verifyCompany) : say(AD_VERIFICATIONS_UI.rejectVerification)}
-        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[noteNeeded && !note.trim(), decide?.approve ? AD_VERIFICATIONS_UI.note : AD_VERIFICATIONS_UI.reason]])} onClick={async () => { if (decide && !(await decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined))) return; setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)) : say(AD_VERIFICATIONS_UI.reject)}</Btn></>}>
+        footer={<><button onClick={() => setDecide(null)} className={btn.ghost}>{say(UI.cancel)}</button><Btn wait={needOf([[noteNeeded && !note.trim(), decide?.approve ? AD_VERIFICATIONS_UI.note : AD_VERIFICATIONS_UI.reasonInEnglish], [!decide?.approve && !noteAr.trim(), AD_VERIFICATIONS_UI.reasonInArabic]])} onClick={async () => { if (decide && !(await decideVerification(me.actor, decide.id, decide.approve, note, supplier && activity ? activity : undefined, decide.approve ? "" : noteAr))) return; setDecide(null); }} className={decide?.approve ? btn.primary : btn.danger}>{decide?.approve ? (target?.person ? say(AD_VERIFICATIONS_UI.confirm) : say(AD_VERIFICATIONS_UI.verify)) : say(AD_VERIFICATIONS_UI.reject)}</Btn></>}>
         <p className="mb-3 text-[12.5px] text-muted">{high > 0 ? say(highFindingsWords(high)) : early ? say(unscreenedWords())
           : target?.person ? (decide?.approve ? say(AD_VERIFICATIONS_UI.theyCanApproveDeclarationsFrom) : say(AD_VERIFICATIONS_UI.theyKeepWorkingOnFiles)) : decide?.approve ? say(AD_VERIFICATIONS_UI.everyDocumentThisCompanySigns) : say(AD_VERIFICATIONS_UI.theCompanySeesYourReason)}</p>
         {supplier && <div className="mb-3"><label htmlFor="v-activity" className={label}>{say(AD_VERIFICATIONS_UI.itsRegistryExtractShowsIt)}</label>
@@ -138,7 +141,9 @@ export default function Verifications() {
             <option value="maker">{say(AD_VERIFICATIONS_UI.makesTheGoodsAProducer)}</option>
             <option value="trader">{say(AD_VERIFICATIONS_UI.tradesTheGoods)}</option>
           </Select></div>}
-        <textarea maxLength={TEXT_MAX.reason} value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reason)} className={field} placeholder={!decide?.approve ? say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee) : noteNeeded ? say(AD_VERIFICATIONS_UI.whyYouVerifyItNow) : say(AD_VERIFICATIONS_UI.optionalNote)} />
+        <textarea maxLength={TEXT_MAX.reason} value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label={decide?.approve ? say(AD_VERIFICATIONS_UI.note) : say(AD_VERIFICATIONS_UI.reasonInEnglish)} className={cx(field, "ltr")} placeholder={!decide?.approve ? say(AD_VERIFICATIONS_UI.reasonTheCompanyWillSee) : noteNeeded ? say(AD_VERIFICATIONS_UI.whyYouVerifyItNow) : say(AD_VERIFICATIONS_UI.optionalNote)} />
+        {!decide?.approve && <textarea maxLength={TEXT_MAX.reason} value={noteAr} onChange={(e) => setNoteAr(e.target.value)} rows={3} dir="rtl" lang="ar" aria-label={say(AD_VERIFICATIONS_UI.reasonInArabic)}
+          placeholder={say(AD_VERIFICATIONS_UI.reasonInArabic)} className={cx(field, "mt-2")} />}
       </Modal>
     </>
   );

@@ -55,7 +55,8 @@ export const statementDigest = (s: Statement, signer: { org: string; person: str
 
 type Row = { id: string; user_id: string | null; session_id: string | null; request: string | null; person: string | null; org: string; digest: string; nonce: string; state: string; method: string | null; evidence: (Pending & { codeOf?: string }) | null; created_at: string };
 /** a signature waiting for the code Sila e-mailed: the code's keyed hash, where it went, and the tries at it */
-type Pending = { code?: string; to?: string; tries?: number };
+/** `sent`: when the latest code went (begun, or sent again: audit run 2 t2-01) */
+type Pending = { code?: string; to?: string; tries?: number; sent?: string };
 const TRIES = 5;
 const signerOf = (w: Who) => w.kind === "seat"
   ? { userId: w.session.userId, sessionId: w.session.id, request: null, person: w.person.id, org: w.org.id }
@@ -116,7 +117,7 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
   const code = bank ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;
   await pool.query("insert into signatures (id, user_id, session_id, request, person, org, title, fields, digest, nonce, state, evidence, ip, user_agent, created_at, act, act_digest) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', $11, $12, $13, $14, $15, $16)",
     [id, signer.userId, signer.sessionId, signer.request, signer.person, signer.org, s.title, JSON.stringify(s.fields), digest, nonce,
-      bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0 } satisfies Pending : null,
+      bank && code ? { code: codeHash(config, id, code), to: bank.email, tries: 0, sent: at } satisfies Pending : null,
       // (the address and browser it was made from: personal data, sealed under the year's key, OD-73)
       meta.ip ? await sealYearly(pool, meta.ip) : null, meta.userAgent ? await sealYearly(pool, meta.userAgent.slice(0, 300)) : null, at, act.name, actDigest(act, signer.org)]);
   if (sat) {
@@ -129,7 +130,7 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
     // an account e-mail, not one of the company's workflow e-mails: those show on the link, and so would the code
     await queueMail(pool, bank.email, "signCode", { code, org: bank.name }, langOfCountry(bank.country));
     const signatories = await signersOf(pool, signer.org);
-    return { id, digest, methods: ["code"] as Method[], to: masked(bank.email), ...(signatories.length ? { signatories } : {}) };
+    return { id, digest, methods: ["code"] as Method[], to: masked(bank.email), sent: at, ...(signatories.length ? { signatories } : {}) };
   }
   // on a link, the signer is one of the people the company's papers name, when it has given them
   if (!signer.userId) { const signatories = await signersOf(pool, signer.org); return { id, digest, methods: ["name"] as Method[], ...(signatories.length ? { signatories } : {}) }; }
@@ -156,6 +157,27 @@ export async function beginSigning(pool: Pool, config: Config, w: Who, s: Statem
 }
 
 export type Proof = { method: "idp" } | { method: "name"; name: string } | { method: "code"; name: string; code: string };
+
+/**
+ * The code sent again, for a signing still waiting for it: a new code replaces the one sent (which no longer signs), to
+ * the same mailbox, its tries counted afresh, within the link's few codes an hour (audit run 2 t2-01: a code that never
+ * arrived left nothing to do but close the window and start again).
+ */
+export async function resendSigningCode(pool: Pool, config: Config, w: Who, id: string) {
+  const signer = signerOf(w);
+  const row = (await pool.query<Row>("select id, user_id, session_id, request, person, org, digest, nonce, state, method, evidence, created_at from signatures where id = $1", [id])).rows[0];
+  if (!row || signer.userId || row.request !== signer.request || row.state !== "pending" || Date.now() - Date.parse(row.created_at) > 10 * 60_000) throw new HttpError(404, "no_signature", "start signing again");
+  const pending: Pending = row.evidence ?? {};
+  if (!pending.code || !pending.to) throw new HttpError(422, "type_your_name");
+  const mailbox = await contactOn(pool, signer.request!, signer.org) ?? await bankOn(pool, signer.org) ?? await mailboxOf(pool, signer.org);
+  if (!mailbox || mailbox.email !== pending.to) throw new HttpError(404, "no_signature", "start signing again");
+  await take(pool, LIMITS.signCode(signer.request!));
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0"), sent = new Date().toISOString();
+  const done = await pool.query("update signatures set evidence = $2 where id = $1 and state = 'pending'", [id, { code: codeHash(config, id, code), to: pending.to, tries: 0, sent } satisfies Pending]);
+  if (!done.rowCount) throw new HttpError(404, "no_signature", "start signing again");
+  await queueMail(pool, mailbox.email, "signCode", { code, org: mailbox.name }, langOfCountry(mailbox.country));
+  return { to: masked(pending.to), sent };
+}
 
 /**
  * Sign: a typed name on a request link is kept as it was typed, with the code Sila e-mailed when the link is a bank's;

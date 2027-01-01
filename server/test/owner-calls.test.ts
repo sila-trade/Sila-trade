@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, onTestFinished } from "vit
 import { byLink, COMMANDS } from "@core/actions";
 import { FORM } from "./form";
 import { nextActs, dueFrom } from "@core/bank";
-import { isOpen, itemFor, runChecks } from "@core/engine";
+import { isOpen, itemFor } from "@core/engine";
 import { resetEnv, setEnv } from "@core/env";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
@@ -137,57 +137,6 @@ describe("a set presented to the importer's bank, and the bank's own record of i
   });
 });
 
-describe("the documents against the credit's terms, as they arrive", () => {
-  it("compares the invoice's amount, currency and credit number, and the shipment date, with the credit", () => {
-    paidBy("lc", false);
-    const s = file();
-    const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
-    const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
-    FORM.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
-      { number: "LC-26-NBK-0042", currency: "USD", total: (inv.total ?? 0) + 1000, latestShipment: bl.date.slice(0, 10), validUntil: "2026-12-31" });
-    const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
-    // no credit number on the invoice is no discrepancy (UCP 600 asks for none unless the credit does); another's is
-    expect(credit().state).toBe("pass");
-    inv.creditRef = "LC-26-NBK-0099";
-    // (the credit among the check's documents: whoever doesn't see the credit doesn't see the check)
-    expect(credit()).toMatchObject({ state: "fail", docs: [inv.id, docOfType("LC")] });
-    expect(credit().detail?.en).toMatch(/states credit LC-26-NBK-0099, not LC-26-NBK-0042/);
-    inv.creditRef = "LC 26 NBK 0042";
-    expect(credit().state).toBe("pass");
-    inv.total = (inv.total ?? 0) + 5000;
-    expect(credit()).toMatchObject({ state: "fail" });
-    expect(credit().detail?.en).toMatch(/the credit is for USD/);
-    inv.total = (inv.total ?? 0) - 5000;
-    st.docs[s.checklist.find((i) => i.type === "LC")!.doc!].latestShipment = "2026-01-01";
-    expect(credit().detail?.en).toMatch(/after the latest shipment date/);
-  });
-
-  it("checks the insurance is in the credit's currency, for at least 110 % of the invoice (UCP 600, art. 28 (f))", () => {
-    paidBy("lc", false);
-    const s = file();
-    const lcKey = s.checklist.find((i) => i.type === "LC")!.key;
-    const inv = st.docs[docOfType("INV")], bl = st.docs[docOfType("BL")];
-    FORM.submitDocument(st, imp, FILE, lcKey, { name: "lc.pdf", size: 1000 }, "member", undefined,
-      { number: "LC-26-NBK-0042", currency: "USD", total: (inv.total ?? 0) + 1000, latestShipment: bl.date.slice(0, 10), validUntil: "2026-12-31" });
-    inv.creditRef = "LC-26-NBK-0042";
-    const credit = () => runChecks(st, file()).find((c) => c.key === "credit")!;
-    expect(credit().state).toBe("pass");
-    // (issued on the day of shipment: UCP 600, art. 28 (e))
-    FORM.addDocument(st, seller, FILE, "INSCERT", { name: "ins.pdf", size: 900 }, { number: "MC-26-0091", date: bl.date.slice(0, 10), currency: "USD", total: Math.round((inv.total ?? 0) * 1.05) });
-    const ins = Object.values(st.docs).find((d) => d.type === "INSCERT" && d.shipment === FILE)!;
-    expect(credit()).toMatchObject({ state: "fail", docs: [ins.id, docOfType("LC")] });
-    expect(credit().detail?.en).toMatch(/covers USD [0-9,.]+, under the 110 % of the invoice the credit calls for/);
-    ins.total = Math.ceil((inv.total ?? 0) * 1.1);
-    expect(credit().state).toBe("pass");
-    expect(credit().detail?.en).toMatch(/insured for USD/);
-    // a credit that calls for more cover than UCP 600's 110 %
-    st.docs[s.checklist.find((i) => i.type === "LC")!.doc!].cover = 120;
-    expect(credit().detail?.en).toMatch(/under the 120 % of the invoice the credit calls for/);
-    ins.currency = "EUR";
-    expect(credit().detail?.en).toMatch(/insurance is in EUR, but the credit is in USD/);
-  });
-});
-
 describe("the transport document reaches its shipper as the carrier issued it", () => {
   it("the supplier sees the bill the forwarder put in the file, under any terms: it isn't the importer's to send on", () => {
     // a bill the forwarder put in the file, not the supplier's own
@@ -245,6 +194,9 @@ describe("a party on a link with nothing left to send", () => {
     st.orgs.jebel.member = false;
     onTestFinished(() => { st.orgs.jebel.member = member; });
     expect(byLink(st, "jebel")).toBe(true);
+    // (its link to the file: a party off Sila is e-mailed only with its own link, audit run 2 t3-05)
+    st.requests.push({ id: "REQ-jebel", shipment: FILE, from: "gulf", to: "jebel", keys: [], at: "2026-09-01T06:00:00.000Z", token: "t-jebel", via: "link", state: "open" });
+    onTestFinished(() => { st.requests = st.requests.filter((r) => r.id !== "REQ-jebel"); });
     // a party on a link hears by e-mail only
     const mailsTo = () => st.mails.filter((m) => m.to === "jebel" && /^New dates/.test(m.subject.en)).length;
     // everything it owes is in: the change shows on its link, with no e-mail

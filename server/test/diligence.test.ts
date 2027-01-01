@@ -412,7 +412,7 @@ describe("a company that can't be what it says", () => {
     // the reviewer sends it back: the supplier reads why; to its buyer it is still being verified, its files say
     // nothing of it, and nobody else reads the reviewer's note (the owner, 6 November)
     const note = "The account number given isn't a valid IBAN";
-    expect((await admin.cmd("decideVerification", [v.id, false, note])).json().changed).toBe(true);
+    expect((await admin.cmd("decideVerification", [v.id, false, note, null, note])).json().changed).toBe(true);
     st = await admin.state();
     expect(st.orgs.ningbo.kyb!.refused!.reasons[0].en).toBe(note);
     for (const id of ["SF-26-0412", "SF-26-0361"]) expect(st.shipments.find((s) => s.id === id)!.events.some((e) => e.action.en.includes(note) || /couldn't verify/.test(e.action.en)), id).toBe(false);

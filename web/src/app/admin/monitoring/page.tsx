@@ -150,7 +150,7 @@ export default function MonitoringPage() {
       {tab === "companies" && (<>
         <div className="mb-4"><SearchBox value={q} onChange={setQ} placeholder={say(AD_MONITORING_UI.searchByNameEMail)} /></div>
         {parties.length === 0 && <Card><Empty icon="verify" title={say(AD_MONITORING_UI.nothingFound)} /></Card>}
-        <Paged items={parties} resetOn={q} fewest={2} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((o) => {
+        <Paged items={parties} resetOn={q} fewest={10} className="grid grid-cols-1 gap-5 lg:grid-cols-2">{(shown) => shown.map((o) => {
             const status = kybStatus(o);
             return (
               <div key={o.id} data-row className="grid"><Card>

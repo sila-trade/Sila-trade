@@ -118,6 +118,15 @@
    ]
   },
   {
+   "en": "{name} accepted the order",
+   "ar": "قبل المورد {name} الطلب",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": []
+  },
+  {
    "en": "{name} accepted the order · {file}",
    "ar": "قبل المورد {name} الطلب · {file}",
    "to": [
@@ -127,15 +136,6 @@
    "mail": [
     "update"
    ]
-  },
-  {
-   "en": "{name} accepted the order",
-   "ar": "قبل المورد {name} الطلب",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": []
   },
   {
    "en": "{name} accepted your appointment",
@@ -348,6 +348,24 @@
    ],
    "mail": [
     "question"
+   ]
+  },
+  {
+   "en": "{name} asks for the certificate of analysis",
+   "ar": "يطلب المستورد {name} شهادة التحليل",
+   "to": [
+    "supplier"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} asks for the certificate of analysis · {file}",
+   "ar": "يطلب المستورد {name} شهادة التحليل · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "documents_asked"
    ]
   },
   {
@@ -1089,7 +1107,8 @@
    "en": "{name} endorsed the multimodal bill of lading to {name} · {file}",
    "ar": "{name} ظهّر سند الشحن متعدد الوسائط إلى {name} · {file}",
    "to": [
-    "agent"
+    "agent",
+    "forwarder"
    ],
    "mail": [
     "update"
@@ -1843,24 +1862,6 @@
    ]
   },
   {
-   "en": "{name} opened a file for you: name your supplier",
-   "ar": "فتح {name} ملفاً لكم: سمّوا مورّدكم",
-   "to": [
-    "importer"
-   ],
-   "mail": []
-  },
-  {
-   "en": "{name} opened a file for you: name your supplier · {file}",
-   "ar": "فتح {name} ملفاً لكم: سمّوا مورّدكم · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "new_file"
-   ]
-  },
-  {
    "en": "{name} opened a file for you",
    "ar": "فتح {name} ملفاً لكم",
    "to": [
@@ -1871,6 +1872,24 @@
   {
    "en": "{name} opened a file for you · {file}",
    "ar": "فتح {name} ملفاً لكم · {file}",
+   "to": [
+    "importer"
+   ],
+   "mail": [
+    "new_file"
+   ]
+  },
+  {
+   "en": "{name} opened a file for you: name your supplier",
+   "ar": "فتح {name} ملفاً لكم: سمّوا مورّدكم",
+   "to": [
+    "importer"
+   ],
+   "mail": []
+  },
+  {
+   "en": "{name} opened a file for you: name your supplier · {file}",
+   "ar": "فتح {name} ملفاً لكم: سمّوا مورّدكم · {file}",
    "to": [
     "importer"
    ],
@@ -1894,6 +1913,239 @@
    ],
    "mail": [
     "paid"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the {bill} {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم {bill} الذي أرسله المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the air waybill {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم وثيقة الشحن الجوي التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the Arab certificate of origin (GAFTA) {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة المنشأ العربية (منطقة التجارة الحرة العربية) التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the certificate of analysis {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة التحليل التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the certificate of origin {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة المنشأ التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the commercial invoice {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم الفاتورة التجارية التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the freight invoice {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم فاتورة الشحن التي أرسلها وكيل الشحن {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the GCC certificate of origin {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة المنشأ الخليجية التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the Gulf type-examination certificate (G-mark) {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة فحص النوع الخليجية (علامة G) التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the halal certificate {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة الحلال التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the health certificate {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم الشهادة الصحية التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the import permit (PAAF) {name} sent · {file}",
+   "ar": "أحال المخلّص {name} إليكم إذن استيراد (الهيئة العامة للزراعة) الذي أرسله المستورد {name} · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the inspection certificate {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة الفحص التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the packing list {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم قائمة التعبئة التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the phytosanitary certificate {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة الصحة النباتية التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the proforma invoice (no commercial value) {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم فاتورة مبدئية (بدون قيمة تجارية) التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker",
+    "forwarder"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the repair invoice {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم فاتورة الإصلاح التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the road consignment note {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم بوليصة الشحن البري التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the safety data sheet (SDS) {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم صحيفة بيانات السلامة التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the technical inspection report (KUCAS) {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم تقرير الفحص الفني (KUCAS) الذي أرسله المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the temperature records {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم سجلات درجات الحرارة التي أرسلها وكيل الشحن {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the veterinary certificate {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم الشهادة البيطرية التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the weight certificate {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم شهادة الوزن التي أرسلها المورد {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
    ]
   },
   {
@@ -2884,6 +3136,16 @@
    ]
   },
   {
+   "en": "{name} sent you the customs duty exemption letter · {file}",
+   "ar": "أرسل المستورد {name} إليكم كتاب الإعفاء الجمركي · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} sent you the electronic bill of lading (eBL) · {file}",
    "ar": "أرسل المستورد {name} إليكم سند الشحن الإلكتروني · {file}",
    "to": [
@@ -2896,26 +3158,6 @@
   {
    "en": "{name} sent you the export declaration · {file}",
    "ar": "أرسل المستورد {name} إليكم بيان التصدير · {file}",
-   "to": [
-    "broker"
-   ],
-   "mail": [
-    "released"
-   ]
-  },
-  {
-   "en": "{name} withdrew KDIPA's investment exemption · {file}",
-   "ar": "سحب المستورد {name} إعفاء هيئة تشجيع الاستثمار المباشر · {file}",
-   "to": [
-    "broker"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
-   "en": "{name} sent you the customs duty exemption letter · {file}",
-   "ar": "أرسل المستورد {name} إليكم كتاب الإعفاء الجمركي · {file}",
    "to": [
     "broker"
    ],
@@ -3302,6 +3544,16 @@
    "ar": "سحبت {name} التغيير في طلبها · {file}",
    "to": [
     "supplier"
+   ],
+   "mail": [
+    "update"
+   ]
+  },
+  {
+   "en": "{name} withdrew KDIPA's investment exemption · {file}",
+   "ar": "سحب المستورد {name} إعفاء هيئة تشجيع الاستثمار المباشر · {file}",
+   "to": [
+    "broker"
    ],
    "mail": [
     "update"
@@ -4340,6 +4592,7 @@
    "en": "Certificate of origin submitted · {file}",
    "ar": "قُدّمت شهادة المنشأ · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -4418,6 +4671,7 @@
    "en": "Commercial invoice corrected · {file}",
    "ar": "صُحّحت الفاتورة التجارية · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -4438,6 +4692,7 @@
    "en": "Commercial invoice submitted · {file}",
    "ar": "قُدّمت الفاتورة التجارية · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -4512,6 +4767,7 @@
    "en": "Delivery order submitted · {file}",
    "ar": "قُدّم إذن التسليم · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -4869,6 +5125,7 @@
    "en": "Freight invoice submitted · {file}",
    "ar": "قُدّمت فاتورة الشحن · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -4922,6 +5179,7 @@
    "en": "GCC certificate of origin submitted · {file}",
    "ar": "قُدّمت شهادة المنشأ الخليجية · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -4985,6 +5243,7 @@
    "en": "Halal certificate submitted · {file}",
    "ar": "قُدّمت شهادة الحلال · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -5028,6 +5287,7 @@
    "en": "Health certificate submitted · {file}",
    "ar": "قُدّمت الشهادة الصحية · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -5135,6 +5395,7 @@
    "en": "Insurance certificate submitted · {file}",
    "ar": "قُدّمت شهادة التأمين · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -5673,6 +5934,7 @@
    "en": "Packing list submitted · {file}",
    "ar": "قُدّمت قائمة التعبئة · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -5766,6 +6028,7 @@
    "en": "Phytosanitary certificate submitted · {file}",
    "ar": "قُدّمت شهادة الصحة النباتية · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -5850,6 +6113,7 @@
    "en": "Proforma invoice (no commercial value) submitted · {file}",
    "ar": "قُدّمت فاتورة مبدئية (بدون قيمة تجارية) · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -5901,6 +6165,7 @@
    "en": "Proforma invoice submitted · {file}",
    "ar": "قُدّمت الفاتورة المبدئية · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -6012,16 +6277,6 @@
    ]
   },
   {
-   "en": "Road consignment note submitted · {file}",
-   "ar": "قُدّمت بوليصة الشحن البري · {file}",
-   "to": [
-    "importer"
-   ],
-   "mail": [
-    "received"
-   ]
-  },
-  {
    "en": "Road consignment note sent back to {name} · {file}",
    "ar": "إعادة بوليصة الشحن البري إلى {name} للتصحيح · {file}",
    "to": [
@@ -6030,6 +6285,17 @@
    ],
    "mail": [
     "update"
+   ]
+  },
+  {
+   "en": "Road consignment note submitted · {file}",
+   "ar": "قُدّمت بوليصة الشحن البري · {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "received"
    ]
   },
   {
@@ -6090,6 +6356,7 @@
    "en": "Sea waybill submitted · {file}",
    "ar": "قُدّم مستند الشحن البحري غير القابل للتداول · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -6114,6 +6381,16 @@
    ],
    "mail": [
     "correction"
+   ]
+  },
+  {
+   "en": "Send the originals to {name} by courier · {file}",
+   "ar": "أرسلوا الأصول إلى المستورد {name} بالبريد السريع · {file}",
+   "to": [
+    "supplier"
+   ],
+   "mail": [
+    "update"
    ]
   },
   {
@@ -6181,6 +6458,7 @@
    "en": "Temperature records submitted · {file}",
    "ar": "قُدّمت سجلات درجات الحرارة · {file}",
    "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -6250,6 +6528,28 @@
    "en": "The draft for USD {ref} falls due on {date} · {file}",
    "ar": "تستحق الكمبيالة بمبلغ USD {ref} في {date} · {file}",
    "to": [
+    "importer"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "The filing's window ended on {date}: {file}",
+   "ar": "انتهت مهلة البيان في {date}: {file}",
+   "to": [
+    "broker",
+    "importer"
+   ],
+   "mail": [
+    "reminder"
+   ]
+  },
+  {
+   "en": "The filing's window ends on {date}: {file}",
+   "ar": "تنتهي مهلة البيان في {date}: {file}",
+   "to": [
+    "broker",
     "importer"
    ],
    "mail": [
@@ -6379,56 +6679,6 @@
     "customs"
    ],
    "mail": []
-  },
-  {
-   "en": "Send the originals to {name} by courier · {file}",
-   "ar": "أرسلوا الأصول إلى المستورد {name} بالبريد السريع · {file}",
-   "to": [
-    "supplier"
-   ],
-   "mail": [
-    "update"
-   ]
-  },
-  {
-   "en": "The filing's window ended on {date}: {file}",
-   "ar": "انتهت مهلة البيان في {date}: {file}",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": [
-    "reminder"
-   ]
-  },
-  {
-   "en": "The filing's window ends on {date}: {file}",
-   "ar": "تنتهي مهلة البيان في {date}: {file}",
-   "to": [
-    "broker",
-    "importer"
-   ],
-   "mail": [
-    "reminder"
-   ]
-  },
-  {
-   "en": "{name} asks for the certificate of analysis",
-   "ar": "يطلب المستورد {name} شهادة التحليل",
-   "to": [
-    "supplier"
-   ],
-   "mail": []
-  },
-  {
-   "en": "{name} asks for the certificate of analysis · {file}",
-   "ar": "يطلب المستورد {name} شهادة التحليل · {file}",
-   "to": [
-    "supplier"
-   ],
-   "mail": [
-    "documents_asked"
-   ]
   }
  ]
 }

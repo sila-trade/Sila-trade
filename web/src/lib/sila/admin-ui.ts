@@ -367,6 +367,8 @@ export const AD_VERIFICATIONS_UI = {
   whyYouVerifyItNow: b("Why you verify it now", "سبب التوثيق الآن"),
   reason: b("Reason", "السبب"),
   reasonTheCompanyWillSee: b("Reason the company will see", "السبب الذي ستراه الشركة"),
+  reasonInEnglish: b("The reason, in English", "السبب بالإنجليزية"),
+  reasonInArabic: b("The reason, in Arabic", "السبب بالعربية"),
   reject: b("Reject", "رفض"),
   rejectVerification: b("Reject verification", "رفض التوثيق"),
   rejected: b("Rejected", "مرفوضة"),

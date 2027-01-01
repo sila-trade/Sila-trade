@@ -1,4 +1,6 @@
 "use client";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FilePlus2 } from "lucide-react";
 import { OlderFiles, ShipmentTable } from "@/components/sila/table";
@@ -8,7 +10,8 @@ import { useMe } from "@/lib/sila/me";
 import { T_SHIPMENTS_UI } from "@/lib/sila/trade-ui";
 import { useSay } from "@/components/sila/bits";
 
-export default function Shipments() {
+function Shipments() {
+  const query = useSearchParams().get("q") ?? undefined;
   const me = useMe();
   const say = useSay();
   if (!me) return null;
@@ -19,8 +22,12 @@ export default function Shipments() {
       <PageHeader title={say(T_SHIPMENTS_UI.allShipments)}
         sub={say(T_SHIPMENTS_UI.everyShipmentFileYouRe)}
         actions={importer ? <Link href="/trade/new/" className={btn.primary}><FilePlus2 className="size-4" />{say(T_SHIPMENTS_UI.newShipment)}</Link> : undefined} />
-      <ShipmentTable rows={rows} st={me.st} href={(s) => `/trade/shipment/?id=${s.id}`} me={me} />
+      <ShipmentTable rows={rows} st={me.st} href={(s) => `/trade/shipment/?id=${s.id}`} me={me} query={query} />
       <OlderFiles className="mt-3 px-1" />
     </>
   );
+}
+
+export default function Page() {
+  return <Suspense fallback={null}><Shipments /></Suspense>;
 }

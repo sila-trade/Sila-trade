@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Pool } from "pg";
 import { z } from "zod";
-import { beginSigning, finishSigning, SIGNING_WINDOW, SITTING, subjectOf, type Proof } from "../auth/signing";
+import { beginSigning, finishSigning, resendSigningCode, SIGNING_WINDOW, SITTING, subjectOf, type Proof } from "../auth/signing";
 import type { Config } from "../config";
 import type { Bus } from "../http/bus";
 import { HttpError, parseArgs, statementFor } from "../core/execute";
@@ -51,6 +51,16 @@ export function signRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
     // a bank's code goes out now, not with the mailer's next round
     if (begun.methods.includes("code")) bus?.wakeMailer();
     return { ...begun, statement: said };
+  });
+
+  // the code sent again, for a signing on a link still waiting for it (audit run 2 t2-01)
+  route("POST", "/api/sign/resend", async (req) => {
+    const w = await who(pool, config, req, { write: true });
+    notByKey(w);
+    const b = parse(z.object({ id: z.string().uuid() }).strict(), req);
+    const sent = await resendSigningCode(pool, config, w, b.id);
+    bus?.wakeMailer();
+    return sent;
   });
 
   route("POST", "/api/sign/finish", async (req, reply) => {

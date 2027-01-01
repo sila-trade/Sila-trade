@@ -92,7 +92,7 @@ describe("a file's e-mails to one address, as one", () => {
     expect((await rows(ids)).slice(0, 3).every((x) => x.status === "pending")).toBe(true);
   });
 
-  it("sends a round's reminders to one person as one e-mail opening their desk; by link, each file's own", async () => {
+  it("sends a round's reminders to one person as one e-mail opening their desk; by link too, each file's line its own link (t8-04)", async () => {
     const ids = await queue([
       { shipment: "SF-26-0911", subject: "Still needed · SF-26-0911", kind: "reminder", email: "round@batch.example.org" },
       { shipment: "SF-26-0912", subject: "Still needed · SF-26-0912", kind: "reminder", email: "round@batch.example.org" },
@@ -103,13 +103,17 @@ describe("a file's e-mails to one address, as one", () => {
       { shipment: "SF-26-0912", subject: "Still needed · SF-26-0912", kind: "reminder", email: "agent@batch.example.org", token: "tok-round-2" },
     ]);
     expect(new Set((await rows(ids)).map((x) => x.payload.batch)).size).toBe(1);
-    expect((await rows(links)).every((x) => !x.payload.batch)).toBe(true);
-    await close_(ids);
-    expect(await drainOutbox(pool, config(), quiet)).toBe(3);
-    const sent = (await rows(ids)).find((x) => x.status === "sent" && !!x.payload.rendered)!.payload.rendered as { text: string };
+    expect(new Set((await rows(links)).map((x) => x.payload.batch)).size).toBe(1);
+    await close_([...ids, ...links]);
+    expect(await drainOutbox(pool, config(), quiet)).toBe(2);
+    const sent = (await rows(ids)).find((x) => x.status === "sent" && !!x.payload.rendered)!.payload.rendered as { text: string; subject: string };
     for (const id of ["SF-26-0911", "SF-26-0912", "SF-26-0913"]) expect(sent.text).toContain(id);
     expect(sent.text).toContain("/trade/");
     expect(sent.text).not.toContain("/trade/shipment/?id=");
+    // (about several files, the subject names none of them)
+    expect(sent.subject).not.toMatch(/SF-26-091\d$/);
+    const byLink = (await rows(links)).find((x) => x.status === "sent" && !!x.payload.rendered)!.payload.rendered as { text: string };
+    for (const [id, tok] of [["SF-26-0911", "tok-round-1"], ["SF-26-0912", "tok-round-2"]]) expect(byLink.text).toMatch(new RegExp(`${id}: \\S*/request/\\?t=${tok}`));
   });
 
   it("keeps apart the companies one address serves: each gets its own e-mail, never another's news", async () => {

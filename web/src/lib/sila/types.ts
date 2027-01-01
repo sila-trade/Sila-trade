@@ -1095,6 +1095,9 @@ export type Mail = { id: string; at: string; to: string; email: string; shipment
   notice?: string;
   /** what the e-mail lists (the day's e-mail to someone working in Sila); a link's e-mail says what the link is for */
   lines?: Bi[];
+  /** one event over many files (a ban published or lifted): its e-mails to one person go as one, the event and how many
+   * of their files, with a link to the list (server: mail/burst.ts; audit run 2 t8-05) */
+  group?: string;
   /** which e-mail it is (mail.ts): what the reader is asked to do and the button; the event's own line under the subject */
   kind?: MailKind; body?: Bi;
   /** the person it was sent to, when Sila knows them (someone working in Sila) */
@@ -1160,6 +1163,10 @@ export type Shipment = {
    * appointed per shipment and its authorization ended per shipment (the owner, 1 January; GCC Common Customs Law Arts.
    * 110–111): the file's copy of the appointment is signed by this, never by one signature covering every file. */
   brokerSigned?: { broker: string; by: string; at: string };
+  /** the importer's authorization of the broker it asked to take the file over while another still holds it: the file's
+   * authorization once that broker takes it (actions.ts giveToBroker), never replacing the holder's meanwhile (audit run 2
+   * t2-06: asking a second broker left the first holding the file unauthorized) */
+  askedSigned?: { broker: string; by: string; at: string };
   /** the brokers that held the file and whose authorization for it ended, and when: each keeps the file read-only, with
    * what it had (the owner, audit run 2 t2-03, Q3: the broker answers for the acts it did under it) */
   workedBy?: { broker: string; until: string }[];
@@ -1632,7 +1639,9 @@ export type Verification = {
   /** what was checked; `doc`: the paper the company uploaded for it, to open beside the decision */
   /** `matches`: the sanctions screening's possible matches, closest first, for the reviewer to compare */
   evidence: { label: Bi; ok: boolean | null; note: Bi; doc?: string; matches?: SanctionMatch[] }[];
-  note?: string;
+  /** the reviewer's reason (a refusal's, in English) or note (an approval's, kept on the record only); `noteAr`: a
+   * refusal's reason in Arabic, the company reading each half of its e-mail in its own language (audit run 2 t1-20) */
+  note?: string; noteAr?: string;
   /** refused by Sila's automatic checks, not a reviewer, for these reasons (before Sila's reviewer decided every application) */
   auto?: true; reasons?: Bi[];
   /**

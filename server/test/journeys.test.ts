@@ -965,7 +965,7 @@ const TYPED = ["No capacity this month", "The body revoked its decision", "The n
   "Show the discount line by line", "The contract of sale, for the price agreed", "The invoice in the file already shows the discount", "We need the corrected invoice itself",
   "Then what list price is the discount taken from?", "The list price is USD 12; the discount is 2 a piece for the volume", "The certificate of conformity for the model shipped",
   "Imports of these goods are suspended", "A document the credit calls for was not presented", "The supplier is on a sanctions list", "The registry extract doesn't name the signatory", "Another company of the same name", "The same company, listed by the Security Council", "A report names a company of this name", "A pre-shipment inspection is now asked for these goods", "Its commercial registration lapsed", "Registered twice by mistake",
-  "Starting the trial again", "The invoice is in euros; the credit is in US dollars", "Two cartons more than declared", "Hold them: the buyer says it pays next week",
+  "Starting the trial again", "The invoice is made out to another buyer, not the applicant", "Two cartons more than declared", "Hold them: the buyer says it pays next week",
   "Its customs broker licence was revoked", "Its commercial registration was cancelled", "The buyer won't pay after all", "Packing list does not show the credit number",
   "Applicant waived the discrepancies", "Bill of lading does not show the credit number", "eBL does not show the credit number", "Sea waybill does not show the credit number", "Show the credit number",
   "Legal representative"];
@@ -2297,8 +2297,9 @@ function entered(type: string, part?: number, also?: number): Entered {
   const flaw = pace === "flawed" && !once.has(`flaw-${type}`) && (owner === s.exporter || (TRANSPORT.includes(type) && s.billKind !== "ebl"));
   const planted = <T,>(x: T): T => { once.add(`flaw-${type}`); turned = true; return x; };
   const yearOn = iso(now + 365 * DAY).slice(0, 10), ranOut = iso(now - DAY).slice(0, 10);
-  // (the walk where Sila's check holds the presentation: the invoice made out in euros, under a credit in dollars, until corrected)
-  const euros = type === "INV" && (pace === "presents-as-is" || pace === "corrects-for-bank" || pace === "set-presented") && !once.has("inv-corrected");
+  // (the walks where Sila's check holds the presentation: the invoice made out to another buyer, until corrected; Sila
+  // checks the documents against each other, never against the credit's terms: decision 7 of the A to Z audit run 2)
+  const heldAs = type === "INV" && (pace === "presents-as-is" || pace === "corrects-for-bank" || pace === "set-presented") && !once.has("inv-corrected");
   // (or, the turn, the supplier's first invoice states 90 of the first line, and leaves out the last of several: Sila's
   // check sends it back, and the supplier sends it put right)
   const off = type === "INV" && pace === "invoice-differs" && !once.has("inv-differs");
@@ -2316,12 +2317,12 @@ function entered(type: string, part?: number, also?: number): Entered {
   const stated = (off ? dated.map((l, i) => (i ? l : { ...l, qty: 90, value: 900 })).slice(0, Math.max(1, dated.length - 1)) : dated)
     .map((l) => ({ ...l, ...(elsewhere ? { origin: elsewhere } : {}), ...(recoded && SIBLING[l.hs ?? ""] ? { hs: SIBLING[l.hs!] } : {}), ...(cheaper ? { unitPrice: 9, value: l.qty * 9 } : {}) }));
   // (under a credit, the invoice made out to the importer by its legal name; or, the turn, to another buyer until corrected)
-  const buyerName = type === "INV" && s.payment === "lc" ? (pace === "invoice-other-buyer" && !once.has("buyer-corrected") ? "Al Rawdah Foods Co." : `${st.orgs[s.importer].name.en} W.L.L.`) : undefined;
+  const buyerName = type === "INV" && s.payment === "lc" ? ((pace === "invoice-other-buyer" && !once.has("buyer-corrected")) || heldAs ? "Al Rawdah Foods Co." : `${st.orgs[s.importer].name.en} W.L.L.`) : undefined;
   // (flawed: the first line's amount isn't its quantity times its price, its code is no line of Kuwait's tariff (a code
   // with the same six digits would take the file's own), and the invoice states another Incoterms rule than the file's)
   if (type === "INV" && flaw) {
     const bad = planted(stated.map((l, i) => (i ? l : { ...l, value: l.value + 50, hs: "999999999999" })));
-    return { ...base, currency: euros ? "EUR" : "USD", incoterm: s.incoterm.replace(/^[A-Z]{3}/, s.incoterm.startsWith("FOB") ? "CFR" : "FOB"), lines: bad, total: bad.reduce((x, l) => x + l.value, 0),
+    return { ...base, currency: "USD", incoterm: s.incoterm.replace(/^[A-Z]{3}/, s.incoterm.startsWith("FOB") ? "CFR" : "FOB"), lines: bad, total: bad.reduce((x, l) => x + l.value, 0),
       ...(buyerName ? { buyerName } : {}) };
   }
   // (the invoice gives each line's origin, which its sender's signature certifies, and stands for the certificate of
@@ -2338,7 +2339,7 @@ function entered(type: string, part?: number, also?: number): Entered {
   // (the invoice states the marks on the packages, as a detailed invoice does: with each line's packages and weights, it
   // stands for the packing list; the turn's invoice without its packages and weights doesn't state them either)
   const marks = type === "INV" && !barePacking ? { marks: `${st.orgs[s.importer]?.short.en.toUpperCase() ?? "IMPORTER"} / KUWAIT / ${s.id}` } : {};
-  if (type === "INV" || type === "PROFORMA") return { ...base, ...marks, currency: euros ? "EUR" : "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0),
+  if (type === "INV" || type === "PROFORMA") return { ...base, ...marks, currency: "USD", incoterm: s.incoterm, lines: given, total: given.reduce((x, l) => x + l.value, 0),
     // (the turn: the account the proforma names, which the importer's transfer then misses)
     ...(type === "PROFORMA" && pace === "transfer-account" ? { payAccount: SELLER_ACCT } : {}), ...(buyerName ? { buyerName } : {}) } as Entered;
   // paid in advance: the transfer the importer sends against the proforma. How much is the sale's own terms: Sila asks
@@ -2492,7 +2493,16 @@ function sendTold(): boolean {
       }
       now = Math.max(now, Date.parse(shipped.date) + DAY);
     }
-    submit(it.key, org); return true;
+    submit(it.key, org);
+    // (the insurance dated after shipment: flagged for the buyer, whose cover it is to agree, and never holding the
+    // presentation: the bank examines it against the credit, decision 7 of the A to Z audit run 2)
+    if (pace === "insurance-late" && it.type === "INSCERT" && !once.has("ins-corrected")) {
+      once.add("ins-corrected"); turned = true;
+      const flagged = file().checks.find((c) => c.key === "insurance-clauses");
+      if (flagged?.state !== "warn" || !/after the goods were shipped/.test(flagged.detail.en)) problems.push(`step ${step}: the insurance dated after shipment isn't flagged for the buyer`);
+      if (presentationDue(st, file())?.held.some((r) => /after the goods were shipped/.test(r.detail.en))) problems.push(`step ${step}: the insurance dated after shipment holds the presentation`);
+    }
+    return true;
   }
   return false;
 }
@@ -2727,7 +2737,7 @@ function verifyMove(): boolean {
   // (or refuses it once: what it gave doesn't verify it, and it gives again)
   if (pace === "verification-refused" && !turned && o.kyb) {
     turned = true;
-    COMMANDS.decideVerification(st, sila, v.id, false, "The registry extract doesn't name the signatory");
+    COMMANDS.decideVerification(st, sila, v.id, false, "The registry extract doesn't name the signatory", undefined, "مستخرج السجل لا يذكر المفوّض بالتوقيع");
     snapshot(`Sila's reviewer refuses ${owns(nm(o.id))} application`);
     return true;
   }
@@ -3597,20 +3607,16 @@ function moveOnce(): boolean {
       if (due?.held.length && pace === "corrects-for-bank" && !once.has("inv-corrected")) { once.add("inv-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true; }
       // (the invoice made out to another buyer: the seller reissues it to the applicant)
       if (due?.held.length && pace === "invoice-other-buyer" && !once.has("buyer-corrected")) {
-        if (!due.held.some((r) => r.label.en === "Invoice made out to the applicant")) problems.push(`step ${step}: the presentation is held on ${due.held.map((r) => r.label.en).join(", ")}, not the invoice made out to another buyer`);
+        if (!due.held.some((r) => r.label.en === "Documents agree with each other" && /made out to .*, not to the importer/.test(r.detail.en))) problems.push(`step ${step}: the presentation is held on ${due.held.map((r) => r.label.en).join(", ")}, not the invoice made out to another buyer`);
         once.add("buyer-corrected"); submit(file().checklist.find((i) => i.type === "INV")!.key, org); return true;
       }
       // (the insurance certificate issued after loading: the seller has the insurer state its cover effective from shipment)
-      if (due?.held.length && pace === "insurance-late" && !once.has("ins-corrected")) {
-        if (!due.held.some((r) => r.label.en === "Insurance" && /after the goods were shipped/.test(r.detail.en))) problems.push(`step ${step}: the presentation is held on ${due.held.map((r) => r.label.en).join(", ")}, not the insurance dated after shipment`);
-        once.add("ins-corrected"); submit(file().checklist.find((i) => i.type === "INSCERT")!.key, org); return true;
-      }
       // (or makes its own set of them and presents that, through its bank)
       if (due?.held.length && pace === "set-presented") {
         doing(org, "makes its own set of the documents and presents it", () => { const x = COMMANDS.makeBankSet(st, actor(org), id, due.docs)!; COMMANDS.presentBankSet(st, actor(org), id, x, SELLER_BANK.name); });
         return true;
       }
-      if (((pace === "insurance-late" && once.has("ins-corrected")) || (pace === "invoice-other-buyer" && once.has("buyer-corrected"))) && due?.held.length) problems.push(`step ${step}: the corrected document still leaves the presentation held on ${due.held.map((r) => r.label.en).join(", ")}`);
+      if (pace === "invoice-other-buyer" && once.has("buyer-corrected") && due?.held.length) problems.push(`step ${step}: the corrected document still leaves the presentation held on ${due.held.map((r) => r.label.en).join(", ")}`);
       doing(org, due?.held.length ? "presents its documents as they are" : "presents its documents to the bank", () => COMMANDS.presentAsTheyAre(st, actor(org), id)); return true;
     }
     // a credit's documents refused and not waived: the seller sends a corrected commercial invoice, presented again
@@ -3706,9 +3712,9 @@ function moveOnce(): boolean {
     const after = !refusedLast ? undefined : (pace === "waiver-declined" && set.waiver?.waive) || ((pace === "not-waived-returned" || (pace === "named-bill" && eblNamed)) && set.waiver && !set.waiver.waive) ? "returned" as const
       : pace === "instructions-honoured" && next.includes("complying") ? "complying" as const : undefined;
     const pick = after ?? (set.waiver && !set.waiver.waive ? undefined : refused ?? back ?? next.find((k) => ["complying", "released", "accepted", "remitted"].includes(k)) ?? (next.includes("paid") && matures && now > Date.parse(matures) ? "paid" : undefined));
-    // the set the seller made, with the invoice in euros: the bank refuses it and holds the documents for corrected ones
+    // the set the seller made, with the invoice made out to another buyer: the bank refuses it and holds the documents for corrected ones
     if (pace === "set-presented" && !set.auto && !set.acts?.length && next.includes("discrepant") && planOf(s.bank)?.tone === "do") {
-      doing(s.bank, "refuses the set: the invoice is in euros", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, "The invoice is in euros; the credit is in US dollars", [], { disposal: "holding" })); return true;
+      doing(s.bank, "refuses the set: the invoice is made out to another buyer", () => COMMANDS.recordBankAct(st, actor(s.bank!), id, set.id, "discrepant", `QB-R${step}`, "The invoice is made out to another buyer, not the applicant", [], { disposal: "holding" })); return true;
     }
     // the set presented short: the bank refuses it for the document not presented, and holds the rest
     if (pace === "presents-short" && !set.auto && !set.acts?.length && notIn(st, s, set.docs).length && next.includes("discrepant") && planOf(s.bank)?.tone === "do") {

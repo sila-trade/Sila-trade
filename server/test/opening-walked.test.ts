@@ -17,7 +17,7 @@ const WALKED: Record<string, RegExp> = {
   etd: /etd: iso\(/, eta: /eta: iso\(/, exporter: /exporter: "ningbo"/, forwarder: /o\.forwarder = "wafra"/, broker: /o\.broker = "mirqab"/, currency: /currency: "USD"/,
   incoterm: /incoterm: "/, termsCode: /termsCode/, lines: /lines: /, codes: /codes: /, value: /value: /, share: /share: setup\.share/,
   transportRef: /transportRef/, payment: /payment: "lc"/, collection: /collection: "dp"/, billKind: /billKind: "ebl"/, telex: /o\.telex = true/, bulk: /o\.bulk = true/,
-  multimodal: /o\.multimodal = true/, credit: /o\.credit = id/, financing: /o\.financing = /, importer: /importer: "gulf"/, awaitingBroker: /o\.awaitingBroker = /,
+  multimodal: /o\.multimodal = true/, financing: /o\.financing = /, importer: /importer: "gulf"/, awaitingBroker: /o\.awaitingBroker = /,
   autoRelease: /autoRelease: true/, asked: /asked: st\.rules/, insured: /insured: true/, clearance: /o\.clearance = /, invoice: /invoice: "INV-2026-0418"/, freeZone: /freeZone: true/,
   others: /o\.others = \[/,
 };

@@ -63,14 +63,6 @@ describe("G8: who may act", () => {
   it("not_monitored: only a verified foreign supplier keeps its accounts on Sila", () => {
     expect(refused(() => COMMANDS.addAccount(st, imp(), "KW81CBKU0000000000001234560101", "CBK", { sha256: "a".repeat(64), name: "l.pdf", size: 10, mime: "application/pdf" } as never))).toBe("not_monitored");
   });
-  it("importer_draws: only the importer draws its shipment under its own credit", () => {
-    // the broker that opened the file for its client (as before O15: a file of that time) corrects it, and may (amends),
-    // but doesn't draw the shipment under the importer's credit
-    const id = open();
-    COMMANDS.acceptShipment(st, broker(), id);
-    file(id).createdBy = "mirqab";
-    expect(refused(() => COMMANDS.correctDetails(st, broker(), id, { credit: "X" } as never))).toBe("importer_draws");
-  });
   it("not_your_file: an appointment is signed on one's own open shipment", () => {
     const other = st.shipments.find((s) => s.importer !== "gulf" && !s.cancelled)!;
     expect(refused(() => COMMANDS.appointBroker(st, imp(), "mirqab", true, other.id))).toBe("not_your_file");

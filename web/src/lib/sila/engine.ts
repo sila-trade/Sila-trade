@@ -2204,6 +2204,11 @@ export const checkMeaning = (k: CheckKey) => MEANING[k] ?? {};
  * checked under an earlier release) means the same. */
 export const meant = (c: Check): Check => ({ ...checkMeaning(c.key as CheckKey), ...c });
 
+/** The importer's authorization of this broker for this shipment: the one the broker holding the file works under, or
+ * the one given the broker asked to take it over (Shipment.askedSigned). */
+export const signedFor = (s: Pick<Shipment, "brokerSigned" | "askedSigned">, broker: string | undefined) =>
+  !broker ? undefined : s.brokerSigned?.broker === broker ? s.brokerSigned : s.askedSigned?.broker === broker ? s.askedSigned : undefined;
+
 export function runChecks(st: Pick<State, "docs" | "orgs" | "shipments" | "papers">, s: Shipment): Check[] {
   const inv = docOf(st, s, "INV");
   const pl = docOf(st, s, "PL");

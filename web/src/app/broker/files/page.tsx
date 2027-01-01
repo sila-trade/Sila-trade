@@ -1,4 +1,6 @@
 "use client";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { brokerFiles, brokerWorked } from "@/lib/sila/broker-words";
 import { OlderFiles, ShipmentTable } from "@/components/sila/table";
 import { PageHeader } from "@/components/ui";
@@ -7,15 +9,20 @@ import { BROKER_FILES_UI } from "@/lib/sila/broker-ui";
 import { useSay } from "@/components/sila/bits";
 
 /** Every file the brokerage works or has worked, for every client: searchable, the past ones under Archive. */
-export default function Files() {
+function Files() {
+  const query = useSearchParams().get("q") ?? undefined;
   const me = useMe();
   const say = useSay();
   if (!me) return null;
   return (
     <>
       <PageHeader title={say(BROKER_FILES_UI.allFiles)} />
-      <ShipmentTable rows={[...brokerFiles(me.st, me.org.id), ...brokerWorked(me.st, me.org.id)]} st={me.st} href={(s) => `/broker/file/?id=${s.id}`} />
+      <ShipmentTable rows={[...brokerFiles(me.st, me.org.id), ...brokerWorked(me.st, me.org.id)]} st={me.st} href={(s) => `/broker/file/?id=${s.id}`} query={query} />
       <OlderFiles className="mt-3 px-1" />
     </>
   );
+}
+
+export default function Page() {
+  return <Suspense fallback={null}><Files /></Suspense>;
 }

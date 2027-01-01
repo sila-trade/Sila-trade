@@ -39,13 +39,14 @@ export function OlderFiles({ className }: { className?: string }) {
  * Searchable list of shipment files with stage tabs: the files being worked, by stage, and the archive (closed and
  * cancelled files). A search looks through the archive too. `href` decides where a row opens.
  */
-export function ShipmentTable({ rows, st, href, me }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; me?: Me }) {
+export function ShipmentTable({ rows, st, href, me, query }: { rows: Shipment[]; st: State; href: (s: Shipment) => string; me?: Me; query?: string }) {
   // (the reader, shown as "You", and off the importer's side read by its own part; none on a brokerage's list)
   const self = me?.org.id;
   const { L, lang } = useT();
   const router = useRouter();
   const say = useSay();
-  const [q, setQ] = useState("");
+  // (a search in the page's address, from an e-mail about one event over many files: the list of those files)
+  const [q, setQ] = useState(query ?? "");
   // the list as its model has it (list-page.ts fileList): which files are open and which archived, the tabs by stage
   const list = useMemo(() => fileList(st, rows, me), [st, rows, me]);
   // (its stage, or off the importer's side the reader's own part: list-page.ts fileRow)
@@ -53,7 +54,9 @@ export function ShipmentTable({ rows, st, href, me }: { rows: Shipment[]; st: St
   const [tab, setTab] = useState<ListTab>(() => list.first);
   const filtered = useMemo(() => {
     const k = q.trim().toLowerCase();
-    return list.inTab(tab, !!k).filter((s) => !k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en].some((x) => x?.toLowerCase().includes(k)));
+    return list.inTab(tab, !!k).filter((s) => !k || [s.id, s.refs.invoice, s.refs.bl, s.refs.awb, s.refs.cmr, s.goods.en, s.goods.ar, st.orgs[s.exporter]?.short.en, st.orgs[s.importer]?.short.en,
+      // (and what the authorities did on it, by their reference: a ban published or lifted; audit run 2 t8-05)
+      ...s.events.filter((e) => e.audience === "gov").map((e) => e.action.en)].some((x) => x?.toLowerCase().includes(k)));
   }, [list, q, tab, st]);
   const { shown, top, pager } = usePages(filtered, `${tab}|${q}`);
   // (the file's number and goods are a real link, for the keyboard, a screen reader and a new tab; the rest of the row

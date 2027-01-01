@@ -33,7 +33,7 @@ describe("a broker's own licence", () => {
       st.orgs.mirqab.verified = verified;
       give(st, "CB-9911-07");
       const v = st.verifications.find((x) => x.person === "p-mona" && x.state === "pending_review")!;
-      const said = code(() => COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, approve, "Checked with KGAC"));
+      const said = code(() => COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, approve, "Checked with KGAC", undefined, approve ? "" : "تم التحقق لدى الإدارة العامة للجمارك"));
       expect(said, `${verified} ${approve}`).toBe(approve && verified !== "verified" ? "company_unverified" : "none");
       expect(isLicensed(st.people["p-mona"]), `${verified} ${approve}`).toBe(approve && verified === "verified");
     }

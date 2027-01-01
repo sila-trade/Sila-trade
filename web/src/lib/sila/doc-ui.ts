@@ -248,6 +248,7 @@ export const SIGN_UI = {
   signedDigest: b("Signed digest", "البصمة الموقّعة"),
   thatIsnTTheCode: b("That isn't the code Sila e-mailed. Type the code from the latest e-mail.", "هذا ليس الرمز الذي أرسلته صلة. اكتبوا الرمز من آخر رسالة."),
   theCodeFromTheE: b("The code from the e-mail", "الرمز من الرسالة"),
+  sendCodeAgain: b("Send the code again", "أرسلوا الرمز مجدداً"),
   theSignatureCoversExactlyThe: b("The signature covers exactly the details above. It is kept with them in the evidence ledger.", "يشمل التوقيع التفاصيل أعلاه تماماً، ويُحفظ معها في سجل الأدلة."),
   theSigningWindowClosedBefore: b("The signing window closed before you signed in.", "أُغلقت نافذة التوقيع قبل أن تسجّلوا الدخول."),
   thisSigningExpiredCloseIt: b("This signing expired. Close it and sign again.", "انتهت مهلة هذا التوقيع. أغلقوه ووقّعوا من جديد."),

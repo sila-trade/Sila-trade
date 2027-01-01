@@ -3,7 +3,7 @@ import { type Bi, upperFirst } from "../i18n";
 import { actName, adviceTotal, collectionDue, financedBy, presentationDue, presentBy, unpaidInstructionKind } from "./bank";
 import { toBank, toBankYou } from "./bank-words";
 import { originalsLine } from "./bills";
-import { importerSeat, availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
+import { importerSeat, signedFor, availableFrom, customsQuestions, dueOf, isLater, isOpen } from "./engine";
 import { DUTY_BASIS } from "./exemptions";
 import { CUSTOMS } from "./gov";
 import { laterWords, notYet } from "./item-words";
@@ -58,7 +58,7 @@ export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: st
   // it, actions.ts attachAppointment; manual runs M5 and M6 F48, 12 November: the row read "From you" as if owed; signed
   // per shipment, never covered by another's, the owner, 1 January)
   const broker = brokerAwaited(s) ?? s.broker;
-  const standing = it.type === "MANDATE" && stillToCome(it) && importerSeat(s, org) && broker && s.brokerSigned?.broker === broker;
+  const standing = it.type === "MANDATE" && stillToCome(it) && importerSeat(s, org) && broker && !!signedFor(s, broker);
   // (that the broker hasn't accepted yet is the page's lead, said once: run 1 of the manual runs, 15 November, read it
   // three times on one overview)
   if (standing) return renderBi(msg("guide.guideItemLine.1", { broker: { org: broker! } }), { st });

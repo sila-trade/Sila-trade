@@ -13,6 +13,8 @@ export const codeConfirmedWords = (at: string): Bi => renderBi(msg("sign.confirm
 export const passwordConfirmedWords = (at: string): Bi => renderBi(msg("sign.confirmed", { what: { key: "password" }, at: { text: timeOf(at) } }));
 /** Not asked again before a time (the code, masculine in Arabic; the password, feminine). */
 export const notAskedUntilWords = (until: string, password = false): Bi => renderBi(msg("sign.notAskedUntil", { password: { key: password ? "yes" : "no" }, at: { text: timeOf(until) } }));
+/** When the latest code went, once one was sent again (audit run 2 t2-01). */
+export const codeSentAtWords = (at: string): Bi => renderBi(msg("sign.codeSentAt", { at: { text: timeOf(at) } }));
 export const codeSentToWords = (to: string): Bi => renderBi(msg("sign.codeSentToWords.1", { to: { code: `${to}` } }));
 export const mobileIdCodeWords = (code: string | number): Bi => renderBi(msg("sign.mobileIdCodeWords.1", { code: { code: `${code}` } }));
 /** The eBL Rulebook, accepted once for the company with a signature. */

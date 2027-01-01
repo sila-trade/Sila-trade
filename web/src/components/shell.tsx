@@ -45,6 +45,7 @@ import { Backdrop, Btn, btn, cx, iconTap, onePress, reach, tap, useFocusTrap } f
 import { PERIODS } from "@/lib/sila/periods";
 import { papersTurnedWords } from "@/lib/sila/org-words";
 import { SHELL_UI, unreadWords, viewingAsWords } from "@/lib/sila/shell-ui";
+import { isGov } from "@/lib/sila/gov";
 import { TermsAsk, useSay } from "@/components/sila/bits";
 import { SHELL_NAV_UI } from "@/lib/sila/shell-ui";
 import { questionOpen } from "@/lib/sila/rows";
@@ -446,7 +447,7 @@ export function Shell({ me, children }: { me: Me; children: React.ReactNode }) {
           {LIVE && !viewing && !acceptedGtc(me.person) && (
             <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-sea-300/60 bg-sea-300/10 px-4 py-3 text-[13px]">
               <FileText className="size-4 shrink-0 text-sea-600" />
-              <span className="min-w-0 flex-1"><TermsAsk /></span>
+              <span className="min-w-0 flex-1"><TermsAsk first={!me.person.accepted} self={isGov(me.st, me.org.id)} /></span>
               <Btn onClick={() => acceptTerms(me.actor, GTC_VERSION)} className={btn.primary}>{SHELL_UI.acceptTerms[lang]}</Btn>
             </div>
           )}

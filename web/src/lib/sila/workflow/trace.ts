@@ -77,7 +77,9 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // (or one of its documents in, unless it declined: a supplier that sends its documents took the deal on, as the old lead
   // read it, and a file seeded or opened before suppliers answered orders has no answer to wait for)
   if (orderAnswer(s) !== "declined") e.add("order:open");
-  if (orderAnswer(s) === "accepted" || openedShipped(s) || (orderAnswer(s) !== "declined" && s.checklist.some((i) => i.owner === s.exporter && docIn(i)))) e.add("order:accepted");
+  // (its own: a document another party added for it, its proforma entered by the broker that opened the file, is not the
+  // supplier's answer, and asked it for six documents before it had accepted the order; audit run 2 t7-10)
+  if (orderAnswer(s) === "accepted" || openedShipped(s) || (orderAnswer(s) !== "declined" && s.checklist.some((i) => i.owner === s.exporter && docIn(i) && !st.docs[rowDocId(i) ?? ""]?.addedFor))) e.add("order:accepted");
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const shipping = s.checklist.filter((i) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type));
   for (const i of s.checklist) {

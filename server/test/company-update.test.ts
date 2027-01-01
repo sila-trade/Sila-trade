@@ -43,14 +43,14 @@ describe("updating the company's details", () => {
   it("Sila's reviewer rejects the change: the company is no longer verified", () => {
     COMMANDS.addPaper(st, gulf, "IL", file("il3"), { number: "IL-2027-000778" });
     const v = st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")!;
-    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, false, "The licence isn't on the ministry's register");
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, false, "The licence isn't on the ministry's register", undefined, "الترخيص غير مدرج في سجل الوزارة");
     expect(st.orgs.gulf.verified).toBe("unverified");
   });
   it("turned down, every page says so with the reason, until a paper is given again (audit A6, 9 Nov)", () => {
     COMMANDS.addPaper(st, gulf, "IL", file("il4"), { number: "IL-2027-000779" });
     const v = st.verifications.find((x) => x.org === "gulf" && x.state === "pending_review")!;
     expect(verifyingWords(st, st.orgs.gulf).title.en).toBe("Verification pending");
-    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, false, "The licence isn't on the ministry's register");
+    COMMANDS.decideVerification(st, { org: "sila", person: "p-mariam" }, v.id, false, "The licence isn't on the ministry's register", undefined, "الترخيص غير مدرج في سجل الوزارة");
     const w = verifyingWords(st, st.orgs.gulf);
     expect(w.title.en).toBe("Sila couldn't verify your company");
     expect(w.banner.en).toMatch(/^Sila couldn't verify your company\. Upload the corrected paper/);

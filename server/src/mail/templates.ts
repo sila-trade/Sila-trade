@@ -182,7 +182,9 @@ function askLeft(ask: Bi, said: Bi): Bi | undefined {
   return keep.length ? { en: keep.map((i) => en[i]).join(" "), ar: keep.map((i) => ar[i]).join(" ") } : undefined;
 }
 
-export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Bi[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean; topic?: Bi; account?: boolean }, lang: "en" | "ar"): Rendered {
+/** A line of an e-mail listing several things: with its own link where it is about a file the reader reaches by link. */
+export type Line = Bi & { url?: string };
+export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?: Line[]; url: string; to: Bi; link: boolean; file?: FileFacts; many?: boolean; topic?: Bi; account?: boolean }, lang: "en" | "ar"): Rendered {
   // someone working in Sila gets the seat's wording where the kind has one; a link party the link's; several events in
   // one e-mail (`many`) are asked nothing beyond the button, as each kind's ask is about one
   const k = !d.link && MAIL[d.kind].seat ? MAIL[d.kind].seat! : MAIL[d.kind];
@@ -220,14 +222,14 @@ export function workflowMail(d: { kind: MailKind; subject: Bi; body?: Bi; lines?
   ] : [];
   const w = (s: string, l: "en" | "ar") => (l === "ar" ? isolateLatin(s) : s);
   const url = linkIn(d.url, lang);
-  const text = order.map((l) => [...[hello[l], "", head[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...lines.map((x) => `- ${x[l]}`),
+  const text = order.map((l) => [...[hello[l], "", head[l], ...(said ? [said[l]] : []), ...facts(l).map(([k, v]) => `${k}: ${v}`), ...lines.map((x) => `- ${x[l]}${x.url ? `: ${linkIn(x.url, lang)}` : ""}`),
     ...(ask ? ["", ask[l]] : []), ""].map((s) => w(s, l)), `${w(t.cta[l], l)}: ${url}`, "", w(foot[l], l)].join("\n")).join("\n\n— — —\n\n");
   const block = (l: "en" | "ar") => `<div dir="${l === "ar" ? "rtl" : "ltr"}" style="font-family:${l === "ar" ? "'IBM Plex Sans Arabic'," : ""}Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1b33;margin:0 0 28px;text-align:${l === "ar" ? "right" : "left"}">
 <p style="margin:0 0 10px;color:#5b6b82">${inline(hello[l])}</p>
 <p style="font-size:17px;font-weight:600;margin:0 0 8px">${inline(head[l])}</p>
 ${said ? `<p style="margin:0 0 12px">${inline(said[l])}</p>` : ""}
 ${d.file ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;border:1px solid #dbe5f0;border-radius:10px;border-collapse:separate;background:#f7fafd">${facts(l).map(([k, v]) => `<tr><td style="padding:7px 12px;color:#5b6b82;font-size:13px;width:90px;vertical-align:top">${esc(k)}</td><td style="padding:7px 12px;font-size:14px">${inline(v)}</td></tr>`).join("")}</table>` : ""}
-${lines.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${lines.map((x) => `<li style="margin:0 0 6px">${inline(x[l])}</li>`).join("")}</ul>` : ""}
+${lines.length ? `<ul style="margin:8px 0 12px;padding-${l === "ar" ? "right" : "left"}:18px">${lines.map((x) => `<li style="margin:0 0 6px">${x.url ? `<a href="${esc(linkIn(x.url, lang))}" style="color:#0f5fd7">${inline(x[l])}</a>` : inline(x[l])}</li>`).join("")}</ul>` : ""}
 ${ask ? `<p style="margin:12px 0 0">${inline(ask[l])}</p>` : ""}
 <p style="margin:18px 0"><a href="${esc(url)}" style="display:inline-block;background:#0f5fd7;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${esc(t.cta[l])}</a></p>
 ${foot ? `<p style="margin:16px 0 0;color:#5b6b82;font-size:13px">${inline(foot[l])}</p>` : ""}</div>`;
