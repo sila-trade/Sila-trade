@@ -41,9 +41,8 @@ import { makeBriefs } from "./ops/briefs";
 import { remindInPages, roundDay } from "./ops/round";
 import { movePapersToAccounts, recheckOpenFiles, retariffOpenFiles } from "./ops/papers";
 import { drainPage } from "./ops/pages";
-import { drainJobs } from "./ops/jobs";
+import { drainJobs, type Lane } from "./ops/jobs";
 import { heavyWork, packagesAheadOn } from "./ops/heavy";
-import { Gate } from "./http/kept";
 import { fillAgenciesLive, fillAgencyDesks } from "./ops/columns";
 import { sandboxOn } from "./auth/sandbox";
 import { sealFrom } from "./pdf/seal";
@@ -203,15 +202,18 @@ if (config.ROLE !== "web") {
     catch (e) { log.error({ err: (e as Error).message }, "eBL transfers"); }
     finally { moving = false; }
   };
-  // the heavy work, one piece at a time in this process, whichever loop it comes from (a PDF's thread and an OCR's page
-  // together are most of a small server's memory: audit t2-01)
-  const heavy = new Gate(1);
+  // the heavy work in lanes (ops/jobs.ts LANES): documents read, a company's at a time each, several companies at once,
+  // their OCR a page at a time in turns between them (ops/turns.ts), and the PDFs made, one at a time on their thread;
+  // a company's work waits only behind its own company's, and a document read never behind a PDF being made (audit run 2
+  // t8-03: one company's 26-minute package held every other company's reads for 19 minutes). The OCR and the PDF thread
+  // each hold one piece at a time, so the two together are what one page and one PDF take (audit t2-01)
+  const READERS = 3;
   // documents stated from uploaded files, measured against what the reader reads (set aside when no reader is on)
   let reading = false;
   const reads = async () => {
     if (reading) return;
     reading = true;
-    try { while ((await heavy.run(() => drainReads(pool, reader, log, 1))) > 0 && !stopping); }
+    try { while ((await drainReads(pool, reader, log, 1)) > 0 && !stopping); }
     catch (e) { log.error({ err: (e as Error).message }, "reader"); }
     finally { reading = false; }
   };
@@ -219,14 +221,21 @@ if (config.ROLE !== "web") {
   // and the regulation watcher read now; and each prepared declaration's filing package, made ahead (audit SC-08)
   const heavyJobs = heavyWork({ pool, config, publish: (c) => bus.publish(c), reader, screening, regulation: regulationFrom(config), log });
   stopWorker = heavyJobs.close;
-  let jobbing = false, jobsAgain = false;
-  const asked = async () => {
-    if (jobbing) { jobsAgain = true; return; }
-    jobbing = true;
-    try { do { jobsAgain = false; while (!stopping && (await heavy.run(() => drainJobs(pool, heavyJobs.run, log, 1, () => stopping))) > 0); } while (jobsAgain && !stopping); }
-    catch (e) { log.error({ err: (e as Error).message }, "jobs"); }
-    finally { jobbing = false; }
+  // each lane's runners: a runner takes a job of a company with none running, until none is left; a wake while they run
+  // runs them again after
+  const laneOf = (lane: Lane, runners: number) => {
+    let on = false, again = false;
+    const one = async () => { while (!stopping && (await drainJobs(pool, heavyJobs.run, log, 1, () => stopping, lane)) > 0); };
+    return async () => {
+      if (on) { again = true; return; }
+      on = true;
+      try { do { again = false; await Promise.all(Array.from({ length: runners }, one)); } while (again && !stopping); }
+      catch (e) { log.error({ err: (e as Error).message, lane }, "jobs"); }
+      finally { on = false; }
+    };
   };
+  const lanes = [laneOf("read", READERS), laneOf("make", 1)];
+  const asked = async () => { await Promise.all(lanes.map((l) => l())); };
   if (config.PDF_AHEAD) packagesAheadOn(pool, bus, () => void asked(), log);
   // the sanctions lists when they are due, then whoever is due to be screened (new, renamed, or the lists changed)
   let screeningNow = false, screenAgain = false;

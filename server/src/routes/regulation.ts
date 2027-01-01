@@ -25,7 +25,7 @@ export function regulationRoutes(app: FastifyInstance, pool: Pool, config: Confi
   route("POST", "/api/regulation/check", async (req, reply) => {
     const w = await admin(req, true);
     if (!regulation) throw new HttpError(409, "regulation_watch_off");
-    const r = await inWorker(pool, `regulation:${w.kind === "seat" ? w.person.id : ""}:${requestOf(req)}`, { job: "regulation" }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
+    const r = await inWorker(pool, `regulation:${w.kind === "seat" ? w.person.id : ""}:${requestOf(req)}`, { job: "regulation", org: w.viewer.org, by: `staff:${w.kind === "seat" ? w.person.id : ""}` }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
     if (!r.done) return notYet(reply, { working: true });
     return { ...(r.result as object), ...(await status()) };
   });

@@ -35,7 +35,8 @@ export function readerRoutes(app: FastifyInstance, pool: Pool, config: Config, r
     if (mode !== "prefill") return { mode };
     const key = `read:${uploader}:${requestOf(req)}`;
     if (!(await pool.query("select 1 from outbox where kind = 'job' and ref = $1", [key])).rowCount) await take(pool, LIMITS.read(uploader));
-    const r = await inWorker(pool, key, { job: "read", sha256: b.data.sha256, type: b.data.type as DocType, by: uploader }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
+    // (in the queue of the company it is read for: ops/jobs.ts, audit run 2 t8-03)
+    const r = await inWorker(pool, key, { job: "read", sha256: b.data.sha256, type: b.data.type as DocType, by: uploader, org: w.viewer.org }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
     return r.done ? r.result : notYet(reply, { reading: true });
   });
 
@@ -49,7 +50,7 @@ export function readerRoutes(app: FastifyInstance, pool: Pool, config: Config, r
     if (!(await pool.query("select 1 from blob_uploads where sha256 = $1 and by = $2 union all select 1 from blobs where sha256 = $1 and created_by = $2 limit 1", [b.data.sha256, uploader])).rowCount) throw new HttpError(404, "not_found");
     const key = `declaration:${uploader}:${requestOf(req)}`;
     if (!(await pool.query("select 1 from outbox where kind = 'job' and ref = $1", [key])).rowCount) await take(pool, LIMITS.read(uploader));
-    const r = await inWorker(pool, key, { job: "declaration", sha256: b.data.sha256, by: uploader }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
+    const r = await inWorker(pool, key, { job: "declaration", sha256: b.data.sha256, by: uploader, org: w.viewer.org }, () => bus.wakeMailer(), config.PDF_WAIT_MS);
     return r.done ? r.result : notYet(reply, { reading: true });
   });
 
