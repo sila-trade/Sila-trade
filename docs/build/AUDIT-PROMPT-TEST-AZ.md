@@ -1,5 +1,13 @@
 # A to Z audit on Test: every step, what Sila does now against what it should do
 
+**Run 2 (1 January 2027).** The same audit again, on Test at a4419418 (batch AAA: the developers' audit 228 fixed as the
+owner decided). Changed since run 1: payments on Test go through Tap's sandbox (`PAYMENTS=tap`: Tap's own card page,
+Tap's published test cards), not a simulated page; the fee is KWD 10.000 a file after the free files. Run 1's registers
+went with its machine: each workstream audits its area fresh. The owner's computer isn't connected, so what only
+answers from Kuwait (customs' HS search, Kuwait Al-Youm) is listed under "Not covered" with what it would have checked.
+The lead reviews every finding against the owner's decisions (`docs/audit/OWNER-DECISIONS.md`, the answers to audit
+228) before anything is fixed: report what you see, and the rule you judge it by.
+
 The owner (21 December 2026): "Everything from registration to approvals, everything A-Z. Auditing of what's now vs what
 it should be at every step", with real e-mails. Built on the Kuwait readiness prompt (AUDIT-PROMPT-READINESS-KW.md), run
 on Test instead of the local copy, every party with its own real inbox.
@@ -120,16 +128,16 @@ reopens (a finding with `Reopens: ws?-NN`). The ones it lists as open stay open:
 
 ## Where
 - **Test** only: https://sila-iyj8.onrender.com, its sign-in at https://sila-signin.onrender.com. SANDBOX is on (test
-  data; Sila's test bank listed; a tester may act through another party's link) and PAYMENTS=sim (3 free files, then
-  KWD 10.000 each, paid on Sila's simulated payment page). Note the commit `/api/health` reports at start.
+  data; Sila's test bank listed; a tester may act through another party's link) and PAYMENTS=tap with Tap's sandbox key
+  (3 free files, then KWD 10.000 each, paid on Tap's own card page with Tap's published test cards). Note the commit `/api/health` reports at start.
 - **Never Production** (sila-trading.com, sila-production.onrender.com). Don't deploy, change settings or write to any
   database. Don't call `/api/test/*` routes on Test.
 - Real browser: Playwright (installed; `require('playwright')`, `chromium.launch()`), one browser context per party, so
   each party is its own person. Desktop 1360 px; key screens also at 390 px and in Arabic.
 
 ## Real inboxes
-- `node /tmp/claude-0/-home-user-CargoX/a988bc70-5995-5730-88fe-3e0400997532/scratchpad/rig/inbox.cjs`:
-  `new <name>` makes a real mailbox (maildrop.cc; public to anyone who knows its name, so each carries a random suffix; it keeps about 10 mails a box, so read them as they come) and prints its address; `list <name>`; `read <name> <id>` prints the
+- `node /tmp/claude-0/s/947390211694/scratchpad/rig/inbox.cjs`:
+  `new <name>` makes a real mailbox (`addr <name>` prints it again) (maildrop.cc; public to anyone who knows its name, so each carries a random suffix; it keeps about 10 mails a box, so read them as they come) and prints its address; `list <name>`; `read <name> <id>` prints the
   text and every link; `wait <name> <subject-regex> [seconds]` waits for the next matching mail. Name inboxes with your
   workstream prefix (e.g. `t1-importer`, `t3-supplier`). Never use a real company's address, and never `.example`
   addresses here (Sila doesn't send to those).
@@ -141,7 +149,7 @@ reopens (a finding with `Reopens: ws?-NN`). The ones it lists as open stay open:
 - New companies: register on Test with your real inbox, as a real company would (the confirmation mail, the password).
   Passwords: make your own strong ones and keep them in your folder, never in the register.
 - Sila's side (verifying a registration, a bank's account): the shared demo account's staff seat. Reuse the saved
-  session through `/tmp/claude-0/-home-user-CargoX/a988bc70-5995-5730-88fe-3e0400997532/scratchpad/rig/test-session.cjs` (`testPage("<seat name>")`): the account allows a few sign-ins an hour; never
+  session through `/tmp/claude-0/s/947390211694/scratchpad/rig/test-session.cjs` (`testPage("<seat name>")`): the account allows a few sign-ins an hour; never
   sign in as demo again yourself if the saved session works. Only verify companies your own workstream registered.
 - Off-Sila parties (supplier, forwarder, line's agent, collecting/issuing bank, inspection company) act only from the
   links in their own inbox's mails.
@@ -241,7 +249,7 @@ library, papers, package: the filing PDF for MicroClear).
 
 **E. Paying for files.** Importers pay; brokers use Sila free (OD-42; the north star). Test every case:
 - an importer's first three files free, the fourth at KWD 10.000 from its balance, a balance that doesn't cover it,
-  the simulated payment page (pays, fails, is abandoned), the way back to the wizard with the draft kept, the balance
+  Tap's card page (paid, declined and abandoned, with Tap's test cards), the way back to the wizard with the draft kept, the balance
   and statement (trade/settings) after each;
 - a broker opening for a client on Sila: the client's free files and fee; the client's balance short (who is told,
   what the broker sees, whether the broker's screen leaks the client's balance, what the broker can do);
@@ -441,7 +449,7 @@ Then a ninth agent, **the verifier**, takes every blocking and major finding and
 Test or on the local copy where it was found: confirmed, not reproduced (with what it saw), or already fixed. Only confirmed findings reach the report as bugs.
 
 ## What to hand back
-`/tmp/claude-0/-home-user-CargoX/a988bc70-5995-5730-88fe-3e0400997532/scratchpad/audit-az/<ws>.md`:
+`/tmp/claude-0/s/947390211694/scratchpad/audit-az2/<ws>.md`:
 1. Findings, most severe first: id (`<ws>-NN`); kind (bug, or gap: what practice needs that Sila lacks); reopens (an earlier id, or "new"); step and window (or mail
    subject); party; **now** (what Sila does, quoted exactly, with the values that show it); **should be** (with the rule
    or article, its version and whether the copy is official, or the owner's decision); what it threatens for the
