@@ -23,7 +23,7 @@ const out = [];
 
   const browser = await chromium.launch();
   const page = async () => { const c = await browser.newContext({ viewport: { width: 1360, height: 900 } }); const p = fillOnSign(await c.newPage()); p.on("pageerror", (e) => errs.push(e.message)); await c.addInitScript(() => { try { localStorage.setItem("lang", "en"); } catch {} }); return p; };
-  const main = (p) => p.locator("main").innerText();
+  const main = async (p) => { await require("./lib.cjs").settled(p); return p.locator("main").innerText(); };
   const signHere = (p, secret, button = /^Sign/) => kcSign(p, secret, button);
   const until = async (p, f, ms = 12000) => { const end = Date.now() + ms; let last; while (Date.now() < end) { last = await withLinks(B, await (await p.request.get(`${B}/api/state`, { headers: p.link ? { "x-sila-link": p.link } : {} })).json()); if (last && f(last)) return last; await p.waitForTimeout(400); } return last; };
   const mailTo = async (to) => (await (await fetch(`${B}/api/test/mail?to=${encodeURIComponent(to)}`)).json())?.payload?.data?.url;

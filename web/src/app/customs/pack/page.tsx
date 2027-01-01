@@ -67,7 +67,11 @@ function Inner() {
   if (!me) return null;
   // (its importer withdrew the access it gave: the number alone, "Access withdrawn"; audit PRC-02, the owner, 5 December)
   if (!s && withdrawnAt(me.st, ALL_POSTS).some((w) => w.id === id)) return <PageEmpty icon="verify" title={say(CUSTOMS_DESK_UI.accessWithdrawn)} />;
-  if (!s) return waiting ? null : <PageEmpty icon="verify" title={say(PACK_UI.notSentToCustoms)} sub={say(PACK_UI.customsOnlySeesFilesThe)} />;
+  // (an officer at a post sees that post's files alone, audit 228 KGV-02: a file it can't open may have gone to another,
+  // so it is never told the trader didn't send it)
+  if (!s) return waiting ? null : me.person.post
+    ? <PageEmpty icon="verify" title={say(PACK_UI.notAtYourPost)} sub={say(PACK_UI.anOfficerSeesThe)} />
+    : <PageEmpty icon="verify" title={say(PACK_UI.notSentToCustoms)} sub={say(PACK_UI.customsOnlySeesFilesThe)} />;
   // a signal's link also brings the tab into view
   const go = (t: Tab, reveal = false) => {
     pick(t);

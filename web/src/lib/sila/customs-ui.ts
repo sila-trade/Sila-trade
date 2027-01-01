@@ -92,6 +92,8 @@ export const PACK_UI = {
   keyFacts: b("Key facts", "أهم المعلومات"),
   markReviewedBeforeArrival: b("Mark reviewed before arrival", "علّموه مراجَعاً قبل الوصول"),
   notSentToCustoms: b("Not sent to customs", "غير مرسل إلى الجمارك"),
+  notAtYourPost: b("Not at your post", "ليس لدى مركزكم"),
+  anOfficerSeesThe: b("An officer sees the files sent to their own post. A document can still be verified on its own by its number.", "يرى الموظف الملفات المرسلة إلى مركزه فقط. يمكن التحقق من أي مستند منفرداً برقمه."),
   noticeGiven: b("Notice given", "مدة الإشعار المسبق"),
   preArrival: b("Pre-arrival", "ما قبل الوصول"),
   questions: b("Questions", "الأسئلة"),

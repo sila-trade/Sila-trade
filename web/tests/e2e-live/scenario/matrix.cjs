@@ -715,8 +715,9 @@ function matrix(k) {
     R.parties.importer = await seat("importer", imp.name, imp.personEmail, /\/trade\//, tradeUrl);
     R.parties.broker = await seat("broker", C.BROKER.name, C.BROKER.personEmail, /\/broker\//, brokerUrl);
     R.parties.clerk = await seat("clerk", `${C.BROKER.name} (clerk)`, C.BROKER.clerk.email, /\/broker\//, brokerUrl);
-    // customs at the post (every officer sees every file; one at the post acts); the bodies decide in their own systems
-    const officer = { shuwaikh: C.CUSTOMS.shuwaikhOfficer, airport: C.CUSTOMS.airportOfficer, nuwaiseeb: C.CUSTOMS.borderHead }[f.post] ?? C.CUSTOMS.shuwaikhOfficer;
+    // customs at the file's post (an officer sees their own post's files alone, audit 228 KGV-02), else the pre-arrival
+    // desk, which sees every post's; the bodies decide in their own systems
+    const officer = { shuwaikh: C.CUSTOMS.shuwaikhOfficer, airport: C.CUSTOMS.airportOfficer, nuwaiseeb: C.CUSTOMS.borderHead, shuaiba: C.CUSTOMS.shuaibaHead }[f.post] ?? C.CUSTOMS.desk;
     R.gov = [{ key: "customs", kind: "customs", name: `Customs (${officer.name})`, page: await k.as(officer.email, /\/customs\//) }];
 
     // the file, opened by the importer (a broker opens no shipment for its client: the owner, 3 November)

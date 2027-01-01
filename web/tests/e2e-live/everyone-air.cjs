@@ -296,12 +296,12 @@ let t;
   const est = (await main(brk)).match(/Sila's duty estimate: (KWD.[\d,.]+\d|none[^.]*)/)?.[1];
   ok(!!est, `Sila estimates the duty from the tariff (${est})`);
   // approved: Sila's last step; the broker files it in MicroClear from the sheet
-  // every officer sees every file (the desk starts on the officer's own post): the pre-arrival desk and the officer at Shuwaikh Port alike
+  // the pre-arrival desk sees every post's files; an officer at a post sees that post's alone (audit 228 KGV-02)
   await desk.goto(`${B}/customs/pack/?id=${fileId}`); await desk.waitForTimeout(2000);
   const pack = await main(desk);
   ok(/Routers/i.test(pack) && /Approved/.test(pack), "customs' pre-arrival desk sees the declared air file");
   await officer.goto(`${B}/customs/pack/?id=${fileId}`); await officer.waitForTimeout(2000);
-  ok(/Routers/i.test(await main(officer)), "and the officer at Shuwaikh Port opens the airport's file too");
+  { const t = await main(officer); ok(!/Routers/i.test(t) && /Not at your post/.test(t), "the officer at Shuwaikh Port doesn't open the airport's file: it isn't at their post (audit 228 KGV-02)"); }
   await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
   await col.screenshot({ path: `${t.OUT}/air-2-done.png`, fullPage: true });
   ok(/Mark the goods released once customs releases them|Next for you: mark the goods released/.test(await main(col)), "declared: its one step left is the importer marking the goods released, once the broker files");

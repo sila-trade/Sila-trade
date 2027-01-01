@@ -38,7 +38,7 @@ const PW2 = "dhow-compass-2026-r";
     p.on("response", (r) => { if (r.url().startsWith(B) && r.status() >= 500) p.errs.push(`${r.status()} ${r.url().replace(B, "")}`); });
     return p;
   };
-  const main = (p) => p.locator("main").innerText().catch(() => "");
+  const main = async (p) => { await require("./lib.cjs").settled(p); return p.locator("main").innerText().catch(() => ""); };
   let secret = null;
   /** Keycloak, when it asks again before one of its steps: the password, then the code when one is set up */
   const again = async (p, pw) => {

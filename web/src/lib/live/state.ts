@@ -300,6 +300,8 @@ export function ensureState(force = false): Promise<void> {
     });
     replaceState(current!);
     loaded = true;
+    // (the page says its state has arrived: api.ts busy)
+    if (typeof document !== "undefined") document.documentElement.dataset.ready = "1";
     subs.forEach((f) => f());
     listen();
   }).catch((e) => { ready = null; throw e; });
@@ -310,6 +312,7 @@ export function resetLiveState() {
   if (linkPoll) clearInterval(linkPoll);
   if (lookAgain) { document.removeEventListener("visibilitychange", lookAgain); window.removeEventListener("focus", lookAgain); }
   linkPoll = null; lookAgain = null; ended = null;
+  if (typeof document !== "undefined") delete document.documentElement.dataset.ready;
   events?.close(); events = null; if (retryTimer) clearTimeout(retryTimer); retryTimer = null; retries = 0; ready = null; loaded = false; current = null; loadedFor = null;
   wanted.clear(); answered.clear(); history = false; older = 0; olderKept.clear(); olderDone.clear(); messagesHeld = 0; messagesCap = Infinity; pending.clear(); pendingAll = false; lastWhole = 0; cursor = null; posts = null; counts = undefined; read = undefined;
   subs.forEach((f) => f());

@@ -97,14 +97,19 @@ async function enrolImpl(p, pw) {
   return secret;
 }
 
-/** The goods of a new shipment, picked as a user does: each line found in Kuwait's tariff by its code, then added. */
 const dotted = (hs) => hs.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/, "$1.$2.$3.$4.$5");
-/** Goods from a GCC state: a national product, or a free zone's (audit 228 KCF-03); foreign goods leaving a GCC state
- * from its local market or a free zone there. The files here are national products and local-market goods, as their
- * papers say, so that choice is answered wherever the supplier step asks it. */
-/** The state from /api/state, each link's code as its addressee reads it, from what Sila e-mailed it: the importer's own
- * view never holds another party's (audit KSEC-06); filled in for the links the page's company sent or received, as the
- * suites read them. */
+/**
+ * The page settled: its state arrived and nothing it asked Sila is still out (the app's data-ready and data-busy,
+ * web/src/lib/live/api.ts), then one frame for the screen to draw it. Every read of a screen waits on this, never on
+ * a guess at how long a machine takes: on CI's slower machines a fixed wait read a file's page before it loaded
+ * (release run 53057359872, the officer at Shuwaikh Port). A page without Sila's state (the sign-in) is read as it is
+ * once nothing is out.
+ */
+async function settledImpl(p) {
+  const at = { timeout: 30_000 };
+  await p.waitForFunction(() => { const d = document.documentElement.dataset; return !d.busy && (d.ready === "1" || !document.querySelector("main")); }, undefined, at).catch(() => {});
+  await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))).catch(() => {});
+}
 /**
  * Registering a brokerage makes no one a broker: its broker gives their own licence as KGAC issued it to them, on the
  * team, and Sila's reviewer confirms it once the brokerage is verified (audit 228 KON-03). True once it is in force.
@@ -131,6 +136,9 @@ async function giveLicenceImpl(B, brk, adm, g) {
   return false;
 }
 
+/** The state from /api/state, each link's code as its addressee reads it, from what Sila e-mailed it: the importer's own
+ * view never holds another party's (audit KSEC-06); filled in for the links the page's company sent or received, as the
+ * suites read them. */
 async function withLinksImpl(B, j) {
   const st = j?.state, me = j?.me?.org;
   if (!st?.requests?.some((r) => !r.token && (r.from === me || r.to === me))) return st;
@@ -139,6 +147,9 @@ async function withLinksImpl(B, j) {
   return st;
 }
 
+/** Goods from a GCC state: a national product, or a free zone's (audit 228 KCF-03); foreign goods leaving a GCC state
+ * from its local market or a free zone there. The files here are national products and local-market goods, as their
+ * papers say, so that choice is answered wherever the supplier step asks it. */
 async function marketImpl(p) {
   for (const name of [/^National product/, /^Local market/]) {
     const b = p.getByRole("button", { name });
@@ -146,6 +157,7 @@ async function marketImpl(p) {
   }
 }
 
+/** The goods of a new shipment, picked as a user does: each line found in Kuwait's tariff by its code, then added. */
 async function pickGoodsImpl(p, codes, id = "goods-search") {
   for (const c of codes) {
     await p.fill(`#${id}`, c);
@@ -383,7 +395,7 @@ async function start() {
     return p;
   };
   const file = (name, tag = name) => { const f = path.join(OUT, name.replace(/[^\w.-]+/g, "-")); fs.writeFileSync(f, PDF(tag)); return f; };
-  const main = (p) => p.locator("main").innerText();
+  const main = async (p) => { await settledImpl(p); return p.locator("main").innerText(); };
   const keycloak = keycloakImpl, signHere = signHereImpl;
   // (each link's code as its addressee reads it, from what Sila e-mailed it: the importer's own view never holds another
   // party's, audit KSEC-06; filled in for the links the page's company sent or received, as the suites read them)
@@ -967,4 +979,4 @@ async function emptyLists(p) {
     .map((el) => `an empty ${el.tagName.toLowerCase()} is drawn with no words (${String(el.className).split(" ").slice(0, 3).join(".")})`));
 }
 
-module.exports = { start, market: marketImpl, withLinks: withLinksImpl, giveLicence: giveLicenceImpl, docButton, moreOptions, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, touchProblems, printProblems, emptyLists, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };
+module.exports = { start, market: marketImpl, settled: settledImpl, withLinks: withLinksImpl, giveLicence: giveLicenceImpl, docButton, moreOptions, provedFunctions, fillOnSign, layoutProblems: layoutProblemsImpl, touchProblems, printProblems, emptyLists, longNameWidth, strandedStops, B, OUT, onPages: onPagesImpl, addBroker: addBrokerImpl, keycloak: keycloakImpl, signHere: signHereImpl, signIn: signInImpl, enrol: enrolImpl, totpOf, pickGoods: pickGoodsImpl, pickPlace: pickPlaceImpl, pickPort: pickPortImpl, blPort: blPortImpl, setDates: setDatesImpl, acceptOrder: acceptOrderImpl, certifyOrigin: certifyOriginImpl, dotted, useMailedCode };

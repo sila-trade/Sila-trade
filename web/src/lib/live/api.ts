@@ -54,7 +54,23 @@ async function within(path: string, init: RequestInit, ms: number, whole: (r: Re
 /** Waits as long as the server's 202 says (2 to 30 seconds). */
 const later = (res: Response) => new Promise((ok) => setTimeout(ok, Math.min(30, Math.max(2, Number(res.headers.get("retry-after")) || 10)) * 1000));
 
+/**
+ * The page says while it waits on Sila: `data-busy` on the document, set while a request is out and until its answer
+ * is on the screen (the task after it), and `data-ready` once the viewer's state first arrived (state.ts). Words and
+ * behaviour are unchanged; whoever reads the screen (the live suites' main) reads it once it is settled, never after a
+ * guess at how long a machine takes.
+ */
+let out = 0;
+const busy = (d: number) => {
+  out += d;
+  if (typeof document === "undefined") return;
+  if (out > 0) document.documentElement.dataset.busy = String(out); else delete document.documentElement.dataset.busy;
+};
 export async function api<T = unknown>(method: "GET" | "POST", path: string, body?: unknown, opts: { raw?: BodyInit; type?: string } = {}): Promise<T> {
+  busy(1);
+  try { return await request<T>(method, path, body, opts); } finally { setTimeout(() => busy(-1), 0); }
+}
+async function request<T>(method: "GET" | "POST", path: string, body: unknown, opts: { raw?: BodyInit; type?: string }): Promise<T> {
   const headers: Record<string, string> = { ...readHeaders(path), "x-sila-request": requestId() };
   if (method === "POST") headers["x-sila-csrf"] = csrf;
   if (opts.raw) headers["content-type"] = opts.type || "application/octet-stream";
