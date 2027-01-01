@@ -1732,15 +1732,18 @@ export function shippedInvoice(st: Pick<State, "docs"> & Partial<Pick<State, "pa
 export const paidAtEntry = (st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: Shipment) => { const d = docOf(st, s, "ENTRYDECL"); return d?.dutyPaid ? d : undefined; };
 
 /**
- * Who made or sold each line's goods, for an anti-dumping duty in force on them: the producer its supplier's certificate
- * of origin names, then that supplier (regulation/antidumping.ts); and today. Each line by its own supplier and that
- * supplier's certificate: the one for its invoice, or one it sent itself (manual run M8 F83: the first supplier and one
- * certificate stood for every line, whichever supplier sold it). A certificate a party asked for apart (engine.ts isAsk)
- * is between the two and stands for none of the file's.
+ * Who made each line's goods, for an anti-dumping duty in force on them: the producer a document on the file names (its
+ * supplier's certificate of origin, else the maker its invoice states; regulation/antidumping.ts); and today. Only a
+ * document naming the producer earns a producer's own rate: a seller whose name matches a producer the instruction names
+ * shows no more than its name, so until a document names the producer the rate for all the others applies, and the line
+ * says why (decision 5 of the A to Z audit run 2, the owner, 1 January 2027: R5, Q4, t7-05). Each line by its own
+ * supplier and that supplier's certificate: the one for its invoice, or one it sent itself (manual run M8 F83: the first
+ * supplier and one certificate stood for every line, whichever supplier sold it). A certificate a party asked for apart
+ * (engine.ts isAsk) is between the two and stands for none of the file's.
  */
 export function makers(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "papers">>, s: Shipment): (l: Pick<Line, "part">, at?: number) => Who {
   const who = lineMakers(st, s);
-  return (l, at) => { const w = who(l, at); return { names: [w.producer, w.sellerName].filter((x): x is string => !!x), day: w.day, ...(s.origin.from ? { from: s.origin.from } : {}) }; };
+  return (l, at) => { const w = who(l, at); return { names: w.producer ? [w.producer] : [], day: w.day, ...(s.origin.from ? { from: s.origin.from } : {}) }; };
 }
 
 /**

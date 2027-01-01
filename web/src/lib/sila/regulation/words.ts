@@ -21,6 +21,7 @@ export function triggerText(t: Trigger): Bi {
   if ("prohibited" in t) return catalogued("regulationWords.t5");
   if ("decree" in t) return catalogued("regulationWords.t6");
   if ("hs" in t) return codes(t.hs);
+  if ("within" in t) return fragment(msg("regulation.within", { goods: { text: t.goods } }));
   if ("origin" in t) return t.origin === "gcc" ? catalogued("regulationWords.t7") : t.origin === "non_gcc" ? catalogued("regulationWords.t8")
     : t.origin === "arab" ? catalogued("regulationWords.t9") : catalogued("regulationWords.t10");
   if ("country" in t) { const n = t.country.map((c) => COUNTRY[c] ?? b(c, c)); return fragment(msg("regulation.goodsOf", { countries: { list: n.map((x) => ({ text: x })), join: "bare" } })); }
@@ -42,9 +43,12 @@ export function measureSaid(m: AntiDumping): Bi {
 }
 
 /** The anti-dumping duty on a line, in words: its rate, whose rate it is, what it is limited to, and the instruction. */
-export function antiDumpingSaid(ad: { law: string; rate: number; named?: string; annex?: number; only?: Bi; one?: boolean; exportedFrom?: string; noInstruction?: true }): Bi {
+export function antiDumpingSaid(ad: { law: string; rate: number; named?: string; annex?: number; only?: Bi; one?: boolean; unnamed?: true; exportedFrom?: string; noInstruction?: true }): Bi {
   const by = INSTRUMENT[ad.law]?.short ?? { en: ad.law, ar: ad.law };
-  return renderBi(msg("ad.rate", { rate: { code: String(ad.rate) }, whose: { key: ad.named ? "named" : ad.one ? "one" : ad.annex !== undefined ? "annex" : "other" }, named: { code: ad.named ?? "" },
+  // (no document on the file names the producer: the rate for all the others, and why, with the annex's rate beside it
+  // where there is one; decision 5 of the A to Z audit run 2, t7-05)
+  return renderBi(msg("ad.rate", { rate: { code: String(ad.rate) }, whose: { key: ad.named ? "named" : ad.one ? "one" : ad.unnamed ? "unnamed" : ad.annex !== undefined ? "annex" : "other" }, named: { code: ad.named ?? "" },
+    annexed: { key: !ad.named && ad.unnamed && ad.annex !== undefined ? "yes" : "no" },
     annex: { code: ad.annex !== undefined ? String(ad.annex) : "" }, limited: { key: ad.only ? "yes" : "no" }, only: { text: ad.only ?? b("", "") },
     via: { key: ad.exportedFrom ? "yes" : "no" }, land: { text: ad.exportedFrom ? fragment(msg("word.landIn", { land: { country: ad.exportedFrom }, the: { key: ["AE", "GB", "US"].includes(ad.exportedFrom) ? "yes" : "no" } })) : b("", "") }, by: { text: by },
     kuwait: { key: ad.noInstruction ? "no" : "yes" } }));

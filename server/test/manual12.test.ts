@@ -171,7 +171,8 @@ describe("a measure that names no producer for an origin says one rate, and asks
     expect(goodToAdd(st, file(cement)).some((x) => x.type === "COO")).toBe(false);
     const tiles = open({ codes: ["690722000000"] });
     expect(goodToAdd(st, file(tiles)).some((x) => x.type === "COO")).toBe(true);
-    expect(antiDumpingSaid(antiDumping("690722000000", "CN", [], "2026-10-01")!).en).toMatch(/the rate for producers the instruction doesn't name/);
+    // (no document names the producer: the rate for all the others, and why; decision 5 of audit run 2, t7-05)
+    expect(antiDumpingSaid(antiDumping("690722000000", "CN", [], "2026-10-01")!).en).toMatch(/the rate for all the others: no document on the file names the producer/);
   });
 });
 
@@ -600,15 +601,15 @@ describe("each supplier adds its own certificate of origin, and each line's anti
     FORM.submitDocument(st, actor("jebel"), id, inv2.key, pdf("INV-jebel"), "link", undefined, { number: "JB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo",
       lines: [line({ hs: "690722000000", desc: { en: "Glazed ceramic floor tiles", ar: "بلاط" }, qty: 1000, unit: "m2", unitPrice: 8, value: 8000, origin: "CN" })] } as never);
     const at = () => goodsLines(st, file(id)).findIndex((l) => l.hs.startsWith("6907")), tiles = () => goodsLines(st, file(id))[at()];
-    // before its certificate: its own name, never the first supplier's
-    expect(makers(st, file(id))(tiles(), at()).names).toEqual(["Jebel Ali Distribution FZE"]);
+    // before its certificate: no producer named, whatever the seller is called (decision 5 of audit run 2, t7-05)
+    expect(makers(st, file(id))(tiles(), at()).names).toEqual([]);
     FORM.addDocument(st, actor("jebel"), id, "COO", pdf("COO-jebel"), { number: "CCPIT-26-1", date: "2026-09-30", form: "general", issuedIn: "CN", producerName: "Guangdong Winto Ceramics Co. Ltd." } as never);
     const who = makers(st, file(id))(tiles(), at());
     expect(who.names[0]).toBe("Guangdong Winto Ceramics Co. Ltd.");
     expect(antiDumping(tiles().hs, "CN", who.names, who.day)!.rate).toBe(23.5);
-    // the first supplier's lines keep the first supplier, its certificate being none of theirs
+    // the first supplier's lines take no producer from it, its certificate being none of theirs
     const k = goodsLines(st, file(id)).findIndex((l) => l.hs.startsWith("9405"));
-    expect(makers(st, file(id))(goodsLines(st, file(id))[k], k).names).toEqual([st.orgs.ningbo.name.en]);
+    expect(makers(st, file(id))(goodsLines(st, file(id))[k], k).names).toEqual([]);
     // and, both invoices in, the duty estimate charges the tiles the named producer's rate
     send(id, "INV", { number: "NB-1", date: "2026-09-30", currency: "USD", incoterm: "FOB Ningbo", lines: [line({ hs: "940542000000", qty: 10, unit: "pcs", unitPrice: 10, value: 100, origin: "CN" })] });
     expect(sheetDuty(st, file(id)).each[at()].antiDumping?.rate).toBe(23.5);

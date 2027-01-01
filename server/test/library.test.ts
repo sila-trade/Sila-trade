@@ -20,13 +20,14 @@ describe("a goods line in the library", () => {
     expect(r.antiDumping.map((m) => m.law)).toEqual(["kgac-instr-25-2025"]);
     // and none once the measure's five years are over
     expect(lineReference("691010000000", "2030-07-08")!.antiDumping).toEqual([]);
-    // the aluminium measure is on the coated lines only
+    // the coated lines carry 16/2025; the uncoated, untreated ones 69/2021 (Gazette 32)
     expect(lineReference("760612100002", "2026-10-29")!.antiDumping.map((m) => m.law)).toEqual(["kgac-instr-16-2025"]);
-    expect(lineReference("760612100001", "2026-10-29")!.antiDumping).toEqual([]);
+    expect(lineReference("760612100001", "2026-10-29")!.antiDumping.map((m) => m.law)).toEqual(["kgac-instr-69-2021"]);
     // a 70 Ah car battery: the Korean measure, the GCC's Indian and Turkish one Kuwait hasn't instructed (Gazette 38,
-    // final audit FA-02) and the Chinese and Malaysian one; a battery of another capacity, the latter two
+    // final audit FA-02) and the Chinese and Malaysian one; the "Other" line, which gives no capacity, all three, the
+    // Korean one with its limit said (audit run 2, t6-03)
     expect(lineReference("850710000010", "2026-10-29")!.antiDumping.map((m) => m.law)).toEqual(["kgac-instr-41-2023", "gcc-tsaip-gazette-38", "kgac-instr-64-2025"]);
-    expect(lineReference("850710009999", "2026-10-29")!.antiDumping.map((m) => m.law)).toEqual(["gcc-tsaip-gazette-38", "kgac-instr-64-2025"]);
+    expect(lineReference("850710009999", "2026-10-29")!.antiDumping.map((m) => m.law)).toEqual(["kgac-instr-41-2023", "gcc-tsaip-gazette-38", "kgac-instr-64-2025"]);
     // tiles but mosaic cubes
     expect(lineReference("690723000000", "2026-10-29")!.antiDumping.map((m) => m.goods.en)).toEqual(["Ceramic and porcelain flags, paving and wall tiles"]);
     expect(lineReference("690730000000", "2026-10-29")!.antiDumping).toEqual([]);

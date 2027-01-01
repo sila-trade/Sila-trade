@@ -1,4 +1,5 @@
 import type { Bi } from "../../i18n";
+import { fits, type Within } from "./trigger";
 
 // The GCC's final anti-dumping duties in force in Kuwait, each as customs' instruction applying it states it: on the
 // tariff lines it names, for goods originating in or exported from the countries it names, a margin of the CIF value on
@@ -17,9 +18,12 @@ export type AntiDumping = {
    * declaration states in box 37A (declaration-form.ts), where the instruction applying it names one */
   bulletin?: string;
   goods: Bi;
-  /** the tariff lines it covers: as the instruction names them at 8 digits (a 12-digit line under one is covered), or the
-   * 12-digit lines that carry the goods it describes where the tariff splits the code */
+  /** the codes it covers, as the instruction names them (a 12-digit line under one is covered): never a hand-kept list of
+   * 12-digit lines, which misses one the tariff adds (audit run 2, t6-03; measure-lines.test.ts holds every measure to it) */
   hs: string[];
+  /** where Kuwait's tariff splits a code it names by what its goods are (coated or not, the capacity): the goods as it
+   * words them, read on each line's Arabic (trigger.ts fits). A line whose words don't tell carries it with `only` said */
+  within?: Within;
   /** lines under those it leaves out, as the instruction does */
   except?: string[];
   /** what the instruction limits it to beyond what a line's code says (a kind the code doesn't split): said with the duty */
@@ -38,10 +42,21 @@ export type AntiDumping = {
   history?: string[];
 };
 
+/** A tariff line's own Arabic, as the loaded tariff gives it (tariff.ts sets it as it loads: the tariff reads the
+ * measures, so the measures can't import it). */
+let lineWords: (hs: string) => string | undefined = () => undefined;
+export const readLineWords = (f: (hs: string) => string | undefined) => { lineWords = f; };
 /** A measure in force on the day. */
 export const inForce = (m: AntiDumping, day: string) => day >= m.from && (!m.until || day <= m.until);
-/** A measure covers a line's code. */
-export const covers = (m: AntiDumping, hs: string) => m.hs.some((c) => hs.startsWith(c)) && !m.except?.some((c) => hs.startsWith(c));
+/** A measure covers a line: its code is under one the measure names, and, where the measure words its goods within
+ * those codes, the line's own words (customs' Arabic) don't say they are other goods (`ar`: the line's, else the
+ * tariff's). */
+export const covers = (m: AntiDumping, hs: string, ar?: string) => {
+  if (!m.hs.some((c) => hs.startsWith(c)) || m.except?.some((c) => hs.startsWith(c))) return false;
+  if (!m.within) return true;
+  const words = ar ?? lineWords(hs);
+  return words !== undefined && fits(m.within, words) !== false;
+};
 
 export const ANTI_DUMPING: AntiDumping[] = [
   {
@@ -49,9 +64,12 @@ export const ANTI_DUMPING: AntiDumping[] = [
     // (the Permanent Committee's decision 14/59/2024, TSAIP bulletin 51 of 19 March 2025, as the instruction recites)
     bulletin: "51",
     goods: b("Coated or painted aluminium alloy sheet, plates, coils and strips, 0.2 to 8 mm", "صفائح وألواح ولفائف وأشرطة من خلائط الألمنيوم مطلية أو ملونة بسمك 0.2 إلى 8 مليمتر"),
-    // (the instruction names 7606.12.10, .20 and .30; Kuwait's tariff splits each at 12 digits into the uncoated line,
-    // ending 0001, and the coated, polished or heat-treated one, ending 0002: the measure is on coated or painted sheet)
-    hs: ["760612100002", "760612200002", "760612300002"],
+    // (the instruction names 7606.12.10, .20 and .30; Kuwait's tariff splits each at 12 digits by coating and heat
+    // treatment: the measure is on the coated or painted lines, whichever the treatment, 0002 and 0004, never the
+    // uncoated 0001 and 0003; audit run 2, t6-03)
+    hs: ["76061210", "76061220", "76061230"],
+    within: { says: ["مطلية", "ملونة"], not: ["غير مطلية"] },
+    only: b("on coated or painted sheet only", "على الصفائح المطلية أو الملونة فقط"),
     from: "2025-04-25", until: "2030-04-24",
     origins: {
       CN: {
@@ -65,6 +83,21 @@ export const ANTI_DUMPING: AntiDumping[] = [
         others: 20,
       },
     },
+  },
+  {
+    // Kuwait's instruction of the GCC's measure (Gazette 32), from 22 July 2021 for five years; kept in force past
+    // 21 July 2026 until the GCC's sunset review ends (Gazette 57, 21 April 2026, under Article 48.2 of the Rules of
+    // Implementation). Kuwait's tariff splits both codes at 12 digits by coating and heat treatment: the measure is on
+    // the lines neither coated, polished nor heat-treated (0001), never on 0002 to 0004 (audit run 2, t6-02)
+    law: "kgac-instr-69-2021",
+    bulletin: "32",
+    goods: b("Plates, sheets and strip of aluminium alloys, over 0.2 mm up to 8 mm, not heat-treated, coated or polished", "صفائح وألواح وأشرطة من خلائط الألمنيوم يزيد سمكها عن 0.2 ملم وبحد أقصى 8 ملم، غير المعالجة حرارياً والمطلية والملمعة"),
+    // (the instruction names 76061200 and 76069200: the subheadings 7606.12 and 7606.92 written out to eight digits)
+    hs: ["760612", "760692"],
+    within: { says: ["غير مطلية"], not: ["مطلية", "وتم معالجتها"] },
+    only: b("not on heat-treated, coated or polished goods, nor on can stock for beverage cans and their lids", "ولا يشمل المنتجات المعالجة حرارياً والمطلية والملمعة، ولا تلك المستخدمة في صناعة عبوات المشروبات وأغطيتها"),
+    from: "2021-07-22",
+    origins: { CN: { named: [], others: 33 } },
   },
   {
     law: "kgac-instr-25-2025",
@@ -108,10 +141,11 @@ export const ANTI_DUMPING: AntiDumping[] = [
     // (the continuation was published in TSAIP bulletin 40; its margins are those of bulletin 10, as the instruction says)
     bulletin: "40",
     goods: b("Lead-acid car batteries of 35 to 115 Ah, for starting piston engines", "مدخرات كهربائية (بطاريات السيارات) بالرصاص والحامض سعة 35 إلى 115 أمبير، لإطلاق الحركة للمحركات ذات المكابس"),
-    // (Kuwait's tariff splits 8507.10 by capacity: 35 Ah to 115 Ah are its lines ending 0002 to 0014; the rest is "Other")
-    hs: ["850710000002", "850710000003", "850710000004", "850710000005", "850710000006", "850710000007", "850710000008", "850710000009",
-      "850710000010", "850710000011", "850710000012", "850710000013", "850710000014"],
-    only: b("not on AGM or EFB batteries", "لا يشمل بطاريات AGM وEFB"),
+    // (Kuwait's tariff splits 8507.10 by capacity: each line of 35 to 115 Ah carries it; its "Other" line gives no
+    // capacity, and carries it with the limit said; audit run 2, t6-03)
+    hs: ["85071000"],
+    within: { ampere: [35, 115] },
+    only: b("35 to 115 Ah only, not on AGM or EFB batteries", "سعة 35 إلى 115 أمبير فقط، ولا يشمل بطاريات AGM وEFB"),
     from: "2023-10-15", until: "2027-06-24",
     origins: {
       KR: {
@@ -297,9 +331,10 @@ const sameCompany = (a: string, c: string) => { const x = words(a), y = words(c)
 
 /**
  * The anti-dumping duty on a line, where a measure in force covers its code and its origin, or the country it is shipped
- * from, on the day: the margin of the
- * producer or exporter the file names (the certificate of origin's producer, then the exporter), or the rate for all
- * the others. A fixed rule on the line's code, its origin and the confirmed names.
+ * from, on the day: the margin of the producer a document on the file names (engine.ts makers), or the rate for all the
+ * others; `unnamed` where no document names the producer of goods whose origin has producers' own rates, the rate for
+ * all the others standing until one does (decision 5 of the A to Z audit run 2: t7-05). A fixed rule on the line's code,
+ * its origin and the confirmed names.
  */
 export function antiDumping(hs: string | undefined, origin: string | undefined, names: string[], day: string, from?: string) {
   if (!hs || !origin) return undefined;
@@ -310,7 +345,7 @@ export function antiDumping(hs: string | undefined, origin: string | undefined, 
     const by = m.origins[origin] ? origin : from && m.origins[from] ? from : undefined, o = by ? m.origins[by] : undefined;
     if (!o || !inForce(m, day) || !covers(m, hs)) continue;
     const hit = names.map((n) => o.named.find(([c]) => sameCompany(n, c))).find(Boolean);
-    return { law: m.law, bulletin: m.bulletin, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o), ...(by !== origin ? { exportedFrom: by } : {}), ...(m.noInstruction ? { noInstruction: true as const } : {}) };
+    return { law: m.law, bulletin: m.bulletin, rate: hit ? hit[1] : o.others, named: hit?.[0], annex: hit ? undefined : o.annex, only: m.only, measure: m, one: namesNone(o), ...(!names.length && !namesNone(o) ? { unnamed: true as const } : {}), ...(by !== origin ? { exportedFrom: by } : {}), ...(m.noInstruction ? { noInstruction: true as const } : {}) };
   }
   return undefined;
 }

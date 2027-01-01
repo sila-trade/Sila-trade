@@ -7,7 +7,7 @@ import { agreementOf } from "./agreements";
 import { CORE } from "./tariff-core";
 import { fabricating } from "./env";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, INSTRUMENT } from "./law";
-import { antiDumping } from "./regulation/antidumping";
+import { antiDumping, readLineWords } from "./regulation/antidumping";
 import type { Line, Shipment } from "./types";
 import { latinDigits } from "./paper-number";
 
@@ -179,6 +179,8 @@ export function lineOf(hs: string): KwLine | undefined {
   }
   return undefined;
 }
+// (a measure that words its goods within the codes it names reads each line's own Arabic: regulation/antidumping.ts covers)
+readLineWords((hs) => lineOf(hs)?.desc.ar);
 
 /**
  * Every goods line found in the tariff, or undefined when any of them isn't (a short code, a typo, or the tariff
@@ -1318,8 +1320,8 @@ export function postponedSaid(law: string, rate?: number | null): Bi {
   const by = INSTRUMENT[law]?.short ?? { en: law, ar: law };
   return renderBi(msg("tariff.postponed", { rate: { code: String(rate ?? 100) }, by: { text: by } }));
 }
-/** Who made or sold the goods (the certificate of origin's producer, then the exporter) and the day, for the anti-dumping duties. */
-/** Who made or sold a line's goods, the day, and the country the goods are shipped from where not their origin. */
+/** Who made a line's goods, as a document on the file names them (none while no document names the producer), the day,
+ * and the country the goods are shipped from where not their origin: for the anti-dumping duties. */
 export type Who = { names: string[]; day: string; from?: string };
 
 /**
