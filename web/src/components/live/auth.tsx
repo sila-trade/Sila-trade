@@ -102,10 +102,11 @@ export function Done({ title, children }: { title: string; children?: React.Reac
   );
 }
 
-/** The password rule, one for every page that sets a password, with the count so far (audit t1-36). */
-export function PasswordRule({ value }: { value: string }) {
+/** The password rule, one for every page that sets a password, with the count so far (audit t1-36); `replacing`, a
+ * reset's, says the current one won't do either (audit run 2 t1-14). */
+export function PasswordRule({ value, replacing = false }: { value: string; replacing?: boolean }) {
   const say = useSay();
-  return <p className="mt-1 text-[12px] text-muted" aria-live="polite">{say(passwordRuleWords(value.length))}</p>;
+  return <p className="mt-1 text-[12px] text-muted" aria-live="polite">{say(passwordRuleWords(value.length, replacing))}</p>;
 }
 
 export function PasswordField({ id, name, auto, value, onChange }: { id: string; name?: string; auto: "current-password" | "new-password"; value?: string; onChange?: (v: string) => void }) {

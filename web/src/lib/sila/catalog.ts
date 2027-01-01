@@ -171,7 +171,10 @@ export const billOn = (s: OnFile): Bi => { const d = docOn(s, billType(s)); retu
  * own system, with its licence, import licence and authenticated signatures (KGAC's company registration), so a
  * shipment doesn't carry them; the checks and the declaration sheet read them from the account.
  */
-export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"];
+/** whether a document carries a number of its own: all but the company's statement of its legal address, which
+ * customs asks stamped and nothing more (Customs Instruction 28/2020; audit run 2 t1-10) */
+export const NUMBERED = (type: DocType) => type !== "ADDRESS";
+export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG", "ADDRESS", "KCCI", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"];
 /** The certificates an agency takes as originals at the port: PAFN's health and halal certificates (Resolution 6/2023
  * Art. 18), PAAF's phytosanitary certificate. */
 export const ORIGINAL_CERTS: DocType[] = ["HEALTH", "HALAL", "PHYTO"];
@@ -733,7 +736,7 @@ export const DOC_GROUPS = {
   certificate: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "MOH", "KTIR", "GTEC", "COC", "TYPE", "DOCONF", "CHEM", "AGENCY", "SDS", "COA", "FUMIGATION", "INSPECTION", "FREESALE", "DUALUSE", "CITES"],
   /** what the goods cost to carry and insure to Kuwait, which customs adds to the price where the price leaves it out */
   charges: ["FREIGHT", "INSCERT", "INSPOL"],
-  paper: ["IL", "CR", "KCCI", "SIG", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"],
+  paper: ["IL", "CR", "KCCI", "SIG", "ADDRESS", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"],
   /** certificates that cover the consignment's packages, weight and batches */
   coversGoods: ["HEALTH", "PHYTO", "VET", "HALAL", "FOOD", "PAAF", "FUMIGATION", "INSPECTION", "COC"],
 } satisfies Record<string, DocType[]>;

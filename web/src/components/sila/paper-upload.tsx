@@ -52,7 +52,8 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const [failed, setFailed] = useState<Bi | null>(null);
   const [sign, setSign] = useState(false);
   // a commercial registration states the company's legal name and address: given with it, as it states them
-  const [det, setDet] = useState<PaperDetails>({ name: me.org.name.en, address: me.org.city.en });
+  const arNow = /[\u0600-\u06FF]/.test(me.org.name.ar) ? me.org.name.ar : "";
+  const [det, setDet] = useState<PaperDetails>({ name: me.org.name.en, nameAr: arNow, address: me.org.city.en });
   // a bank's licence comes with its BIC and LEI, a carrier's terms with its carrier code
   const [ids, setIds] = useState({ bic: me.org.ids.bic ?? "", lei: me.org.ids.lei ?? "", code: me.org.carrier?.code ?? "", provider: me.org.carrier?.provider ?? "SMDG" as CarrierProvider });
   // a company that works from request links names who signs for it: its signer on a link picks one of them
@@ -60,7 +61,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
   const [signers, setSigners] = useState((me.org.signatories ?? []).join("\n"));
   const names = [...new Set(signers.split("\n").map((n) => n.trim().replace(/\s+/g, " ")).filter(Boolean))];
   const namesWrong = asksNames && (!names.length || names.some((n) => n.length < 3));
-  const changed: PaperDetails = asksNames ? { signatories: names } : type === "CR" ? { ...(det.name?.trim() && det.name.trim() !== me.org.name.en ? { name: det.name.trim() } : {}), ...(det.address?.trim() && det.address.trim() !== me.org.city.en ? { address: det.address.trim() } : {}) }
+  const changed: PaperDetails = asksNames ? { signatories: names } : type === "CR" ? { ...(det.name?.trim() && det.name.trim() !== me.org.name.en ? { name: det.name.trim() } : {}), ...(det.nameAr?.trim() && det.nameAr.trim() !== arNow ? { nameAr: det.nameAr.trim() } : {}), ...(det.address?.trim() && det.address.trim() !== me.org.city.en ? { address: det.address.trim() } : {}) }
     : type === "BANKLIC" ? { bic: ids.bic.trim().toUpperCase(), ...(ids.lei.trim() ? { lei: ids.lei.trim().toUpperCase() } : {}) }
     : type === "CARRIAGE" ? { code: ids.code.trim().toUpperCase(), provider: ids.provider } : {};
   const idsWrong = type === "BANKLIC" ? !validBic(ids.bic) || (!!ids.lei.trim() && !validLei(ids.lei)) : type === "CARRIAGE" ? !validCarrierCode(ids.code, ids.provider) : false;
@@ -119,6 +120,7 @@ export function PaperUpload({ me, type, onClose }: { me: Me; type: DocType; onCl
         {file && type === "CR" && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><label htmlFor="p-name" className={labelCls}>{say(T_PAPER_UPLOAD_UI.legalNameAsOnIt)}</label><input maxLength={TEXT_MAX.name} id="p-name" value={det.name ?? ""} onChange={(e) => setDet({ ...det, name: e.target.value })} className={field} /></div>
+            <div className="sm:col-span-2"><label htmlFor="p-name-ar" className={labelCls}>{say(T_PAPER_UPLOAD_UI.legalNameArAsOnIt)}</label><input maxLength={TEXT_MAX.name} id="p-name-ar" dir="rtl" value={det.nameAr ?? ""} onChange={(e) => setDet({ ...det, nameAr: e.target.value })} className={field} /></div>
             <div className="sm:col-span-2"><label htmlFor="p-address" className={labelCls}>{say(T_PAPER_UPLOAD_UI.registeredAddressAsOnIt)}</label><input maxLength={TEXT_MAX.name} id="p-address" value={det.address ?? ""} onChange={(e) => setDet({ ...det, address: e.target.value })} className={field} /></div>
           </div>
         )}

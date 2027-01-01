@@ -158,7 +158,7 @@ const PAGE_IDS = z.array(id).max(1000);
 const page = (ids: string[]) => ({ filesWhere: [{ where: "id = any($1)", params: [ids] as unknown[] }] });
 
 /** What a paper states beside its number (actions.ts PaperDetails): a registration's name and address, a bank's BIC and LEI, a carrier's code, the people an authority to sign names. */
-const paperDetails = z.object({ name: text(T.name).optional(), address: text(T.short).optional(), bic: text(T.bic).optional(), lei: text(T.code).optional(), code: text(T.carrierCode).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(),
+const paperDetails = z.object({ name: text(T.name).optional(), nameAr: text(T.name).optional(), address: text(T.short).optional(), bic: text(T.bic).optional(), lei: text(T.code).optional(), code: text(T.carrierCode).optional(), provider: z.enum(["SMDG", "NMFTA", "IATA"]).optional(),
   signatories: z.array(text(T.title)).max(30).optional() }).strict().optional();
 
 /** A requirement's trigger (regulation/trigger.ts), as a goods rule built from the requirements carries it: bounded, as every rule is weighed on every file. */
@@ -550,7 +550,7 @@ export const TYPED = {
   sendMessage: spec(t(id, bi, id.optional(), docType.optional(), id.optional()), (a, actor) => a[2]
     ? { files: [a[2] as string], orgs: [a[0] as string], messagesTo: { to: a[0] as string, from: actor.org }, messagesAbout: { shipment: a[2] as string, org: actor.org } }
     : { orgs: [a[0] as string], mandatesOf: [actor.org], filesWhere: [{ where: "parties @> $1::text[]", params: [[actor.org, a[0] as string]] }], messagesTo: { to: a[0] as string, from: actor.org } }, { link: true }),
-  readMessages: spec(t(id, id.optional(), id.optional()), (a, actor) => ({ messagesTo: { to: actor.org, from: a[0] as string } }), { link: true }),
+  readMessages: spec(t(id, id.optional(), id.optional()), (a, actor) => ({ messagesTo: { to: actor.org, from: a[0] as string }, ...(a[1] && a[1] !== "general" ? { files: [a[1] as string], orgs: [a[0] as string] } : {}) }), { link: true }),
   markRead: spec(t(z.enum(WORKSPACES), z.array(id).max(100).optional()), (a, actor) => ({ noticesFor: { org: actor.org, ws: a[0] as string } })),
 
   // ---- Sila

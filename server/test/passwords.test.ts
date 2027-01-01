@@ -70,7 +70,8 @@ describe("the sign-in's own pages", () => {
   it("every page that sets a password says the one rule, with the count so far (audit t1-36)", () => {
     for (const page of ["register", "accept", "reset-password"]) {
       const src = readFileSync(new URL(`../../web/src/app/${page}/page.tsx`, import.meta.url), "utf8");
-      expect(src, page).toMatch(/<PasswordRule value=\{pw(\.a)?\} \/>/);
+      // (a reset's says the current password won't do either: the realm's passwordHistory, audit run 2 t1-14)
+      expect(src, page).toMatch(page === "reset-password" ? /<PasswordRule value=\{pw\} replacing \/>/ : /<PasswordRule value=\{pw(\.a)?\} \/>/);
     }
   });
 });

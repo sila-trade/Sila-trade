@@ -103,6 +103,12 @@ function checkActor(st: State, caller: Caller) {
   if (org.suspended && org.kind !== "operator") throw new HttpError(403, "company_suspended");
 }
 
+/** The file a command names, whichever of its arguments names it (readMessages names it second: audit run 2 t5-26). */
+const namedFile = (st: State, args: unknown[]) => {
+  for (const x of args) { const s = typeof x === "string" ? st.shipments.find((f) => f.id === x) : undefined; if (s) return s; }
+  return undefined;
+};
+
 /** A file the seat has a part in: a party to it, the broker it waits for, its bank, Sila, or customs or an agency it is shared with. */
 function seesFile(st: State, a: Actor, s: State["shipments"][number]) {
   const k = st.orgs[a.org]?.kind;
@@ -172,7 +178,7 @@ export async function statementFor(pool: Pool, caller: Caller, name: CommandName
       beginRun();
       try { fn(work, caller.actor, ...args); }
       catch (e) {
-        const named = typeof args[0] === "string" ? slice.st.shipments.find((x) => x.id === args[0]) : undefined;
+        const named = namedFile(slice.st, args);
         if (e instanceof Refused && !(caller.kind === "seat" && named && !seesFile(slice.st, caller.actor, named))) throw refusedError(e.code, e.reason);
       }
       throw new HttpError(404, "not_found");
@@ -225,7 +231,7 @@ export async function execute(pool: Pool, caller: Caller, name: CommandName, arg
             if (e instanceof Missing) throw new HttpError(404, "not_found", `${e.message} not found`);
             // refused on the file it names, one the caller has no part in: answered as a file that doesn't exist, so
             // file numbers can't be probed (what works for the caller works as before; only the refusal reads the same)
-            const named = typeof args[0] === "string" ? slice.st.shipments.find((x) => x.id === args[0]) : undefined;
+            const named = namedFile(slice.st, args);
             const outside = e instanceof Refused && caller.kind === "seat" && named && !seesFile(pristine, caller.actor, named) ? named : undefined;
             if (outside) throw new HttpError(404, "not_found", `${outside.id} not found`);
             throw e;

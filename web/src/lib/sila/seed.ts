@@ -212,6 +212,9 @@ const PAPERS: { org: string; type: DocType; number: string; by: Bi; valid?: numb
   { org: "kap", type: "CR", number: "CR 290144", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة") },
   { org: "kap", type: "IL", number: "IL-2026-120557", by: b("Ministry of Commerce and Industry", "وزارة التجارة والصناعة"), valid: 180 },
   { org: "kap", type: "SIG", number: "SA-2026-39950", by: b("Public Authority for Manpower", "الهيئة العامة للقوى العاملة"), valid: 120 },
+  // the statement of each importer's legal address, stamped with its stamp (Customs Instruction 28/2020): the company's
+  // own, with no number; its issuer is the company itself (ORGS' name, set below)
+  ...["gulf", "dhow", "sahara", "kap"].map((org) => ({ org, type: "ADDRESS" as DocType, number: "", by: b("", "") })),
   // the chamber membership the import licence and the signatures rest on, renewed each year
   { org: "gulf", type: "KCCI", number: "KCCI-M-118204", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
   { org: "dhow", type: "KCCI", number: "KCCI-M-097755", by: b("Kuwait Chamber of Commerce and Industry", "غرفة تجارة وصناعة الكويت"), valid: 86 },
@@ -343,11 +346,12 @@ function seedWorld(nowIso: string): State {
   // company papers, given when each registered and kept on its account
   for (const p of PAPERS) {
     const id = `DOC-${p.org.toUpperCase()}-${p.type}`;
+    const by = p.type === "ADDRESS" ? st.orgs[p.org].name : p.by;
     const doc: Doc = { id, type: p.type, number: p.number, issuer: p.org, submittedBy: p.org, person: PEOPLE.some((x) => x.org === p.org) ? signer(p.org) : "", at: at(-120), version: 1,
-      fingerprint: hash(id + p.number), source: "papers", date: at(-120), holder: p.org, validUntil: p.valid ? at(p.valid) : undefined, issuingBody: p.by,
-      file: { name: `${p.type.toLowerCase()}-${p.number.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.pdf`, size: 48_000 } };
+      fingerprint: hash(id + p.number), source: "papers", date: at(-120), holder: p.org, validUntil: p.valid ? at(p.valid) : undefined, issuingBody: by,
+      file: { name: `${p.type.toLowerCase()}${p.number ? "-" : ""}${p.number.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.pdf`, size: 48_000 } };
     st.docs[id] = doc;
-    st.papers.push({ org: p.org, type: p.type, number: p.number, issuedBy: p.by, validUntil: doc.validUntil, doc: id });
+    st.papers.push({ org: p.org, type: p.type, number: p.number, issuedBy: by, validUntil: doc.validUntil, doc: id });
   }
   for (const m of MANDATES)
     st.mandates.push({ id: `MDT-${m.importer.toUpperCase()}-${m.broker.toUpperCase()}`, importer: m.importer, broker: m.broker, state: "active", from: at(m.from), shareWithCustoms: m.share, signed: { by: signer(m.importer), at: at(m.from) } } as Mandate);

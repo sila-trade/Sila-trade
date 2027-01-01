@@ -89,7 +89,10 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
   // as a warning (partyAsked)
   const company: DocType[] = kw ? ["CR", "SIG"] : ["EXTRACT", "AUTH"];
   switch (role) {
-    case "importer": return ["CR", "IL", "SIG"];
+    // (customs' list for a company registering on its system: the registration, a statement of its legal address
+    // stamped with its stamp, a signature authentication in force, an import licence in force; Customs Instruction
+    // 28/2020, first; audit run 2 t1-10)
+    case "importer": return kw ? ["CR", "ADDRESS", "IL", "SIG"] : ["CR", "IL", "SIG"];
     case "broker": return ["CR", "CBL", "SIG"];
     case "exporter": case "forwarder": return kw ? company : ["EXTRACT"];
     case "line": case "nvocc": return [...company, "CARRIAGE"];
@@ -100,10 +103,11 @@ export function partyPapers(role: PartyRole, country: string = HOME.country): Do
 
 /**
  * The papers a role is asked beyond those it must give: missing, the company is still verified, and the papers page and
- * Sila's review show the paper as asked, with its rule. A broker's office: the Chamber's certificate, which Decision
- * 14/1984 Art. 6 lists for it (the owner, 31 December: a warning, never a block; audit 228 KON-09).
+ * Sila's review show the paper as asked, with its rule. None today: chamber membership is asked of no one (audit 228
+ * KON-09, the owner: not required; audit run 2 t1-09, a broker's office shown "not uploaded yet, 1 still coming in"
+ * once its three papers were checked). A Chamber's certificate already given stays on its papers and its review.
  */
-export const partyAsked = (role: PartyRole): DocType[] => (role === "broker" ? ["KCCI"] : []);
+export const partyAsked = (_role: PartyRole): DocType[] => [];
 
 /**
  * Who signs for a company on its request links: the names its authority to sign gives (Law 20/2014, Art. 11, 19), and
@@ -150,6 +154,7 @@ export const PAPER_BASIS: Partial<Record<DocType, Cite[]>> = {
   // (the authority to sign: a record is its originator's when sent by whoever it authorised, Art. 11; Art. 19, on when a
   // signature is protected, says nothing of who may sign for a company)
   SIG: [...cite("kgac-instr-11-2024"), ...cite("kw-law-1-2016")], AUTH: etl("11"),
+  ADDRESS: cite("kgac-instr-28-2020"),
   // a customs broker's licence: clearance is licensed by the Administration (GCC Common Customs Law, Art. 109), on the
   // requirements its director general sets (Art. 113); audit t1-04
   CBL: [...cite("gcc-ccl", "109", "113"), ...cite("kw-md-14-1984", "5")],

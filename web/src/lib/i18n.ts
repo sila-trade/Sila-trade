@@ -333,11 +333,12 @@ export const side = (x: string) => `\u2067${x}\u2069`;
 /** Text as it is copied out of Sila (into the customs system, say): without the marks that only set its direction on screen. */
 export const plainText = (s: string) => s.replace(/[\u200E\u200F\u2066-\u2069]/g, "");
 /** A name's initials for its avatar: the first letters of its first two words, without the marks that set a Latin name
- * apart on an Arabic screen ("\u2068Ningbo Everbright…" is "NE", never "E"; manual run 1, round 2: R1-F4); with
- * `article`, a leading "Al-" or "ال" left out. Every avatar takes its letters here. */
-export const initialsOf = (name: string, article = false) =>
+ * apart on an Arabic screen ("\u2068Ningbo Everbright…" is "NE", never "E"; manual run 1, round 2: R1-F4), a leading
+ * "Al-" or "ال" left out. Every avatar takes its letters here, by the one rule: a person is the same letters on the
+ * team page, the header, the signing drawer and the messages (audit run 2 t1-13). */
+export const initialsOf = (name: string) =>
   ((ls: string[]) => ls.join(ls.some((l) => /[\u0600-\u06FF]/.test(l)) ? "\u200c" : "").toUpperCase())(
-    plainText(name).split(/\s+/).map((w) => (article ? w.replace(/^(Al-|ال)/, "") : w)).filter(Boolean).slice(0, 2).map((w) => w[0]));
+    plainText(name).split(/\s+/).map((w) => w.replace(/^(Al-|al-|ال)/, "")).filter(Boolean).slice(0, 2).map((w) => w[0]));
 // (Arabic letters set side by side join into a word, "مص" for مريم صالح: a zero-width non-joiner keeps each its own
 // letter; round 2 FF-103)
 /** A sentence that ends on a name ending in a full stop ("Pvt. Ltd.", "K.S.C.") keeps one full stop, not two, whether

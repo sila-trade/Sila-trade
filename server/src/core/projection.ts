@@ -347,7 +347,7 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
     ...st.verifications.map((x) => x.org), ...(st.asked ?? []).flatMap((x) => [x.exporter, ...(x.docs ?? []).map((d) => d.owner)]), v.org,
   ]);
   const orgs = admin ? await rows<Org>(q, "orgs", "true", []) : await rows<Org>(q, "orgs", "(kind not in ('trading', 'bank') and not (kind = 'broker' and coalesce((data->>'member')::boolean, false) = false) and data->'removed' is null) or (kind = 'bank' and coalesce((data->>'member')::boolean, false) and data->>'verified' = 'verified' and data->'removed' is null) or id = any($1)", [[...traders]]);
-  for (const o of orgs) st.orgs[o.id] = admin ? o : withoutMatches(o, v.org);
+  for (const o of orgs) st.orgs[o.id] = admin ? o : traders.has(o.id) ? withoutMatches(o, v.org) : listed(o);
   // the papers a company gave to be verified (its registry extract, its bank's letter): Sila's reviewer opens them to
   // decide, and the company sees its own
   const given = orgs.filter((o) => admin || o.id === v.org).flatMap((o) => [o.kyb?.given?.extract, o.kyb?.given?.letter, ...(o.kyb?.accounts ?? []).map((x) => x.letter)])
@@ -475,6 +475,22 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
 const SCREENED = { en: "Screened against the sanctions lists; Sila's reviewer decides with the application", ar: "فُحصت في قوائم العقوبات، ويبتّ مراجع صلة في النتيجة مع الطلب" };
 const CONFIRMED = { en: "On a sanctions list, confirmed by Sila's reviewer", ar: "مدرجة في قائمة عقوبات، أكّد ذلك مراجع صلة" };
 const CONFIRMED_US = { en: "On a US export-control list, confirmed by Sila's reviewer", ar: "مدرجة في قائمة أمريكية لضوابط التصدير، أكّد ذلك مراجع صلة" };
+/**
+ * A company the viewer deals with on none of its files, appointments, messages or requests, only in Sila's directory
+ * (a brokerage to appoint, a carrier, a bank, a government body): what the directory shows of it, its names, city,
+ * kind, standing, a brokerage's licence and a carrier's code, as its people arrive without their addresses; never its
+ * e-mail, registration, import licence, customs code, address or papers (audit run 2 t5-05: data minimisation, Kuwait's
+ * Data Privacy Protection Regulation; a broker's state carried 34 other brokers' and 37 carriers' contact e-mails).
+ */
+function listed(o: Org): Org {
+  return {
+    id: o.id, kind: o.kind, name: o.name, short: o.short, country: o.country, city: o.city, verified: o.verified, member: o.member, email: "",
+    ids: o.ids.brokerLicence ? { brokerLicence: o.ids.brokerLicence } : {},
+    ...(o.profile ? { profile: o.profile } : {}), ...(o.modes ? { modes: o.modes } : {}), ...(o.agencies ? { agencies: o.agencies } : {}),
+    ...(o.carrier ? { carrier: o.carrier } : {}), ...(o.suspended ? { suspended: o.suspended } : {}), ...(o.removed ? { removed: o.removed } : {}),
+    ...(o.freeZone ? { freeZone: o.freeZone } : {}), ...(o.eblTerms ? { eblTerms: o.eblTerms } : {}),
+  };
+}
 function withoutMatches(o: Org, viewer: string): Org {
   // who a company works with is its own to read
   if (o.partners && o.id !== viewer) { o = { ...o }; delete o.partners; }

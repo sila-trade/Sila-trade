@@ -344,7 +344,7 @@ export const DOC_TYPES = [
   // finance and insurance
   "LC", "BOE", "PN", "GUARANTEE", "INSCERT", "INSPOL", "CLAIM", "PAYREQ", "REMIT", "SETTLE", "DCA", "BANKADV", "FINLETTER",
   // company papers
-  "CR", "IL", "SIG", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
+  "CR", "IL", "SIG", "ADDRESS", "MANDATE", "KCCI", "CBL", "EXTRACT", "BANKREF", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE",
   // customs and port
   "DECL", "CHECKREP", "PRE", "RELEASE", "DUTY", "EXEMPTION", "EXPORTDECL", "ENTRYDECL", "TIR", "ATA", "GATE", "NODISPOSE",
   // general
@@ -1625,7 +1625,7 @@ export type Asked = { id: string; importer: string; exporter: string; goods: Bi;
 /** A verified company's change of its own record, waiting on Sila's reviewer: the record keeps what it had until the
  * reviewer approves it (audit KON-01: a verified importer took another company's name, customs code and AEO and stayed
  * verified). `by`: an AEO certificate's GCC state; `list`: the signatories a paper names. */
-export type OrgChange = { key: "name" | "city" | "cr" | "importLicence" | "brokerLicence" | "chamber" | "customsCode" | "aeo" | "bic" | "lei" | "carrierCode" | "signatories";
+export type OrgChange = { key: "name" | "nameAr" | "city" | "cr" | "importLicence" | "brokerLicence" | "chamber" | "customsCode" | "aeo" | "bic" | "lei" | "carrierCode" | "signatories";
   now: string; by?: string; list?: string[]; doc?: string };
 export type Verification = {
   id: string;

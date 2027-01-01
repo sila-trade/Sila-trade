@@ -8,7 +8,7 @@ import { versionChanges } from "./doc-words";
 import { canonDay, CONTACT, HOME, isHome, releaseHolidays, setHolidays, type Holiday } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
-import { GCC, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersAsked, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
+import { GCC, NUMBERED, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersAsked, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { landFilingLapse, releaseByCustoms, releaseHead, linksFile, namesFile, importerSeat, signedFor, importerHand, datesInReach, offTheBill, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { bannedAs, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
@@ -36,7 +36,7 @@ import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import { sendsFor, addsFor, approveBlockers, fileBlockers, SHEET_TYPES, outcomeBlockers, prepareBlockers, submitBlockers } from "./procedure";
 import { flag, need, needNone, Refused, type Blocker } from "./refuse";
 import { namedBrokerLapses, canCorrectClientRecord, canEndFileAppointment, filesAppointmentEnds, canAcceptTerms, canRecordDelivered, canRecordLapse, closesIdle, canWithdrawApproval, givesJournal, givesOwnLicence, bankOnSila, canAddCertificate, type AddedAgain, canAnswerBankRelease, canAnswerStop, canMarkManifestFix, canMarkInvoiceOriginal, canAnswerReturn, canAnswerGaming, canAnswerVehicleException, setsCustomsDetails, setsIndustry, canSetAeo, canAssignClient, working, mandateEndHeldBy, sendersOf, setsSending, opensFor, opensOn, recordsClients, canNameSupplier, actsForImporter, canAnswerQuestion, closesUncleared, canReview, termsFixed, bankingLive, bankActFrom, datesClosedTo, exemptionFrom, bankKeepsGoods, instructsBankOnGoods, bankCredit, fromBank, namesCompany, issuesTheBill, checksDraftBill, asksBillAmendment, isFileBroker, takesBack, isTeamAdmin, onTeam, changesAccess, headsPost, verifiedAsSupplier, actsAsImporter, actsAsSeller, ownsBill, issuesEbl, canSendOriginals, appointsBroker, invitesBroker, invitesClients, canSetMandateSharing, canEndMandate, canShareAsk, canWithdrawAsk, canSendDoc, messageable, canWithdrawBlAmendment, askRefusal, canUndoReview, shareTargets, canAskDocument, canAddSupplier, canChooseSender, senderChoosable, canAskFinancing, canAnswerFinancing, canHandOver, handTargets, canReleaseByTelex, canSetCarriage, bankJoined, remindable, canRecordGuarantee, canAskAnotherBank, canReturnGuarantee, canReturnGuaranteeToBank, canCancelGuarantee, canReceiveBills, canRecordDutyExempt, canDropDutyExempt, exemptionLetter, exemptLines, canReturnOriginals, canRecordAfterFiling, canConfirmPayment, canMarkPaid, canConfirmPriceChange, releaseDue, goodsHere, goodsUnderway, collectionInstructed, sellerEnds, closeDeletes, takesDelivery, canOpenAsked, canSendAdvice, canSendSetOriginals, canReceiveOriginals, unpaidEnded, byLink, agencySees, onBanksSide, canPlanAgency, canRecordSamples, canRecordResults, ofAgency, amends, atCustoms, eblReady, isLive, canNameForwarder, canAskForOrder, canAddOrg, claimsAccount, canClearFiles, canRecordExemption, canRemoveOrg, canRemovePersonAt, canRenamePersonAt, canAskRefund, canCloseCompany, seatEndBlock, canReplace, canSetDistribution, canDelete, leftFile, applicationComplete, canCheckByHand, canAddPersonAt, canChangeEmail, canAnswerAppointment, canAnswerShipment, canKeepPapers, canSetContact, canSetArabicName, canSetOwnEmail, canMakeBankSet, papersMissing, canAddToCorrection, canAnswerBrokerAsk, canAskImporter, canAskSellerFor, canReturn, canReviewRegulation, canSendEblAway, canAnswerSurrender, canRecordSurrenderAccepted, canCorrectFiling, canCorrectRelease, canCorrectCourier, canWithdrawAdvance, canRestoreFile, canChangeDischarge, canShare, customsSees, isParty, isSila, onImporterSide, releaseTargets, canNameBank, canNameSellerBank, canTransferEbl, canPresentSet, canPresentNow, canActOnSet, canAnswerAmendment, canAnswerWaiver, canAnswerPresentation, canDeclineCredit, canAcceptOrder, canDeclineOrder, canAnswerOrderChange, canWithdrawOrderChange, canAnswerCollection, canReleaseGoods, billNotHeld, collectionReleases, canReplyQuestion, canPassOn, awaitsVerification, givesPapers, canSetCollectionTerms, canInstructCollection, canDeclineAmendment, declinableAs, bankHolds, creditStands, canSendCreditCancel, canAnswerCreditCancel, canRecordCreditCancel, canRecordBankReleaseFromNotice, canRecordStep, canAddInvoice, canDropInvoice, canNameBroker, canOpenJoinLink, canCloseJoinLink, closesJoinLink, joinRefusal, canDeclineInsurance, usesPaperNumber, askPost, joinLinkOpen, sendRecipients, canReclassify, holdsEbl, staffCan, changesSilaSeat, canHandOwnership, othersSeat, firstOwnerAt, canInviteAgain, brokerOnFile, canAskCreditAmendment, canSetCreditTerms } from "./policy";
-import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
+import { acceptRulebook, byHand, companyAt, entitledHolder, NAMES_SIGNERS, rulebookAccepted, namedAs, paperIssuer, partAr, surrenderee, validBic, validCarrierCode, validLei } from "./parties";
 import { BANK_PAPERS, clientOffSila, bankAtWork, bankSpace, commercialSetSaid, CUSTOMS, docsOn, inForce, needsDoc, releasePlan, seesChecklist, seesDoc, toRelease, usersOf, getsLater } from "./view";
 import type { MailKind } from "./mail";
 import { financeable, importerItself, FINANCING_PRODUCTS, OUTSIDE_BANKS, throughBanks, DUTY_BASES, MODES, PERMS, SHORTS, STOP_ANSWERS, RETURN_ANSWERS, GAMING_ANSWERS, MANIFEST_FIX, VEHICLE_EXCEPTION_ANSWERS, CANCEL_REASONS } from "./types";
@@ -1955,6 +1955,19 @@ export function submitDocument(st: State, a: Actor, shipId: string, key: string,
   }
   // the proforma in, by collection or on open account: the seller is asked for the rest now
   if (type === "PROFORMA" && dealPending && !proformaPending(s)) askAfterProforma(st, s);
+  // the goods shipped before it came (a transport document is in, bank.ts proformaPending): the deal stands, and what the
+  // seller and the importer's forwarder owe is asked now, no proforma told as received
+  else if (dealPending && !proformaPending(s)) {
+    askOwner(st, s, s.exporter, s.checklist.filter((i) => i.owner === s.exporter && isOpen(i) && i.type !== "PROFORMA").map((i) => i.key), s.importer);
+    askForwarder(st, s);
+  }
+  // the supplier's invoice in, on open account or by collection: its proforma is no longer asked (engine.ts wanted), and
+  // the requests follow
+  if (type === "INV" && (s.payment === "open" || s.payment === "cad")) {
+    const moved = repay(st, s);
+    for (const x of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.3", { label: { name: x.label } })), SILA);
+    if (moved.dropped.length || moved.added.length) requestsFollow(st, s, s.importer, moved);
+  }
   // paid in advance: the importer's transfer confirmation goes to the seller it paid, which traces the payment with it
   // and confirms here once the money is in its account
   // (a further supplier's transfer, to that supplier under its own deal: audit SCN-007)
@@ -6273,7 +6286,7 @@ export function setMandateSharing(st: State, a: Actor, id: string, on: boolean) 
  * What a paper states beside its number: on a commercial registration, the legal name and address; on a bank's licence,
  * its BIC and LEI; on a carrier's terms, its carrier code (a line's SMDG code, an NVOCC's SCAC).
  */
-export type PaperDetails = { name?: string; address?: string; bic?: string; lei?: string; code?: string; provider?: CarrierProvider;
+export type PaperDetails = { name?: string; nameAr?: string; address?: string; bic?: string; lei?: string; code?: string; provider?: CarrierProvider;
   /** on an authority to sign: the people it names as signing for the company */
   signatories?: string[] };
 
@@ -6305,6 +6318,10 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
       if (o.short.en === o.short.ar && o.short.en === o.name.en) o.short = { en: v, ar: v };
       o.name = { en: v, ar: o.name.ar === o.name.en ? v : o.name.ar };
     }, "name");
+    // (its legal name in Arabic, as the registration prints it: a verified company's changes only this way, on the
+    // reviewer's approval, audit run 2 t1-03)
+    if (details.nameAr?.trim()) need(arabicOnly(details.nameAr), "bad_name", catalogued("refuse.badName"));
+    change(catalogued("actions.nameAr"), /[\u0600-\u06FF]/.test(o.name.ar) ? o.name.ar : "", details.nameAr?.replace(/\s+/g, " "), (v) => nameInArabic(o, v), "nameAr");
     change(catalogued("actions.t24"), o.city.en, details.address, (v) => { o.city = { en: v, ar: v }; }, "city");
   }
   // the identifiers a bank's licence and a carrier's terms carry: their form is checked as given (parties.ts); the
@@ -6343,7 +6360,7 @@ function fromPaper(st: State, a: Actor, type: DocType, docId: string, details?: 
  * certificate number (audit KON-01: one company took another's). */
 function takenByAnother(st: State, org: string, key: OrgChange["key"], v: string) {
   const same = (x?: string) => !!x && x.trim().toLowerCase() === v.trim().toLowerCase();
-  return Object.values(st.orgs).some((o) => o.id !== org && !o.removed && (key === "name" ? same(o.name.en) || same(o.name.ar)
+  return Object.values(st.orgs).some((o) => o.id !== org && !o.removed && (key === "name" || key === "nameAr" ? same(o.name.en) || same(o.name.ar)
     : key === "cr" || key === "importLicence" || key === "brokerLicence" || key === "customsCode" || key === "aeo" ? same(o.ids[key]) : false));
 }
 /** A verified company asks Sila's reviewer for a change of its record: on its open application, or a new one. */
@@ -6356,12 +6373,13 @@ function askChange(st: State, a: Actor, c: OrgChange, label: Bi, was?: string) {
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.changeAsked", { label: { name: label }, now: { code: c.now } })));
 }
 /** A part of a company's record by its own name: its papers' by the library's, the rest as the record names them. */
-const changeLabel = (k: OrgChange["key"]): Bi => k === "cr" ? DOC.CR.name : k === "importLicence" ? DOC.IL.name : k === "brokerLicence" ? DOC.CBL.name : k === "chamber" ? DOC.KCCI.name
+const changeLabel = (k: OrgChange["key"]): Bi => k === "nameAr" ? catalogued("actions.nameAr") : k === "cr" ? DOC.CR.name : k === "importLicence" ? DOC.IL.name : k === "brokerLicence" ? DOC.CBL.name : k === "chamber" ? DOC.KCCI.name
   : catalogued(({ name: "actions.t23", city: "actions.t24", bic: "actions.t25", lei: "actions.t26", carrierCode: "actions.t27", signatories: "actions.t28", customsCode: "actions.t39", aeo: "actions.aeo" } as const)[k]);
 /** The changes a verified company asked for, made on its record once Sila's reviewer approves them, each logged. */
 function applyChanges(st: State, a: Actor, o: Org, cs: OrgChange[]) {
   for (const c of cs) {
     if (c.key === "name") o.name = { en: c.now, ar: o.name.ar === o.name.en ? c.now : o.name.ar };
+    else if (c.key === "nameAr") nameInArabic(o, c.now);
     else if (c.key === "city") o.city = { en: c.now, ar: c.now };
     else if (c.key === "carrierCode") o.carrier = { ...o.carrier, code: c.now, provider: o.carrier?.provider ?? "SMDG" };
     else if (c.key === "signatories") o.signatories = c.list ?? [c.now];
@@ -6400,7 +6418,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   const p = st.papers.find((x) => x.org === a.org && x.type === type);
   need(p, "no_paper", catalogued("refuse.noPaper"));
   // the real product: the renewed paper's own number and expiry, from the paper itself
-  need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", catalogued("refuse.noFile"));
+  need(fabricating() || (file?.sha256 && (entered?.number?.trim() || !NUMBERED(type))), "no_file", catalogued("refuse.noFile"));
   formStated(type, entered);
   if (details) paperIds(type, { ...details, bic: details.bic ?? st.orgs[a.org].ids.bic, code: details.code ?? st.orgs[a.org].carrier?.code });
   paperSigners(st, a, type, details?.signatories ? details : { signatories: st.orgs[a.org].signatories });
@@ -6411,12 +6429,21 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
   st.docs[id] = { ...old, id, at: now(), date: now(), version: (old?.version ?? 1) + 1, supersedes: old?.id, fingerprint: file?.sha256 ?? digest(id + now()), validUntil: valid, submittedBy: a.org, person: a.person, ...(file ? { file } : {}) };
   delete st.docs[id].addedFor;
   applyEntered(st.docs[id], entered);
+  issuedAsTyped(st, a, type, st.docs[id]);
   p.doc = id; p.validUntil = st.docs[id].validUntil; if (entered?.number) p.number = st.docs[id].number;
   if (st.docs[id].issuingBody) p.issuedBy = st.docs[id].issuingBody!;
   if (file) attachToVerification(st, a.org, type, id);
   fromPaper(st, a, type, id, details);
   intoOpenFiles(st, a.org);
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.renewPaper.1", { name: { docType: type } })));
+}
+
+/** A Kuwaiti company's paper is issued by the body its type names (parties.ts PAPER_ISSUER), never by what was typed or
+ * read (audit run 2 t1-27). */
+function issuedAsTyped(st: State, a: Actor, type: DocType, doc: Doc) {
+  // (the statement of legal address is the company's own, stamped with its stamp)
+  const by = type === "ADDRESS" ? st.orgs[a.org].name : isHome(st.orgs[a.org].country) ? paperIssuer(type) : undefined;
+  if (by) doc.issuingBody = by;
 }
 
 /**
@@ -6426,7 +6453,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
 export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, entered?: Entered, details?: PaperDetails) {
   need(canKeepPapers(st, a), "not_your_papers", catalogued("refuse.notYourPapers"));
   need(papersAsked(st.orgs[a.org]).includes(type), "not_a_paper", catalogued("refuse.notAPaper"));
-  need(fabricating() || (file?.sha256 && entered?.number?.trim()), "no_file", catalogued("refuse.noFile"));
+  need(fabricating() || (file?.sha256 && (entered?.number?.trim() || !NUMBERED(type))), "no_file", catalogued("refuse.noFile"));
   formStated(type, entered);
   paperIds(type, details);
   const cur = st.papers.find((x) => x.org === a.org && x.type === type);
@@ -6435,6 +6462,7 @@ export function addPaper(st: State, a: Actor, type: DocType, file?: DocFile, ent
   const id = uid("DOC"), t = now();
   const doc: Doc = { id, type, number: "", issuer: a.org, submittedBy: a.org, person: a.person, at: t, version: 1, fingerprint: file?.sha256 ?? digest(`${id}|${t}`), source: "papers", date: t, holder: a.org, ...(file ? { file } : {}) };
   applyEntered(doc, entered);
+  issuedAsTyped(st, a, type, doc);
   st.docs[id] = doc;
   st.papers.push({ org: a.org, type, number: doc.number, issuedBy: doc.issuingBody ?? b("", ""), validUntil: doc.validUntil, doc: id });
   if (file) attachToVerification(st, a.org, type, id);
@@ -6468,12 +6496,14 @@ function attachToVerification(st: State, org: string, type: DocType, doc: string
     for (const p of st.papers.filter((x) => x.org === org && x.type !== type)) attachToVerification(st, org, p.type, p.doc);
   }
   if (!v) return;
-  const label = { CR: "Commercial registration", IL: "Import licence", SIG: "Authorised signatory", KCCI: DOC.KCCI.name.en, CBL: "Customs broker licence", EXTRACT: "Registry extract" }[type as string] ?? DOC[type].name.en;
+  // (each paper by the library's name, as the reviewer's card rebuilds it from the paper itself: never the registration's
+  // line naming who signs for the company, which the signature paper took over and left "uploaded, to be checked" beside
+  // the checked paper: audit run 2 t1-24)
   const d = st.docs[doc];
   const note = fragment(msg("act.attachToVerification.1", { number: { code: `${d.number}` } }));
-  const e = v.evidence.find((x) => x.label.en === label || x.label.en === DOC[type].name.en);
+  const e = v.evidence.find((x) => x.label.en === DOC[type].name.en);
   if (e) { e.doc = doc; e.ok = null; e.note = note; }
-  else v.evidence.push({ label: type === "SIG" || type === "CR" || type === "IL" || type === "CBL" ? { en: label, ar: DOC[type].name.ar } : DOC[type].name, ok: null, note, doc });
+  else v.evidence.push({ label: DOC[type].name, ok: null, note, doc });
   // every paper given: the registration is complete, and Sila's checks run on it (a paper replaced later runs them again)
   if (givesPapers(o) && !papersMissing(st, org).length) applicationReady(st, v);
 }
@@ -6767,6 +6797,11 @@ export function setContact(st: State, a: Actor, email: string) {
 }
 
 /** Arabic letters only, as an Arabic name is written (the one rule every name-taking command reads; round 2 FD-125). */
+/** A company's name in Arabic set; its short name follows where it was the Latin one or the old Arabic. */
+function nameInArabic(o: Org, v: string) {
+  if (!/[\u0600-\u06FF]/.test(o.short.ar) || o.short.ar === o.name.ar) o.short = { ...o.short, ar: v };
+  o.name = { ...o.name, ar: v };
+}
 export const arabicOnly = (v: string) => /[\u0600-\u06FF]/.test(v) && !/[A-Za-z]/.test(v) && v.trim().length >= 2;
 /**
  * A name as Sila holds it, from its Latin form and its Arabic where given: the Latin in no Arabic letters, the Arabic in
@@ -6784,6 +6819,9 @@ export function namePair(en: string, ar?: string): Bi {
 /** A company on Sila gives its name in Arabic, as its commercial registration states it (Arabic screens name it so), and
  *  so a person their own: the company's admin for the company, anyone for themselves (run C8). */
 export function setArabicName(st: State, a: Actor, ar: string, whose: "company" | "person") {
+  // (a verified company's legal name in Arabic is its registration's: it changes with the registration that states it,
+  // on Sila's reviewer's approval, never by typing it; audit run 2 t1-03, KON-01)
+  if (whose === "company") need(st.orgs[a.org]?.verified !== "verified", "verified_name", renderBi(msg("refuse.verifiedName", { cr: { docType: "CR" } }), { st }));
   if (whose === "company") need(canSetArabicName(st, a), "not_yours", catalogued("refuse.notYours.16"));
   else need(canSetContact(st, a), "not_yours", catalogued("refuse.notYours.17"));
   const v = ar.trim().replace(/\s+/g, " ");
@@ -6792,9 +6830,7 @@ export function setArabicName(st: State, a: Actor, ar: string, whose: "company" 
   else {
     const o = st.orgs[a.org];
     if (o.name.ar === v) return;
-    // (its short name follows where it was the Latin one or the old Arabic)
-    if (!/[\u0600-\u06FF]/.test(o.short.ar) || o.short.ar === o.name.ar) o.short = { ...o.short, ar: v };
-    o.name = { ...o.name, ar: v };
+    nameInArabic(o, v);
   }
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.setArabicName.1", { whose: { key: whose }, to: { code: v } })));
 }
@@ -6809,8 +6845,8 @@ export function takePaperNumber(st: State, a: Actor, type: "CR" | "IL" | "CBL", 
   need(usesPaperNumber(st, a), "number_locked", catalogued("refuse.numberLocked"));
   const o = st.orgs[a.org];
   need(type !== "CBL" || o.kind === "broker", "not_a_paper", catalogued("refuse.notAPaper"));
-  // (a licence as typed, as registration keeps it; a commercial registration as its digits)
-  const n = type === "CR" ? crNumber(number) : licenceNumber(number) && number.trim();
+  // (a licence as printed, as registration keeps it; a commercial registration as its digits)
+  const n = type === "CR" ? crNumber(number) : licenceNumber(number);
   need(n, "bad_number", renderBi(msg("refuse.badCr", { cr: { docType: type } })));
   const key = type === "CR" ? "cr" : type === "IL" ? "importLicence" : "brokerLicence";
   if (o.ids[key] === n) return;
@@ -10270,6 +10306,9 @@ const about = messageAbout;
 
 /** Mark what `other` sent to `org` as read (only on one file when `shipment` is given; `GENERAL`, those on none). */
 export function readMessages(st: State, a: Actor, other: string, shipment?: string, person?: string) {
+  // (on a file: one the reader works on, as the messages screen opens it; another's reads as a file that doesn't exist,
+  // as every command on it answers: audit run 2 t5-26)
+  if (shipment && shipment !== GENERAL) need(messageable(st, a.org, other, ship(st, shipment)), "not_related", catalogued("refuse.notRelated"));
   // what was written to this person (or to the company), from `person` there when named (and what was written to the
   // companies before); a link reads all that reaches it
   const mine = (m: Message) => !m.toPerson || m.toPerson === a.person || byLink(st, a.org);

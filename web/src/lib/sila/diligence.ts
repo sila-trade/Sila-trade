@@ -56,7 +56,7 @@ export function findingOf(c: DdCheck, o?: Org): { title: Bi; lines: Bi[]; means?
       means: f("reserved", "means") };
     if (c.exists === false) return { title: f("missing", "title"), lines: [fragment(msg("diligence.findingOf.7", { domain: { code: `${domain}` } }))],
       means: f("missing", "means") };
-    if (c.throwaway) return { title: f("throwaway", "title"), lines: [renderBi(msg("diligence.findingOf.8", { domain: { code: `${domain}` }, throwaway: { code: `${c.throwaway}` } }))],
+    if (c.throwaway) return { title: f("throwaway", "title"), lines: [renderBi(msg("diligence.findingOf.8", { domain: { code: `${domain}` }, throwaway: { code: `${c.throwaway}` }, how: { key: c.throwaway === domain ? "listed" : "mx" } }))],
       means: f("throwaway", "means") };
     if (c.ageDays !== undefined) return { title: f("newDomain", "title"), lines: [fragment(msg("diligence.domainAge", { domain: { code: domain }, days: { text: daysAfter(c.ageDays) } }))],
       means: f("newDomain", "means") };
@@ -246,6 +246,13 @@ export const FREE_MAIL = new Set(("gmail.com googlemail.com yahoo.com yahoo.co.u
   + "mail.com gmx.com gmx.de gmx.net web.de proton.me protonmail.com zoho.com yandex.com yandex.ru mail.ru inbox.ru bk.ru list.ru rambler.ru "
   + "163.com 126.com qq.com sina.com sohu.com yeah.net aliyun.com 139.com rediffmail.com tutanota.com").split(" "));
 export const domainOf = (email: string) => email.trim().toLowerCase().split("@")[1] ?? "";
+/** A mailbox anyone can have, never a company's own domain: a free mail service, or one the domain check found
+ * throwaway (the list of throwaway domains, or its mail server's). Two companies writing from one are not linked by it
+ * (audit run 2 t1-25, after 228 KON-02). */
+export const publicMailbox = (o: Org) => {
+  const domain = domainOf(o.email ?? ""), c = o.dd?.checks.find((x) => x.key === "domain");
+  return FREE_MAIL.has(domain) || !!c?.freeMail || !!c?.throwaway;
+};
 
 export type Risk = "low" | "medium" | "high";
 export type DdLevel = "simplified" | "standard" | "enhanced";
@@ -277,7 +284,7 @@ export function paperNote(finding: PaperFinding, detail?: string): Bi {
 const domainFail = (o: Org, c: DdCheck): Bi => {
   const d = domainOf(o.email);
   return c.reserved ? renderBi(msg("diligence.domainFail.1", { d: { code: `${d}` } }))
-    : c.throwaway ? renderBi(msg("diligence.domainFail.2", { d: { code: `${d}` }, throwaway: { code: `${c.throwaway}` } }))
+    : c.throwaway ? renderBi(msg("diligence.domainFail.2", { d: { code: `${d}` }, throwaway: { code: `${c.throwaway}` }, how: { key: c.throwaway === d ? "listed" : "mx" } }))
     : renderBi(msg("diligence.domainFail.3", { d: { code: `${d}` } }));
 };
 

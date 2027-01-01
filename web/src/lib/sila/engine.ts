@@ -1,4 +1,5 @@
 import { customsValue, shownAfterImport, valueUplift } from "./value";
+import { invoiceIn } from "./reach";
 import { carriageOf, houseAgentRole, NO_CONTAINERS } from "./mode-words";
 import { hasArrived } from "./arrival";
 import { countOf, counted, fragment, listed, msg, renderBi, type Msg } from "./msg";
@@ -548,7 +549,11 @@ function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: P
 }
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
-export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions">) => !s.exemptions?.some((x) => x.rule === r.id)
+export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions"> & Partial<Pick<Shipment, "payment">>) => !s.exemptions?.some((x) => x.rule === r.id)
+  // (on open account or by collection nothing is done against a proforma once the supplier's invoice is in: the goods ship
+  // on the contract's terms, and customs and the collection work on the invoice; under a credit or paid in advance the
+  // proforma came first. A proforma already sent stays on the file. The Russian platform's real shipments' run, 1 January)
+  && !(r.id === "P-PROFORMA" && (s.payment === "open" || s.payment === "cad") && invoiceIn(s) && !s.checklist.some((i) => i.rule === r.id && !!i.doc))
   && (!r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id));
 
 /**

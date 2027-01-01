@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { msg, renderBi } from "./msg";
 import { POSTS } from "./catalog";
 import { PARTY, type PartyRole } from "./parties";
 import type { Ws } from "./types";
@@ -84,13 +85,15 @@ function grouped(seats: SeatIn[], current: string | null, query: string) {
  * The page for one person: `seats` the companies it works for, `current` the seat it is in, `invitations` waiting,
  * `query` what was typed in the search (an account with many seats).
  */
-export function seatsPage(seats: SeatIn[], current: string | null, invitations: SeatIn[] = [], query = "") {
+export function seatsPage(seats: SeatIn[], current: string | null, invitations: SeatIn[] = [], query = "", closedDesks: { orgName: Bi }[] = []) {
+  // the desks not open on Sila yet where the account has a seat, each said once (audit run 2 t8-08)
+  const closed = closedDesks.map((x) => renderBi(msg("seats.deskClosed", { agency: { name: x.orgName } })));
   // many seats: by group, the seat it is in first, a search above
   if (seats.length > MANY_SEATS) {
     const here = seats.find((x) => x.person === current);
     return {
       title: b("Choose where to work", "اختاروا الجهة"),
-      companies: [] as SeatCard[], regulators: undefined, none: undefined,
+      companies: [] as SeatCard[], regulators: undefined, none: undefined, closed: undefined as Bi[] | undefined,
       // (where the person works now, to carry on there in one step)
       current: here ? { title: here.orgName, line: seatCard(here, current, false).line, act: b("Continue", "متابعة"), data: { person: here.person, ws: here.ws } } : undefined,
       search: { label: b("Find a company or a person", "ابحثوا عن شركة أو شخص"), nothing: b("No company or person matches.", "لا تطابق البحثَ أيُّ شركة أو شخص.") },
@@ -112,7 +115,9 @@ export function seatsPage(seats: SeatIn[], current: string | null, invitations: 
       cards: regulators.map((x) => seatCard(x, current, false)),
     } : undefined,
     // an account that works for no company yet, and has no invitation, registers one
-    none: !seats.length && !invitations.length ? b("Your account isn't part of a company yet. ", "حسابكم ليس مرتبطاً بأي شركة بعد. ") : undefined,
+    // (an officer whose only seat is at a desk not open yet is told that instead: a government body registers no company)
+    none: !seats.length && !invitations.length && !closed.length ? b("Your account isn't part of a company yet. ", "حسابكم ليس مرتبطاً بأي شركة بعد. ") : undefined,
+    closed: closed.length ? closed : undefined,
     invitations: invitations.length ? { title: b("Invitations waiting for you", "دعوات بانتظاركم"), count: invitations.length, cards: invitations.map((x) => seatCard(x, current, true)) } : undefined,
   };
 }

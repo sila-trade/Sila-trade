@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Getter } from "../lib/get";
 import { leiRecord, type LeiRecord } from "../registries/gleif";
 import { closer, nameMatch, type NameMatch, words } from "../screening/match";
@@ -25,14 +28,17 @@ export const PEP_YEARS = 5;
 /**
  * People on Wikidata who hold or held a public position (P39), found by a name: each with the positions it lists and
  * how well their name or an alias matches (the same rule as sanctions screening for people). Only positions held now or
- * within the last PEP_YEARS count.
+ * within the last PEP_YEARS count, and only for the living: someone Wikidata records a date of death for (P570) holds
+ * no position, whatever end its positions carry (audit run 2 t1-04: a mayor of Jerusalem dead for a century was a
+ * possible politically exposed person acting for a Kuwaiti importer).
  */
 export async function peps(src: Sources, name: string, lang: "en" | "ar", now = Date.now()): Promise<PepHit[]> {
   const ours = words(name);
   if (ours.length < 2) return [];
-  const q = `SELECT ?item ?name ?position ?positionLabel ?start ?end WHERE {
+  const q = `SELECT ?item ?name ?position ?positionLabel ?start ?end ?died WHERE {
   SERVICE wikibase:mwapi { bd:serviceParam wikibase:api "EntitySearch"; wikibase:endpoint "www.wikidata.org"; mwapi:search "${plain(name)}"; mwapi:language "${lang}"; mwapi:limit "10" . ?item wikibase:apiOutputItem mwapi:item . }
   ?item wdt:P31 wd:Q5 .
+  OPTIONAL { ?item wdt:P570 ?died }
   ?item p:P39 ?st . ?st ps:P39 ?position .
   OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end }
   { ?item rdfs:label ?name } UNION { ?item skos:altLabel ?name }
@@ -42,12 +48,13 @@ export async function peps(src: Sources, name: string, lang: "en" | "ar", now = 
   const r = await json(src.get, `${src.wikidata}?format=json&query=${encodeURIComponent(q)}`, "application/sparql-results+json");
   if (r.status !== 200) throw new Error(`Wikidata answered ${r.status}`);
   const rows = (JSON.parse(r.body).results?.bindings ?? []) as Record<string, { value: string }>[];
-  const by = new Map<string, { names: Set<string>; positions: Map<string, Position> }>();
+  const by = new Map<string, { names: Set<string>; positions: Map<string, Position>; died?: boolean }>();
   for (const x of rows) {
     const qid = x.item.value.split("/").pop()!;
-    const e = by.get(qid) ?? { names: new Set(), positions: new Map() };
+    const e = by.get(qid) ?? { names: new Set<string>(), positions: new Map<string, Position>(), died: false };
     by.set(qid, e);
     e.names.add(x.name.value);
+    if (x.died) e.died = true;
     const p: Position = { label: x.positionLabel?.value ?? x.position.value.split("/").pop()!, ...(x.start ? { start: x.start.value.slice(0, 10) } : {}), ...(x.end ? { end: x.end.value.slice(0, 10) } : {}) };
     e.positions.set(`${p.label}|${p.start ?? ""}|${p.end ?? ""}`, p);
   }
@@ -55,7 +62,7 @@ export async function peps(src: Sources, name: string, lang: "en" | "ar", now = 
   const out: PepHit[] = [];
   for (const [qid, e] of by) {
     const named = [...e.names].map((n) => ({ n, m: nameMatch("person", ours, words(n)) })).filter((x): x is { n: string; m: NameMatch } => !!x.m).sort((a, b) => closer(a.m, b.m));
-    if (!named.length) continue;
+    if (!named.length || e.died) continue;
     const recent = [...e.positions.values()].filter((p) => !p.end || p.end >= cutoff);
     if (!recent.length) continue;
     out.push({ qid, label: named[0].n, positions: recent.sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "")), match: named[0].m });
@@ -106,6 +113,23 @@ export async function domainAge(src: Sources, domain: string, now = Date.now()):
  */
 const THROWAWAY_MX = new Set(["in.mail.tm", "mail.mailinator.com", "mail2.mailinator.com", "mail.guerrillamail.com", "smtp.yopmail.com", "mx.maildrop.cc",
   "mail.dispostable.com", "smtp.trashmail.com", "mail.getnada.com", "mailnesia.com", "gourmet7.spamgourmet.com"]);
+
+/**
+ * Throwaway mail domains, from the public list (server/assets/disposable-mail.txt, its source and the day it was read
+ * in its first lines): a domain on it, or under one on it, is no company's whatever its mail servers are (audit run 2
+ * t1-25: Guerrilla Mail's guerrillamailblock.com passed the mail servers' list). Read once, at first use.
+ */
+let disposable: Set<string> | undefined;
+export function listedThrowaway(domain: string): boolean {
+  if (!disposable) {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const file = [path.resolve(here, "../../assets/disposable-mail.txt"), path.resolve(here, "disposable-mail.txt"), path.resolve(here, "../disposable-mail.txt")].find((p) => fs.existsSync(p));
+    if (!file) throw new Error("Sila's list of throwaway mail domains is not found (server/assets/disposable-mail.txt)");
+    disposable = new Set(fs.readFileSync(file, "utf8").split("\n").map((l) => l.trim().toLowerCase()).filter((l) => l && !l.startsWith("#")));
+  }
+  const parts = domain.toLowerCase().split(".");
+  return parts.some((_, i) => i < parts.length - 1 && disposable!.has(parts.slice(i).join(".")));
+}
 
 /** The throwaway mail service's server a domain's mail goes to, from its MX records; undefined when none (or unread). */
 export async function throwawayHost(src: Sources, domain: string): Promise<string | undefined> {

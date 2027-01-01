@@ -23,5 +23,7 @@ fs.mkdirSync(path.join(root, "dist/data"), { recursive: true });
 fs.copyFileSync(path.resolve(root, "../web/public/data/kw-tariff.json"), path.join(root, "dist/data/kw-tariff.json"));
 // the type Sila's PDFs are set in (pdf/text.ts)
 fs.cpSync(path.join(root, "assets/fonts"), path.join(root, "dist/fonts"), { recursive: true });
+// the list of throwaway mail domains the domain check reads (diligence/sources.ts listedThrowaway)
+fs.copyFileSync(path.join(root, "assets/disposable-mail.txt"), path.join(root, "dist/disposable-mail.txt"));
 // UN/LOCODE, for the places goods leave from
 fs.cpSync(path.resolve(root, "../web/public/data/locode"), path.join(root, "dist/data/locode"), { recursive: true });

@@ -63,8 +63,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       heard(await execute(pool, { kind: "system", actor: { org: seat.org.id, person: seat.person.id } }, "setOwnEmail", [email], `${key}:${seat.person.id}`, { publicUrl: config.PUBLIC_URL }));
     }
   };
-  const seatsOf = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
-    "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows.filter((x) => seatOpens(x.org));
+  const allSeats = async (userId: string) => (await pool.query<{ person: Person; org: Org }>(
+    "select p.data as person, o.data as org from people p join orgs o on o.id = p.org where p.user_id = $1 and not p.\"left\" order by o.id", [userId])).rows;
+  const seatsOf = async (userId: string) => (await allSeats(userId)).filter((x) => seatOpens(x.org));
   const strictSeat = (org: Org) => org.kind === "customs" || org.kind === "operator";
   // `role`: what the company is (a supplier, a forwarder, a line, a ship agent, a bank), beside the workspace it opens in
   const seatView = (s: { person: Person; org: Org }) => ({ person: s.person.id, name: s.person.name, org: s.org.id, orgName: s.org.short, ws: wsOfKind(s.org.kind), role: roleOf(s.org) ?? null, title: s.person.role ?? null, admin: !!s.person.admin, post: s.person.post ?? null, invited: !!s.person.invited });
@@ -264,6 +265,9 @@ export function authRoutes(app: FastifyInstance, pool: Pool, config: Config, bus
       seats: seats.map(seatView), seat: s.person, csrf: csrfFor(config.APP_SECRET, s.id), expiresAt: s.expiresAt,
       // seats waiting for this address (auth/invitations.ts): taken here as from the e-mail's link
       invitations: u.email_verified_at ? (await invitationsFor(pool, u.email)).filter((x) => seatOpens(x.org)).map(seatView) : [],
+      // (a seat at an agency whose desk isn't open on Sila yet: said so on the page, never read as no seat at all, which
+      // asked a government body's officer to register a company; audit run 2 t8-08)
+      closedDesks: (await allSeats(u.id)).filter((x) => !seatOpens(x.org)).map((x) => ({ org: x.org.id, orgName: x.org.name })),
     };
   });
 

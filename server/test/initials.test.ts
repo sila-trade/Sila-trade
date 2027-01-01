@@ -12,7 +12,7 @@ describe("initials stand apart in Arabic (FF-103)", () => {
   it(`${names.length} names: two Arabic letters are kept apart; Latin ones are two plain letters`, () => {
     const off: string[] = [];
     for (const n of names) {
-      const ar = initialsOf(n.ar, true), en = initialsOf(n.en, true);
+      const ar = initialsOf(n.ar), en = initialsOf(n.en);
       if (/[\u0600-\u06FF]/.test(ar) && [...ar.replace(/\u200c/g, "")].length === 2 && !ar.includes("\u200c")) off.push(`${n.ar}: ${ar}`);
       if (/^[A-Za-z]/.test(n.en) && /\u200c/.test(en)) off.push(`${n.en}: ${en}`);
     }

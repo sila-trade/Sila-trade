@@ -21,6 +21,8 @@ export type Me = {
   seats: Seat[]; seat: string | null; csrf: string; expiresAt: string;
   /** seats waiting for this address: an invitation taken here, as from its e-mail */
   invitations?: Seat[];
+  /** seats at a government agency whose desk isn't open on Sila yet (audit run 2 t8-08) */
+  closedDesks?: { org: string; orgName: Bi }[];
 };
 
 let me: Me | null | undefined = undefined;

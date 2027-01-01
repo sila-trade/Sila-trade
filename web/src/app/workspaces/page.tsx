@@ -170,7 +170,7 @@ function Seats() {
   };
   // the page as data (seats-page.ts): each company a card, the regulators folded beside them, the invitations waiting;
   // many seats by group, with a search
-  const page = seatsPage(me.seats, me.seat, invitations, query);
+  const page = seatsPage(me.seats, me.seat, invitations, query, me.closedDesks ?? []);
   const card = (x: SeatCard) => {
     const Icon = ICON[x.data.ws], invited = x.data.invited;
     return (
@@ -267,6 +267,7 @@ function Seats() {
         ) : page.none && (
           <p className="mt-3 max-w-xl text-[14px] text-muted">{L(page.none)}<Link href="/register/" className="font-medium text-accent-text">{UI.registerYourCompany[lang]}</Link></p>
         )}
+        {page.closed?.map((x, i) => <p key={i} className="mt-3 max-w-xl text-[14px] text-muted">{L(x)}</p>)}
         {page.invitations && (
           <>
             <h2 className={cx("text-[16px] font-semibold", me.seats.length ? "mt-10" : "mt-8")}>{L(page.invitations.title)}<span className="ms-2 font-normal tabular-nums text-faint">{page.invitations.count}</span></h2>

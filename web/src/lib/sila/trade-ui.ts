@@ -327,6 +327,7 @@ export const T_PAPER_UPLOAD_UI = {
   giveTheCarrierCode: b("Give the carrier code", "أدخلوا رمز الناقل"),
   legalName: b("Legal name", "الاسم القانوني"),
   legalNameAsOnIt: b("Legal name, as on it", "الاسم القانوني كما فيه"),
+  legalNameArAsOnIt: b("Legal name in Arabic, as on it", "الاسم القانوني بالعربية كما فيه"),
   leiIfItHasOne: b("LEI, if it has one", "معرّف LEI إن وُجد"),
   n2To4Letters: b("2 to 4 letters, or an airline's 2 characters (IATA)", "من 2 إلى 4 أحرف، أو حرفان أو رقم وحرف لشركة الطيران (IATA)"),
   nameWhoItAuthorisesTo: b("Name who it authorises to sign", "اذكروا من تفوّضونهم بالتوقيع"),

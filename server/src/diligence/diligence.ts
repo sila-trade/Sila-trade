@@ -17,7 +17,7 @@ import { readAccountLetters, readExtract, readLetter } from "./extract";
 import { arN } from "../../../web/src/lib/i18n";
 import { closer, fold, nameMatch, words } from "../screening/match";
 import { screenNames } from "../screening/screening";
-import { domainAge, domainExists, parents, peps, RESERVED, type Sources, throwawayHost } from "./sources";
+import { domainAge, domainExists, listedThrowaway, parents, peps, RESERVED, type Sources, throwawayHost } from "./sources";
 import { OPERATOR } from "@core/gov";
 import { counted, msg, renderBi } from "@core/msg";
 
@@ -211,6 +211,8 @@ async function domainCheck(ctx: DiligenceCtx, p: Party): Promise<Omit<DdCheck, "
   try {
     if (!await domainExists(ctx.src, domain)) return { key: "domain", state: "found", at, source: DOMAIN_SRC, exists: false, note: b(`${domain} doesn't exist in the DNS`, `${domain} غير موجود في نظام أسماء النطاقات`) };
   } catch (e) { return failed("domain", DOMAIN_SRC, e); }
+  // a throwaway mail service's own domain, on the public list: an inbox anyone can make, not a company's (t1-25)
+  if (listedThrowaway(domain)) return { key: "domain", state: "found", at, source: DOMAIN_SRC, throwaway: domain, note: renderBi(msg("diligence.domainListed", { domain: { code: domain } })) };
   // its mail goes to a throwaway mail service: an inbox anyone can make, not a company's
   const host = await throwawayHost(ctx.src, domain);
   if (host) return { key: "domain", state: "found", at, source: DOMAIN_SRC, throwaway: host, note: b(`Mail for ${domain} goes to ${host}, a throwaway mail service`, `يصل بريد ${domain} إلى ${host}، وهي خدمة بريد مؤقت`) };

@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { billForm, chargesAfterImport, COUNTRY, DOC_GROUPS, transportDocType, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, POSTS } from "./catalog";
+import { billForm, NUMBERED, chargesAfterImport, COUNTRY, DOC_GROUPS, transportDocType, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, POSTS } from "./catalog";
 import { amendmentWaiting, asksBank, producerOwed } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -14,6 +14,8 @@ import { TITLE_BRANDS } from "./types";
 import { roundTo } from "../format";
 import { throughBanks } from "./types";
 import { catalogued } from "./catalogued";
+import { PAPER_ISSUER } from "./parties";
+import { isHome } from "./home";
 
 /** The form's words for each brand a vehicle's title may carry. */
 const BRAND_LABEL: Record<TitleBrand, Bi> = { clean: ENTRY_UI.brandClean, salvage: ENTRY_UI.brandSalvage, junk: ENTRY_UI.brandJunk, scrap: ENTRY_UI.brandScrap,
@@ -156,7 +158,7 @@ export function docFields(type: DocType): Row[] {
   const rows: Row[] = [];
   const add = (...r: Row[]) => rows.push(...r);
   const inv = ofInvoice(type);
-  add(text("number", ui(type === "SDS" ? ENTRY_UI.revision : type === "SETTLE" ? ENTRY_UI.sendersReference : ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => (type === "SDS" ? catalogued("docFields.t8") : catalogued("docFields.t9")), start: () => "" }));
+  add(text("number", ui(type === "SDS" ? ENTRY_UI.revision : type === "SETTLE" ? ENTRY_UI.sendersReference : ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => (!NUMBERED(type) ? undefined : type === "SDS" ? catalogued("docFields.t8") : catalogued("docFields.t9")), start: () => "", show: () => NUMBERED(type) }));
   // the date printed on the invoice, the packing list, the transport document and the delivery order: never the day it
   // was sent (audit DCT-02: the declaration prints the invoice's, and a credit's periods count from the bill's)
   add(day("date", ui(ENTRY_UI.dateOnTheDocument), DATED.includes(type) ? { why: "The declaration prints the invoice's date; a credit's periods count from the transport document's date of shipment (UCP 600 Arts. 14(c), 20(a)(ii)).", need: () => catalogued("docFields.t10") } : {}));
@@ -377,7 +379,9 @@ export function docFields(type: DocType): Row[] {
     { key: "ter.tested", widget: "date", label: ui(ENTRY_UI.testedOn), show: (c) => !!c.value.ter?.number?.trim(),
       why: "A technical evaluation is valid for a period counted from its test date.", need: (c) => c.value.ter?.number?.trim() ? catalogued("docFields.t34") : undefined },
     { key: "gcc", widget: "text", ltr: true, label: ui(ENTRY_UI.orTheGccConformityCertificate), show: (c) => !c.value.ter?.number?.trim() });
-  if (PAPER.includes(type)) add(text("issuingBody", ui(ENTRY_UI.issuedBy), { start: () => "" }), day("validUntil", ui(ENTRY_UI.validUntil), { start: () => "" }),
+  // (a Kuwaiti company's paper names no issuer to type: its type says who issues it, parties.ts PAPER_ISSUER, and Sila
+  // fills it in; audit run 2 t1-27, the reader's right "Ministry of Commerce and Industry" doubted and cleared)
+  if (PAPER.includes(type)) add(text("issuingBody", ui(ENTRY_UI.issuedBy), { start: () => "", show: (c) => type !== "ADDRESS" && !(PAPER_ISSUER[type] && isHome(c.st?.orgs[c.by ?? ""]?.country ?? "")) }), day("validUntil", ui(ENTRY_UI.validUntil), { start: () => "" }),
     // (a bank's licence names its BIC, confirmed with the company's identifiers on its papers page)
     ...(type === "BANKLIC" ? [{ key: "bic", widget: "text" as const, label: ui(ENTRY_UI.swiftCodeBic), read: "bic", confirmed: "papers" as const }] : []));
   // (the repairer's invoice: what it charged, the value the repair added that duty falls on; engine.ts repairAdded)

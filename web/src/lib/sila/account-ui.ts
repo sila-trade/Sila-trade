@@ -177,6 +177,8 @@ export const PASSWORD_RULE_AR: Record<string, string> = {
   "not your e-mail name": "لا تتضمن اسم بريدكم الإلكتروني",
   "not a common password": "ليست من كلمات المرور الشائعة",
   "not an easy pattern": "ليست نمطاً سهلاً كمقطع مكرّر أو تسلسل أحرف أو أرقام أو اسم صلة",
+  "not your e-mail address": "ليست بريدكم الإلكتروني",
+  "not your current password": "ليست كلمة المرور الحالية",
 };
 
 export const A_AUTH_UI = {

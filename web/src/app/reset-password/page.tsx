@@ -39,7 +39,7 @@ function Inner() {
       ) : (
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Problem text={problem} />
-          <div><label htmlFor="password" className={label}>{say(A_RESET_PASSWORD_UI.newPassword)}</label><PasswordField id="password" auto="new-password" value={pw} onChange={setPw} /><PasswordRule value={pw} /></div>
+          <div><label htmlFor="password" className={label}>{say(A_RESET_PASSWORD_UI.newPassword)}</label><PasswordField id="password" auto="new-password" value={pw} onChange={setPw} /><PasswordRule value={pw} replacing /></div>
           <div><label htmlFor="again" className={label}>{say(A_RESET_PASSWORD_UI.again)}</label><PasswordField id="again" auto="new-password" /></div>
           <Btn type="submit" wait={!token && LIVE_UI.linkIncomplete} busy={pending} className={cx(btn.primary, "w-full py-2.5")}>{pending && <Loader2 className="size-4 animate-spin" />}{say(A_RESET_PASSWORD_UI.saveThePassword)}</Btn>
         </form>

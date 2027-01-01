@@ -6,7 +6,7 @@ import { isHome } from "./home";
 import type { Bi } from "../i18n";
 import { DOC, papersAsked, papersFor } from "./catalog";
 import { paperIssuer } from "./parties";
-import { answerOf, checked as ddChecked, DD_NAME, ddSaid, domainOf, FREE_MAIL, givenProblems, notOwnPaper, paperNote, riskOf } from "./diligence";
+import { answerOf, checked as ddChecked, DD_NAME, ddSaid, domainOf, givenProblems, publicMailbox, notOwnPaper, paperNote, riskOf } from "./diligence";
 import { lookalikeWords } from "./review-words";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
@@ -51,8 +51,9 @@ export const paperNumberDiffers = (o: Pick<Org, "ids" | "kind">, type: DocType, 
 /** A value that can be a company's registration number, licence number or customs code: three letters or digits at
  * least, one of them a digit, as compared (audit DAT-07). */
 export const registrationNumberOk = (x?: string) => /^[A-Z0-9]{3,30}$/.test(norm(x)) && /[0-9]/.test(norm(x));
-/** A licence number as Sila keeps it, compared as above; none when it can't be one. */
-export const licenceNumber = (x?: string) => (registrationNumberOk(x) ? norm(x) : undefined);
+/** A licence number as Sila keeps it: as printed, its spaces tidied ("CBP-2026-1187", never "CBP20261187": audit run 2
+ * t3-15, after CR4-003), compared as above (sameNumber); none when it can't be one. */
+export const licenceNumber = (x?: string) => (registrationNumberOk(x) ? x!.trim().replace(/\s+/g, " ") : undefined);
 /**
  * A Kuwaiti Civil ID number as PACI issues it: twelve digits, a century digit (1, 2 or 3), the date of birth as YYMMDD and
  * a serial; none when what was typed can't be one (audit 228 KON-03).
@@ -153,6 +154,7 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
   if (o.kind === "trading" && papersFor(o).includes("IL")) papered("IL", registeredNumber(o, "IL"), "il");
   if (o.kind === "broker") papered("CBL", registeredNumber(o, "CBL"), "cbl");
   papered("SIG", undefined, "sig");
+  if (papersFor(o).includes("ADDRESS")) papered("ADDRESS", undefined, "address");
   // (the Chamber's certificate: a broker's office is asked it, shown waiting while missing and never holding the decision
   // back; one another company gave all the same is reviewed as any paper it gave; audit 228 KON-09)
   if (papersAsked(o).includes("KCCI") || paper("KCCI")) papered("KCCI", undefined, "kcci");
@@ -179,7 +181,8 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     out.push(done ? { ...pass("customs", CUSTOMS_CODE, fragment(msg("review.customsCodeChecked", { code: { code: o.ids.customsCode }, by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }), { st })), byHand: done }
       : { ...manual("customs", CUSTOMS_CODE, fragment(msg("act.registerCompany.2", { trim: { code: o.ids.customsCode } }))), byHand: {} });
   } else if (o.kind === "trading" && v?.evidence.some((e) => e.label.en === CUSTOMS_CODE.en)) out.push(info("customs", CUSTOMS_CODE, catalogued("actions.t40")));
-  for (const e of v?.evidence ?? []) if (!rebuilt(e.label)) out.push((e.ok ? pass : info)(`ev-${e.label.en}`, e.label, e.note, e.doc));
+  // (a line about a paper the company gave is the paper's own line above, whatever the application called it: t1-24)
+  for (const e of v?.evidence ?? []) if (!rebuilt(e.label) && !(e.doc && st.papers.some((p) => p.org === o.id && p.doc === e.doc))) out.push((e.ok ? pass : info)(`ev-${e.label.en}`, e.label, e.note, e.doc));
 
   // the same registration or licence already on Sila, under another company
   // (not a company whose application Sila rejected and never verified: the genuine company's renewal read as a duplicate
@@ -230,8 +233,8 @@ export function lookalikeOn(st: Pick<State, "orgs"> & Partial<Pick<State, "verif
   const named = sameNameOn(st, o);
   if (named) return { org: named, by: "name" };
   const domain = domainOf(o.email ?? "");
-  if (!domain || FREE_MAIL.has(domain)) return undefined;
-  const same = Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !x.unconfirmed && !refusedOrg(st, x) && domainOf(x.email ?? "") === domain);
+  if (!domain || publicMailbox(o)) return undefined;
+  const same = Object.values(st.orgs).find((x) => x.id !== o.id && !x.removed && !x.unconfirmed && !refusedOrg(st, x) && domainOf(x.email ?? "") === domain && !publicMailbox(x));
   return same ? { org: same, by: "domain", domain } : undefined;
 }
 /** The reviewer's hint line for a company like another (lookalikeOn), if there is one. */

@@ -411,7 +411,8 @@ export function canChangeEmail(st: Pick<State, "orgs" | "mandates" | "shipments"
 /** A company on Sila gives its name in Arabic, as its commercial registration states it: its admin (run C8: a brokerage
  *  registered with one name read in English on every Arabic screen, with no way to give it afterwards). */
 export function canSetArabicName(st: Pick<State, "orgs" | "people">, a: Actor) {
-  return canSetContact(st, a) && !!st.people[a.person]?.admin;
+  // (a verified company's is its registration's, changed with it: actions.ts setArabicName, audit run 2 t1-03)
+  return canSetContact(st, a) && !!st.people[a.person]?.admin && st.orgs[a.org]?.verified !== "verified";
 }
 
 /** A company on Sila sets the address it is contacted at: any of its own people. */

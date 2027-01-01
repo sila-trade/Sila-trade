@@ -1,7 +1,7 @@
 import { counted, msg, renderBi, fragment, type Msg, type RefOf } from "./msg";
 import { type Bi, lowerFirst } from "../i18n";
 import { CARRIAGE_TYPES, DOC_GROUPS, docOn, incotermOf, type OnFile, ORIGINAL_CERTS, PAPER_TYPES, POSTS, TRANSPORT_ITEMS } from "./catalog";
-import { addDays, importerSeat, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, isDeclared, land, leavesFrom, meant, owedBy, shippedOn } from "./engine";
+import { addDays, importerSeat, shipped, asksOf, bankDocsFor, CHECK, creditBank, creditCallsFor, creditDoc, DAY, docOf, isDeclared, land, leavesFrom, meant, owedBy, shippedOn } from "./engine";
 import { DISPOSALS, financeable, throughBanks, SHORTS, type Advice, type BankActKind, type BankSet, type ChecklistItem, type Disposal, type Doc, type DocType, type Shipment, type Short, type State, type UnpaidInstruction } from "./types";
 import { closedOn, fmtMoney, halfUnit, kwDay } from "../format";
 import { nowIso } from "./env";
@@ -213,7 +213,10 @@ export const heldForAdvance = (s: Shipment, i: { owner: string; type: string }) 
  * wait, nor files opened once the goods had shipped (the deal was struck, and paid for where it was paid in advance).
  */
 export const proformaPending = (s: Shipment) => s.proformaPending
-  ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
+  // (nor once the goods have shipped since: a transport document in, engine.ts shipped. A broker opening its client's
+  // file with the goods on the way, the supplier off Sila, was asked the proforma first and the rest waited on it: the
+  // Russian platform's real shipments' run, 1 January 2027)
+  ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && !s.shippedAtOpening && !shipped(s) && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
 export const heldForProforma = (s: Shipment, i: { owner: string; type: string }) =>
   ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder) || buyersCarriage(s, i)) && proformaPending(s);
 /**

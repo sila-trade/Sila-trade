@@ -338,7 +338,7 @@ describe("each working page draws from its model", () => {
     ["app/trade/settings/page.tsx", /settingsPage\(/],
     ["components/sila/kb.tsx", /lineCard\(r\)[\s\S]*circularRow\(x, subjects, !!title\)/],
     ["components/sila/new-shipment.tsx", /\} = wizardModel\(st, importer, f, supQuery(, brokerAt(, me\.org\.id)?)?\);/],
-    ["app/workspaces/page.tsx", /seatsPage\(me\.seats, me\.seat, invitations, query\)/],
+    ["app/workspaces/page.tsx", /seatsPage\(me\.seats, me\.seat, invitations, query, me\.closedDesks \?\? \[\]\)/],
   ];
   it.each(PAGES)("%s", (path, model) => expect(web(path)).toMatch(model));
   it("the account page's cards take their titles and lines from account-page.ts", () => {

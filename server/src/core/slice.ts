@@ -405,6 +405,10 @@ export class Slice {
     for (const org of need.eblOf ?? [])
       await this.filesWhere("(data->>'eblAwaits' = $1 or (data->'bl'->>'state' = 'approved' and $1 = any(parties)))", [org]);
     if (need.verificationFiles) {
+      // (the screening as the reviewer's card reads it, the projection's: the card and the decision answer "was it
+      // screened" from one fact; audit run 2 t1-01, the card passed the company's screening the decision didn't see)
+      const { screeningState } = await import("../screening/screening");
+      this.st.screening = await screeningState(this.q, [...new Set(this.st.verifications.map((v) => v.org))]);
       for (const v of this.st.verifications) {
         await this.orgs([v.org]);
         if (v.person) continue;

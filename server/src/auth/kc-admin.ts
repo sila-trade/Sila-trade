@@ -32,6 +32,9 @@ const POLICY: Record<string, string> = {
   MinLength: "at least 12 characters", MaxLength: "at most 200 characters", Blacklisted: "not a common password",
   RegexPattern: "not one character repeated", NotEmail: "not your e-mail address", NotUsername: "not your e-mail address",
   NotContainsUsername: "not your e-mail address",
+  // (a new password is never the one it replaces: after a takeover, whoever changed the address may know the old one;
+  // the realm's passwordHistory(1), the one rule for the reset link and Keycloak's own page: audit run 2 t1-14)
+  History: "not your current password",
 };
 
 async function call<T>(c: Config, method: string, path: string, body?: unknown): Promise<{ status: number; data: T; location?: string }> {

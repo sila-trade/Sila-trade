@@ -10,7 +10,7 @@ import { fragment, msg, type Msg } from "./msg";
  * their value on the file are the importer's stand-ins. (One back for correction still states the supplier's goods;
  * what is sent on waits for its correction as any document does.)
  */
-export const invoiceIn = (s: Shipment) => { const xs = s.checklist.filter((i) => i.type === "INV" && !i.question); return xs.some((i) => !i.part) && xs.every((i) => !!i.doc || !!i.held); };
+export const invoiceIn = (s: Pick<Shipment, "checklist">) => { const xs = s.checklist.filter((i) => i.type === "INV" && !i.question); return xs.some((i) => !i.part) && xs.every((i) => !!i.doc || !!i.held); };
 /**
  * The commercial set, as the file asks it: the supplier's invoice, and its packing list where the file asks one (an
  * invoice giving each line's packages and weights stands for it, Customs Instruction 43/2024).
