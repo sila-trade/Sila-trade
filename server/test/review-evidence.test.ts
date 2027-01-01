@@ -42,7 +42,7 @@ for (const kind of ["trading", "broker"] as const) for (const code of [true, fal
 describe("what registration writes reaches Sila's reviewer (FD-102)", () => {
   for (const c of cases) it(`${c.kind}, ${c.code ? "with" : "without"} a customs code, ${c.recorded ? "from its broker's record" : "on its own"}, ${c.papers ? "its papers given" : "before its papers"}`, () => {
     const cr = "561207";
-    if (c.recorded) COMMANDS.recordClient(st, broker, { name: "D2 Rayyan General Trading Co.", cr, licence: "IL-2026-561207", customsCode: "118734", authorization: auth }, { file: pdf("il"), validUntil: "2027-12-31" });
+    if (c.recorded) COMMANDS.recordClient(st, broker, { name: "D2 Rayyan General Trading Co.", cr, licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734", authorization: auth }, { file: pdf("il"), validUntil: "2027-12-31" });
     const r = { kind: c.kind, name: "D2 Rayyan General Trading Co.", cr, city: "Kuwait", email: "info@rayyan.d2.example", licence: c.kind === "broker" ? "CB-2026-561" : "IL-2026-561207",
       ...(c.code ? { customsCode: "118734" } : {}), person: { name: "Faisal Al-Rayyan", role: "Director", email: "faisal@rayyan.d2.example" } };
     const x = COMMANDS.registerCompany(st, null, r) as { org: string; person: string };

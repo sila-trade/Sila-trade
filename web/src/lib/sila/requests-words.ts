@@ -7,6 +7,7 @@ import type { Asked, State } from "./types";
 import { placeInArabic } from "./places";
 import { travelsBy, termOf } from "./mode-words";
 import { catalogued } from "./catalogued";
+import { clearanceParty, clearanceRole } from "./stage";
 
 // What the broker's requests say (broker/requests/page.tsx): the shipments and appointments asked of it, its answer, and
 // what it reads of a shipment before it accepts, as functions of what was asked (the owner, 5 November: every sentence
@@ -29,8 +30,12 @@ export const brokerDeclineTitle = (st: Pick<State, "orgs">, d: { importer: strin
  * the file, so the line names the importer (manual run E2: "It is told, and chooses another broker for it." under
  * "Decline shipment SF-26-01025", "it" with no company before it); an appointment's title names the importer already.
  */
-export const brokerDeclineLine = (st: Pick<State, "orgs">, d: { importer: string; file?: string }): Bi =>
-  d.file ? renderBi(msg("requests.brokerDeclineLine.1", { n: { org: d.importer } }), { st }) : renderBi(msg("requests.brokerDeclineLine.2"));
+export const brokerDeclineLine = (st: Pick<State, "orgs" | "shipments">, d: { importer: string; file?: string }): Bi => {
+  if (!d.file) return renderBi(msg("requests.brokerDeclineLine.2"));
+  // (whoever names the next broker: the supplier the clearance was left to, else the importer; decision 9, t3-19)
+  const s = st.shipments.find((x) => x.id === d.file), by = s && clearanceParty(s);
+  return renderBi(msg("requests.brokerDeclineLine.1", { n: { org: by || d.importer }, who: { key: (by && clearanceRole(s)) || "importer" } }), { st });
+};
 
 /** An importer's appointment asked of the broker, signed on its day. */
 export const appointmentAskedWords = (from: string): Bi => renderBi(msg("requests.appointmentAskedWords.1", { from: { date: from } }));

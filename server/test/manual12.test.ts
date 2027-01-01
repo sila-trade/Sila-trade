@@ -409,10 +409,12 @@ describe("the broker appointment a standing one covers isn't shown as the import
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb" }) as string;
     if (!st.mandates.some((m) => m.importer === "gulf" && m.broker === "mirqab" && m.state === "active"))
       st.mandates.push({ id: "MD-T1", importer: "gulf", broker: "mirqab", state: "active", from: AT } as never);
+    // (signed for this shipment, as the importer does for each one it gives the broker: the owner, 1 January)
+    if (file(id).brokerSigned?.broker !== "mirqab") COMMANDS.appointBroker(st, imp, "mirqab", true, id);
     const row = item(id, "MANDATE")!;
     expect(row.doc).toBeUndefined();
     const line = guideItemLine(st, file(id), row, "gulf", { who: ["mirqab"], when: undefined } as never, Date.parse(AT));
-    expect(line?.en).toMatch(/^Covered by your appointment of [^:]+$/);
+    expect(line?.en).toMatch(/^Signed for this shipment: it joins the file once the broker .+ accepts$/);
   });
 });
 

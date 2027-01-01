@@ -15,10 +15,10 @@ import { billAmendAsked, billAmendingDoc, billIssuer, billShipper, originalsBack
 import { isAdmin, isLicensed, silaOwner, permsOf } from "./roles";
 import type { BankSet, ChecklistItem, Doc, DocType, DutyBasis, JoinAsk, JoinLink, Org, Payment, Perm, Person, Shipment, State, Verification, Ws } from "./types";
 import { customsDeclined } from "./declared";
-import { financeable, OUTSIDE_BANKS, throughBanks } from "./types";
+import { financeable, importerItself, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
-import { brokerAskedOn, brokerAwaited, clearanceNaming, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
+import { brokerAskedOn, brokerAwaited, clearanceNaming, namedBroker, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 import { catalogued } from "./catalogued";
 import { accountOf, opensAndPays, refundAsked } from "./billing";
@@ -214,9 +214,34 @@ export const canEndMandate = (m: { importer: string; broker: string }, a: Actor)
  */
 export const mandateEndHeldBy = (st: Pick<State, "orgs" | "shipments">, m: { importer: string; broker: string; state?: string }) =>
   m.state === "pending" || st.orgs[m.importer]?.member ? [] : st.shipments.filter((x) => x.importer === m.importer && x.broker === m.broker && !isCancelled(x) && !isDeclared(x));
+/**
+ * Ends a broker's authorization for one shipment (the owner, 1 January: appointed per shipment, ended per shipment;
+ * audit run 2 t2-06): the importer, or the broker, while the file has that broker or waits for it, is not cancelled, and
+ * its declaration isn't filed (one approved and not filed comes off with it, as the appointment's end takes it). A client
+ * off Sila has no one to take its file back: its broker keeps it (readiness audit ws4-26, as mandateEndHeldBy).
+ */
+export const canEndFileAppointment = (st: Pick<State, "orgs" | "shipments">, s: Shipment, a: Actor) => {
+  const broker = s.broker ?? brokerAwaited(s);
+  return !!broker && (importerItself(s, a.org) || a.org === broker) && (a.org !== broker || !!st.orgs[s.importer]?.member)
+    && filesAppointmentEnds(st, s.importer, broker, true, s.id).length === 1;
+};
+/**
+ * The files an appointment's end takes its broker off, one list for what ending does (actions.ts brokerOff) and what its
+ * confirmation says before it is signed (audit run 2 t2-06: the confirmation counted the files the broker had, the end
+ * took the ones waiting for its answer too): the importer's files not cancelled and not declared that the broker has,
+ * or that wait for its answer or its registration; `approved`, with those whose declaration is approved and not filed.
+ * `only`: that one file (an authorization ended for one shipment: the owner, 1 January, appointed and ended per shipment).
+ */
+export const filesAppointmentEnds = (st: Pick<State, "shipments">, importer: string, broker: string, approved = false, only?: string) =>
+  st.shipments.filter((x) => x.importer === importer && !isCancelled(x) && (!only || x.id === only)
+    && ((brokerAwaited(x) === broker && x.broker !== broker && !isDeclared(x)) || (x.broker === broker && (!isDeclared(x) || (approved && declStage(x) === "approved")))));
 /** Assigns a client to people on the brokerage's team: an admin of the brokerage, for an appointment still standing. */
 export const canAssignClient = (st: St, a: Actor, m: { broker: string; state: string }) =>
   kind(st, a) === "broker" && m.broker === a.org && isTeamAdmin(st, a) && (m.state === "active" || m.state === "pending");
+/** Corrects its record of a client off Sila (its customs code): the brokerage that recorded it, while its authorization is
+ * in force and the client isn't on Sila, whose own numbers then apply (audit run 2 t2-16, t2-02). */
+export const canCorrectClientRecord = (st: St, a: Actor, m: { broker: string; state: string; outside?: boolean; record?: object; importer: string }) =>
+  kind(st, a) === "broker" && !!person(st, a) && m.broker === a.org && !!m.outside && !!m.record && m.state !== "ended" && clientOffSila(st, m.importer);
 /** Shares a document asked of a company: whoever sends it, or whoever asked for it once it is in. */
 export const canShareAsk = (it: Pick<ChecklistItem, "owner" | "asker" | "doc">, a: Actor) => a.org === it.owner || (a.org === it.asker && docIn(it));
 /** Withdraws a document it asked of a company: whoever asked, while it isn't sent. */
@@ -988,6 +1013,12 @@ export const canRestoreFile = (st: St, s: Shipment, a: Actor) =>
   isCancelled(s) && !closedByRemoval(s) && (closedIdle(s) ? actsForImporter(st, s, a) : cancelledBy(st, s) === a.org) && !creditCancelOf(s) && !!person(st, a);
 /** A file Sila closes for nothing done on it since `before`: open, and not declared (actions.ts closeIdleFiles; audit 228
  * KBS-10). */
+/** A file stops waiting for the broker named for it by the party the clearance was left to: not registered on Sila by
+ * `due`, the day its working days ran out (actions.ts lapseNamedBrokers; decision 9). */
+export const namedBrokerLapses = (st: St, s: Shipment, today: string, due: (named: string) => string) => {
+  const named = clearanceNaming(s), broker = namedBroker(s);
+  return !!named && !!broker && !!clearanceParty(s) && !isCancelled(s) && brokerAwaited(s) === broker && !st.orgs[broker]?.member && today >= due(named.at);
+};
 export const closesIdle = (s: Shipment, before: string) => !isCancelled(s) && !isDeclared(s) && lastActed(s) < before;
 /** The carrier discharging at another port after loading: the importer's side records it, before the declaration. */
 export const canChangeDischarge = (st: St, s: Shipment, a: Actor) =>

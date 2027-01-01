@@ -12,7 +12,7 @@ import { placeInArabic } from "./places";
 import { bodyName, INSTRUMENT } from "./law";
 import { carriageOf, dischargedField, loadedField, modeTerms, sheetCraftField, termOf } from "./mode-words";
 import { GOODS_UI } from "./broker-ui";
-import { currentDocs, SALE_CHECKS } from "./view";
+import { brokerRecord, currentDocs, SALE_CHECKS } from "./view";
 import { declRates } from "./stage";
 import { keptParties } from "./declared";
 import { kgPer } from "./units";
@@ -102,8 +102,17 @@ export const claimsUnmet = (st: State, s: Shipment): ReadonlySet<ClaimGroup> => 
  * sheet kept the declared one (audit R3-6-010).
  */
 export function importerIds(st: State, s: Shipment): { cr?: string; importLicence?: string; customsCode?: string } {
-  const kept = keptParties(s), imp = st.orgs[s.importer], il = docOf(st, s, "IL");
-  return { cr: kept ? kept.cr : imp?.ids.cr, importLicence: kept ? kept.importLicence : il?.number ?? imp?.ids.importLicence, customsCode: kept ? kept.customsCode : imp?.ids.customsCode };
+  const kept = keptParties(s);
+  return kept ? { cr: kept.cr, importLicence: kept.importLicence, customsCode: kept.customsCode } : importerIdsNow(st, s);
+}
+/**
+ * The importer's numbers as they stand now, for its file: its own where it is on Sila; a client off Sila's as the file's
+ * broker recorded them, never another broker's (audit run 2 t2-02); the import licence on the file where one is.
+ */
+export function importerIdsNow(st: Pick<State, "orgs" | "mandates" | "docs" | "papers">, s: Shipment): { cr?: string; importLicence?: string; customsCode?: string } {
+  const imp = st.orgs[s.importer], il = docOf(st, s, "IL");
+  const rec = !imp?.member && s.broker ? brokerRecord(st, s.importer, s.broker) : undefined;
+  return { cr: imp?.ids.cr, importLicence: il?.number ?? rec?.importLicence ?? imp?.ids.importLicence, customsCode: rec?.customsCode ?? imp?.ids.customsCode };
 }
 
 /** Sila's duty estimate for the file's invoice lines, on the customs value (the same figure on the sheet, its items and the PDF). */

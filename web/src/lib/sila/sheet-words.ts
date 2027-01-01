@@ -151,13 +151,15 @@ export function sheetWords(st: State, s: Shipment, it: ChecklistItem, a: Actor, 
   };
   const use = uses[it.type] ?? renderBi(declares.msg, { st });
 
-  // the broker's appointment is never uploaded: the importer signs it in Sila once per broker, and it covers every
-  // shipment the importer gives that broker, who accepts each (the owner, 7 November)
+  // the broker's appointment is never uploaded: the importer signs it in Sila for each shipment it gives the broker, who
+  // accepts each (the owner, 1 January: appointed and ended per shipment)
   const appoint = it.type === "MANDATE" ? appointStage(st, s) : undefined;
   const named = s.broker ?? brokerAwaited(s);
   const mandate = named ? st.mandates.find((m) => m.importer === s.importer && m.broker === named && m.state !== "ended") : undefined;
-  // signed: the copy on the file is dated as the appointment was; one asked and not answered yet, as it was signed
-  const signedOn = doc?.date ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
+  // signed: the copy on the file is dated as its authorization was signed for this shipment; one asked and not answered
+  // yet, as it was signed
+  const own = named && s.brokerSigned?.broker === named ? s.brokerSigned.at : undefined;
+  const signedOn = doc?.date ?? own ?? (mandate?.state === "active" || mandate?.state === "requested" ? mandate.signed?.at ?? mandate.from : undefined);
   const appointSteps: { text: Bi; when?: Bi; state: SheetStepState }[] = [
     { text: isImporter ? catalogued("sheetWords.t6") : fragment(msg("sheetWords.sheetWords.10", { impName: { org: s.importer, or: msg("part.importer"), role: true } }), { st }),
       when: signedOn ? day(signedOn) : undefined, state: signedOn ? "done" : appoint === "invited" ? "next" : "now" },

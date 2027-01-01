@@ -387,7 +387,7 @@ export const FIELD_UI: Record<string, Bi> = {
   "company.cr": b("Give the company's commercial registration number.", "اذكروا رقم السجل التجاري للشركة."),
   "company.city": b("Give the company's city.", "اذكروا مدينة الشركة."),
   "company.licence": b("Give the company's licence number.", "اذكروا رقم ترخيص الشركة."),
-  "company.customsCode": b("Give the company's customs code.", "اذكروا الرمز الجمركي للشركة."),
+  "company.customsCode": b("Give the company's customs code.", "اذكروا الكود الجمركي للشركة."),
   "person.name": b("Give your name.", "اذكروا اسمكم."),
   "person.nameAr": b("Check your name in Arabic.", "راجعوا اسمكم بالعربية."),
   "person.role": b("Check your job title.", "راجعوا مسمّاكم الوظيفي."),

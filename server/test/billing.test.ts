@@ -68,7 +68,7 @@ describe("who pays for a file: whoever opens it, the importer or its broker (the
   it("a broker's files for a client off Sila are the broker's: three free, the fourth waits for its balance, the client's untouched", () => {
     setEnv({ billing: { fee: 10000, free: 3 } });
     const broker = { org: "mirqab", person: "p-mona" };
-    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
+    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734",
       authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
     const { exporter: _e, broker: _b, ...rest } = { mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "CIF Shuwaikh",
       codes: ["940542000000"], share: true, broker: "mirqab", payment: "open", billKind: "swb", etd: "2026-12-20", eta: "2027-01-10" } as NewShipment;

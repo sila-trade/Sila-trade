@@ -1154,6 +1154,13 @@ export type Shipment = {
   brokerOff?: { org: string; at: string; by: string };
   /** who at the brokerage accepted the file, and when: a colleague answering after is told who did (audit t2-18) */
   brokerAccepted?: { by: string; at: string };
+  /** the importer's authorization of the broker for this shipment: which broker, who gave it and when. A broker is
+   * appointed per shipment and its authorization ended per shipment (the owner, 1 January; GCC Common Customs Law Arts.
+   * 110–111): the file's copy of the appointment is signed by this, never by one signature covering every file. */
+  brokerSigned?: { broker: string; by: string; at: string };
+  /** the brokers that held the file and whose authorization for it ended, and when: each keeps the file read-only, with
+   * what it had (the owner, audit run 2 t2-03, Q3: the broker answers for the acts it did under it) */
+  workedBy?: { broker: string; until: string }[];
   currency: string;
   /** the Incoterms 2020 rule and its named place ("FOB Ningbo"); the place alone may wait for the supplier's invoice */
   incoterm: string;
@@ -1541,6 +1548,9 @@ export type Release = { id: string; at: string; org: string; by: string; to: str
 export type Stage = "collecting" | "problems" | "held" | "ready" | "declared" | "cancelled";
 
 export type Paper = { org: string; type: DocType; number: string; issuedBy: Bi; validUntil?: string; doc: string;
+  /** the brokerage that recorded it for a client off Sila, from its own copy (recordClient): that broker's, never
+   * another's; none when the company gave it itself (audit run 2 t2-02) */
+  by?: string;
   /** the days ahead its company was last told it runs out (60, 30, 7, 0), for this validity (actions.ts papersRound) */
   told?: { until: string; days: number } };
 
@@ -1569,8 +1579,8 @@ export type Mandate = {
   shareWithCustoms: boolean; // importer's consent for files on the pilot lane
   /** the company-wide appointment paper signed before each shipment's own (Doc.shipment) */
   doc?: string;
-  /** who signed it for the importer, and when: one signature covers every shipment given to the broker (the owner, 7
-   * November); each file it covers holds a copy of it (attachAppointment) */
+  /** who last signed it for the importer, and when; each shipment carries its own signature (Shipment.brokerSigned: the
+   * owner, 1 January, appointed per shipment), and each file holds a copy of the appointment (attachAppointment) */
   signed?: { by: string; at: string };
   /** the brokerage's people its admin assigned this client to (none: the whole team), on the brokerage's own lists; its
    * billing of the client stays outside Sila (the owner, 11 December) */
@@ -1581,6 +1591,9 @@ export type Mandate = {
   authorization?: { no: string; on: string };
   /** recorded by the broker from the client's authorization (recordClient), not signed in Sila */
   outside?: true;
+  /** the client's numbers as this brokerage recorded them for a client off Sila: its own record, which another broker's
+   * never changes; once the client is on Sila its own numbers apply to every broker (audit run 2 t2-02, Q2) */
+  record?: { importLicence: string; customsCode: string };
 };
 
 /** A shipment an importer asks a broker to clear, as the broker sees it before answering: what it is, from whom, when. */

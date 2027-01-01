@@ -7,6 +7,7 @@ import { bankFileLine, setStandingWords, toActOn } from "./bank-words";
 import { POSTS } from "./catalog";
 import { cmpDate, namesFile } from "./engine";
 import { dueAcross, liveFiles, whereNow, yours } from "./desk-card";
+import { catalogued } from "./catalogued";
 import { signAppointmentWords } from "./org-words";
 import type { PageBlock } from "./page";
 import { PERIODS } from "./periods";
@@ -16,6 +17,7 @@ import { requestsOf, shipmentsAskedOf, toAppointAlone } from "./requests-card";
 import { appointmentAskWords, askedDeskLine, askedFilesWords, clearAskWords } from "./requests-words";
 import { brokerFiles } from "./broker-words";
 import type { Me, Shipment } from "./types";
+import { importerItself } from "./types";
 import { docsOn } from "./view";
 import { billIssuer, eblConcerns } from "./bills";
 import { isCancelled } from "./stage";
@@ -112,6 +114,11 @@ export function deskPage(me: Me, now: number): PageBlock[] {
     return { kind: "appoint", key: m.broker, heading: b(signAppointmentWords(name.en).en, signAppointmentWords(name.ar).ar),
       line: pending?.invitedBy === m.broker ? b("It invited you to Sila.", "دعاكم إلى صلة.") : b("It registered on Sila.", "سجّل في صلة.") };
   });
+  // an importer with nothing on Sila yet, no file and no broker: its first steps, never "nothing needs you" (audit run 2
+  // t1-30)
+  const first: Row[] = !importer || st.shipments.some((s) => importerItself(s, org.id)) || st.mandates.some((m) => m.importer === org.id && m.state !== "ended") ? []
+    : [{ kind: "start", key: "start", heading: catalogued("desk.first.start"), line: catalogued("desk.first.start.line") },
+      { kind: "broker", key: "broker", heading: catalogued("desk.first.broker"), line: catalogued("desk.first.broker.line") }];
   // company papers about to expire also need the importer
   const papers: Row[] = carrier || broker ? [] : // (by Kuwait's days, as the papers page counts them: audit R3-5-006, CR6-002)
     st.papers.filter((p) => p.org === org.id && p.validUntil && kwDays(p.validUntil, now) < PERIODS.paperExpiryWarnDays)
@@ -133,8 +140,8 @@ export function deskPage(me: Me, now: number): PageBlock[] {
   });
   return [
     ...(carrier ? [papersBlock(me)] : []),
-    { id: "needs you", shown: true, title: b("Needs you", "بانتظاركم"), rows: [...asks, ...appoint, ...mine, ...papers],
-      line: asks.length + appoint.length + mine.length + papers.length ? undefined : b("Nothing needs you right now. It shows here the moment something does.", "لا شيء بانتظاركم الآن، وسيظهر هنا فور حدوثه.") },
+    { id: "needs you", shown: true, title: b("Needs you", "بانتظاركم"), rows: [...first, ...asks, ...appoint, ...mine, ...papers],
+      line: first.length + asks.length + appoint.length + mine.length + papers.length ? undefined : b("Nothing needs you right now. It shows here the moment something does.", "لا شيء بانتظاركم الآن، وسيظهر هنا فور حدوثه.") },
     titles,
     // a broker's clients, one card each, the ones that need it first (broker/page.tsx ClientCards)
     { id: "clients", shown: broker },

@@ -5,13 +5,15 @@ import { fmtDate, kwDays } from "../format";
 import { clientsOf, stillNeededDocsWords, youOweWords } from "./broker-words";
 import { DOC, HS_NAME } from "./catalog";
 import { filesWords, openFilesWords } from "./count-words";
-import { type CountStage, countStage, isOpen, owedNow } from "./engine";
+import { paperHeldBy, type CountStage, countStage, isOpen, owedNow } from "./engine";
 import { BROKER_CLIENTS_UI, BROKER_DESK_UI } from "./broker-ui";
 import type { Me } from "./types";
 import { PERIODS } from "./periods";
 import { lineName, lineOf } from "./tariff";
 import { rowDoc, rowDocId } from "./rows";
 import { appointmentEndedOn } from "./org-words";
+import { brokerRecord } from "./view";
+import { canCorrectClientRecord } from "./policy";
 
 // A broker's client (broker/clients), as data: its appointment and where it stands, its open files and what they still
 // need, its papers, its usual suppliers and the tariff codes its goods were declared under. The page lays it out, with
@@ -39,6 +41,10 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
       // FC-16)
       since: m.state === "pending" ? undefined : ((at: string) => b(fmtDate(at, "en"), fmtDate(at, "ar")))(m.state === "ended" ? appointmentEndedOn(m) : m.from),
       ...(m.authorization ? { authorization: renderBi(msg("client.authorization", { no: { code: m.authorization.no }, on: { date: m.authorization.on } })) } : {}) } : undefined,
+    // the client's customs code: its own once on Sila, else this brokerage's record of it, which it corrects (audit run 2
+    // t2-16, t2-02)
+    customsCode: (org.member ? undefined : brokerRecord(st, id, me.org.id)?.customsCode) ?? org.ids.customsCode,
+    correctsCode: !!m && canCorrectClientRecord(st, me.actor, m),
     invite: m?.state === "pending" && !org.member ? b("Not registered yet. Send it its invitation link:", "لم يسجّل بعد. أرسلوا إليه رابط دعوته:") : undefined,
     open: c.open.length === 0 ? b("No open files", "لا ملفات مفتوحة") : openFilesWords(c.open.length),
     needed: outstanding > 0 ? stillNeededDocsWords(outstanding) : undefined,
@@ -49,7 +55,7 @@ export function clientPage(me: Me, id: string, now: number, minute: number) {
       .filter(([n]) => n > 0).map(([n, label, tone]) => ({ data: { n, tone }, label })),
     // (the client's papers reach its broker while appointed: ended, they went with the appointment, never "none yet")
     papersNone: m?.state === "ended" ? BROKER_CLIENTS_UI.papersWentWithAppointment : BROKER_CLIENTS_UI.noneYet,
-    papers: st.papers.filter((p) => p.org === id).map((p) => {
+    papers: st.papers.filter((p) => p.org === id && paperHeldBy(p, me.org.id)).map((p) => {
       // (by Kuwait's days, as the papers page counts them: audit R3-5-006, CR6-002)
       const left = p.validUntil ? kwDays(p.validUntil, now) : Infinity;
       return { data: { doc: p.doc, soon: left < PERIODS.paperExpiryWarnDays }, name: DOC[p.type].short,

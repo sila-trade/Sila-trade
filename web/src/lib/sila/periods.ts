@@ -27,6 +27,9 @@ export const PERIODS = {
   freshFileHours: 12,
   /** a paper renewed in the demo is valid this many days */
   renewedPaperDays: 365,
+  /** a broker named for a file by the party the clearance was left to registers within this many working days, or that
+   * party names another (decision 9, 1 January) */
+  brokerRegisterWorkingDays: 3,
   /** a company paper expiring within this many days is shown as expiring, so it is renewed in time */
   paperExpiryWarnDays: 60,
   /** a document due within this many days may be chased: a reminder is offered */

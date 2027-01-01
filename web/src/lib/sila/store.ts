@@ -418,7 +418,6 @@ export const shareWithBank = (a: Actor, ...args: Args<"shareWithBank">) => done(
 export const closeBankSpace = (a: Actor, ...args: Args<"closeBankSpace">) => done("closeBankSpace", a, ...args);
 export const appointBroker = (a: Actor, ...args: Args<"appointBroker">) => done("appointBroker", a, ...args);
 export const appointBrokerByEmail = (a: Actor, ...args: Args<"appointBrokerByEmail">) => command("appointBrokerByEmail", a, ...args);
-export const chooseBroker = (a: Actor, ...args: Args<"chooseBroker">) => done("chooseBroker", a, ...args);
 export const acceptAppointment = (a: Actor, ...args: Args<"acceptAppointment">) => done("acceptAppointment", a, ...args);
 export const declineAppointment = (a: Actor, ...args: Args<"declineAppointment">) => done("declineAppointment", a, ...args);
 export const acceptShipment = (a: Actor, ...args: Args<"acceptShipment">) => done("acceptShipment", a, ...args);
@@ -434,6 +433,7 @@ export const askSurrender = (a: Actor, ...args: Args<"askSurrender">) => done("a
 export const addOrg = (a: Actor, ...args: Args<"addOrg">) => done("addOrg", a, ...args);
 export const addPersonAt = (a: Actor, ...args: Args<"addPersonAt">) => done("addPersonAt", a, ...args);
 export const endMandate = (a: Actor, ...args: Args<"endMandate">) => done("endMandate", a, ...args);
+export const endFileAppointment = (a: Actor, ...args: Args<"endFileAppointment">) => done("endFileAppointment", a, ...args);
 export const inviteClient = (a: Actor, ...args: Args<"inviteClient">) => command("inviteClient", a, ...args);
 export const recordClient = (a: Actor, ...args: Args<"recordClient">) => command("recordClient", a, ...args);
 export const inviteBroker = (a: Actor, ...args: Args<"inviteBroker">) => command("inviteBroker", a, ...args);
@@ -448,6 +448,7 @@ export const closeJoinLink = (a: Actor, ...args: Args<"closeJoinLink">) => done(
 export const decideJoin = (a: Actor, ...args: Args<"decideJoin">) => done("decideJoin", a, ...args);
 export const setAccess = (a: Actor, ...args: Args<"setAccess">) => done("setAccess", a, ...args);
 export const assignClient = (a: Actor, ...args: Args<"assignClient">) => done("assignClient", a, ...args);
+export const correctClientCode = (a: Actor, ...args: Args<"correctClientCode">) => done("correctClientCode", a, ...args);
 export const setPerms = (a: Actor, ...args: Args<"setPerms">) => done("setPerms", a, ...args);
 export const handOwnership = (a: Actor, ...args: Args<"handOwnership">) => done("handOwnership", a, ...args);
 export const removeMember = (a: Actor, ...args: Args<"removeMember">) => done("removeMember", a, ...args);

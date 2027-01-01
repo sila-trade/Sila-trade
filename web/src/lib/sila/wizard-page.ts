@@ -149,16 +149,17 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
   // (the rule the act follows, companyAt; the server's look-up where the browser doesn't hold the brokerage: run C2, N28)
   const atMail = mail ? (atBroker?.id ? atBroker : foundOf(companyAt(st, mail, "broker"))) : undefined;
   const onSila = atMail && !atMail.suspended ? atMail.id : "";
-  // (one the importer appointed already, by its e-mail: its appointment covers the file, nothing is signed)
+  // (one the importer works with already, by its e-mail: authorized for this shipment as the file opens)
   const mailedYours = !!onSila && brokers.some((m) => m.broker === onSila);
   const signing = pick.startsWith("sign:") && ownBrokers.some((m) => `sign:${m.broker}` === pick) ? pick.slice(5) : mailedYours ? "" : onSila;
-  // the brokerage the importer signs for as the file opens: one it appoints now (its appointment then covers every
-  // shipment it gives that broker, the owner, 7 November); a broker appointed already takes the file unsigned
+  // the brokerage the importer signs for as the file opens: one it appoints now; a broker it works with already is
+  // authorized for this shipment as the file opens, recorded on the file (Shipment.brokerSigned; the owner, 1 January:
+  // appointed per shipment)
   // a brokerage added by its e-mail is appointed by it, signed as the file opens: one on Sila is asked at once, one that
   // isn't is invited, and the appointment waits for its answer once it registers (it names itself as it does)
   const byEmail = pick === "invite" && !!mail && !mailedYours;
   const signs = byEmail ? "" : signing;
-  // the broker whose standing appointment covers the file: nothing is signed for it (the owner, 7 November)
+  // the broker it works with already, authorized for this shipment as the file opens
   const covering = !signs && !byEmail ? broker || (mailedYours ? onSila : "") : "";
   // (a broker's file for its client: under the authorization it recorded for a client off Sila, under the appointment a
   // client on Sila signed; one fact, clientOffSila, for both lines: audit ws2-34)

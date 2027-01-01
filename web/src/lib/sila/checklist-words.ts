@@ -24,8 +24,8 @@ const b = (en: string, ar: string): Bi => ({ en, ar });
 
 /**
  * Where the broker's appointment stands for the file: the broker to choose, invited, on Sila with its appointment to
- * sign, asked, or in (the file is the broker's, under the appointment in force: one signature covers every shipment the
- * importer gives it, the owner, 7 November).
+ * sign, asked, or in (the file is the broker's, under its authorization signed for this shipment: the owner, 1 January,
+ * appointed and ended per shipment).
  */
 export type AppointStage = "choose" | "invited" | "sign" | "asked" | "in";
 export function appointStage(st: Pick<State, "orgs" | "mandates">, s: Shipment): AppointStage {

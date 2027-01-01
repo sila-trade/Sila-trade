@@ -38,7 +38,7 @@ describe("each person's morning e-mail, about their own work", () => {
     as(yousef, () => COMMANDS.updateDates(st, yousef, a, "2026-10-05T09:00:00.000Z", "2026-10-25T09:00:00.000Z"), a);
     expect(file(a).workers).toEqual({ gulf: ["p-fatima", "p-yousef"] });
     // the broker's people on it are the broker's to see
-    as(yousef, () => COMMANDS.chooseBroker(st, yousef, a, "mirqab", false), a);
+    as(yousef, () => COMMANDS.appointBroker(st, yousef, "mirqab", false, a), a);
     as({ org: "mirqab", person: "p-mona" }, () => COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, a), a);
     // Sila's staff acting on it work no file of theirs
     noteWork(st, { org: "sila", person: "p-mariam" }, [a]);

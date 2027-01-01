@@ -146,6 +146,11 @@ export const EVENTS = {
     : [{ to: x.m.broker, title: msg("notice.endMandate.3", { by: { org: x.by, role: true } }), body: msg("notice.endMandate.4"), href: "/broker/", mail: "appointment_answered" }],
   /** A broker came off a file not yet declared (its appointment ended, or one nobody signed was withdrawn): the importer
    * hears the file waits for a broker again (Common Customs Law, Art. 108-110). */
+  /** The broker named by the party the clearance was left to didn't register in time: that party names another, and the
+   * importer, whose signature it waited for, hears it too (decision 9). */
+  "broker.unregistered": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; broker: string; arranger: string; days: number }): EventNotice[] =>
+    [x.arranger, importerHand(x.s)].filter((to, i, all) => all.indexOf(to) === i).map((to) => ({ to, title: msg("notice.brokerUnregistered.1", { file: { code: x.s.id } }),
+      body: msg("notice.brokerUnregistered.2", { broker: { org: x.broker }, n: { n: x.days } }), href: "", file: x.s.id, mail: "update" })),
   "broker.off": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; broker: string }): EventNotice[] =>
     [{ to: importerHand(x.s), title: msg("notice.brokerOff.1", { file: { code: x.s.id } }), body: msg("notice.brokerOff.2", { broker: { org: x.broker, owns: true } }), href: "", file: x.s.id, mail: "update" }],
   /** Sila's staff cleared every file of a sandbox: each company that worked on them in Sila hears why, and customs too

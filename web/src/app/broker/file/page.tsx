@@ -13,6 +13,8 @@ import { useMe } from "@/lib/sila/me";
 import { useFileById } from "@/lib/live/state";
 import { BROKER_FILE_UI } from "@/lib/sila/broker-ui";
 import { deletedNotice } from "@/lib/sila/rows";
+import { workedUntil } from "@/lib/sila/stage";
+import { workedWords } from "@/lib/sila/broker-words";
 
 // /broker/file/?id=SF-… : the shared file with the broker's tools (return, remind, answer customs, share).
 function Inner() {
@@ -23,6 +25,9 @@ function Inner() {
   const say = useSay();
   if (!me) return null;
   const s = me.st.shipments.find((x) => x.id === id && x.broker === me.org.id);
+  // (a file it worked, its authorization for it ended: read-only, with what it had; t2-03)
+  const worked = !s ? me.st.shipments.find((x) => x.id === id && !!workedUntil(x, me.org.id)) : undefined;
+  if (worked) return <FileView key={worked.id} s={worked} me={me} back={{ href: "/broker/", label: say(BROKER_FILE_UI.clientFiles) }} readOnly={say(workedWords(me.st, worked, me.org.id))} />;
   // (a shipment a client asked this brokerage to take on is in its requests until it answers)
   if (!s && shipmentsAskedOf(me.st, me.org.id).some((x) => x.id === id)) return <AskedOfYou id={id} />;
   // (a file deleted after it was asked of this brokerage: the page says so, with who deleted it; audit t2-09)

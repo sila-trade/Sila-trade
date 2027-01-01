@@ -54,11 +54,11 @@ export const stepDocsWords = (n: number) => ({
  */
 export function guideItemLine(st: State, s: Shipment, it: ChecklistItem, org: string, step: Pick<Step, "who" | "when">, now: number, said?: { before: Set<string>; here: Set<string> }): Bi | undefined {
   const wait = notYet(st, s, it, now), from = isLater(it, s, now) ? availableFrom(it, s) : undefined;
-  // (the broker appointment the importer's standing one covers: the file takes its copy once the broker accepts the
-  // shipment, actions.ts attachAppointment; manual runs M5 and M6 F48, 12 November: the row read "From you" as if owed)
+  // (the broker's authorization the importer signed for this shipment: the file takes its copy once the broker accepts
+  // it, actions.ts attachAppointment; manual runs M5 and M6 F48, 12 November: the row read "From you" as if owed; signed
+  // per shipment, never covered by another's, the owner, 1 January)
   const broker = brokerAwaited(s) ?? s.broker;
-  const standing = it.type === "MANDATE" && stillToCome(it) && importerSeat(s, org) && broker
-    ? (st.mandates ?? []).find((m) => m.importer === s.importer && m.broker === broker && m.state === "active") : undefined;
+  const standing = it.type === "MANDATE" && stillToCome(it) && importerSeat(s, org) && broker && s.brokerSigned?.broker === broker;
   // (that the broker hasn't accepted yet is the page's lead, said once: run 1 of the manual runs, 15 November, read it
   // three times on one overview)
   if (standing) return renderBi(msg("guide.guideItemLine.1", { broker: { org: broker! } }), { st });

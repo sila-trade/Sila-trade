@@ -29,7 +29,7 @@ beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT), fabricate: fa
 
 /** A client off Sila the broker recorded from its authorization, and a file the broker opened for it. */
 const offSila = () => {
-  const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", nameAr: "شركة الريان للتجارة العامة", cr: "561207", licence: "IL-2026-561207", customsCode: "118734",
+  const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", nameAr: "شركة الريان للتجارة العامة", cr: "561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734",
     authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
   const id = COMMANDS.createShipment(st, broker, { ...FILE, importer: client }) as string;
   COMMANDS.nameSupplier(st, broker, id, "ningbo");
@@ -143,11 +143,11 @@ describe("the broker's new file for its client (t5-08)", () => {
     const theirs = m.checklist.filter((i) => i.owner === "gulf" && i.type !== "MANDATE");
     expect(theirs.length).toBeGreaterThan(0);
     for (const i of theirs) expect(m.senderOfDraft(i)).toEqual({ org: "gulf" });
-    expect(wizardUiFor(st, "gulf", "mirqab").coveredByYourAppointmentOf.en).toBe("Covered by your client's appointment of");
+    expect(wizardUiFor(st, "gulf", "mirqab").coveredByYourAppointmentOf.en).toBe("Covered by your client's authorization, signed in Sila, to");
     // the importer's own form: its documents are its own
     const own = wizardModel(st, "gulf", f, "", undefined, "gulf");
     expect(own.senderOfDraft(theirs[0])).toEqual({ you: true });
-    expect(wizardUiFor(st, "gulf", "gulf").coveredByYourAppointmentOf.en).toBe("Covered by your appointment of");
+    expect(wizardUiFor(st, "gulf", "gulf").coveredByYourAppointmentOf.en).toBe("Authorized for this shipment as the file opens:");
     // a client off Sila: the broker does its part, under its authorization signed outside Sila
     const { client } = offSila();
     expect(wizardUiFor(st, client, "mirqab").coveredByYourAppointmentOf.en).toBe("Covered by your client's authorization to");

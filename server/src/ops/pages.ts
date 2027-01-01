@@ -22,6 +22,8 @@ const WHERE = {
   // the files still being prepared: the rules and the tariff reach them
   undeclared: `not cancelled and decl_state not in ${DECLARED}`,
   // the files still being prepared that nothing has changed for IDLE_MONTHS: Sila closes them (audit 228 KBS-10)
+  // the files waiting for a broker named for them by the party the clearance was left to (actions.ts lapseNamedBrokers)
+  named: `not cancelled and awaiting_broker is not null and data->'clearance'->'named' is not null`,
   idle: `not cancelled and decl_state not in ${DECLARED} and updated_at < now() - make_interval(months => ${IDLE_MONTHS})`,
 } as const;
 export type Reach = keyof typeof WHERE;

@@ -1,4 +1,5 @@
 import type { Bi } from "../i18n";
+import { catalogued } from "./catalogued";
 
 // The fixed words of page.tsx, said here once: the screen holds none of its own (the owner's
 // consolidation plan, step 2).
@@ -221,9 +222,9 @@ export const BROKER_DESK_UI = {
   nameInArabic: b("Name in Arabic", "الاسم بالعربية"),
   crNumber: b("Commercial registration number", "رقم السجل التجاري"),
   importLicenceNumber: b("Import licence number", "رقم رخصة الاستيراد"),
-  licenceRunsTo: b("Licence valid until", "الترخيص ساري حتى"),
+  licenceRunsTo: b("Licence valid until", "الرخصة سارية حتى"),
   licenceCopy: b("Copy of the import licence", "نسخة رخصة الاستيراد"),
-  importerCode: b("Importer code in Kuwait Customs' system", "رمز المستورد في نظام الجمارك الكويتية"),
+  importerCode: catalogued("actions.t39"),
   authorizationCopy: b("Copy of the signed authorization", "نسخة التفويض الموقّع"),
   authorizationNo: b("Authorization number", "رقم التفويض"),
   authorizationOn: b("Signed on", "تاريخ التوقيع"),
@@ -270,7 +271,6 @@ export const BROKER_CLIENTS_UI = {
   theWholeTeam: b("The whole team", "الفريق كله"),
   tickWhoHandlesThis: b("Tick who handles this client. With no one ticked, the whole team does.", "حدّدوا من يتولّى هذا العميل. إن لم يُحدَّد أحد، يتولّاه الفريق كله."),
   usualSuppliers: b("Usual suppliers", "المورّدون المعتادون"),
-  yourClientSFilesThat: b("Your client's files that aren't declared yet go back to it, to name another broker. Declared files stay as they are.", "تعود ملفات عميلكم التي لم يُقدَّم بيانها بعد إليه ليسمّي مخلّصاً آخر، وتبقى الملفات المصرّح بها كما هي."),
 } as const;
 
 export const BROKER_PACKAGE_UI = {

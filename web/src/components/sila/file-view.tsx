@@ -28,10 +28,10 @@ import type { Me } from "@/lib/sila/me";
 import { requestChat, requestMessage } from "@/lib/sila/request-message";
 import { InvitationLink, InvitationShare, ShareLink } from "./share-link";
 import { useCompanyAt } from "./company-at";
-import { useSila, appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, chooseBroker, correctDetails, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
+import { useSila, appointBroker, appointBrokerByEmail, arrangeClearance, cancelShipment, correctDetails, endFileAppointment, withdrawOrderChange, setCarriage, deleteShipment, inviteOrg, releaseDocuments, askImporter, askCreditAmendment, requestItems, returnItem, returnOriginals, setDistribution, setShared, unreadFor, untouched, updateDates } from "@/lib/sila/store";
 import { SignDrawer } from "../sign-drawer";
 import { problemWords } from "@/components/live/auth";
-import { correctionsFor, customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
+import { canEndFileAppointment, correctionsFor, customsConsentDefault, paymentFixed, termsFixed, atCustoms, creditsToDraw, canReturnOriginals, canWithdrawOrderChange, canSetDistribution, canAmend as mayAmend, canReclassify, canClose, canDate as mayDate, datesClosedTo, canReplace, canShare as mayShare } from "@/lib/sila/policy";
 import { throughBanks, MODES, type BlKind, type Doc, type DocType, type Mode, type Payment, type Shipment, TEXT_MAX } from "@/lib/sila/types";
 import { LedgerTimeline } from "../ledger";
 import { OnChain } from "./on-chain";
@@ -72,7 +72,7 @@ import { HOME } from "@/lib/sila/home";
 import { FinancingCard } from "./financing";
 import { CreditCancel } from "./credit-cancel";
 import { brokerChoices } from "@/lib/sila/broker-window";
-import { amendWords, brokerModalWords, cancelReasons, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
+import { amendWords, brokerModalWords, endAuthorizationWords, cancelReasons, closeOf, closeWords, creditDrawWords, customsCardWords, customsSwitchWords, historyTitle, originalsBackWords, correctionAskWords } from "@/lib/sila/file-words";
 import { FILE_UI } from "@/lib/sila/file-ui";
 import { UI, needOf } from "@/lib/sila/ui-words";
 import { listIn, type Bi } from "@/lib/i18n";
@@ -352,6 +352,7 @@ function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onCorre
   useTariff();
   const { L } = useT();
   const say = useSay();
+  const [endingAuth, setEndingAuth] = useState(false);
   const mono = (v?: string) => v ? <span className="ltr font-mono">{v}</span> : null;
   // a reference shows once the document that carries it is in the file, not before
   const sent = (...types: DocType[]) => s.checklist.some((i) => types.includes(i.type) && docIn(i));
@@ -420,12 +421,26 @@ function Facts({ s, me, card, onDates, onDetails, onBroker, onCloseFile, onCorre
         })()}
         {canAmend && <CustomsSwitch s={s} me={me} />}
         {/* a broker on the file is changed to another appointed one until the declaration is approved */}
-        {f.changeBroker && (
+        {(f.changeBroker || canEndFileAppointment(me.st, s, me.actor)) && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-line px-5 py-2.5">
-            {f.changeBroker.moving && <span className="me-auto text-[12.5px] text-muted">{say(f.changeBroker.moving)}</span>}
-            <button onClick={onBroker} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(FILE_UI.changeTheBroker)}</button>
+            {f.changeBroker?.moving && <span className="me-auto text-[12.5px] text-muted">{say(f.changeBroker.moving)}</span>}
+            {/* (a broker's authorization ends per shipment: the owner, 1 January; audit run 2 t2-06) */}
+            {canEndFileAppointment(me.st, s, me.actor) && <button onClick={() => setEndingAuth(true)} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(endAuthorizationWords(me.st, s, me.org.id).button)}</button>}
+            {f.changeBroker && <button onClick={onBroker} className={cx(btn.ghost, "px-2 py-1 text-[12.5px]")}>{say(FILE_UI.changeTheBroker)}</button>}
           </div>
         )}
+        {endingAuth && (() => {
+          const w = endAuthorizationWords(me.st, s, me.org.id);
+          return (
+            <Modal open onClose={() => setEndingAuth(false)} title={say(w.title)}
+              footer={<>
+                <button onClick={() => setEndingAuth(false)} className={btn.ghost}>{say(UI.cancel)}</button>
+                <button onClick={async () => { if (await endFileAppointment(me.actor, s.id)) setEndingAuth(false); }} className={btn.danger}>{say(w.button)}</button>
+              </>}>
+              <p className="text-[13px] text-muted">{say(w.what)}</p>
+            </Modal>
+          );
+        })()}
         {f.broker && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line px-5 py-3 text-[12.5px]">
             <span><span className="text-muted">{say(FILE_UI.broker)}</span> <span className="ms-3 text-fg">{say(f.broker.line)}</span>
@@ -544,9 +559,9 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
       <span className="mt-0.5 block text-[12px] text-muted">{note}</span>
     </button>
   );
-  // a broker the importer appointed already takes the shipment under its appointment, nothing signed (the owner, 7
-  // November); one it appoints now is signed for, once
-  const signing = pick?.how === "sign" ? pick.id : "";
+  // every broker is signed for this shipment, one the importer works with already as a new one (appointed per shipment:
+  // the owner, 1 January; audit run 2 t2-06)
+  const signing = pick?.how === "sign" || pick?.how === "give" ? pick.id : "";
   // added by its e-mail: appointed by it, signed (one not on Sila yet is invited, and this shipment waits for it)
   const byEmail = pick?.how === "invite" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.trim()) ? invite.trim().toLowerCase() : "";
   // (the brokerage on Sila at that address, asked of the server: what is signed names it, never the address; run C2, N28)
@@ -555,18 +570,17 @@ function BrokerModal({ s, me, onClose }: { s: Shipment; me: Me; onClose: () => v
   // (closed only once Sila took it: a refusal keeps the dialog and its pick; audit DEF-007)
   const go = async () => {
     if (!pick) return;
-    if (pick.how === "give") { if (await chooseBroker(me.actor, s.id, pick.id, share)) onClose(); }
-    else if (pick.how === "sign" || byEmail) setSign(true);
+    if (pick.how === "give" || pick.how === "sign" || byEmail) setSign(true);
     else if (pick.how === "wait") { if (await correctDetails(me.actor, s.id, { awaiting: pick.id })) onClose(); }
   };
-  const action = !pick ? "" : pick.how === "give" ? say(FILE_UI.askTheBrokerToClear) : pick.how === "sign" ? say(FILE_UI.signTheAppointment)
+  const action = !pick ? "" : pick.how === "give" || pick.how === "sign" ? say(FILE_UI.signTheAppointment)
     : pick.how === "wait" ? say(FILE_UI.thisShipmentWaitsForThe) : say(FILE_UI.addAndSignTheAppointment);
   return (
     <Modal open onClose={onClose} title={say(bw.title)}
       footer={<>
         <button onClick={onClose} className={btn.secondary}>{invited_ ? say(FILE_UI.done) : say(FILE_UI.close)}</button>
         {!invited_ && arr && <Btn wait={needOf([[!arrOk, arr === "forwarder" ? FILE_UI.yourForwarder : FILE_UI.theShippingLineOrIts]])} onClick={leave} className={btn.primary}>{arr && say(openingWords.askArrange(arr))}</Btn>}
-        {!invited_ && !arr && pick && !waitingNow && <Btn wait={needOf([[pick.how === "invite" && !byEmail, FILE_UI.theBrokerageSEMail]])} onClick={go} className={btn.primary}>{pick.how === "sign" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</Btn>}
+        {!invited_ && !arr && pick && !waitingNow && <Btn wait={needOf([[pick.how === "invite" && !byEmail, FILE_UI.theBrokerageSEMail]])} onClick={go} className={btn.primary}>{pick.how === "sign" || pick.how === "give" ? <FileSignature className="size-4" /> : pick.how === "invite" ? <Mail className="size-4" /> : null}{action}</Btn>}
       </>}>
       {invited_ ? (
         <div className="space-y-3">
@@ -850,7 +864,9 @@ function HistoryModal({ s, me, open, onClose }: { s: Shipment; me: Me; open: boo
  * declaration, customs and the agencies, their questions). Messages and the history open from the header. Any
  * document opens its sheet: what it is, what it must show, who provides it, where and when.
  */
-export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode }) {
+export function FileView({ s, me, back, actions, readOnly }: { s: Shipment; me: Me; back?: { href: string; label: React.ReactNode }; actions?: React.ReactNode;
+  /** the line a file seen read-only leads with: a broker's, its authorization for it ended (t2-03) */
+  readOnly?: React.ReactNode }) {
   const say = useSay(), now = useNow();
   const { L, lang } = useT();
   const [tab, setTab] = useState<TabId>(() => {
@@ -995,7 +1011,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
     <>
       <FileHeader s={s} back={back} actions={<>
         {actions}
-        <RequestDocument s={s} me={me} />
+        {!readOnly && <RequestDocument s={s} me={me} />}
         <button onClick={() => setShowHistory(true)} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><History className="size-4" />{say(FILE_UI.history)}</button>
         {/* the whole record as one PDF: the file, its parties, the documents with their fingerprints and every step
             (in the header beside the history, where it is found: the owner's review of 11 December); a party's record,
@@ -1004,6 +1020,7 @@ export function FileView({ s, me, back, actions }: { s: Shipment; me: Me; back?:
         <Link href={folder()} className={cx(btn.secondary, "px-3 py-1.5 text-[13px]")}><MessagesSquare className="size-4" />{say(FILE_UI.messages)}
           {unreadMsgs > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sea-600 px-1.5 text-[12px] font-semibold tabular-nums text-white">{unreadMsgs}</span>}</Link>
       </>} />
+      {readOnly && <p role="status" className="mb-4 rounded-md border border-line bg-surface-2 px-4 py-3 text-[13px] text-muted">{readOnly}</p>}
       <TabBar label={say(FILE_UI.shipmentFile)} value={at} onChange={go} barRef={bar} back={back && typeof back.label === "string" ? { href: back.href, label: back.label } : undefined}
         items={tabs.map((t) => ({ value: t.id, label: t.label, count: t.count, tone: t.tone }))} />
 

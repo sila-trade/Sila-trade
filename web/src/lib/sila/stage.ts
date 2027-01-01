@@ -47,6 +47,10 @@ export const orderAnswered = (s: Pick<Shipment, "order">) => !!s.order;
 
 /** The brokerage the file waits for: one the importer invited, or its own broker asked to take the shipment on. */
 export const brokerAwaited = (s: Pick<Shipment, "awaitingBroker">) => s.awaitingBroker;
+/** The day `broker`'s authorization for the file ended, where it worked the file and holds it no more: it keeps the
+ * file read-only (audit run 2 t2-03). */
+export const workedUntil = (s: Pick<Shipment, "workedBy" | "broker">, broker: string) =>
+  s.broker === broker ? undefined : s.workedBy?.filter((w) => w.broker === broker).at(-1)?.until;
 /** When the importer, its appointment signed, asked its broker to take the shipment on. */
 export const brokerAskedOn = (s: Pick<Shipment, "brokerAskedAt">) => s.brokerAskedAt;
 /** Whether the brokerage the file waits for is asked, its answer to come: the shipment put to it (asked to take it on, also
@@ -59,6 +63,11 @@ export const brokerAsked = (st: Partial<Pick<State, "mandates">>, s: Pick<Shipme
   return !!awaited && awaited !== s.broker && !s.cancelled
     && (!!s.brokerAskedAt || (!s.broker && (st.mandates ?? []).some((m) => m.importer === s.importer && m.broker === awaited && m.state === "requested")));
 };
+/** The importer's files waiting for a brokerage it signs: the shipments a signature given with no file takes, named one
+ * by one in what is signed (statement.ts) and each given its own authorization by it (actions.ts appointBroker): one
+ * list for both (audit run 2 t2-06, the class of a confirmation that said fewer files than the act took). */
+export const filesWaitingFor = (st: Pick<State, "shipments">, importer: string, broker: string) =>
+  st.shipments.filter((s) => s.importer === importer && s.awaitingBroker === broker && !s.broker && !s.cancelled);
 /** The last brokerage asked that declined the shipment, with its reason, until another broker has it. */
 export const brokerDeclinedOf = (s: Pick<Shipment, "brokerDeclined">) => s.brokerDeclined;
 /** The broker that came off the file as its appointment ended, with when and who ended it (audit t3b-11). */

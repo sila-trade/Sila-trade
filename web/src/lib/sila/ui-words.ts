@@ -82,6 +82,6 @@ export const weeksAgoWords = (n: number): Bi => renderBi(msg("ui.weeksAgo", { n:
  * shipment needs no signing of its own (the owner, 7 November; Y1-a). */
 export const APPOINTMENT = {
   covers: b("Covers", "يغطّي"),
-  everyShipment: b("Every shipment you give it, until either of you ends the appointment", "كل شحنة تسلّمونها إليه، حتى ينهي أحد الطرفين التفويض"),
-  coveredNote: b("Your broker: your appointment covers this shipment, nothing to sign. The shipment goes to it once it accepts", "مخلّصكم: يغطّي تفويضكم هذه الشحنة دون توقيع. وتُسلَّم إليه عند قبوله"),
+  everyShipment: b("The shipments below, each signed for and ended on its own file", "الشحنات أدناه، ويُوقَّع تفويض كل منها ويُنهى في ملفها"),
+  coveredNote: b("Your broker: sign its authorization for this shipment. The shipment goes to it once it accepts", "مخلّصكم: وقّعوا تفويضه لهذه الشحنة، وتُسلَّم إليه عند قبوله"),
 } as const;

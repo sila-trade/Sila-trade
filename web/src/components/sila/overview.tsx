@@ -46,7 +46,7 @@ export function NeedsYou({ me, block }: { me: Me; block: PageBlock }) {
       ) : (
         <div ref={top}><ul className="divide-y divide-line">
           {shown.map((r) => {
-            const href = r.kind === "answer" ? "/broker/requests/" : r.kind === "paper" ? "/trade/papers/" : fileHref(me.ws, r.key ?? "");
+            const href = r.kind === "answer" ? "/broker/requests/" : r.kind === "paper" ? "/trade/papers/" : r.kind === "start" ? "/trade/new/" : r.kind === "broker" ? "/trade/partners/" : fileHref(me.ws, r.key ?? "");
             const s = r.kind === "file" ? fileOf(r.key) : undefined;
             // (the file's button, as its step offers it: plan.ts planFor)
             const p = s ? planFor(s, me, now, { L, lang, tx }) : undefined;

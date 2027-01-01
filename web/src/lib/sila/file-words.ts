@@ -184,7 +184,7 @@ export function brokerModalWords(st: Pick<State, "orgs">, s: Shipment, { changin
   return {
     title: changing ? renderBi(msg("fileWords.brokerModalWords.1", { id: { code: `${s.id}` } })) : renderBi(msg("fileWords.brokerModalWords.2", { id: { code: `${s.id}` } })),
     named: named && by ? renderBi(msg("fileWords.broker.named", { yours: { key: "no" }, by: { text: { en: byName.en, ar: `${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}` } } })) : undefined,
-    // (a broker the importer appointed already: its appointment covers the shipment, nothing to sign)
+    // (a broker the importer works with already, named by another party: the importer signs for this shipment)
     namedYours: named && by ? renderBi(msg("fileWords.broker.named", { yours: { key: "yes" }, by: { text: { en: byName.en, ar: `${partAr(s, by, st.orgs[by]?.kind)} ${byName.ar}` } } })) : undefined,
     invited: invited ? renderBi(msg("fileWords.brokerModalWords.3", { invited: { code: `${invited}` } })) : undefined,
     supplier: supplierClearsWords(rule) };
@@ -333,3 +333,14 @@ export function sharedWithWords(st: State, a: Actor, s: Shipment, type: DocType)
 }
 /** Who, besides the importer, sees a document on the file. */
 export const seenByOf = (st: State, s: Shipment, docId: string, a: Actor) => releaseTargets(st, a, s).filter((o) => seesDoc(st, s, o, docId));
+
+/** Ending a broker's authorization for this one shipment, said before it is confirmed: its title and what it does, to
+ * the importer or the broker (the owner, 1 January: appointed and ended per shipment; audit run 2 t2-06). */
+export function endAuthorizationWords(st: Pick<State, "orgs">, s: Pick<Shipment, "id" | "importer" | "broker" | "awaitingBroker">, by: string) {
+  const broker = s.broker ?? brokerAwaited(s) ?? "";
+  return {
+    button: catalogued("file.endAuthorization"),
+    title: renderBi(msg("file.endAuthorization.title", { broker: { org: broker }, file: { code: s.id } }), { st }),
+    what: renderBi(msg("file.endAuthorization.what", { side: { key: by === broker ? "broker" : "importer" }, broker: { org: broker }, importer: { org: s.importer } }), { st }),
+  };
+}

@@ -145,6 +145,8 @@
         "actsSeen": "stage",
         "awaitingBroker": "stage",
         "brokerAskedAt": "stage",
+        "brokerSigned": "recorded",
+    "workedBy": "recorded",
         "brokerDeclined": "stage",
         "brokerOff": "stage",
         "brokerAccepted": "stage",

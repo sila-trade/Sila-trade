@@ -7,7 +7,7 @@ import { partiesOf, stage } from "./engine";
 import type { Me } from "./types";
 import { appointmentDateWords, appointmentSignedOnWords, invitedOnWords } from "./org-words";
 import { PARTY } from "./parties";
-import { canEndMandate, canSetMandateSharing } from "./policy";
+import { canEndMandate, canSetMandateSharing, filesAppointmentEnds } from "./policy";
 import { partnersName } from "./roles";
 
 // A trading company's partners (trade/partners), as data: its brokers' appointments, each with where it stands and what
@@ -25,7 +25,7 @@ export function partnersPage(me: Me) {
   const others = [...new Set(files.flatMap((s) => partiesOf(s).filter((x) => x !== me.org.id && x !== s.broker)))].map((id) => st.orgs[id]).filter((o) => o && !o.removed);
   return {
     title: partnersName(me.org),
-    sub: importer ? b("Appointing a broker sends your company papers to it. You sign its appointment once, and it covers every shipment you give that broker.", "يرسل تفويضُ المخلّص أوراق شركتكم إليه، وتوقّعون تفويضه مرة واحدة، فيغطّي كل شحنة تسلّمونها إليه.")
+    sub: importer ? b("Appointing a broker sends your company papers to it. You sign its authorization for each shipment you give it, and end it for that shipment.", "يرسل تفويضُ المخلّص أوراق شركتكم إليه، وتوقّعون تفويضه لكل شحنة تسلّمونها إليه، وتنهونه لتلك الشحنة.")
       : b("The Kuwaiti companies you send documents to.", "الشركات الكويتية التي ترسلون إليها المستندات."),
     brokers: importer ? mandates.map((m) => {
       const o = st.orgs[m.broker];
@@ -38,7 +38,8 @@ export function partnersPage(me: Me) {
         open: m.state === "active" ? openFilesWords(files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").length) : undefined,
         // ending it, confirmed and signed as it was signed: the open files it leaves without a broker, and who is told
         // (audit SCR-013; the owner, batch 2)
-        ending: m.state === "active" ? endingWords(st, m.broker, files.filter((s) => s.broker === m.broker && stage(s) !== "declared" && stage(s) !== "cancelled").map((s) => s.id)) : undefined,
+        // (the files the end takes, those waiting for the broker's answer with them: the one list the end reads, audit run 2 t2-06)
+        ending: m.state === "active" ? endingWords(st, m.broker, filesAppointmentEnds(st, m.importer, m.broker, true).map((s) => s.id)) : undefined,
         badge: o.member ? { tone: mandateTone(m.state),
           label: m.state === "active" ? b("Active", "فعّال") : m.state === "requested" ? b("Waiting for its answer", "بانتظار ردّه") : m.state === "pending" ? b("Pending", "قيد الانتظار") : m.declined ? b("Declined", "اعتذر") : b("Ended", "منتهٍ") } : undefined,
         invited: !o.member && m.state === "pending" ? invitedOnWords(m.from) : !o.member && m.state === "requested" ? appointmentSignedOnWords(m.from) : undefined,

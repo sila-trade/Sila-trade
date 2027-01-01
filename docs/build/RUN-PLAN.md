@@ -423,11 +423,12 @@ For the owner (C):
   company of one gets all. It leads with what is theirs today (a document their company owes that is due today or
   overdue, goods arriving today), then what is new; once a day. Sila records who works each file as they act, and each
   company sees only its own people on a file.
-- 10: "No broker appointment per shipment so that they can use multiple comfortably": the importer signs a broker's
-  appointment once, and it covers every shipment given to that broker until either ends it. A file goes to any broker it
-  appointed without a signature ("Ask them to clear it"); the broker accepts or declines the shipment; the file then
-  holds a copy of the appointment in force for customs. A broker named by the forwarder or the line that the importer
-  appointed already is asked at once. A broker not yet appointed is signed for, once.
+- 10: "No broker appointment per shipment so that they can use multiple comfortably". Corrected by the owner on 1
+  January (audit run 2 t2-06): this was misread as "one signature covers every shipment". The rule is the 16 October
+  decision A7: a broker is appointed per shipment and its authorization ended per shipment, so an importer works with
+  several brokers, each file with the one it signs for. Each file carries its own authorization (who signed it, when);
+  a broker named by another party waits for the importer's signature on that file; the authorization is ended on that
+  file only, and ending the two companies' appointment names every file it takes before it is confirmed.
 - 11: "leave as is".
 
 ## Question for the owner from the S pass (5 Nov)

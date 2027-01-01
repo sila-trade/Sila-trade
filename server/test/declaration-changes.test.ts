@@ -69,7 +69,7 @@ describe("the declaration holds to what it was made from", () => {
     expect(file().declaration).toMatchObject({ state: "draft", preparedBy: "p-mona" });
     // a new brokerage: the first one's preparation doesn't pass to it (CR8-001)
     st.mandates.push({ id: "MDT-DHOW-BAHAR", importer: "dhow", broker: "bahar", state: "active", from: AT, shareWithCustoms: true, signed: { by: "p-saud", at: AT } } as never);
-    COMMANDS.chooseBroker(st, saud, ID, "bahar", true);
+    COMMANDS.appointBroker(st, saud, "bahar", true, ID);
     COMMANDS.acceptShipment(st, { org: "bahar", person: "p-ali" }, ID);
     expect(file().declaration.state).toBe("not_ready");
     expect(file().declaration.preparedBy).toBeUndefined();

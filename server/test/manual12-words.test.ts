@@ -475,7 +475,7 @@ describe("the customs card says what turning the switch on sends only while it i
     expect(card().theySee).toBeUndefined();
     delete s.customs.shareOnAccept;
     const w = card().theySee!;
-    expect(w.en).toMatch(/^Turning it on sends the broker appointment, commercial invoice, GCC certificate of origin\b/);
+    expect(w.en).toMatch(/^Turning it on sends the broker authorization, commercial invoice, GCC certificate of origin\b/);
     expect(w.en).toMatch(/Documents that come in later follow as you send them\.$/);
     expect(w.ar).toMatch(/^بتشغيله تُرسل تفويض المخلّص الجمركي والفاتورة التجارية/);
   });

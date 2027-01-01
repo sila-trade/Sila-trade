@@ -446,20 +446,20 @@ export const TYPED = {
   appointBrokerByEmail: spec(t(email, z.boolean(), id.optional()), (a, actor) => ({ ...(a[2] ? { files: [a[2] as string] } : {}), mandatesOf: [actor.org], papersOf: [actor.org],
     partyEmails: [{ email: a[0] as string, kind: "broker" as const }],
     filesWhere: [{ where: "importer = $1 and awaiting_broker in (select id from orgs where kind = 'broker' and lower(email) = lower($2) union select org from people where lower(email) = lower($2) and not \"left\")", params: [actor.org, a[0] as string] }] })),
-  // a shipment given to a broker the importer appointed: its appointment in force covers it, nothing is signed
-  chooseBroker: spec(t(id, id, z.boolean()), (a, actor) => ({ files: [a[0] as string], orgs: [a[1] as string], mandatesOf: [actor.org] })),
   setMandateSharing: spec(t(id, z.boolean()), (a) => ({ mandates: [a[0] as string] })),
   // (with the client's files the brokerage has or is asked for that aren't declared: they come back to the client, D260)
   // (an approved declaration not filed yet comes off with the appointment, so the files it is on are loaded too: the
   // brokerage kept filing for a client that had ended it, audit KWF-02)
   endMandate: spec(t(id), (a) => ({ mandates: [a[0] as string], filesWhere: [{ where: `not cancelled and decl_state not in ${FILED} and importer = (select importer from mandates where id = $1) and (broker = (select broker from mandates where id = $1) or awaiting_broker = (select broker from mandates where id = $1))`, params: [a[0]] }] })),
+  // a broker's authorization for one shipment ended: the broker comes off that file only (the owner, 1 January)
+  endFileAppointment: spec(t(id), onFile),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
   addPaper: spec(t(docType, file, stated, paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
   inviteOrg: spec(t(text(T.name), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string })),
   inviteClient: spec(t(text(T.name), email), () => ({})),
   // a client that authorized the brokerage outside Sila: the companies of its commercial registration decide whether it
   // is recorded already
-  recordClient: spec(t(z.object({ name: text(T.name), nameAr: text(T.name).optional(), cr: text(T.paperNo), licence: text(T.paperNo), customsCode: text(T.paperNo), email: email.optional(),
+  recordClient: spec(t(z.object({ name: text(T.name), nameAr: text(T.name).optional(), cr: text(T.paperNo), licence: text(T.paperNo), customsCode: text(T.paperNo), email: email.optional(), address: text(T.name).optional(),
     authorization: z.object({ no: text(T.label), on: z.string().max(40), file: file.optional() }).strict() }).strict(), z.object({ file: file.optional(), validUntil: z.string().max(40) }).strict()),
     (a, actor) => ({ orgsByCr: (a[0] as { cr: string }).cr, mandatesOf: [actor.org] })),
   // the brokerage by its e-mail (one already on Sila is appointed, not invited), and the importer's appointments
@@ -488,6 +488,8 @@ export const TYPED = {
   recheckFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
   // the files with no declaration and nothing done on them for IDLE_MONTHS, closed (actions.ts closeIdleFiles; audit 228 KBS-10)
   closeIdleFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
+  // the brokers named by the party the clearance was left to that didn't register in time (actions.ts lapseNamedBrokers)
+  lapseNamedBrokers: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
   // a new version of Kuwait's tariff active: the files not yet declared take it (actions.ts retariffFiles)
   retariffFiles: spec(t(PAGE_IDS), (a) => page(a[0] as string[]), { system: true }),
   // what an act over the rules or the bans did, reaching the files a page at a time (actions.ts measureReaches, liftReaches, rulesReach)
@@ -506,6 +508,8 @@ export const TYPED = {
   addPersonAt: spec(t(id, z.object({ name: text(T.name), nameAr: text(T.name).optional(), email, title: text(T.title).optional(), post: id.optional(), admin: z.boolean().optional() }).strict()), (a) => ({ orgs: [a[0] as string], eblOf: [a[0] as string] })),
   // a brokerage's admin assigns a client to people on its team (actions.ts assignClient)
   assignClient: spec(t(id, z.array(id).max(100)), (a) => ({ mandates: [a[0] as string] })),
+  // the brokerage corrects the customs code it recorded for a client off Sila (actions.ts correctClientCode)
+  correctClientCode: spec(t(id, text(T.paperNo)), (a) => ({ mandates: [a[0] as string] })),
   setAccess: spec(t(id, z.object({ admin: z.boolean().optional(), licence: LICENCE.nullable().optional(), journal: z.boolean().optional() }).strict()), () => ({})),
   // a seat at Sila: what it may do, set by someone holding "admins"; its ownership, handed by its owner (actions.ts)
   setPerms: spec(t(id, z.array(z.enum(PERMS)).max(PERMS.length)), () => ({})),

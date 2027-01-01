@@ -79,8 +79,8 @@ function built(st: State, a: Actor, act: SignedAct, now: string): SignStatement 
   // the company signing accepts Sila's eBL Rulebook with the act, once a version
   const rulebook = (accepts: boolean | undefined): StatementField[] => accepts && !rulebookAccepted(st.orgs[a.org]) ? [line(L_RULEBOOK_UI.eblRulebook, rulebookAcceptedWords(EBL_RULEBOOK_VERSION, st, a.org))] : [];
   const yes = (v: boolean | undefined, words: { yes: Bi; no: Bi }) => (v ? words.yes : words.no);
-  // a company appointed as its broker: the appointment covers every shipment given to it; signed from a file, that file,
-  // else the files waiting for this broker (none yet when it is signed as a new file opens)
+  // a company appointed as its broker, for the shipments named: signed from a file, that file, else the files waiting for
+  // this broker that were signed for it (a broker is appointed per shipment: the owner, 1 January)
   const appointment = (o: { id?: string; name: Bi; ids: { brokerLicence?: string } } | undefined, email: string | undefined, share: boolean, fileId: string | undefined): SignStatement => {
     const on = fileId ? file(fileId) : undefined;
     const files = on || !o?.id || !st.orgs[a.org] ? [] : waitingFor({ st, org: st.orgs[a.org] }, o.id);

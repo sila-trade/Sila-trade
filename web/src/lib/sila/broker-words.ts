@@ -6,10 +6,11 @@ import { agentPartOf, beingPrepared, cmpDate, declarationOf, declStage, isAction
 import { docsGoneAway, docsGoneMsg, docsWithBank } from "./bank";
 import type { Mandate, Me, Shipment, State } from "./types";
 import { sentBack } from "./rows";
-import { openFor } from "./policy";
+import { filesAppointmentEnds, openFor } from "./policy";
 import { heldFromBroker } from "./view";
 import { catalogued } from "./catalogued";
 import { clock } from "./env";
+import { workedUntil } from "./stage";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -97,6 +98,11 @@ export const packageVerifyWords = (): Bi => renderBi(msg("broker.packageVerifyWo
 export const attachmentOfWords = (i: number, n: number): Bi => renderBi(msg("broker.attachmentOfWords.1", { i: { n: i }, n: { n: n } }));
 /** Who owes what was asked; what a client owes the brokerage; what its declarations stand at. */
 /** Why the appointment can't end yet: a client off Sila's files still open (policy.ts mandateEndHeldBy; audit t2-08). */
+/** What ending a client's appointment does, said to the broker before it ends it: the files it takes (audit run 2 t2-06). */
+export const clientEndWords = (st: Pick<State, "orgs" | "shipments">, m: { importer: string; broker: string }): Bi => {
+  const ids = filesAppointmentEnds(st, m.importer, m.broker, true).map((s) => s.id);
+  return renderBi(msg("clients.end.what", { n: { key: ids.length ? "some" : "none" }, client: { org: m.importer }, ids: { list: ids.map((id) => ({ code: id })), join: "bare" } }), { st });
+};
 export const endHeldWords = (st: Pick<State, "orgs">, client: string, n: number): Bi => renderBi(msg("refuse.clientFilesOpen", { client: { org: client }, n: { n } }), { st });
 export const waitingOnWords = (st: Pick<State, "orgs">, org: string): Bi => renderBi(msg("broker.waitingOnWords.1", { same: { org } }), { st });
 export const youOweWords = (n: number): Bi => renderBi(msg("label.youOwe", { n: { n } }));
@@ -145,6 +151,11 @@ export function brokerNextStep(s: Shipment, st: State, me: string, now = clock()
 
 /** The broker's client files (files where this brokerage is the broker). */
 export const brokerFiles = (st: State, broker: string) => st.shipments.filter((s) => s.broker === broker);
+/** The line a file it worked says to it, read-only: "Your authorization for this shipment ended on 3 Jan: read-only". */
+export const workedWords = (st: State, s: Shipment, broker: string): Bi =>
+  renderBi(msg("file.workedUntil", { on: { date: workedUntil(s, broker) ?? "" } }), { st });
+/** The files it worked and holds no more, its authorization for them ended: read-only (stage.ts workedUntil; t2-03). */
+export const brokerWorked = (st: State, broker: string) => st.shipments.filter((s) => !!workedUntil(s, broker));
 
 /** Files that need someone first: problems, then the broker's own documents, then ready, collecting, declared. */
 const RANK = { problems: 0, held: 0, ready: 2, collecting: 3, declared: 4, cancelled: 7 } as const;
@@ -154,7 +165,8 @@ export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: 
 /** Every client of this brokerage: anyone who appointed it, or has a file with it. Those that need the broker first. */
 export function clientsOf(me: Pick<Me, "st" | "org">, now = clock()): Client[] {
   const st = me.st;
-  const files = brokerFiles(st, me.org.id);
+  // (with the files it worked before its authorization for them ended: read-only, never open work; t2-03)
+  const files = [...brokerFiles(st, me.org.id), ...brokerWorked(st, me.org.id)];
   const owes = (s: Shipment) => owedNow([s], me.org.id, now).length > 0;
   const rank = (s: Shipment) => (owes(s) && stage(s) !== "problems" ? 1 : RANK[stage(s)]);
   // an appointment not answered yet is a request, not a client, and so is an importer's invitation it hasn't signed
@@ -162,6 +174,6 @@ export function clientsOf(me: Pick<Me, "st" | "org">, now = clock()): Client[] {
   const ids = [...new Set([...files.map((s) => s.importer), ...mandates.map((m) => m.importer)])];
   return ids.map((id) => {
     const mine = files.filter((s) => s.importer === id).sort((a, b) => rank(a) - rank(b) || cmpDate(a.eta, b.eta));
-    return { id, files: mine, open: mine.filter((s) => openFor(st, s, me.org.id)), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
+    return { id, files: mine, open: mine.filter((s) => !workedUntil(s, me.org.id) && openFor(st, s, me.org.id)), urgent: mine.some((s) => rank(s) <= 1), mandate: mandates.find((m) => m.importer === id) };
   }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.open.length - a.open.length);
 }

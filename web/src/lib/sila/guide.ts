@@ -201,9 +201,9 @@ export const SHEET: Partial<Record<DocType, Sheet>> = {
     when: b("Kept in your company papers. Sila warns you before it expires.", "محفوظ في أوراق شركتكم، وتنبّهكم صلة قبل انتهائه."),
   },
   MANDATE: {
-    what: b("Your appointment of the customs broker, in place of the paper letter of representation. It covers every shipment you give that broker, until either of you ends it.", "تفويضكم للمخلّص الجمركي بدلاً من خطاب التمثيل الورقي، ويغطّي كل شحنة تسلّمونها لذلك المخلّص حتى تنهوه أنتم أو هو."),
-    who: b("The importer signs it in Sila once per broker. Each shipment it gives that broker carries a copy of it. Nothing is uploaded.", "يوقّعه المستورد في صلة مرة واحدة لكل مخلّص، وتحمل كل شحنة يسلّمها له نسخة منه، دون رفع أي مستند."),
-    you: b("You sign it in Sila once per broker. Each shipment you give that broker carries a copy of it. Nothing is uploaded.", "توقّعونه في صلة مرة واحدة لكل مخلّص، وتحمل كل شحنة تسلّمونها له نسخة منه، دون رفع أي مستند."),
+    what: b("Your appointment of the customs broker, in place of the paper letter of representation. You sign it for each shipment you give the broker, and end it on that shipment.", "تفويضكم للمخلّص الجمركي بدلاً من خطاب التمثيل الورقي، توقّعونه لكل شحنة تسلّمونها إليه، وتنهونه في تلك الشحنة."),
+    who: b("The importer signs it in Sila for each shipment it gives the broker, and the shipment carries it. Nothing is uploaded.", "يوقّعه المستورد في صلة لكل شحنة يسلّمها إلى المخلّص، وتحمله الشحنة، دون رفع أي مستند."),
+    you: b("You sign it in Sila for each shipment you give the broker, and the shipment carries it. Nothing is uploaded.", "توقّعونه في صلة لكل شحنة تسلّمونها إلى المخلّص، وتحمله الشحنة، دون رفع أي مستند."),
     when: b("Before the declaration: the broker declares under it (GCC Common Customs Law Arts. 110–111).", "قبل البيان: يقدّم المخلّص البيان بموجبه (قانون الجمارك الموحد لدول مجلس التعاون، المادتان 110–111)."),
   },
   KTIR: {

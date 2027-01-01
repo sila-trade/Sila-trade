@@ -1,5 +1,5 @@
 "use client";
-import { brokerFiles } from "@/lib/sila/broker-words";
+import { brokerFiles, brokerWorked } from "@/lib/sila/broker-words";
 import { OlderFiles, ShipmentTable } from "@/components/sila/table";
 import { PageHeader } from "@/components/ui";
 import { useMe } from "@/lib/sila/me";
@@ -14,7 +14,7 @@ export default function Files() {
   return (
     <>
       <PageHeader title={say(BROKER_FILES_UI.allFiles)} />
-      <ShipmentTable rows={brokerFiles(me.st, me.org.id)} st={me.st} href={(s) => `/broker/file/?id=${s.id}`} />
+      <ShipmentTable rows={[...brokerFiles(me.st, me.org.id), ...brokerWorked(me.st, me.org.id)]} st={me.st} href={(s) => `/broker/file/?id=${s.id}`} />
       <OlderFiles className="mt-3 px-1" />
     </>
   );

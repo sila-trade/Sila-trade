@@ -436,7 +436,7 @@ const SUPPLIER_SHIPPED = renderBi(msg("process.n13", { d: { docType: "PL" } }));
 const ARRIVAL_BANKS = renderBi(msg("process.n14", { d: { docType: "BL" }, d2: { docType: "DO" } }));
 const ARRIVAL_COURIER = renderBi(msg("process.n15", { d: { docType: "BL" }, d2: { docType: "DO" } }));
 /** The broker's appointment where another party arranges the clearance: it names the brokerage; one the importer
- * appointed already takes the shipment under that appointment, one new to it the importer appoints first. */
+ * signs its authorization for this shipment, whether or not it works with that brokerage already. */
 const PAPERS_ARRANGED: Record<ClearanceBy, Bi> = {
   forwarder: catalogued("process.t23"),
   line: catalogued("process.t24"),

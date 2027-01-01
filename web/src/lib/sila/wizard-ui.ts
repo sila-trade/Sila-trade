@@ -8,7 +8,7 @@ import { BULK_CHOICE } from "./mode-words";
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
 export const WIZARD_UI = {
-  aLicensedCustomsBrokerPrepares: b("A licensed customs broker prepares the declaration from the file and files it in the customs system. You appoint yours once, and the appointment covers every shipment you give it; or leave it to the company that arranges the clearance for you: it names the broker, and one you haven't appointed yet you appoint first.", "يُعدّ مخلّص جمركي مرخّص البيان من الملف ويقدّمه في النظام الجمركي. تفوّضون مخلّصكم مرة واحدة، فيغطّي التفويض كل شحنة تسلّمونها إليه؛ أو اتركوا ذلك لمن يرتّب لكم التخليص: يسمّي المخلّص، ومن لم تفوّضوه بعد تفوّضونه أولاً."),
+  aLicensedCustomsBrokerPrepares: b("A licensed customs broker prepares the declaration from the file and files it in the customs system. You sign its authorization for this shipment; or leave it to the company that arranges the clearance for you: it names the broker, and you sign its authorization for this shipment.", "يُعدّ مخلّص جمركي مرخّص البيان من الملف ويقدّمه في النظام الجمركي. توقّعون تفويض مخلّصكم لهذه الشحنة؛ أو اتركوا ذلك لمن يرتّب لكم التخليص: يسمّي المخلّص، وتوقّعون تفويضه لهذه الشحنة."),
   aNewForwarder: b("A new forwarder", "وكيل شحن جديد"),
   aNewLetterOfCredit: b("A new letter of credit", "اعتماد مستندي جديد"),
   aNewSupplier: b("A new supplier", "مورد جديد"),
@@ -39,7 +39,7 @@ export const WIZARD_UI = {
   companyName: b("Company name", "اسم الشركة"),
   continue: b("Continue", "متابعة"),
   country: b("Country", "الدولة"),
-  coveredByYourAppointmentOf: b("Covered by your appointment of", "يغطّيه تفويضكم لـ"),
+  coveredByYourAppointmentOf: b("Authorized for this shipment as the file opens:", "يُفوَّض لهذه الشحنة عند فتح الملف:"),
   currency: b("Currency", "العملة"),
   customsBroker: b("Customs broker", "المخلّص الجمركي"),
   customsBrokerAppointment: DOC.MANDATE.name,
@@ -110,7 +110,7 @@ export const WIZARD_UI = {
   // off Sila, under the appointment a client on Sila signed: audit ws4-24, ws2-34)
   youClearAsItsBroker: b("You clear the goods as your client's customs broker, under its authorization, and run the file.", "تخلّصون البضاعة بصفتكم المخلّص الجمركي لعميلكم بموجب تفويضه الممنوح إليكم، وتديرون الملف."),
   youClearUnderItsAppointment: b("You clear the goods as your client's customs broker, under its appointment of you on Sila, and run the file.", "تخلّصون البضاعة بصفتكم المخلّص الجمركي لعميلكم بموجب تفويضه لكم في صلة، وتديرون الملف."),
-  coveredByYourClientsAppointmentOf: b("Covered by your client's appointment of", "يغطّيه تفويض عميلكم لـ"),
+  coveredByYourClientsAppointmentOf: b("Covered by your client's authorization, signed in Sila, to", "يغطّيه تفويض عميلكم الموقّع في صلة لـ"),
   // (what needs the client on Sila, in the trade's names, never "paid outside the banks": audit ws2-33, ws4-23)
   clientOffSilaPays: b("Your client isn't on Sila: a letter of credit, a documentary collection and an electronic bill of lading need it on Sila. Invite it to use them.", "عميلكم ليس في صلة: يحتاج الاعتماد المستندي والتحصيل المستندي وسند الشحن الإلكتروني أن يكون في صلة. ادعوه إليها لاستخدامها."),
   forClient: b("For", "لـ"),
@@ -185,7 +185,7 @@ export const WIZARD_UI = {
 /** For a client on Sila, which signed its broker's appointment there: its appointment, never an authorization signed
  * outside Sila (A to Z audit t5-08). */
 export const WIZARD_CLIENT_ON_SILA_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
-  coveredByYourAppointmentOf: b("Covered by your client's appointment of", "يغطّيه تفويض عميلكم لـ"),
+  coveredByYourAppointmentOf: b("Covered by your client's authorization, signed in Sila, to", "يغطّيه تفويض عميلكم الموقّع في صلة لـ"),
 };
 
 /** The same steps where a customs broker opens the file for its client (new-shipment.tsx, ?for=): the buyer's own words

@@ -134,7 +134,7 @@ function Wizard({ client }: { client: string }) {
     try { await opened(appointing); } finally { opening.current = false; setBusy(false); }
   };
   const opened = async (appointing?: { broker?: string; email?: string; share: boolean }) => {
-    // the broker appointed as signed (the broker and the consent, an appointment that covers every shipment given to it),
+    // the broker appointed as signed (the broker and the consent, signed for this shipment),
     // before the file opens: the file then opens with its broker, or waiting for it, as under an appointment already
     // made (audit 228 KSEC-02: a signature is for the data signed, and the file has no id until it opens)
     const appointed = appointing?.email ? await appointBrokerByEmail(me.actor, appointing.email, appointing.share)

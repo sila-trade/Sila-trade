@@ -127,7 +127,7 @@ export const papersTurnedWords = (note?: string): Bi =>
 export const weakPasswordWords = (detail: string, ar?: string): Bi => renderBi(msg("org.weakPassword", { why: { text: { en: detail, ar: ar ?? fragment(msg("org.weakPassword.refused")).ar } } }));
 // (the domain the link takes, as the sign-in's reason names it: "This link takes addresses at acme.com only")
 export const domainOnlyWords = (detail: string): Bi => renderBi(msg("org.join.domainOnly", { domain: { code: /\bat (\S+) only\b/.exec(detail)?.[1] ?? "" } }));
-/** Naming the broker for a shipment: one appointed already takes it on accepting; one new is appointed first. */
+/** Naming the broker for a shipment: the importer signs its authorization for this shipment, then it accepts or declines. */
 /** A brokerage in the supplier's list that the importer appointed already (name-broker.tsx). */
 export const appointedByWords = (st: Pick<State, "orgs">, importer: string): Bi => fragment(msg("orgWords.top.44", { importer: { org: importer } }), { st });
 export const nameBrokerForWords = (id: string): Bi => renderBi(msg("lead.planOf.71", { file: { code: `${id}` } }));

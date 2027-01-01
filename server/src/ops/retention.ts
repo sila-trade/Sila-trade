@@ -53,6 +53,8 @@ export async function sweepRetention(pool: Pool, now = new Date()): Promise<{ ma
   const keys = await part("keys", () => destroyOldKeys(pool, now), [] as string[]);
   // the files nothing was done on for IDLE_MONTHS, with no declaration: closed, their parties told (audit 228 KBS-10)
   await part("idle", () => queuePages(pool, { command: "closeIdleFiles", args: [], where: "idle", key: `idle-files:${now.toISOString().slice(0, 10)}` }), undefined);
+  // the brokers named for a file that didn't register in time: that party names another (decision 9)
+  await part("named", () => queuePages(pool, { command: "lapseNamedBrokers", args: [], where: "named", key: `named-brokers:${now.toISOString().slice(0, 10)}` }), undefined);
   // trade records: ten years after the file closes; a file Sila closed for nothing done on it, IDLE_GRACE_DAYS after
   const files = await part("files", () => endFiles(pool, now), [] as string[]);
   const run: RetentionRun = { at: now.toISOString(), errors };

@@ -12,9 +12,12 @@ import { InvitationShare } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
 import { Badge, btn, Card, CardHeader, cx, TabBar, PageEmpty } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
-import { assignClient, endMandate } from "@/lib/sila/store";
+import { assignClient, correctClientCode, endMandate } from "@/lib/sila/store";
+import { catalogued } from "@/lib/sila/catalogued";
+import { CORRECT_UI } from "@/lib/sila/correct-ui";
+import { TEXT_MAX } from "@/lib/sila/types";
 import { canAssignClient, mandateEndHeldBy, opensFor, working } from "@/lib/sila/policy";
-import { endHeldWords } from "@/lib/sila/broker-words";
+import { clientEndWords, endHeldWords } from "@/lib/sila/broker-words";
 import { BROKER_DESK_UI } from "@/lib/sila/broker-ui";
 import { listIn } from "@/lib/i18n";
 import { DOC } from "@/lib/sila/catalog";
@@ -39,6 +42,7 @@ function Profile() {
   useTariff();
   const [sel, setSel] = useState<{ id: string; key: string } | null>(null);
   const [ending, setEnding] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
   // the people a brokerage admin is ticking for this client (null: not editing)
   const [picking, setPicking] = useState<string[] | null>(null);
   // on a phone the files, the conversation and the client's details take turns
@@ -109,6 +113,16 @@ function Profile() {
               <div className="space-y-2.5 px-5 py-4 text-[12.5px]">
                 {page.appointed?.since && <div className="flex justify-between gap-3"><span className="text-muted">{say(page.appointed.ended ? BROKER_CLIENTS_UI.ended : BROKER_CLIENTS_UI.since)}</span><span>{say(page.appointed.since)}</span></div>}
                 {page.appointed?.authorization && <div className="flex justify-between gap-3"><span className="text-muted">{say(BROKER_CLIENTS_UI.authorization)}</span><span className="text-end">{say(page.appointed.authorization)}</span></div>}
+                {/* the client's customs code, and the brokerage's correction of its own record of a client off Sila (t2-16) */}
+                {page.customsCode && (code === null ? <div className="flex justify-between gap-3"><span className="text-muted">{say(catalogued("actions.t39"))}</span>
+                  <span className="flex items-center gap-2"><span className="ltr">{page.customsCode}</span>
+                    {page.correctsCode && <button onClick={() => setCode(page.customsCode ?? "")} className="text-[12.5px] font-medium text-accent-text">{say(CORRECT_UI.correct)}</button>}</span></div>
+                  : <div className="space-y-2"><label className="text-muted" htmlFor="client-code">{say(catalogued("actions.t39"))}</label>
+                    <input id="client-code" maxLength={TEXT_MAX.paperNo} value={code} onChange={(e) => setCode(e.target.value)} className="ltr w-full rounded-md border border-line px-2 py-1.5" />
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={async () => { if (await correctClientCode(me.actor, m.id, code)) setCode(null); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(CORRECT_UI.correct)}</button>
+                      <button onClick={() => setCode(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
+                    </div></div>)}
                 {/* (an ended appointment consents to nothing and is handled by no one: its card says when it ended; ws2-22) */}
                 {/* (nor is an invitation not taken up handled by anyone yet: FC-16) */}
                 {m.state === "active" && <><div className="flex items-center gap-1.5 border-t border-line pt-2.5 text-muted">
@@ -140,7 +154,7 @@ function Profile() {
                   {/* (held by a client off Sila's open files: said, with no button the rule refuses; audit t2-08) */}
                   {mandateEndHeldBy(st, m).length ? <p className="text-[12.5px] text-muted">{say(endHeldWords(st, m.importer, mandateEndHeldBy(st, m).length))}</p>
                   : ending ? <div className="space-y-2">
-                    <p className="text-muted">{say(BROKER_CLIENTS_UI.yourClientSFilesThat)}</p>
+                    <p className="text-muted">{say(clientEndWords(st, m))}</p>
                     <div className="flex flex-wrap gap-2">
                       <button onClick={async () => { if (await endMandate(me.actor, m.id)) { setEnding(false); } }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>
                       <button onClick={() => setEnding(false)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>

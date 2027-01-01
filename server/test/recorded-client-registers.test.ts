@@ -23,7 +23,7 @@ beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(
 
 describe("a recorded client registering itself", () => {
   it("takes up its broker's record by its commercial registration, with the appointment and the files; the reviewer is told", () => {
-    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734", authorization: auth },
+    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734", authorization: auth },
       { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
     const id = COMMANDS.createShipment(st, broker, { ...FILE, exporter: "ningbo", importer: client }) as string;
     const before = Object.keys(st.orgs).length;
@@ -38,7 +38,7 @@ describe("a recorded client registering itself", () => {
   });
 
   it("its import licence given again by the company itself is its own, signed by it: no longer the broker's copy (the simulation, SIM-S3-204)", () => {
-    COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "561207", licence: "IL-2026-561207", customsCode: "118734", authorization: auth },
+    COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734", authorization: auth },
       { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" });
     const { org } = COMMANDS.registerCompany(st, null, reg("561207")) as { org: string };
     const me = { org, person: Object.values(st.people).find((p) => p.org === org && !p.left)!.id };
@@ -51,7 +51,7 @@ describe("a recorded client registering itself", () => {
   });
 
   it("a registration under another commercial registration is a company of its own", () => {
-    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "561207", licence: "IL-2026-561207", customsCode: "118734", authorization: auth },
+    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", cr: "561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734", authorization: auth },
       { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
     const { org } = COMMANDS.registerCompany(st, null, reg("561208")) as { org: string };
     expect(org).not.toBe(client);

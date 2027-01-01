@@ -17,7 +17,7 @@ let t;
   // ── a client off Sila ──
   await brk.goto(`${B}/broker/`); await brk.waitForTimeout(1500);
   await brk.getByRole("button", { name: "Record a client" }).click(); await brk.waitForTimeout(500);
-  for (const [k, v] of [["name", "Dasman General Trading"], ["nameAr", "دسمان للتجارة العامة"], ["cr", "561207"], ["code", "118734"], ["licence", "IL-2026-561207"], ["until", day(365)], ["no", "AUTH-118734-26"], ["on", day(-30)]])
+  for (const [k, v] of [["name", "Dasman General Trading"], ["nameAr", "دسمان للتجارة العامة"], ["cr", "561207"], ["code", "118734"], ["licence", "IL-2026-561207"], ["address", "Block 2, Street 21, Shuwaikh Industrial"], ["until", day(365)], ["no", "AUTH-118734-26"], ["on", day(-30)]])
     if (await brk.locator(`#rc-${k}`).count()) await brk.fill(`#rc-${k}`, v);
   await brk.locator("input[type=file]").first().setInputFiles(t.file("IL-copy.pdf")); await brk.waitForTimeout(1500);
   // (and the authorization the client signed: decision 6)

@@ -12,8 +12,8 @@ import { appointsBroker, canEndMandate, customsConsentDefault } from "@/lib/sila
 // a brokerage's requests (requests-card.ts)
 export { invitationsOf, requestsOf, shipmentsAskedOf } from "@/lib/sila/requests-card";
 /**
- * Where a file's broker appointment stands. It is never uploaded: the importer signs a broker's appointment in Sila
- * once, and it covers every shipment the importer gives that broker (the owner, 7 November). "invited": the broker
+ * Where a file's broker appointment stands. It is never uploaded: the importer signs a broker's authorization in Sila
+ * for each shipment it gives that broker (the owner, 1 January). "invited": the broker
  * isn't on Sila yet; "sign": it is, and the importer signs next; "asked": the broker answers next; "in": the file is the
  * broker's, under the appointment in force.
  */
@@ -24,7 +24,7 @@ import { T_APPOINT_UI } from "@/lib/sila/trade-ui";
 
 /**
  * Signing a brokerage's appointment where the importer is asked to: its details and the files that go to it, then the
- * importer's signature, once for every shipment it gives that broker.
+ * importer's signature, for each of those shipments.
  */
 export function AppointButton({ me, broker, className }: { me: Me; broker: string; className?: string }) {
   const say = useSay();

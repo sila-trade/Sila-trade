@@ -569,7 +569,7 @@ function buildShipment(st: State, d: Def, at: (days: number, hour?: number) => s
   if (!s.asked.length) delete s.asked;
   const imp = st.orgs[d.importer];
   addEvent(s, s.createdAt, renderBi(msg("history.createShipment")), imp.short);
-  // the importer's appointment of its broker, in force: one signature covers every shipment it gives that broker, and the
+  // the importer's appointment of its broker, in force: each shipment it gives that broker signed for on its file, and the
   // file holds a copy of it (actions.ts attachAppointment)
   const mandate = d.broker ? st.mandates.find((m) => m.importer === d.importer && m.broker === d.broker && m.state === "active") : undefined;
   const appointment = s.checklist.find((i) => i.type === "MANDATE");

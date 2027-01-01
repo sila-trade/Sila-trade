@@ -883,7 +883,7 @@ const arrival = () => Date.parse(file()?.eta ?? iso(ETA));
 const person = (org: string) => (Object.values(st.people).find((p) => p.org === org && !p.left) ?? Object.values(st.people).find((p) => p.org === org))?.id ?? "";
 const actor = (org: string) => ({ org, person: person(org) });
 /** A client off Sila, recorded by its broker under the authorization it gave it (a trader in Kuwait City). */
-const offClient = () => COMMANDS.recordClient(st, actor("mirqab"), { name: "Dasman General Trading", nameAr: "دسمان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
+const offClient = () => COMMANDS.recordClient(st, actor("mirqab"), { name: "Dasman General Trading", nameAr: "دسمان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734",
   authorization: { no: "AUTH-118734-26", on: iso(AT - 30 * DAY), file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: PDF("IL-copy.pdf"), validUntil: iso(AT + 400 * DAY).slice(0, 10) }) as string;
 /** the brokerage's licensed broker, who approves its declarations */
 const licensed = (org: string) => ({ org, person: Object.values(st.people).find((p) => p.org === org && !p.left && !!p.licence)?.id ?? person(org) });
@@ -1991,6 +1991,10 @@ function snapshotOf(where: string) {
   for (const x of cancellingLeads()) problems.push(`${where}: ${x}`);
   // the importer's steps follow the order the trade runs this file's choices in, and run forward in time
   for (const x of stepOrderProblems(s)) problems.push(`${where}: ${x}`);
+  // a broker is appointed per shipment (the owner, 1 January; audit run 2 t2-06): a file the importer opened that a broker
+  // holds carries its own authorization, signed for it by the importer for that broker, never one given elsewhere
+  if (s.broker && s.createdBy === s.importer && s.brokerSigned?.broker !== s.broker)
+    problems.push(`${where}: ${nm(s.broker)} holds the file without the importer's authorization signed for this shipment`);
   // one item per document, and each its own key: a document is sent to, read from and checked by its key, so two items
   // under one key answer each other (the Arab certificate of origin landing on the GCC's; engine.ts askedDoc, audit 4 RL-02)
   for (const k of new Set(s.checklist.map((i) => i.key))) {
@@ -2172,10 +2176,23 @@ function doing(org: string, what: string, f: () => void) {
 function recorded(org: string, what: string, f: () => void) {
   const was = st.shipments.find((s) => s.id === id), open = !!was && !was.cancelled;
   const before = was?.events.length ?? 0, audits = st.audit.length, messages = st.messages.length;
+  // (the importer's consent to customs, as it gave it: only the importer's own acts change it; audit run 2 t3-01)
+  const consented = !!was && (!!was.customs.shared || !!was.customs.shareOnAccept);
+  // (the broker that holds the file: if an act takes the file from it, it keeps the file read-only; audit run 2 t2-03)
+  const held = was?.broker;
+  // (what each broker recorded of a client off Sila, its own record and its licence copy: no other company's act changes
+  // it; audit run 2 t2-02)
+  const records = JSON.stringify([st.mandates.filter((m) => m.record && m.broker !== org).map((m) => [m.id, m.record]), st.papers.filter((x) => x.by && x.by !== org).map((x) => [x.org, x.by, x.doc])]);
   f();
+  if (JSON.stringify([st.mandates.filter((m) => m.record && m.broker !== org).map((m) => [m.id, m.record]), st.papers.filter((x) => x.by && x.by !== org).map((x) => [x.org, x.by, x.doc])]) !== records)
+    problems.push(`${what}: ${nm(org)}'s act changed what another broker recorded of its client`);
   const s = st.shipments.find((x) => x.id === id);
   if (open && (!s || s.cancelled)) leftovers(what);
   if (!s) return; // (deleted: nothing of it is kept)
+  if (consented && !s.cancelled && org !== s.importer && !s.customs.shared && !s.customs.shareOnAccept)
+    problems.push(`${what}: the importer's consent to customs is gone, taken by ${nm(org)}'s act, though only the importer withdraws it`);
+  if (held && s.broker !== held && !s.workedBy?.some((w) => w.broker === held))
+    problems.push(`${what}: ${nm(held)} no longer holds the file and doesn't keep it read-only, though it worked it`);
   const added = s.events.slice(before);
   if (!added.length && st.audit.length === audits && st.messages.length === messages && org !== "sila") problems.push(`${what}: leaves no entry in the file's History or the company's audit`);
   for (const e of added) if (!e.action.en.trim() || !e.action.ar.trim() || !e.actor.en.trim() || !e.actor.ar.trim()) problems.push(`${what}: a History entry without its words or who acted: "${e.action.en}"`);
@@ -3306,8 +3323,8 @@ function moveOnce(): boolean {
     if (how.broker === "waits" && !s.awaitingBroker && invited && !declined.size) { doing(imp, "has the file wait for the brokerage it invited", () => COMMANDS.correctDetails(st, actor(imp), id, { awaiting: invited })); return true; }
     // the brokerage it invited, once registered; else one it appointed before (another, where that one declined)
     const b = s.awaitingBroker && st.orgs[s.awaitingBroker]?.member ? s.awaitingBroker : declined.has("mirqab") ? "bahar" : "mirqab";
-    // (one it appointed already takes the shipment under that appointment, nothing signed: the owner, 7 November)
-    if (st.mandates.some((m) => m.importer === imp && m.broker === b && m.state === "active")) { doing(imp, declined.size ? "asks another broker to take the shipment on" : `gives the shipment to ${nm(b)}, its broker`, () => COMMANDS.chooseBroker(st, actor(imp), id, b, how.share && !s.customs.declined)); return true; }
+    // (one it works with already is signed for this shipment, as a new one is: appointed per shipment, the owner, 1 January)
+    if (st.mandates.some((m) => m.importer === imp && m.broker === b && m.state === "active")) { doing(imp, declined.size ? "asks another broker to take the shipment on" : `gives the shipment to ${nm(b)}, its broker`, () => COMMANDS.appointBroker(st, actor(imp), b, how.share && !s.customs.declined, id)); return true; }
     doing(imp, b === s.awaitingBroker ? "signs the appointment of the brokerage it invited" : `appoints ${nm(b)}`, () => COMMANDS.appointBroker(st, actor(imp), b, how.share && !s.customs.declined, id)); return true;
   }
   // it sends the supplier's invoice back for correction, once it is in
@@ -3946,7 +3963,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "multimodal" && file().multimodal) turned = true;
   if (p === "opened-arrived" || p === "opened-shipped") { askedAtOnce(); turned = !!file().shippedAtOpening; }
   handsOver();
-  if (setup.broker === "signed") COMMANDS.chooseBroker(st, actor("gulf"), id, "mirqab", setup.share);
+  if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
   snapshot(`${nm(by)} opens the file`);
   let guard = 0;

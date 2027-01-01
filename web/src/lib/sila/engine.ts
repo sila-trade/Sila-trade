@@ -13,7 +13,7 @@ import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRo
 import { paperBills } from "./paper-bills";
 export { paperBills };
 import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, OTHER_AGENCY, tariffCopyDay, tariffDay, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
-import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
+import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Paper, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
 import { dayStart, fmtAmount, fmtPrice, halfUnit, kwDay, kwDays, minorUnits, roundTo, validYearsFrom } from "../format";
@@ -1814,7 +1814,7 @@ function oneDocOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, s: S
   if (answer && (!base || answer.at >= base.at)) return answer;
   if (base) return base;
   // a company paper isn't the shipment's: the importer's own, on its account
-  return PAPER_TYPES.includes(type) ? paperOf(st, s.importer, type) : undefined;
+  return PAPER_TYPES.includes(type) ? paperOf(st, s.importer, type, s.broker) : undefined;
 }
 
 /**
@@ -1903,11 +1903,15 @@ export function deliveredAgainstSaid(s: Shipment, st: Pick<State, "docs">, you =
   return msg("engine.deliveredAgainst.5", { named });
 }
 
-/** A company's paper of a kind, as its account holds it now. */
-export function paperOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, org: string, type: DocType): Doc | undefined {
-  const p = st.papers?.find((x) => x.org === org && x.type === type);
+/** A company's paper of a kind, as its account holds it now: its own, as it gave it; for a client off Sila, the copy the file's broker recorded for it (`by`),
+ * never another broker's (audit run 2 t2-02). */
+export function paperOf(st: Pick<State, "docs"> & Partial<Pick<State, "papers">>, org: string, type: DocType, by?: string): Doc | undefined {
+  const p = st.papers?.find((x) => x.org === org && x.type === type && !x.by) ?? (by ? st.papers?.find((x) => x.org === org && x.type === type && x.by === by) : undefined);
   return p ? st.docs[p.doc] : undefined;
 }
+/** A paper a company sees of another's: the company's own, or a broker's record of a client off Sila only by that broker
+ * (each broker's authorization is its own: audit run 2 t2-02). */
+export const paperHeldBy = (p: Pick<Paper, "by">, viewer: string) => !p.by || p.by === viewer;
 
 /** The currency the invoice's values are in: its own, or the file's until it comes. */
 export const invoiceCurrency = (st: Pick<State, "docs">, s: Shipment) => docOf(st, s, "INV")?.currency?.trim().toUpperCase() || s.currency;

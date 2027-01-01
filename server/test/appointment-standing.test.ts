@@ -14,10 +14,9 @@ import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// A broker's appointment is the importer's, signed once: the owner's authorisation for the customs procedures of every
-// shipment it gives that broker (GCC Common Customs Law Arts. 110–111), until either ends it, with no period of Sila's.
-// No appointment per shipment (the owner, 7 November): an importer works with several brokers, each file with whichever
-// it chooses, and each file the broker takes holds a copy of the appointment in force.
+// A broker is appointed per shipment and its authorization ended per shipment (the owner, 1 January; GCC Common Customs
+// Law Arts. 110–111): an importer works with several brokers, each file with whichever it signs for, and each file the
+// broker takes holds its own copy of the appointment, signed for that shipment.
 
 const AT = "2026-10-01T09:00:00.000Z";
 const imp = { org: "gulf", person: "p-fatima" }, broker = { org: "mirqab", person: "p-mona" };
@@ -31,7 +30,7 @@ const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as { cod
 beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
 beforeEach(() => { resetEnv(); setEnv({ now: () => Date.parse(AT) }); st = seed(AT); });
 
-describe("a broker's appointment, signed once for every shipment", () => {
+describe("a broker's appointment, signed for each shipment", () => {
   it("runs until ended: no end date, and an old end date ends nothing", () => {
     const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab")!;
     expect(m.until).toBeUndefined();
@@ -41,7 +40,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(m.state).toBe("active");
   });
 
-  it("a file given to the importer's broker holds its appointment in force once the broker accepts: nothing is signed for the shipment", () => {
+  it("a file given to the importer's broker holds its own authorization once the broker accepts, signed for that shipment", () => {
     const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab")!;
     const a = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
     // the broker accepts the shipment first: until then the file is the importer's
@@ -51,7 +50,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(file(a).broker).toBe("mirqab");
     expect(isOpen(appointment(a))).toBe(false);
     const doc = st.docs[appointment(a).doc!];
-    expect(doc).toMatchObject({ type: "MANDATE", shipment: a, holder: "mirqab", issuer: "gulf", number: m.id, date: m.signed!.at });
+    expect(doc).toMatchObject({ type: "MANDATE", shipment: a, holder: "mirqab", issuer: "gulf", number: m.id, date: file(a).brokerSigned!.at, person: "p-fatima" });
     // the importer's row reads the appointment's own signature, and nothing is left to sign
     expect(checklistRowWords(st, file(a), appointment(a), imp).status?.en).toMatch(/^Signed /);
     // another shipment: its own copy of the same appointment
@@ -69,6 +68,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
     const m = st.mandates.find((x) => x.importer === "gulf" && x.broker === "mirqab")!;
     delete m.signed;
     const a = COMMANDS.createShipment(st, imp, { ...FILE, broker: "mirqab" }) as string;
+    delete file(a).brokerSigned;
     COMMANDS.acceptShipment(st, broker, a);
     const doc = st.docs[appointment(a).doc!];
     expect(doc).toMatchObject({ type: "MANDATE", person: "", date: m.from });
@@ -76,11 +76,11 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(docDetailsWords(st, doc).signedBy).toBeUndefined();
   });
 
-  it("an importer with several brokers gives each file to whichever it chooses, without a signature; one not appointed is appointed first", () => {
+  it("an importer with several brokers signs each file to whichever it chooses", () => {
     const a = COMMANDS.createShipment(st, sahara, FILE) as string;
     const b = COMMANDS.createShipment(st, sahara, FILE) as string;
-    COMMANDS.chooseBroker(st, sahara, a, "mirqab", true);
-    COMMANDS.chooseBroker(st, sahara, b, "bahar", false);
+    COMMANDS.appointBroker(st, sahara, "mirqab", true, a);
+    COMMANDS.appointBroker(st, sahara, "bahar", false, b);
     expect(file(a)).toMatchObject({ awaitingBroker: "mirqab" });
     expect(file(b)).toMatchObject({ awaitingBroker: "bahar" });
     expect(file(a).customs.shareOnAccept).toBe(true);
@@ -91,17 +91,18 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(file(b).broker).toBe("bahar");
     expect(st.docs[appointment(a).doc!].holder).toBe("mirqab");
     expect(st.docs[appointment(b).doc!].holder).toBe("bahar");
-    // a brokerage the importer hasn't appointed isn't chosen: its appointment is signed first
+    // each file's own authorization, by whoever signed it
+    expect(file(a).brokerSigned).toMatchObject({ broker: "mirqab", by: "p-hamad" });
+    expect(file(b).brokerSigned).toMatchObject({ broker: "bahar", by: "p-hamad" });
+    // and only the importer signs
     const c = COMMANDS.createShipment(st, imp, FILE) as string;
-    expect(code(() => COMMANDS.chooseBroker(st, imp, c, "bahar", true))).toBe("not_appointed");
-    // and only the importer chooses
-    expect(code(() => COMMANDS.chooseBroker(st, broker, c, "mirqab", true))).toBe("importer_chooses");
+    expect(code(() => COMMANDS.appointBroker(st, broker, "mirqab", true, c))).toBe("not_importer");
   });
 
   it("the file goes to another of its brokers, with that broker's appointment", () => {
     const a = COMMANDS.createShipment(st, sahara, { ...FILE, broker: "mirqab" }) as string;
     COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, a);
-    COMMANDS.chooseBroker(st, sahara, a, "bahar", false);
+    COMMANDS.appointBroker(st, sahara, "bahar", false, a);
     COMMANDS.acceptShipment(st, { org: "bahar", person: Object.values(st.people).find((p) => p.org === "bahar")!.id }, a);
     expect(file(a).broker).toBe("bahar");
     expect(st.docs[appointment(a).doc!]).toMatchObject({ holder: "bahar", number: st.mandates.find((m) => m.importer === "sahara" && m.broker === "bahar")!.id });
@@ -115,7 +116,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
     // (the file has reached customs: it is sent what it uses as it comes)
     file(a).customs = { ...file(a).customs, shared: true, reachedAt: AT };
     const first = appointment(a).doc!;
-    COMMANDS.chooseBroker(st, sahara, a, "bahar", true);
+    COMMANDS.appointBroker(st, sahara, "bahar", true, a);
     COMMANDS.acceptShipment(st, bahar, a);
     const second = appointment(a).doc!;
     expect(st.docs[second]).toMatchObject({ holder: "bahar", supersedes: first, version: 2 });
@@ -123,7 +124,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(sent).toEqual([second]);
     expect(currentDocs(st, file(a))).not.toContain(first);
     // back to the broker it had before: a new copy of its appointment, the two before it replaced
-    COMMANDS.chooseBroker(st, sahara, a, "mirqab", true);
+    COMMANDS.appointBroker(st, sahara, "mirqab", true, a);
     COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, a);
     const third = appointment(a).doc!;
     expect(third).not.toBe(first);
@@ -135,7 +136,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
     const bahar = { org: "bahar", person: Object.values(st.people).find((p) => p.org === "bahar")!.id };
     const a = COMMANDS.createShipment(st, sahara, { ...FILE, broker: "mirqab" }) as string;
     COMMANDS.acceptShipment(st, { org: "mirqab", person: "p-mona" }, a);
-    COMMANDS.chooseBroker(st, sahara, a, "bahar", false);
+    COMMANDS.appointBroker(st, sahara, "bahar", false, a);
     const n = st.mails.length;
     COMMANDS.acceptShipment(st, bahar, a);
     const told = st.mails.slice(0, st.mails.length - n).filter((m) => m.to === "mirqab");
@@ -143,10 +144,12 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(told.every((m) => m.shipment === a && m.href === "/broker/" && m.kind === "appointment_answered" && /gave the shipment to another broker · /.test(m.subject.en))).toBe(true);
   });
 
-  it("a broker named by the party arranging the clearance that is the importer's broker already is asked at once", () => {
+  it("a broker named by the party arranging the clearance waits for the importer's signature for the shipment, its broker already or not", () => {
     const id = COMMANDS.createShipment(st, imp, { ...FILE, clearance: { as: "forwarder", org: "wafra" } }) as string;
     COMMANDS.nameBroker(st, { org: "wafra", person: "p-bader" }, id, "mirqab");
     expect(file(id)).toMatchObject({ awaitingBroker: "mirqab" });
+    expect(file(id).brokerAskedAt).toBeFalsy();
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
     expect(file(id).brokerAskedAt).toBeTruthy();
     COMMANDS.acceptShipment(st, broker, id);
     expect(file(id).broker).toBe("mirqab");
@@ -182,19 +185,19 @@ describe("a broker's appointment, signed once for every shipment", () => {
     expect(code(() => COMMANDS.createShipment(st, broker, { ...rest, importer: "kap" }))).toBe("client_opens");
     // a client recorded from its authorization signed outside Sila: in force at once, the client off Sila; one on Sila
     // appoints its broker there
-    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", nameAr: "شركة الريان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734",
+    const client = COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading Co.", nameAr: "شركة الريان للتجارة العامة", cr: "CR 561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734",
       authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }) as string;
     expect(st.orgs[client]).toMatchObject({ member: false, profile: "importer", ids: { cr: "561207", importLicence: "IL-2026-561207", customsCode: "118734" } });
     expect(inForce(st, client, "mirqab")).toBe(true);
-    expect(code(() => COMMANDS.recordClient(st, broker, { name: "Gulf Horizon", cr: "412086", licence: "IL-2026-561207", customsCode: "104582", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("client_on_sila");
-    expect(code(() => COMMANDS.recordClient(st, imp, { name: "X", cr: "455121", licence: "IL-2026-561207", customsCode: "118735", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("not_broker");
-    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "IL-2026-561207", customsCode: "118735", authorization: { no: "1", on: "2099-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("bad_authorization");
-    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "", customsCode: "118735", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("bad_licence");
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "Gulf Horizon", cr: "412086", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "104582", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("client_on_sila");
+    expect(code(() => COMMANDS.recordClient(st, imp, { name: "X", cr: "455121", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118735", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("not_broker");
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118735", authorization: { no: "1", on: "2099-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("bad_authorization");
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "", address: "Block 2, Street 21, Shuwaikh", customsCode: "118735", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" }))).toBe("bad_licence");
     // (the copy of its import licence the broker holds, with the day it runs to: the file's checks read it as the client's own)
-    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "IL-1", customsCode: "118735", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }))).toBe("bad_until");
+    expect(code(() => COMMANDS.recordClient(st, broker, { name: "X", cr: "455121", licence: "IL-1", address: "Block 2, Street 21, Shuwaikh", customsCode: "118735", authorization: { no: "1", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }))).toBe("bad_until");
     expect(st.papers.find((p) => p.org === client && p.type === "IL")).toMatchObject({ number: "IL-2026-561207", validUntil: "2027-12-31" });
     // recorded again, the same company by its registration: one client
-    expect(COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading", cr: "561207", licence: "IL-2026-561207", customsCode: "118734", authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" })).toBe(client);
+    expect(COMMANDS.recordClient(st, broker, { name: "Al-Rayyan General Trading", cr: "561207", licence: "IL-2026-561207", address: "Block 2, Street 21, Shuwaikh", customsCode: "118734", authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } }, { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" })).toBe(client);
     // the broker opens the file: it is the file's broker, and the file holds the client's authorization as its appointment
     const id = COMMANDS.createShipment(st, broker, { ...rest, importer: client }) as string;
     expect(file(id)).toMatchObject({ importer: client, broker: "mirqab", createdBy: "mirqab" });
@@ -225,7 +228,7 @@ describe("a broker's appointment, signed once for every shipment", () => {
 });
 
 // What each party reads of the standing appointment, as the by-hand runs of 8 November read it on Test (findings Y1-a,
-// Y1-c, Y1-f, Y3-a, Y3-d, Y3-e, Y4-a, Y4-e): nothing tells an importer to sign for a broker it appointed already, and
+// Y1-c, Y1-f, Y3-a, Y3-d, Y3-e, Y4-a, Y4-e), brought to the owner's rule of 1 January (each shipment signed for), and
 // a broker only asked hears of the shipment once, in its conversation.
 describe("the words around a standing appointment (the runs of 8 November)", () => {
   const mailsTo = (org: string) => st.mails.filter((m) => m.to === org);
@@ -253,19 +256,17 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
     expect(told.map((m) => m.kind)).not.toContain("broker_named");
   });
 
-  it("the arranger reads that a broker the importer appointed takes the shipment at once, and a reason typed with its stop ends once (Y3-d, Y3-e)", () => {
+  it("the arranger reads that the importer signs for each shipment, and a reason typed with its stop ends once (Y3-d, Y3-e)", () => {
     const id = COMMANDS.createShipment(st, imp, { ...FILE, clearance: { as: "forwarder", org: "wafra" } }) as string;
     const asked = planOf("wafra", "p-bader", id);
-    expect(asked.body).not.toMatch(/signs its appointment/);
-    expect(asked.body).toMatch(/appointed already takes the shipment once it accepts/);
+    expect(asked.body).toMatch(/the importer signs its authorization for this shipment, and it takes the shipment once it accepts/);
     COMMANDS.nameBroker(st, { org: "wafra", person: "p-bader" }, id, "mirqab");
+    COMMANDS.appointBroker(st, imp, "mirqab", true, id);
     COMMANDS.declineShipment(st, broker, id, "No capacity that week.");
     const after = planOf("wafra", "p-bader", id);
     expect(after.body).toMatch(/^"No capacity that week\." Name another brokerage\./);
     const notice = st.notices.find((n) => n.org === "gulf" && /declined shipment/.test(n.title.en))!;
     expect(notice.body.en).toMatch(/Its reason: No capacity that week\.$/);
-    // the importer, waiting on the arranger: nothing said of signing for a broker it appointed
-    expect(planOf("gulf", "p-fatima", id).body).not.toMatch(/you sign its appointment for this shipment/);
   });
 
   it("a seller left the clearance under DDP hears of it with its order, in one e-mail (Y4-a)", () => {
@@ -279,22 +280,19 @@ describe("the words around a standing appointment (the runs of 8 November)", () 
     expect(`${sent[0].body?.en ?? ""} ${sent[0].lines?.map((l) => l.en).join(" ") ?? ""}`).toMatch(/You arrange the customs clearance too/);
   });
 
-  it("the screens say what a standing appointment covers, never that it is signed per shipment (Y1-a, Y1-c, Y3-a)", () => {
+  it("the screens say a broker is signed for each shipment, never that one signature covers every shipment (t2-06)", () => {
     const src = (f: string) => fs.readFileSync(path.join(import.meta.dirname, "../../web/src/components/sila", f), "utf8");
     // (the screens' words are in the core's word modules since the owner's plan, step 2: read them all together)
     const lib = path.join(import.meta.dirname, "../../web/src/lib/sila");
     const words = fs.readdirSync(lib).filter((f) => /-ui\.ts$|^ui-words\.ts$/.test(f)).map((f) => fs.readFileSync(path.join(lib, f), "utf8")).join("\n");
     const form = src("new-shipment.tsx");
-    expect(words).not.toMatch(/Covered by your appointment of them/);
-    expect(words).not.toMatch(/Your broker: you sign (their|its) appointment as you open the file/);
-    // (the partners page said it too, until the run of 10 November: D374)
-    expect(words).not.toMatch(/appointment for each shipment/);
-    expect(APPOINTMENT.coveredNote.en).toMatch(/^Your broker: your appointment covers this shipment, nothing to sign/);
+    expect(words).not.toMatch(/Covered by your appointment of|covers this shipment, nothing to sign|Every shipment you give it/);
+    expect(APPOINTMENT.coveredNote.en).toMatch(/^Your broker: sign its authorization for this shipment/);
     expect(form).toMatch(/APPOINTMENT\.coveredNote/);
     // (a section's "Nothing more for these goods" only where it lists nothing, not even a document good to add: D383)
     expect(form).toMatch(/sec\.empty && !extras\.length \?/);
     // (one wording for what it covers, on every screen that shows or signs one; a company is "it": D494)
-    expect(APPOINTMENT.everyShipment.en).toBe("Every shipment you give it, until either of you ends the appointment");
+    expect(APPOINTMENT.everyShipment.en).toBe("The shipments below, each signed for and ended on its own file");
     // (every appointment signed, from the new-file form, a file or the partners page, is stated by the one statement the
     // server builds: statement.ts appointment; no screen states one of its own: audit 228 KSEC-02)
     expect(fs.readFileSync(path.join(lib, "statement.ts"), "utf8")).toMatch(/line\(APPOINTMENT\.covers, APPOINTMENT\.everyShipment\)/);
