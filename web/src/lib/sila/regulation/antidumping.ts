@@ -144,7 +144,8 @@ export const ANTI_DUMPING: AntiDumping[] = [
     // (Kuwait's tariff splits 8507.10 by capacity: each line of 35 to 115 Ah carries it; its "Other" line gives no
     // capacity, and carries it with the limit said; audit run 2, t6-03)
     hs: ["85071000"],
-    within: { ampere: [35, 115] },
+    // (a capacity in amperes, "سعة 43 إلى 44 أمبير", within 35 to 115 Ah)
+    within: { range: [35, 115], reads: "سعة\\s*(\\d+(?:\\.\\d+)?)\\s*(?:(?:إلى|الى|-)\\s*(\\d+(?:\\.\\d+)?)\\s*)?أمبير" },
     only: b("35 to 115 Ah only, not on AGM or EFB batteries", "سعة 35 إلى 115 أمبير فقط، ولا يشمل بطاريات AGM وEFB"),
     from: "2023-10-15", until: "2027-06-24",
     origins: {

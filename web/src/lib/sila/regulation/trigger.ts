@@ -8,27 +8,37 @@ import { onList } from "./lists";
  * list (audit run 2, t6-03: a measure entered line by line missed the coated line ending 0004).
  */
 export type Within =
-  /** a line whose Arabic says one of these words carries the goods; one that says one of `not` (the same word denied,
-   * "غير مطلية") does not */
+  /** a line whose Arabic says one of these words carries the goods; one that says one of `not` does not. A phrase of
+   * either list counts where the text says it whole: a word inside a longer phrase listed is that phrase's ("coated" of
+   * a text that says "not coated" counts as "not coated" where that is listed) */
   | { says: string[]; not: string[] }
-  /** a line whose Arabic gives a capacity in amperes ("سعة 43 إلى 44 أمبير") carries the goods where it is within these,
-   * both included */
-  | { ampere: [number, number] };
+  /** a line whose Arabic gives a quantity by `reads` (a pattern whose groups are the quantity and an upper one where it
+   * gives a range; a text, as a file's state carries it) carries the goods where that is within `range`, both included */
+  | { range: [number, number]; reads: string };
 
 /** What a line's own words say of a text's goods: true, they are those goods; false, other goods; undefined, its words
  * don't tell (an "other" line): the text's own limit then goes with what it brings in. */
 export function fits(w: Within, ar: string): boolean | undefined {
   const text = ar.replace(/\s+/g, " ");
-  if ("ampere" in w) {
-    const m = /سعة\s*(\d+(?:\.\d+)?)\s*(?:(?:إلى|الى|-)\s*(\d+(?:\.\d+)?)\s*)?أمبير/.exec(text);
+  if ("range" in w) {
+    const m = new RegExp(w.reads).exec(text);
     if (!m) return undefined;
     const lo = Number(m[1]), hi = Number(m[2] ?? m[1]);
-    return lo >= w.ampere[0] && hi <= w.ampere[1] ? true : hi < w.ampere[0] || lo > w.ampere[1] ? false : undefined;
+    return lo >= w.range[0] && hi <= w.range[1] ? true : hi < w.range[0] || lo > w.range[1] ? false : undefined;
   }
-  // (a word counts where the text says it, not where it negates it: "مطلية" is not said by "غير مطلية")
-  const word = (x: string) => new RegExp(`(?<![\u0621-\u064A])(?<!غير )${x}(?![\u0621-\u064A])`).test(text);
-  if (w.not.some(word)) return false;
-  return w.says.some(word) ? true : undefined;
+  // every phrase where the text says it as a whole word or words, the longest first: a shorter one inside a longer one's
+  // place isn't said on its own
+  const taken: [number, number][] = [], said = new Set<string>();
+  for (const x of [...w.says, ...w.not].sort((p, q) => q.length - p.length)) {
+    for (const m of text.matchAll(new RegExp(`(?<![\\u0621-\\u064A])${x}(?![\\u0621-\\u064A])`, "g"))) {
+      const at = m.index, end = at + x.length;
+      if (taken.some(([a, b]) => at < b && end > a)) continue;
+      taken.push([at, end]);
+      said.add(x);
+    }
+  }
+  if (w.not.some((x) => said.has(x))) return false;
+  return w.says.some((x) => said.has(x)) ? true : undefined;
 }
 
 /**
