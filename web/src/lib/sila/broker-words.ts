@@ -9,6 +9,7 @@ import { sentBack } from "./rows";
 import { openFor } from "./policy";
 import { heldFromBroker } from "./view";
 import { catalogued } from "./catalogued";
+import { clock } from "./env";
 
 // What the broker's declaration sheet says (broker/declaration/page.tsx): where the declaration stands and who acts next,
 // what holds it, and the filing package, as functions of the file and of who reads it (the owner, 5 November: every
@@ -104,7 +105,7 @@ export const preparedApprovedWords = (prepared: number, approved: number): Bi =>
 
 // The brokerage's desk (app/broker): its client files, and each file's next step on the card.
 /** The broker's next step on a file, in plain words (shown on the desk cards). */
-export function brokerNextStep(s: Shipment, st: State, me: string, now = Date.now()): { text: Bi; tone: "neutral" | "warn" | "bad" | "ok" | "mark" } {
+export function brokerNextStep(s: Shipment, st: State, me: string, now = clock()): { text: Bi; tone: "neutral" | "warn" | "bad" | "ok" | "mark" } {
   const k = stage(s);
   const d = declarationOf(s);
   if (k === "declared") return releaseOf(s) ? { text: catalogued("lead.planOf.476"), tone: "ok" }
@@ -151,7 +152,7 @@ const RANK = { problems: 0, held: 0, ready: 2, collecting: 3, declared: 4, cance
 export type Client = { id: string; files: Shipment[]; open: Shipment[]; urgent: boolean; mandate?: Mandate };
 
 /** Every client of this brokerage: anyone who appointed it, or has a file with it. Those that need the broker first. */
-export function clientsOf(me: Pick<Me, "st" | "org">, now = Date.now()): Client[] {
+export function clientsOf(me: Pick<Me, "st" | "org">, now = clock()): Client[] {
   const st = me.st;
   const files = brokerFiles(st, me.org.id);
   const owes = (s: Shipment) => owedNow([s], me.org.id, now).length > 0;

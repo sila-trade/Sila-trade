@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import type { State } from "@core/types";
-import { resetEnv } from "@core/env";
+import { clock, resetEnv } from "@core/env";
 import { cifUplift, signalsOf, valueReview } from "@core/signals";
 import { setRates } from "@core/tariff";
 import { valuationOf, yearsSaid } from "@core/valuation";
@@ -28,20 +28,23 @@ let limit = Infinity;
 // how the stand-in answers the data requests: Comtrade's figures, an error, or no rows
 let mode: "ok" | "503" | "empty" = "ok";
 const row = (period: number, cif: number, netWgt: number, more: object = {}) => ({ period: String(period), partnerCode: 156, partner2Code: 0, cmdCode: "940542", customsCode: "C00", motCode: 0, qtyUnitCode: 8, qty: netWgt, netWgt, cifvalue: cif, primaryValue: cif, isNetWgtEstimated: false, isQtyEstimated: false, ...more });
+// (the stand-in's figures are for the three years before the one the refresh runs in, by Sila's clock, as Comtrade's
+// are: the years a price comes from follow the day the test runs, never one calendar year)
+const Y = new Date(clock()).getUTCFullYear();
 const COMTRADE: Record<string, object[]> = {
-  "2025-156-940542": [row(2025, 14227058.225, 2230861.34)],
+  [`${Y - 1}-156-940542`]: [row(Y - 1, 14227058.225, 2230861.34)],
   // a year Kuwait's weight is estimated: left out
-  "2024-156-940542": [row(2024, 11852800, 353501.336, { isNetWgtEstimated: true, isQtyEstimated: true })],
-  "2023-156-940542": [row(2023, 11940023.873, 1909466.2)],
+  [`${Y - 2}-156-940542`]: [row(Y - 2, 11852800, 353501.336, { isNetWgtEstimated: true, isQtyEstimated: true })],
+  [`${Y - 3}-156-940542`]: [row(Y - 3, 11940023.873, 1909466.2)],
   // refrigerators from Türkiye, counted in items
-  "2025-792-841821": [{ ...row(2025, 3000000, 600000), partnerCode: 792, cmdCode: "841821", qtyUnitCode: 5, qty: 9000 }],
-  "2024-792-841821": [{ ...row(2024, 2600000, 560000), partnerCode: 792, cmdCode: "841821", qtyUnitCode: 5, qty: 8200 }],
+  [`${Y - 1}-792-841821`]: [{ ...row(Y - 1, 3000000, 600000), partnerCode: 792, cmdCode: "841821", qtyUnitCode: 5, qty: 9000 }],
+  [`${Y - 2}-792-841821`]: [{ ...row(Y - 2, 2600000, 560000), partnerCode: 792, cmdCode: "841821", qtyUnitCode: 5, qty: 8200 }],
   // cotton yarn from the world as Kuwait reported it: samples, 2.2 kg worth USD 392 (its 140 kg contradicting the weight),
   // and 3.9 kg worth USD 651 (run C14)
-  "2025-0-520512": [{ ...row(2025, 391.612, 2.2), partnerCode: 0, cmdCode: "520512", qty: 140.159 }],
-  "2023-0-520512": [{ ...row(2023, 651.103, 3.9), partnerCode: 0, cmdCode: "520512" }],
+  [`${Y - 1}-0-520512`]: [{ ...row(Y - 1, 391.612, 2.2), partnerCode: 0, cmdCode: "520512", qty: 140.159 }],
+  [`${Y - 3}-0-520512`]: [{ ...row(Y - 3, 651.103, 3.9), partnerCode: 0, cmdCode: "520512" }],
   // a commercial year whose quantity in kilograms contradicts its weight: no price by the kilo from it
-  "2025-0-520522": [{ ...row(2025, 250000, 1000), partnerCode: 0, cmdCode: "520522", qty: 90000 }],
+  [`${Y - 1}-0-520522`]: [{ ...row(Y - 1, 250000, 1000), partnerCode: 0, cmdCode: "520522", qty: 90000 }],
 };
 const stand: Getter = async (url) => {
   asked.push(url);
@@ -81,21 +84,21 @@ afterAll(async () => { await close(); });
 
 describe("valuation benchmarks from UN Comtrade", () => {
   it("per kilo, from the years Kuwait reported its weights, the lower of the two most recent", async () => {
-    // (2024's weight is estimated: the years used are 2023 and 2025, not a span)
-    expect(await fetchBenchmark(ctx, "940542", "CN", 2026)).toEqual({ usdKg: 6.25, years: "2023, 2025" });
-    expect(yearsSaid("2023, 2025")).toEqual({ en: "2023 and 2025", ar: "2023 و2025" });
-    expect(yearsSaid("2024–2025")).toEqual({ en: "2024–2025", ar: "2024–2025" });
+    // (the middle year's weight is estimated: the years used are the first and the last, not a span)
+    expect(await fetchBenchmark(ctx, "940542", "CN", Y)).toEqual({ usdKg: 6.25, years: `${Y - 3}, ${Y - 1}` });
+    expect(yearsSaid(`${Y - 3}, ${Y - 1}`)).toEqual({ en: `${Y - 3} and ${Y - 1}`, ar: `${Y - 3} و${Y - 1}` });
+    expect(yearsSaid(`${Y - 2}–${Y - 1}`)).toEqual({ en: `${Y - 2}–${Y - 1}`, ar: `${Y - 2}–${Y - 1}` });
     expect(asked.filter((u) => u.includes("cmdCode=940542"))).toHaveLength(3);
     // and per item where Kuwait counts them
-    expect(await fetchBenchmark(ctx, "841821", "TR", 2026)).toEqual({ usdKg: 4.64, usdUnit: 317.07, unit: "item", years: "2024–2025" });
+    expect(await fetchBenchmark(ctx, "841821", "TR", Y)).toEqual({ usdKg: 4.64, usdUnit: 317.07, unit: "item", years: `${Y - 2}–${Y - 1}` });
     // nothing for a product Kuwait didn't import from there, or a country Comtrade doesn't list
-    expect(await fetchBenchmark(ctx, "010121", "CN", 2026)).toBeNull();
-    expect(await fetchBenchmark(ctx, "940542", "ZZ", 2026)).toBeNull();
+    expect(await fetchBenchmark(ctx, "010121", "CN", Y)).toBeNull();
+    expect(await fetchBenchmark(ctx, "940542", "ZZ", Y)).toBeNull();
   });
 
   it("only from a commercial quantity, with a weight its own quantity doesn't contradict: never samples (run C14)", async () => {
-    expect(await fetchBenchmark(ctx, "520512", "WLD", 2026)).toBeNull();
-    expect(await fetchBenchmark(ctx, "520522", "WLD", 2026)).toBeNull();
+    expect(await fetchBenchmark(ctx, "520512", "WLD", Y)).toBeNull();
+    expect(await fetchBenchmark(ctx, "520522", "WLD", Y)).toBeNull();
   });
 
   it("is fetched for the products and origins on files, kept, and shown with the files in view", async () => {
@@ -129,8 +132,8 @@ describe("valuation benchmarks from UN Comtrade", () => {
     expect(valuationOf(on!.l, on!.s, st.benchmarks)).toMatchObject({ per: { en: "a kilo" }, years: expect.stringMatching(/^20\d\d/) });
     expect(Object.keys(await benchmarksFor(pool, ["940542-CN", "999999-CN"]))).toEqual(["940542-CN"]);
     // no price from the line's own country: Kuwait's imports of the product from every country
-    expect(valuationOf({ ...on!.l, origin: "VN" }, on!.s, { "940542-WLD": { usdKg: 5, years: "2024–2025" } })).toMatchObject({ world: true });
-    expect(valuationOf(on!.l, on!.s, { ...st.benchmarks, "940542-WLD": { usdKg: 5, years: "2024–2025" } })).toMatchObject({ world: false });
+    expect(valuationOf({ ...on!.l, origin: "VN" }, on!.s, { "940542-WLD": { usdKg: 5, years: `${Y - 2}–${Y - 1}` } })).toMatchObject({ world: true });
+    expect(valuationOf(on!.l, on!.s, { ...st.benchmarks, "940542-WLD": { usdKg: 5, years: `${Y - 2}–${Y - 1}` } })).toMatchObject({ world: false });
   });
 
   it("a line priced far under it raises the duty-at-stake signal on customs' screen, from the benchmark the server holds", async () => {
@@ -220,7 +223,7 @@ describe("the import prices kept current", () => {
     await fill(); await monthOld("940542-CN");
     mode = "503";
     expect(await refreshBenchmarks(pool, ctx, quiet)).toEqual({ fetched: 0, none: 0, failed: 1 });
-    expect(await row("940542-CN")).toMatchObject({ usd_kg: 6.25, years: "2023, 2025", error: expect.stringMatching(/503/), failures: 1, failed_since: expect.any(String) });
+    expect(await row("940542-CN")).toMatchObject({ usd_kg: 6.25, years: `${Y - 3}, ${Y - 1}`, error: expect.stringMatching(/503/), failures: 1, failed_since: expect.any(String) });
     // customs still compares with it
     expect((await projection(pool, customs)).benchmarks?.["940542-CN"]).toMatchObject({ usdKg: 6.25 });
     // not again within the run's ten minutes; at the next run, and then less often, at most a day apart
@@ -235,7 +238,7 @@ describe("the import prices kept current", () => {
     await fill(); await monthOld("940542-CN");
     mode = "empty";
     expect(await refreshBenchmarks(pool, ctx, quiet)).toEqual({ fetched: 0, none: 0, failed: 1 });
-    expect(await row("940542-CN")).toMatchObject({ usd_kg: 6.25, error: expect.stringMatching(/no figures for 2023, 2025/) });
+    expect(await row("940542-CN")).toMatchObject({ usd_kg: 6.25, error: expect.stringMatching(new RegExp(`no figures for ${Y - 3}, ${Y - 1}`)) });
     // Kuwait's imports of the product from every country: the stand-in never had a price for them
     expect(await row("940542-WLD")).toMatchObject({ usd_kg: null, error: null, fetched_at: expect.any(String) });
     const st = await projection(pool, customs);

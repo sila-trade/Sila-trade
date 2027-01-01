@@ -11,6 +11,7 @@ import { lookalikeWords } from "./review-words";
 import { alertsOf, kybByHand, kybKeysOf, KYB_NAME, screenedOn, usListsOnly } from "./kyb";
 import type { DocType, Org, SanctionMatch, Severity, State, Verification } from "./types";
 import { catalogued } from "./catalogued";
+import { clock } from "./env";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
 
@@ -95,7 +96,7 @@ export const reviewed = (st: Pick<State, "orgs">, v: Verification) => {
 export const supplierApplication = (st: Pick<State, "orgs">, v: Verification) => !v.person && !!st.orgs[v.org]?.kyb;
 
 /** Every line of an application's checks: a Kuwaiti company's registration or a foreign supplier's checklist. */
-export function reviewOf(st: State, v: Verification, today = new Date().toISOString()): ReviewCheck[] {
+export function reviewOf(st: State, v: Verification, today = new Date(clock()).toISOString()): ReviewCheck[] {
   const o = st.orgs[v.org];
   if (!o || v.person) return [];
   if (o.kyb) return supplierLines(st, o, Date.parse(today), v);

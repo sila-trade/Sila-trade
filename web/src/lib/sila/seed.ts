@@ -9,7 +9,7 @@ import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
 import { addDays, addEvent, blDraft, buildChecklist, hash, isOpen, readDocument, recheck, ruleDueAt } from "./engine";
 import { keptRatesNow, recordOutcome } from "./actions";
-import { deskActs, withEnv } from "./env";
+import { clock, deskActs, withEnv } from "./env";
 import { fileTitle } from "./titles";
 import type { DocType, Doc, KybAlert, KybCheck, KybKey, Line, Mandate, Org, Payment, Person, Shipment, State } from "./types";
 import { throughBanks } from "./types";
@@ -286,7 +286,7 @@ const KYB: Record<string, KybDef> = {
 const signer = (org: string) => PEOPLE.find((p) => p.org === org && p.admin)?.id ?? PEOPLE.find((p) => p.org === org)!.id;
 
 /** The test world, built as it happened, agencies on Sila included (its history is from before the MVP took them out). */
-export function seed(nowIso = new Date().toISOString()): State {
+export function seed(nowIso = new Date(clock()).toISOString()): State {
   return withEnv({ agencies: true }, () => seedWorld(nowIso));
 }
 function seedWorld(nowIso: string): State {

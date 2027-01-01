@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import type { Benchmark, BenchmarkStates } from "@core/valuation";
 import type { Q } from "../db/q";
 import { get as httpGet, type Getter } from "../lib/get";
+import { clock } from "@core/env";
 
 // Valuation benchmarks (research/22 §valuation): what Kuwait paid per kilo, and per item or square metre where it
 // counts them, for each product (HS 6) from each country and from all countries together, from UN Comtrade's public
@@ -57,7 +58,7 @@ type Row = { period: string; qtyUnitCode: number; qty: number; netWgt: number; c
  * the two most recent years for each measure. Any answer but Comtrade's figures (an error, a refusal) fails the fetch:
  * a year is skipped only when Comtrade answers that it has nothing for it.
  */
-export async function fetchBenchmark(ctx: BenchmarkCtx, hs6: string, origin: string, thisYear = new Date().getUTCFullYear()): Promise<Benchmark | null> {
+export async function fetchBenchmark(ctx: BenchmarkCtx, hs6: string, origin: string, thisYear = new Date(clock()).getUTCFullYear()): Promise<Benchmark | null> {
   // `WLD`: from every country (Comtrade's partner 0, the world)
   const partner = origin === WORLD ? 0 : (await partnerCodes(ctx)).get(origin);
   if (partner === undefined) return null;
@@ -124,7 +125,7 @@ export async function benchmarksWaiting(pool: Pool): Promise<string[]> {
  * an answer with no figures for a year that price was built from (Comtrade revises a year's figures, it doesn't remove
  * them): only a product Comtrade has never priced, or whose years have passed out of the three it is read for, has none.
  */
-export async function refreshBenchmarks(pool: Pool, ctx: BenchmarkCtx, log: Log, now = Date.now()): Promise<{ fetched: number; none: number; failed: number }> {
+export async function refreshBenchmarks(pool: Pool, ctx: BenchmarkCtx, log: Log, now = clock()): Promise<{ fetched: number; none: number; failed: number }> {
   const want = await pairsInUse(pool);
   if (!want.length) return { fetched: 0, none: 0, failed: 0 };
   const have = new Map((await pool.query<{ key: string; fetched_at: string | null; checked_at: string; error: string | null; failures: number; usd_kg: number | null; years: string | null }>(

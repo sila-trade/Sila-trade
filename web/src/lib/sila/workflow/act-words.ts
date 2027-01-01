@@ -34,6 +34,7 @@ import { releaseByCustoms, isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, de
 import { atCustoms, canClose, onImporterSide } from "../policy";
 import { CUSTOMS } from "../gov";
 import { catalogued } from "../catalogued";
+import { clock } from "../env";
 
 /**
  * The words of the act table (docs/build/PROCESS-MODEL.md, step 3): a party's lead and the file's step list, drawn from
@@ -1002,7 +1003,7 @@ const WAIT_BODY: Record<string, (st: St, s: Shipment, org: string, now: number, 
   // (none given, the bank acts on the one its collection instruction gave: what it recorded, and what the seller may still
   // tell it; URC 522 Art. 26(c)(iii))
   "unpaid.act": (st, s, org) => { const x = org === s.exporter ? setAtBank(st, s) : undefined, ins = x ? unpaidInstruction(x) : undefined; if (!x) return undefined;
-    if (!ins) return ACT_BODY["unpaid.instruct"]?.(st, s, Date.now()) as Msg | undefined;
+    if (!ins) return ACT_BODY["unpaid.instruct"]?.(st, s, clock()) as Msg | undefined;
     return msg("plan.unpaid.instructed", { day: { date: ins.at }, what: { msg: instructionSaid(st, s, x, ins) } }); },
 };
 
