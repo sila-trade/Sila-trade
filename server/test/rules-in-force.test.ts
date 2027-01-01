@@ -67,9 +67,9 @@ describe("the rules in force (the Kuwait sources review)", () => {
     // the annex's cooperating companies, written with "Limited" where the instruction writes "Ltd"
     expect(antiDumping("691010000000", "IN", ["SOMANY CERAMICS LTD"], day)).toMatchObject({ rate: 36.2 });
     expect(antiDumping("691010000000", "IN", [], day)).toMatchObject({ rate: 83.4 });
-    // coated aluminium sheet only: the uncoated line under the same code carries none
-    expect(antiDumping("760612300002", "CN", [], day)).toMatchObject({ rate: 20 });
-    expect(antiDumping("760612300001", "CN", [], day)).toBeUndefined();
+    // coated aluminium sheet under 16/2025; the uncoated, untreated line under the same code under 69/2021 (Gazette 32)
+    expect(antiDumping("760612300002", "CN", [], day)).toMatchObject({ law: "kgac-instr-16-2025", rate: 20 });
+    expect(antiDumping("760612300001", "CN", [], day)).toMatchObject({ law: "kgac-instr-69-2021", rate: 33 });
     // another origin, or before the measure applies
     expect(antiDumping("691010000000", "TR", [], day)).toBeUndefined();
     expect(antiDumping("691010000000", "CN", [], "2025-07-07")).toBeUndefined();
@@ -97,13 +97,14 @@ describe("the rules in force (the Kuwait sources review)", () => {
 
   it("the three measures from the full set fetched in Kuwait: batteries from Korea, cement and tiles, lead-acid batteries (K15)", () => {
     const day = "2026-10-01";
-    // car batteries of 35 to 115 Ah from Korea: Kuwait's lines for those capacities, not "Other"; Hankook & Company its 21%,
+    // car batteries of 35 to 115 Ah from Korea: Kuwait's lines for those capacities, and its "Other" line, which gives no
+    // capacity, with the limit said (audit run 2, t6-03); Hankook & Company its 21%,
     // and Atlas BX, its former name, the others' 25% (Circular 32/2021; Instruction 41/2023's table names Hankook alone)
     expect(antiDumping("850710000007", "KR", ["Hankook & Company Co., Ltd"], day)).toMatchObject({ law: "kgac-instr-41-2023", rate: 21 });
     expect(antiDumping("850710000007", "KR", ["Atlas BX Co., Ltd."], day)).toMatchObject({ law: "kgac-instr-41-2023", rate: 25 });
     expect(antiDumping("850710000014", "KR", ["Hyundai Sungwoo Solite Co., Ltd"], day)).toMatchObject({ rate: 12 });
-    expect(antiDumping("850710000002", "KR", [], day)).toMatchObject({ rate: 25, only: { en: "not on AGM or EFB batteries" } });
-    expect(antiDumping("850710009999", "KR", [], day)).toBeUndefined();
+    expect(antiDumping("850710000002", "KR", [], day)).toMatchObject({ rate: 25, only: { en: "35 to 115 Ah only, not on AGM or EFB batteries" } });
+    expect(antiDumping("850710009999", "KR", [], day)).toMatchObject({ law: "kgac-instr-41-2023", rate: 25 });
     expect(antiDumping("850710000007", "KR", [], "2027-06-25")).toBeUndefined();
     // cement from Iran: Instruction 22/2025's rate while the expiry review ran, then the continued measure's reduced
     // margin from 28 May 2026 (GCC-TSAIP Gazette 56); tiles from China and India but mosaic cubes
@@ -123,8 +124,8 @@ describe("the rules in force (the Kuwait sources review)", () => {
     expect(antiDumping("850710000007", "MY", [], day)).toMatchObject({ rate: 77, annex: undefined });
     expect(antiDumping("850710000007", "CN", [], "2026-01-12")).toBeUndefined();
     // in words: the annex's rate and what the code can't tell are said with the duty
-    expect(antiDumpingSaid(antiDumping("690723000000", "IN", [], day)!).en).toBe("Anti-dumping duty: 106% of the CIF value on top of the duty, the rate for producers the instruction doesn't name; 41.2% for the cooperating companies its annex lists (Customs Instruction 22/2025)");
-    expect(antiDumpingSaid(antiDumping("850710000005", "KR", ["Sebang Global Battery Co Ltd"], day)!).en).toBe("Anti-dumping duty: 19% of the CIF value on top of the duty, the rate for Sebang Global Battery Co., Ltd, not on AGM or EFB batteries (Customs Instruction 41/2023)");
+    expect(antiDumpingSaid(antiDumping("690723000000", "IN", [], day)!).en).toBe("Anti-dumping duty: 106% of the CIF value on top of the duty, the rate for all the others: no document on the file names the producer, and a named producer's own rate applies only once one does, usually the certificate of origin; 41.2% for the cooperating companies its annex lists (Customs Instruction 22/2025)");
+    expect(antiDumpingSaid(antiDumping("850710000005", "KR", ["Sebang Global Battery Co Ltd"], day)!).en).toBe("Anti-dumping duty: 19% of the CIF value on top of the duty, the rate for Sebang Global Battery Co., Ltd, 35 to 115 Ah only, not on AGM or EFB batteries (Customs Instruction 41/2023)");
   });
 
   it("the nicotine cartridges and liquids whose 100% customs postponed are estimated at 5%, saying so; the e-cigarettes that came later are not among them (K14)", () => {
@@ -145,10 +146,10 @@ describe("the rules in force (the Kuwait sources review)", () => {
   it("customs sees the anti-dumping duty on the goods from the file's codes and origin, before any document; its amount once the invoice gives the value (the owner, 30 October)", () => {
     const id = open(["691010000000"]);
     const sig = () => signalsOf(st, file(id)).find((x) => x.key === "antidumping-691010000000");
-    // from the file as it opens: the rate for the producers the instruction doesn't name, the exporter not being one
+    // from the file as it opens: the rate for all the others, no document naming the producer yet
     expect(sig()).toMatchObject({ level: "medium", why: { en: "Because a GCC anti-dumping duty in force covers these goods from this origin" } });
     expect(sig()!.stake).toBeUndefined();
-    expect(sig()!.text.en).toMatch(/: anti-dumping duty: 51% of the CIF value on top of the duty, the rate for producers the instruction doesn't name \(.+\)$/);
+    expect(sig()!.text.en).toMatch(/: anti-dumping duty: 51% of the CIF value on top of the duty, the rate for all the others: no document on the file names the producer, .+ \(.+\)$/);
     expect(sig()!.more!.en).toMatch(/^Ceramic sinks, .+, from 8 Jul 2025 to 7 Jul 2030$/);
     // with the invoice, its amount: 51% of 1,000, beside the tariff's 5% on the same value
     invoice(id, "691010000000", "CN", 1000);
@@ -158,7 +159,7 @@ describe("the rules in force (the Kuwait sources review)", () => {
     expect(signalsOf(st, file(open(["940542000000"]))).some((x) => x.key.startsWith("antidumping-"))).toBe(false);
     // tiles from China: the instruction's two measures, each signalled with its own goods; with no end, until the review
     const tiles = signalsOf(st, file(open(["690721000000"]))).find((x) => x.key === "antidumping-690721000000")!;
-    expect(tiles.text.en).toMatch(/: anti-dumping duty: 76% of the CIF value on top of the duty, the rate for producers the instruction doesn't name; 23\.5% for the cooperating companies its annex lists \(Customs Instruction 22\/2025\)$/);
+    expect(tiles.text.en).toMatch(/: anti-dumping duty: 76% of the CIF value on top of the duty, the rate for all the others: no document on the file names the producer, .+; 23\.5% for the cooperating companies its annex lists \(Customs Instruction 22\/2025\)$/);
     expect(tiles.more!.en).toMatch(/^Ceramic and porcelain flags, paving and wall tiles, from 8 May 2025 until the GCC's expiry review of it ends$/);
   });
 

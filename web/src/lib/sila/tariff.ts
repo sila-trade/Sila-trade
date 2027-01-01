@@ -7,7 +7,7 @@ import { agreementOf } from "./agreements";
 import { CORE } from "./tariff-core";
 import { fabricating } from "./env";
 import { authorityOf, BODY, BODY_BY_KGAC, type BodyId, bodyName, bodyShort, INSTRUMENT } from "./law";
-import { antiDumping } from "./regulation/antidumping";
+import { antiDumping, readLineWords } from "./regulation/antidumping";
 import type { Line, Shipment } from "./types";
 import { latinDigits } from "./paper-number";
 
@@ -179,6 +179,8 @@ export function lineOf(hs: string): KwLine | undefined {
   }
   return undefined;
 }
+// (a measure that words its goods within the codes it names reads each line's own Arabic: regulation/antidumping.ts covers)
+readLineWords((hs) => lineOf(hs)?.desc.ar);
 
 /**
  * Every goods line found in the tariff, or undefined when any of them isn't (a short code, a typo, or the tariff
@@ -951,7 +953,7 @@ function nameOf(kw: KwLine[], whole = false): Bi {
   };
   // an Arabic list's first item: up to the first word joined by "و" ("and"), outside brackets; a word that only starts
   // with the letter ("وزناً", "ورق", "وحدات") is no "and"
-  // (`items`: as many as the English name joins with "and", "ألبان وقشدة" for "Milk and cream")
+  // (`items`: as many as the English name lists, "ألبان وقشدة" for "Milk and cream")
   const firstItem = (t: string, items: number) => {
     const words = t.split(" ");
     let depth = 0;
@@ -1024,7 +1026,12 @@ function nameOf(kw: KwLine[], whole = false): Bi {
   // clause, as many of its list's items as the English name joins with "and", to 48 characters. The whole text is the
   // line's, where the tariff is read and on the declaration sheet (lineName).
   const shortAr = (l: KwLine, en: string): string => {
-    const items = (en.match(/ and /g) ?? []).length + 1;
+    // (as many as the English name lists, outside its brackets: "Table, kitchen or other household articles" is three,
+    // "أدوات مائدة وأدوات مطبخ وغيرها من الأدوات…", never "أدوات مائدة", tableware, alone; audit run 2, t3-13)
+    // (a list closed by "or other …" is one of goods, each an item: "Men's or boys' trousers" are trousers, and "Cream,
+    // curdled, fermented or acidified" one cream)
+    const listed = en.replace(/\([^)]*\)/g, "").replace(/…$/, "");
+    const items = (listed.match(/\s(?:and|&)\s/g) ?? []).length + 1 + (/^[^,]+(?:, [^,]+)+,? or other /.test(listed) ? (listed.match(/,\s/g) ?? []).length + 1 : 0);
     const clean = (x?: string) => (x ?? "").replace(/\s+/g, " ").trim().replace(/\s*\.$/, "");
     // (the GCC copy's whole description where it is one text; else the official text under its level, officialAr)
     const full = clean(l.full?.ar);
@@ -1318,8 +1325,8 @@ export function postponedSaid(law: string, rate?: number | null): Bi {
   const by = INSTRUMENT[law]?.short ?? { en: law, ar: law };
   return renderBi(msg("tariff.postponed", { rate: { code: String(rate ?? 100) }, by: { text: by } }));
 }
-/** Who made or sold the goods (the certificate of origin's producer, then the exporter) and the day, for the anti-dumping duties. */
-/** Who made or sold a line's goods, the day, and the country the goods are shipped from where not their origin. */
+/** Who made a line's goods, as a document on the file names them (none while no document names the producer), the day,
+ * and the country the goods are shipped from where not their origin: for the anti-dumping duties. */
 export type Who = { names: string[]; day: string; from?: string };
 
 /**

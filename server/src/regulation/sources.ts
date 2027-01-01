@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Bi } from "../../../web/src/lib/i18n";
-import { BODY, INSTRUMENT } from "@core/law";
+import { BODY, INSTRUMENT, INSTRUMENTS } from "@core/law";
 import { REQUIREMENTS } from "@core/regulation";
 
 // The government sources Sila's document rules rest on, that the regulation watcher reads (ADR 0016). Each says who
@@ -20,8 +20,9 @@ export type Source = {
   url: string;
   /** the rules whose `source` this is */
   rules: string[];
-  /** a page read as text (the default), or a document compared by its bytes */
-  kind?: "page" | "file";
+  /** a page read as text (the default), a document compared by its bytes, or an act's link checked only for answering (the
+   * acts cited whose text the corpus doesn't hold: a link that stops answering is shown with its error) */
+  kind?: "page" | "file" | "link";
   /** the page's content starts after the first line matching `from`, and stops at the first after it matching `until` */
   from?: RegExp;
   until?: RegExp;
@@ -128,10 +129,9 @@ const LAW_PAGES: Record<string, { from: RegExp; until: RegExp }> = {
  * to the reviewer with the requirements that cite the instrument; the corpus is then rebuilt and the rules reviewed.
  */
 export function corpusSources(dir = lawDir()): Source[] {
-  if (!dir) return [];
   const out: Source[] = [];
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
-    const t = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { id: string; source: { url: string }; translations?: { url: string }[] };
+  for (const f of (dir ? fs.readdirSync(dir) : []).filter((x) => x.endsWith(".json")).sort()) {
+    const t = JSON.parse(fs.readFileSync(path.join(dir!, f), "utf8")) as { id: string; source: { url: string }; translations?: { url: string }[] };
     const inst = INSTRUMENT[t.id];
     if (!inst) continue;
     const publisher = BODY[inst.body]?.name ?? inst.short;
@@ -141,7 +141,17 @@ export function corpusSources(dir = lawDir()): Source[] {
       out.push({ id: `law:${t.id}${i ? `:${i}` : ""}`, publisher, title: inst.title, url: u, rules, ...(marks ?? { kind: "file" as const }) });
     }
   }
+  // every other act cited, by its own link, checked on the watcher's round that it still answers: a source current and
+  // citeable is checked periodically, not at a release (audit run 2, t6-12); read wherever Sila runs, a refusal shown with
+  // its day like any source's (final audit FA-06)
+  const seen = new Set(out.map((x) => x.url));
+  for (const inst of INSTRUMENTS) {
+    if (seen.has(inst.source) || !/^https?:\/\//.test(inst.source)) continue;
+    seen.add(inst.source);
+    const rules = REQUIREMENTS.filter((r) => r.cite.some((c) => c.law === inst.id)).map((r) => r.id);
+    out.push({ id: `link:${inst.id}`, publisher: BODY[inst.body]?.name ?? inst.short, title: inst.title, url: inst.source, rules, kind: "link" });
+  }
   return out;
 }
 
-export const SOURCES: Source[] = [...BASE, ...corpusSources()];
+export const SOURCES: Source[] = [...BASE, ...corpusSources().filter((x) => x.kind !== "link" || !BASE.some((y) => y.url === x.url))];

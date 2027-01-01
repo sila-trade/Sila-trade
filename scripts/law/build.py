@@ -119,7 +119,7 @@ def build(src, cache):
     if kind == "manual":
         m = json.load(open(os.path.join(os.path.dirname(__file__), "manual", f"{src['id']}.json")))
         return {"id": src["id"], "source": {"url": src["url"], "lang": src.get("lang", "ar"), "official": src.get("official", False), "sha256": hashlib.sha256(raw).hexdigest(),
-                "read": datetime.date.today().isoformat(), "note": m.get("note", src.get("note", ""))}, **({"heading": m["heading"]} if m.get("heading") else {}), "provisions": m["provisions"]}
+                "read": datetime.date.today().isoformat(), "note": m.get("note", src.get("note", "")), **({"publication": src["publication"]} if src.get("publication") else {})}, **({"heading": m["heading"]} if m.get("heading") else {}), "provisions": m["provisions"]}
     if kind == "page":
         lines = page_lines(raw)
     elif kind in ("pdf", "pdf-list", "pdf-sections"):
@@ -147,7 +147,9 @@ def build(src, cache):
     return {
         "id": src["id"],
         "source": {"url": src["url"], "lang": lang, "official": src.get("official", False), "sha256": hashlib.sha256(raw).hexdigest(),
-                   "read": datetime.date.today().isoformat(), **({"note": src["note"]} if src.get("note") else {})},
+                   "read": datetime.date.today().isoformat(), **({"note": src["note"]} if src.get("note") else {}),
+                   # (a copy that isn't the issuer's own names the official publication it reproduces: audit run 2, t6-10)
+                   **({"publication": src["publication"]} if src.get("publication") else {})},
         "provisions": body,
     }
 

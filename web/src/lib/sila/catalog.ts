@@ -596,7 +596,7 @@ export const RULES: Rule[] = [
   // the lines a measure covers, from the countries it names, while it is in force)
   { id: "O-COO", layer: "origin", type: "COO", owner: "exporter", due: "before_shipping", active: true, source: S.instr43,
     // (only where the measure names producers for the origin: one rate for all of them makes the producer's name moot)
-    when: { trigger: { any: ANTI_DUMPING.filter((m) => namedOrigins(m).length).map((m) => ({ all: [{ hs: m.hs }, ...(m.except ? [{ not: { hs: m.except } }] : []), { country: namedOrigins(m) }, { from: m.from },
+    when: { trigger: { any: ANTI_DUMPING.filter((m) => namedOrigins(m).length).map((m) => ({ all: [{ hs: m.hs }, ...(m.within ? [{ within: m.within, goods: m.goods }] : []), ...(m.except ? [{ not: { hs: m.except } }] : []), { country: namedOrigins(m) }, { from: m.from },
       ...(m.until ? [{ not: { from: addDay(m.until) } }] : [])] })) } },
     note: b("Names the producer and is certified by the chamber of commerce", "تذكر المنتِج ومصدّقة من غرفة التجارة"),
     optional: b("It names the producer: an anti-dumping duty in force on these goods is lower for the producers its instruction names", "تذكر المنتِج: رسم مكافحة الإغراق المفروض على هذه البضاعة أقل للمنتجين الذين تسمّيهم تعليماته") },

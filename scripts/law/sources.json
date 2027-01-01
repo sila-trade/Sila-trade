@@ -9,7 +9,10 @@
     "scheme": "D+main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    },
    {
     "kind": "manual",
@@ -29,7 +32,13 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm",
+     "issue": "1136",
+     "date": "2013-06-16",
+     "url": "https://www.pafn.gov.kw/assets/images/Uploads/2021428152558.pdf"
+    }
    }
   ]
  },
@@ -43,7 +52,11 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm",
+     "issue": "505"
+    }
    }
   ]
  },
@@ -57,7 +70,12 @@
     "scheme": "D+main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm",
+     "issue": "1338",
+     "date": "1981-01-19"
+    }
    }
   ]
  },
@@ -71,7 +89,10 @@
     "scheme": "D+main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -85,7 +106,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -99,7 +123,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -113,7 +140,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -127,7 +157,13 @@
     "scheme": "main+R",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm",
+     "issue": "1172",
+     "date": "2014-02-23",
+     "url": "https://www.moj.gov.kw/AR/Documents/MojDocs/%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%B1%D9%82%D9%85%2020%20%D9%84%D8%B3%D9%86%D8%A9%202014%20%D8%A8%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1%20%D9%82%D8%A7%D9%86%D9%88%D9%86%20%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D9%85%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%A7%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A%D8%A9.pdf"
+    }
    }
   ]
  },
@@ -141,7 +177,11 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm",
+     "url": "https://moj.gov.kw/AR/Documents/MojDocs/Law106-2013.pdf"
+    }
    }
   ]
  },
@@ -155,7 +195,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -169,7 +212,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -183,7 +229,10 @@
     "scheme": "main+R",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -197,7 +246,10 @@
     "scheme": "D+main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -211,7 +263,10 @@
     "scheme": "D+main+R",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -225,7 +280,10 @@
     "scheme": "D+main+R",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -239,7 +297,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -253,7 +314,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -267,7 +331,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -280,7 +347,10 @@
     "url": "https://mesferlaw.com/%D9%88%D8%B2%D8%A7%D8%B1%D8%A9-%D8%A7%D9%84%D8%B5%D8%AD%D8%A9-%D9%82%D8%B1%D8%A7%D8%B1-%D8%B1%D9%82%D9%85-340-%D9%84%D8%B3%D9%86%D8%A9-2025-%D8%A8%D8%B4%D8%A7%D9%86-%D8%AA%D9%86%D8%B8%D9%8A%D9%85/",
     "lang": "ar",
     "official": false,
-    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -294,7 +364,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -308,7 +381,12 @@
     "scheme": "main+R",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm",
+     "issue": "1499",
+     "date": "2020-09-06"
+    }
    }
   ]
  },
@@ -322,7 +400,10 @@
     "scheme": "D+main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -336,7 +417,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -350,7 +434,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -364,7 +451,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -378,7 +468,10 @@
     "scheme": "main",
     "lang": "ar",
     "official": false,
-    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text"
+    "note": "Published by naserlawyer.com (law office), from the Official Gazette (Al-Kuwait Al-Youm); Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -445,7 +538,10 @@
     "scheme": "main",
     "lang": "en",
     "official": false,
-    "note": "English translation hosted by KDIPA, with the amendments of Law 99/2015; the Arabic text is authentic"
+    "note": "English translation hosted by KDIPA, with the amendments of Law 99/2015; the Arabic text is authentic",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -514,7 +610,11 @@
     "heading": "^(?:(?P<id>[0-9]{1,2}(?:\\.[0-9])?)\\.?\\s+|(?P<part>[B-D])\\s*[-–]\\s*)[A-Z][A-Za-z ,/&()\\-]{3,80}$",
     "lang": "en",
     "official": false,
-    "note": "PAI's KUCAS guidelines, as published by Bureau Veritas (a PAI-approved body)"
+    "note": "PAI's KUCAS guidelines, as published by Bureau Veritas (a PAI-approved body)",
+    "publication": {
+     "in": "Public Authority for Industry",
+     "url": "https://ksm.pai.gov.kw/sites/cm/ar/Pages/ImportedConformity.aspx"
+    }
    }
   ]
  },
@@ -527,7 +627,10 @@
     "url": "https://faolex.fao.org/docs/pdf/kuw148495.pdf",
     "lang": "ar",
     "official": false,
-    "note": "Law 2/2013 issuing the GCC Veterinary Quarantine Law, as FAOLEX holds it; the Arabic is the authentic text"
+    "note": "Law 2/2013 issuing the GCC Veterinary Quarantine Law, as FAOLEX holds it; the Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -540,7 +643,10 @@
     "url": "https://faolex.fao.org/docs/pdf/kuw183948.pdf",
     "lang": "ar",
     "official": false,
-    "note": "Decree 151/2015, the executive regulation of Law 2/2013, as FAOLEX holds it; the Arabic is the authentic text"
+    "note": "Decree 151/2015, the executive regulation of Law 2/2013, as FAOLEX holds it; the Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -553,7 +659,10 @@
     "url": "https://faolex.fao.org/docs/pdf/kuw149227.pdf",
     "lang": "ar",
     "official": false,
-    "note": "Ministerial Decree 26/1995, as FAOLEX holds it; the Arabic is the authentic text"
+    "note": "Ministerial Decree 26/1995, as FAOLEX holds it; the Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -566,7 +675,10 @@
     "url": "https://mesferlaw.com/%d9%85%d8%b1%d8%b3%d9%88%d9%85-%d8%a8%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%b1%d9%82%d9%85-89-%d9%84%d8%b3%d9%86%d8%a9-2026-%d9%81%d9%8a-%d8%b4%d8%a3%d9%86-%d8%aa%d9%86%d8%b8%d9%8a%d9%85-%d8%a7%d8%b3/",
     "lang": "ar",
     "official": false,
-    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -579,7 +691,10 @@
     "url": "https://mesferlaw.com/%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%b1%d9%82%d9%85-13-%d9%84%d8%b3%d9%86%d8%a9-1991-%d9%81%d9%8a-%d8%b4%d8%a7%d9%86-%d8%a7%d9%84%d8%a3%d8%b3%d9%84%d8%ad%d8%a9-%d9%88%d8%a7%d9%84%d8%b0%d8%ae%d8%a7%d8%a6/",
     "lang": "ar",
     "official": false,
-    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -592,7 +707,10 @@
     "url": "https://mesferlaw.com/%d9%88%d8%b2%d8%a7%d8%b1%d8%a9-%d8%a7%d9%84%d8%a7%d8%b9%d9%84%d8%a7%d9%85-%d9%82%d8%b1%d8%a7%d8%b1-%d8%b1%d9%82%d9%85-62-%d9%84%d8%b3%d9%86%d8%a9-2023-%d8%a8%d8%b4%d8%a7%d9%86-%d9%82%d9%88%d8%a7%d8%b9/",
     "lang": "ar",
     "official": false,
-    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -605,7 +723,10 @@
     "url": "https://mesferlaw.com/%d9%85%d8%b1%d8%b3%d9%88%d9%85-%d8%a8%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%b1%d9%82%d9%85-102-%d9%84%d8%b3%d9%86%d8%a9-2026-%d8%a8%d8%a5%d8%b5%d8%af%d8%a7%d8%b1-%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%aa/",
     "lang": "ar",
     "official": false,
-    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -618,7 +739,10 @@
     "url": "https://mesferlaw.com/%d9%82%d9%80%d8%b1%d8%a7%d8%b1-%d9%88%d8%b2%d8%a7%d8%b1%d9%8a-%d8%b1%d9%82%d9%85-165-%d9%84%d8%b3%d9%86%d8%a9-2019-%d8%a8%d8%b4%d8%a7%d9%86-%d8%a5%d8%b9%d9%80%d8%a7%d8%af%d8%a9-%d8%aa%d9%86%d8%b8/",
     "lang": "ar",
     "official": false,
-    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  },
@@ -873,7 +997,10 @@
     "url": "https://mesferlaw.com/%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%b1%d9%82%d9%85-10-%d9%84%d8%b3%d9%86%d8%a9-2003%d9%85-%d8%a8%d8%b4%d8%a3%d9%86-%d8%a5%d8%b5%d8%af%d8%a7%d8%b1-%d9%82%d8%a7%d9%86%d9%88%d9%86-%d8%a7%d9%84%d8%ac%d9%85",
     "lang": "ar",
     "official": false,
-    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text"
+    "note": "Published by the law office of Mesfer Ayedh; Arabic is the authentic text",
+    "publication": {
+     "in": "Kuwait Al-Youm"
+    }
    }
   ]
  }

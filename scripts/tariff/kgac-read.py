@@ -13,7 +13,8 @@ takes, so Sila's code set, duty and Arabic follow it (audit t6-11):
   kgac-read-en.tsv (read from that Arabic), and the unit, agencies and decree of the Sila line it divides;
 - a line Sila holds that customs answers without, under a subheading it answered on a page not full, is listed under
   "unlisted" (a file that cites it is told customs lists its subdivisions instead); it stays for those files;
-- Arabic that says other goods than customs' (not the same words cut short) is customs'.
+- the Arabic is customs' exactly wherever customs gives it whole; where the search cuts it and the line's page wasn't
+  read, Sila's stands if it carries the same words on, and the rest are listed to read in Kuwait.
 
 A line is barred only by an instrument (audit t6-07, t6-08: 114 lines barred with no law named, tobacco barred and
 sent to the Ministry of Health at once): customs' own list of goods prohibited from import (customs.gov.kw
@@ -24,7 +25,6 @@ Resolution 41/1986). Any other mark the copy
 carried comes off; the file keeps each barred line's instruments under "barred".
 """
 import argparse, csv, json, re, sys
-from difflib import SequenceMatcher
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +34,8 @@ READ = HERE / "kgac-hs-read-2026-12.tsv"
 DETAIL = HERE / "kgac-hs-detail-2026-12.tsv"
 EN = HERE / "kgac-read-en.tsv"
 PROHIBITED = HERE / "kgac-prohibited-2026-12.tsv"
+# the searches to read again from Kuwait, written by this script
+REREAD = HERE / "kgac-reread-2026-12.tsv"
 READ_ON = "2026-12"
 # the day every line was checked against customs' search: the tariff's reconciliation, which the status page dates
 # (audit 228 KDL-02)
@@ -56,6 +58,8 @@ BY_LAW = {
     "kw-mr-41-1986": ["24039921", "24039922"],
 }
 KGAC_LIST = "kgac-prohibited-list"
+# the search shows a line's words up to 100 characters: one this long may be cut
+CUT = 98
 
 
 def norm(x: str) -> str:
@@ -69,6 +73,13 @@ def clean(ar: str) -> str:
     # the search's "other" lines carry their heading after a semicolon; the line itself is the first part, without the
     # dashes that show its depth
     return ar.split(";")[0].strip().lstrip("-ـ ").strip()
+
+
+def whole(code, r, detail):
+    """Customs' Arabic for a line where customs gives it whole: the line's own page, or the search's words where it
+    doesn't cut them (it cuts at 100 characters). None where it is cut."""
+    ar = detail.get(code) or (r["description"] if len(r["description"]) < CUT else None)
+    return re.sub(r"\s+", " ", clean(ar)) if ar else None
 
 
 def rows(path, cols):
@@ -98,7 +109,7 @@ def main():
     for code in sorted(c for c in read if c not in lines):
         r = read[code]
         ar = clean(detail.get(code) or r["description"])
-        if len(r["description"]) >= 98 and code not in detail: problems.append(f"{code}: its Arabic is cut at 100 characters and its page wasn't read")
+        if len(r["description"]) >= CUT and code not in detail: problems.append(f"{code}: its Arabic is cut at 100 characters and its page wasn't read")
         if code not in en: problems.append(f"{code}: no English in kgac-read-en.tsv"); continue
         p = parent(code)
         duty = float(r["duty"].split()[0])
@@ -113,18 +124,22 @@ def main():
     t["unlisted"] = {k: READ_ON for k in unlisted}
 
     # 3. customs' duty, and customs' Arabic where Sila's says other goods
-    renamed = []
+    renamed, cut = [], []
     for code, r in read.items():
         l = lines.get(code)
         if not l or code in added: continue
         duty = float(r["duty"].split()[0])
         l[3] = int(duty) if duty == int(duty) else duty
-        k, s = norm(detail.get(code) or r["description"]), norm(l[2])
-        if not k or s.startswith(k) or k.startswith(s): continue
-        # (customs' words wherever they differ beyond spacing and commas: a slip of a letter in the copy is a slip, "اتش دبي"
-        # for customs' "اتش دي بي"; round 2 FA-119. The ratio alone let a near-copy stand.)
-        if SequenceMatcher(None, k, s).ratio() < 0.75 or re.sub(r"[\s,،]", "", k) != re.sub(r"[\s,،]", "", s):
-            l[2] = clean(detail.get(code) or r["description"]); renamed.append(code)
+        # customs' words exactly wherever customs gives them whole: its hyphens, commas and brackets kept ("هيليوم-3",
+        # audit run 2 t6-07), and the goods it names on an "other" line ("غيرها من مشروبات أساسها الحليب", not a bare
+        # "غيرها", t6-08). Only where the search cuts them at 100 characters and the line's own page wasn't read does
+        # Sila's stand, if it is the same words carried on; otherwise it is listed for the reader in Kuwait
+        ours = whole(code, r, detail)
+        if ours is not None:
+            if l[2] != ours: l[2] = ours; renamed.append(code)
+            continue
+        k, s = norm(r["description"]), norm(l[2])
+        if not s.startswith(k): cut.append(code)
 
     # 4. barred only by an instrument
     prefixes = {KGAC_LIST: [p for c in listed for p in MOVED.get(c, [c])]}
@@ -141,18 +156,35 @@ def main():
     t["barred"] = barred
 
     t["lines"] = [lines[k] for k in sorted(lines)]
-    t["source"]["kgac"] = ("Kuwait customs' own HS search (customs.gov.kw/HSCode), read in full one subheading at a time on 21 December 2026, "
-                           "each line's own page where the search cuts its words: the code set, duty and Arabic; the lines it lists in place "
-                           "of Sila's under unlisted. Its list of goods prohibited from import (read the same day): the lines barred, with "
-                           "the goods a law bars by name")
+    # what the reading answered, and what it left open (audit run 2, t6-05: the text said "read in full" while a search
+    # page that came back full, 10 rows, may hold more lines than it showed): the open queries and the lines under them
+    # customs didn't show go to REREAD, for the reader in Kuwait
+    queries = {r["query"] for r in read.values()}
+    open_lines = {q: sorted(k for k in lines if k.startswith(q) and k not in read) for q in sorted(full)}
+    unread = sorted(k for k in lines if k not in read and k[:6] not in answered)
+    reread = [f"{q}\tfull page\t{' '.join(ks)}" for q, ks in open_lines.items()]
+    reread += [f"{q}\tnot answered\t{' '.join(k for k in unread if k[:6] == q)}" for q in sorted({k[:6] for k in unread})]
+    reread += [f"{k}\tcut, page not read\t{k}" for k in sorted(cut)]
+    shown = sum(len(ks) for ks in open_lines.values())
+    t["source"]["kgac"] = (f"Kuwait customs' own HS search (customs.gov.kw/HSCode), read one subheading at a time on 21 December 2026: "
+                           f"{len(read)} lines answered by {len(queries)} searches, with each line's own page where the search cuts its words "
+                           f"(the code set, duty and Arabic; the lines it lists in place of Sila's under unlisted). Open: {len(full)} searches came "
+                           f"back as a full page, so may hold more than they showed, and {shown} of Sila's lines under them weren't shown; "
+                           f"{len(unread)} of Sila's lines fall under no subheading the search answered (to read again from Kuwait: "
+                           f"scripts/tariff/{REREAD.name}). Its list of goods prohibited from import (read the same day): the lines barred, "
+                           f"with the goods a law bars by name")
+    # (the agencies on each line aren't in what customs' search answers: said, not left to look reconciled; audit run 2, t6-04)
+    t["source"]["agencies"] = ("The agencies whose release each line needs are hscode-kw.com's marks (retrieved 2 October 2026), the one source Sila has for them: customs' own search, read on 21 December 2026, gives the code set, duty and Arabic but not the agencies, so they are reconciled with nothing yet; each body's requirements apply only to the goods its law covers (regulation/requirements.ts LAW_GOODS), whatever the marks. To reconcile: customs' line pages, read from Kuwait")
     t["source"]["checked"] = CHECKED_ON
     print(f"{len(added)} lines added from customs, {len(unlisted)} unlisted, {len(renamed)} Arabic taken from customs, "
+          f"{len(cut)} cut by the search with Sila's words not carrying them on (read their pages in Kuwait), "
           f"{len(barred)} barred ({len(newly)} newly: {' '.join(newly)}), {len(unbarred)} no longer barred: {' '.join(unbarred)}")
     if problems:
         print("\n".join(problems[:40]) + (f"\n... and {len(problems) - 40} more" if len(problems) > 40 else ""), file=sys.stderr)
         sys.exit(1)
     if not a.check:
         FILE.write_text(json.dumps(t, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        REREAD.write_text("query\twhy\tSila's lines under it customs didn't show\n" + "\n".join(reread) + "\n", "utf-8")
 
 
 if __name__ == "__main__":

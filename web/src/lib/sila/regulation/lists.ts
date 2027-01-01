@@ -241,6 +241,17 @@ export const CAVIAR = ["160431"];
 export const LIVE_ANIMALS = ["01", "0301"];
 /** Animal feed: a veterinary health certificate whatever its origin (Law 2/2013, Art. 1, 22). */
 export const ANIMAL_FEED = ["2309"];
+/**
+ * Goods for sowing, where the tariff words them so ("للبذار", "تقاوي"): seed, not food, the Food Law's "food" being for
+ * human consumption (Law 112/2013, Art. 1). A guard holds the list to the tariff's words (law-goods.test.ts).
+ */
+export const FOR_SOWING = ["070110", "07031012", "07133110", "07133210", "07133310", "07133410", "07133510", "07133910", "071340000001", "071360000001", "071390100001", "120110", "120230", "120721"];
+/**
+ * Headings the tariff names PAFN on whose goods no one eats, drinks or chews (the Food Law's "food", Law 112/2013, Art. 1):
+ * tobacco (the Ministry of Health's, Customs Instruction 26/2026), synthetic tanning substances, artificial waxes,
+ * chemical products not elsewhere specified, chemical wood pulp.
+ */
+export const NOT_FOOD = ["24", "3202", "3404", "3824", "4706"];
 /** Honey bees: a health certificate that they are free of every bee pest (GCC Agricultural Quarantine Law, Art. 16). */
 export const BEES = ["010641"];
 /**

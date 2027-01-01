@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
+import path from "node:path";
 import { barredBy, lineOf } from "@core/tariff";
 import { MOH_OH_RELEASE } from "@core/regulation/lists";
 import { INSTRUMENT } from "@core/law";
@@ -35,6 +36,24 @@ describe("Kuwait customs' own tariff", () => {
     expect(lineOf("010599200000")!.desc.ar).toContain("رومي");
   });
 
+  it("keeps customs' Arabic exactly on every line customs gives it whole: its hyphens and commas, and the goods an \"other\" line names", () => {
+    // (audit run 2, t6-07 and t6-08: a rule that kept Sila's copy where it differed only in punctuation, or where it was
+    // customs' words cut short, lost "هيليوم-3" and left "غيرها" bare where customs says "غيرها من مشروبات أساسها الحليب")
+    const tsv = (f: string) => fs.readFileSync(path.join(__dirname, "../../scripts/tariff", f), "utf8").split("\n").filter((l) => l.trim() && !l.startsWith("code\t")).map((l) => l.split("\t"));
+    const detail = new Map(tsv("kgac-hs-detail-2026-12.tsv").filter((r) => r[1] && r[1] !== "MISSING").map((r) => [r[0], r[1]]));
+    const clean = (ar: string) => ar.split(";")[0].trim().replace(/^[-ـ ]+/, "").trim().replace(/\s+/g, " ");
+    // (the file as it holds them: the screens set its brackets and commas in Arabic type as they show it, tariff.ts arStops)
+    const held = new Map((JSON.parse(fs.readFileSync(tariffPath(), "utf8")) as { lines: string[][] }).lines.map((l) => [l[0], l[2]]));
+    let n = 0;
+    for (const [code, , description] of tsv("kgac-hs-read-2026-12.tsv")) {
+      const ar = detail.get(code) ?? (description.length < 98 ? description : undefined);
+      if (!ar || !held.has(code)) continue;
+      expect(held.get(code), code).toBe(clean(ar));
+      n++;
+    }
+    expect(n).toBeGreaterThan(12000);
+  });
+
   it("bars a line only by an instrument, and says which", () => {
     const by = (code: string) => lineOf(code)!.barred ?? [];
     // customs' list: pork, and the goods HS 2022 moved (cocaine to 2939.72, asbestos articles to 6812.91 and .99)
@@ -59,5 +78,12 @@ describe("Kuwait customs' own tariff", () => {
     // a line on the Ministry of Health's release list (Customs Instruction 26/2026) is barred only by a law naming its
     // goods (chewing tobacco: Ministerial Resolution 41/1986), never by customs' list alone
     for (const code of MOH_OH_RELEASE) if (lineOf(code)?.prohibited.length) expect(lineOf(code)!.barred, code).toEqual(["kw-mr-41-1986"]);
+  });
+});
+
+describe("the tariff's sources", () => {
+  it("say where each part of a line comes from, the agencies on it included (audit run 2, t6-04)", () => {
+    const src = (JSON.parse(fs.readFileSync(tariffPath(), "utf8")) as { source: Record<string, string> }).source;
+    for (const k of ["tariff", "gcc", "kgac", "agencies"]) expect(src[k]?.length ?? 0, k).toBeGreaterThan(40);
   });
 });

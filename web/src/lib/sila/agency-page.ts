@@ -150,7 +150,7 @@ export function agencyFilePage(st: State, s: Shipment, org: Org, now: number, pl
  */
 export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
   const side = s.agencies?.[o.id], open = agencyDecides(s, o.id, st), checks = agencyChecks(st, s, o), c = checkSummary(checks);
-  const decided = s.after?.[`decision:${authority(o)}`], suggested = open ? suggestPath(st, s, o)?.path : undefined;
+  const decided = s.after?.[`decision:${authority(o)}`], plan = open ? suggestPath(st, s, o) : undefined, suggested = plan?.path;
   const mark: { tone: "ok" | "bad" | "warn" | "plain" | "muted"; text: Bi; booked?: { kind: Bi; on: string } } | undefined =
     // (what the importer's side recorded for it, from its notice, says so: audit KWF-01)
     (releaseOf(s, o) || decided) && !agencyOwnRecord(st, s, o) ? { tone: "plain", text: AG_SCREEN_UI.recordedForYou }
@@ -158,7 +158,8 @@ export function agencyRowCard(st: State, s: Shipment, o: Org, inTodo = false) {
     : side?.plan ? { tone: "plain", text: pathShort(o, side.plan.path), ...(side.booked ? { booked: { kind: BOOKING[side.booked.kind], on: side.booked.on } } : {}) }
     : decided ? { tone: decisionTone(decided.kind === "refused", decided.kind !== "refused"), text: decided.kind === "refused" ? AG_SCREEN_UI.refused : AG_SCREEN_UI.released }
     : suggested && !deskActsFor(o) ? { tone: "muted", text: pathShort(o, suggested) }
-    : suggested && !inTodo ? { tone: "warn", text: AG_SCREEN_UI.toPlan } : undefined;
+    // (goods that go to different plans leave the file's to the inspector: still to plan; agency.ts planParts)
+    : (suggested || plan?.parts) && deskActsFor(o) && !inTodo ? { tone: "warn", text: AG_SCREEN_UI.toPlan } : undefined;
   return { problems: open && c.fail > 0 ? docProblemsWords(c.fail) : undefined, mark,
     toCome: open && !c.fail && stillToComeOf(s, byDocument(checks)).length > 0 && !side?.plan ? AG_SCREEN_UI.documentsToCome : undefined };
 }

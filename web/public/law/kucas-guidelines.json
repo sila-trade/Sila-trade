@@ -6,7 +6,11 @@
 "official": false,
 "sha256": "9ab2bc5dd5ea801ea2674c34fbd8ce16eced9340f936a6cda54d3e08a7357d34",
 "read": "2026-10-12",
-"note": "PAI's KUCAS guidelines, as published by Bureau Veritas (a PAI-approved body)"
+"note": "PAI's KUCAS guidelines, as published by Bureau Veritas (a PAI-approved body)",
+"publication": {
+"in": "Public Authority for Industry",
+"url": "https://ksm.pai.gov.kw/sites/cm/ar/Pages/ImportedConformity.aspx"
+}
 },
 "provisions": [
 {

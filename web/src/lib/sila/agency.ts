@@ -771,6 +771,11 @@ export type PlanCall = {
   step?: string;
   why: Bi; basis: Bi; cite: Cite[];
   required?: Bi; triggers?: Reason[]; seizure?: Reason[]; always?: Reason[];
+  /** the goods lines it is the plan for (a department's step, or a step for the goods it names: the live animals) */
+  lines?: Line[];
+  /** where the file's lines go to different plans (one department's goods, another's): each plan with its own lines; the
+   * file's own plan then has no path of its own unless they all agree (audit run 2, t7-02) */
+  parts?: PlanCall[];
 };
 
 /** The document problems Resolution 6/2023 makes grounds to seize a consignment (Art. 54), by the check that finds them. */
@@ -794,19 +799,44 @@ export const pathAtStart = (st: State, s: Shipment, o: Org): AgencyPath | undefi
   const paths = agencyScope(o)?.paths ?? [];
   return s.agencies?.[o.id]?.plan?.path ?? suggestPath(st, s, o)?.path ?? (paths.length === 1 ? paths.at(0) : undefined);
 };
-export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefined {
+/**
+ * The plans for the file's goods, each for its own lines: the first step of the desk's plan that applies to a line sets
+ * that line's plan. A department's step (Step.on) reads its own lines alone, and a step for the goods it names (the live
+ * animals, the germplasm, a measure's goods) sets the plan of those alone; the rest of the file's lines go on down the
+ * plan. A step for the whole file (a food's risk, a KUCAS report) sets it for every line still open. One department's
+ * plan never becomes the file's (audit t7-08, and run 2 t7-02: bulbs, timber, semen and feed sent to the live animals'
+ * quarantine by one line of sheep).
+ */
+export function planParts(st: State, s: Shipment, o: Org): PlanCall[] {
   const lines = agencyLines(st, s, o);
   const d = regimeOf(o);
-  if (!lines.length || !d) return undefined;
+  if (!lines.length || !d) return [];
   const x: Ctx = { st, s, o, lines, d };
+  const out: PlanCall[] = [];
+  let open = lines;
   for (const step of d.plan) {
-    // (a department's step reads its own lines alone, and is passed over where the file has none: audit t7-08)
-    const own = step.on ? lines.filter((l) => onStep(step.on!, l)) : lines;
+    if (!open.length) break;
+    const own = step.on ? open.filter((l) => onStep(step.on!, l)) : open;
     if (!own.length) continue;
     const call = STEPS[step.if]?.({ ...x, lines: own }, step);
-    if (call) return { ...call, step: step.if };
+    if (!call) continue;
+    const mine = call.lines?.length ? call.lines : own;
+    out.push({ ...call, step: step.if, lines: mine });
+    open = open.filter((l) => !mine.includes(l));
   }
-  return undefined;
+  return out;
+}
+/** The file's plan with the agency: its goods' one plan, or, where they go to different plans, none of its own (the
+ * inspector chooses), with each plan under `parts` and every reason and law of them. */
+export function suggestPath(st: State, s: Shipment, o: Org): PlanCall | undefined {
+  const parts = planParts(st, s, o);
+  if (parts.length <= 1) return parts[0];
+  const all = <T extends { text: Bi }>(xs: (T[] | undefined)[]) => [...new Map(xs.flatMap((y) => y ?? []).map((y) => [y.text.en, y])).values()];
+  const cite = [...new Map(parts.flatMap((p) => p.cite).map((c) => [JSON.stringify(c), c])).values()];
+  const merged = { triggers: all(parts.map((p) => p.triggers)), seizure: all(parts.map((p) => p.seizure)), always: all(parts.map((p) => p.always)), cite, parts, lines: parts.flatMap((p) => p.lines ?? []) };
+  const [first] = parts;
+  if (parts.every((p) => p.path === first.path && p.set === first.set && p.alt === first.alt && p.required?.en === first.required?.en)) return { ...first, ...merged };
+  return { set: false, why: first.why, basis: first.basis, ...merged };
 }
 /** A goods line a department's step or check is for (desk.ts Step.on), by its tariff line. */
 const onStep = (t: Trigger, l: Line) => { const k = lineOf(l.hs); return !!k && meets(t, k, {}) === true; };
@@ -814,6 +844,7 @@ const onStep = (t: Trigger, l: Line) => { const k = lineOf(l.hs); return !!k && 
 type Ctx = { st: State; s: Shipment; o: Org; lines: Line[]; d: Regime };
 /** A step the desk's record gives in full, with what brings it in on this file. */
 const stepCall = (x: Ctx, step: Step, triggers: Reason[]): PlanCall => ({
+  lines: x.lines,
   path: step.path, alt: step.alt, set: !!step.set || !step.path, altWhen: step.altWhen,
   why: triggers[0]?.text ?? step.rule.when, basis: step.rule.basis, cite: step.rule.cite, required: step.required ?? step.rule.then, triggers,
   always: step.always ?? x.d.always?.filter((a) => !a.on || x.lines.some((l) => onStep(a.on!, l))),
@@ -830,8 +861,8 @@ const STEPS: Record<string, (x: Ctx, step: Step) => PlanCall | undefined> = {
   "every-sampled": (x, step) => { const m = measuresFor(x.st, x.s, x.o.id).find((y) => y.action !== "ban" && (!step.on || measureOn(y, x.lines))); return m ? stepCall({ ...x, lines: step.on ? x.lines.filter((l) => measureOn(m, [l])) : x.lines }, step, [measureReason(x.st, m, step.rule.cite)]) : undefined; },
   default: (x, step) => stepCall(x, step, x.lines.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))),
   // ---- PAAF: live animals to the quarantine; semen, embryos and hatching eggs sampled
-  "live-animals": (x, step) => { const ls = x.lines.filter((l) => onList(LIVE_ANIMALS, l.hs)); return ls.length ? stepCall(x, step, ls.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined; },
-  germplasm: (x, step) => { const ls = x.lines.filter((l) => onList(GERMPLASM, l.hs)); return ls.length ? stepCall(x, step, ls.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined; },
+  "live-animals": (x, step) => { const ls = x.lines.filter((l) => onList(LIVE_ANIMALS, l.hs)); return ls.length ? stepCall({ ...x, lines: ls }, step, ls.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined; },
+  germplasm: (x, step) => { const ls = x.lines.filter((l) => onList(GERMPLASM, l.hs)); return ls.length ? stepCall({ ...x, lines: ls }, step, ls.map((l) => ({ text: lineAs(l, step.rule.when), cite: step.rule.cite }))) : undefined; },
   // ---- the Ministry of Health: a repeat batch, and devices that may need no examination
   "repeat-batch": (x, step) => {
     if (!x.lines.every((l) => importedBefore(x.st, x.s, l))) return undefined;

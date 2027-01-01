@@ -19,7 +19,7 @@ import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 // docs/build/REQUIREMENTS-TABLE.md: it is rebuilt here, and a change to it fails until reviewed (vitest -u).
 
 const tariff = JSON.parse(fs.readFileSync(path.join(__dirname, "../../web/public/data/kw-tariff.json"), "utf8")) as { lines: [string, string, string, number, number, number[], number[], string, number][]; decrees: string[]; added?: Record<string, string> };
-const LINES: (TariffLine & { desc: string })[] = tariff.lines.map((l) => ({ code: l[0], desc: l[1], agencies: l[5], prohibited: l[6], ...(l[8] >= 0 ? { decree: tariff.decrees[l[8]] } : {}) }));
+const LINES: TariffLine[] = tariff.lines.map((l) => ({ code: l[0], desc: { ar: l[2] }, agencies: l[5], prohibited: l[6], ...(l[8] >= 0 ? { decree: tariff.decrees[l[8]] } : {}) }));
 const goods = RULES.filter((r) => r.layer === "goods");
 const OUTSIDE: FileFacts = { originGroup: "other", mode: "sea" };
 const GCC_LAND: FileFacts = { originGroup: "gcc", mode: "land" };

@@ -6,7 +6,10 @@
 "official": false,
 "sha256": "749ed734fec93a362bb935c73755447705e0d0763bf1f9e21ea8426ca8cf0a53",
 "read": "2026-10-19",
-"note": "Law 2 of 2013 issuing the GCC Veterinary Quarantine Law (System), as FAOLEX holds it (Arabic PDF). Transcribed from the PDF, its broken Arabic ligatures and reversed punctuation restored; the Arabic is the authentic text, the English is Sila's translation."
+"note": "Law 2 of 2013 issuing the GCC Veterinary Quarantine Law (System), as FAOLEX holds it (Arabic PDF). Transcribed from the PDF, its broken Arabic ligatures and reversed punctuation restored; the Arabic is the authentic text, the English is Sila's translation.",
+"publication": {
+"in": "Kuwait Al-Youm"
+}
 },
 "provisions": [
 {

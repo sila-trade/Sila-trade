@@ -51,10 +51,10 @@ describe("a desk's plan by the department whose goods they are", () => {
     expect(cigarettes?.always).toEqual([]);
     const phosphates = planFor("moh", "251010000001");
     expect([phosphates?.path, laws(phosphates)]).toEqual(["documents", ["egov-moh-radiation"]]);
-    // a file with medicines and tobacco: the medicines' plan, its reasons naming the medicines alone
+    // a file with medicines and tobacco: each its own department's plan, on its own lines (run 2, t7-02)
     const both = planFor("moh", "300490110001", "240220000000");
-    expect(laws(both)).toEqual(["moh-340-2025"]);
-    expect(both?.triggers?.map((t) => t.text.en).join(" ")).not.toMatch(/2402/);
+    expect(both?.parts?.map((p) => [p.path, laws(p), p.lines?.map((l) => l.hs)])).toEqual([["sample", ["moh-340-2025"], ["300490110001"]], ["documents", ["kgac-instr-26-2026"], ["240220000000"]]]);
+    expect(both?.path).toBeUndefined();
   });
 
   it("PAAF: rice by the agricultural law alone; crabs by the veterinary law", () => {

@@ -1,5 +1,45 @@
 import type { Mode } from "../types";
+import type { Bi } from "../../i18n";
 import { onList } from "./lists";
+
+/**
+ * The goods a text covers, as it words them, where Kuwait's tariff splits a code it names by what those goods are: read on
+ * each 12-digit line's own Arabic, customs' text, so the lines follow from the text's words and never from a hand-kept
+ * list (audit run 2, t6-03: a measure entered line by line missed the coated line ending 0004).
+ */
+export type Within =
+  /** a line whose Arabic says one of these words carries the goods; one that says one of `not` does not. A phrase of
+   * either list counts where the text says it whole: a word inside a longer phrase listed is that phrase's ("coated" of
+   * a text that says "not coated" counts as "not coated" where that is listed) */
+  | { says: string[]; not: string[] }
+  /** a line whose Arabic gives a quantity by `reads` (a pattern whose groups are the quantity and an upper one where it
+   * gives a range; a text, as a file's state carries it) carries the goods where that is within `range`, both included */
+  | { range: [number, number]; reads: string };
+
+/** What a line's own words say of a text's goods: true, they are those goods; false, other goods; undefined, its words
+ * don't tell (an "other" line): the text's own limit then goes with what it brings in. */
+export function fits(w: Within, ar: string): boolean | undefined {
+  const text = ar.replace(/\s+/g, " ");
+  if ("range" in w) {
+    const m = new RegExp(w.reads).exec(text);
+    if (!m) return undefined;
+    const lo = Number(m[1]), hi = Number(m[2] ?? m[1]);
+    return lo >= w.range[0] && hi <= w.range[1] ? true : hi < w.range[0] || lo > w.range[1] ? false : undefined;
+  }
+  // every phrase where the text says it as a whole word or words, the longest first: a shorter one inside a longer one's
+  // place isn't said on its own
+  const taken: [number, number][] = [], said = new Set<string>();
+  for (const x of [...w.says, ...w.not].sort((p, q) => q.length - p.length)) {
+    for (const m of text.matchAll(new RegExp(`(?<![\\u0621-\\u064A])${x}(?![\\u0621-\\u064A])`, "g"))) {
+      const at = m.index, end = at + x.length;
+      if (taken.some(([a, b]) => at < b && end > a)) continue;
+      taken.push([at, end]);
+      said.add(x);
+    }
+  }
+  if (w.not.some((x) => said.has(x))) return false;
+  return w.says.some((x) => said.has(x)) ? true : undefined;
+}
 
 /**
  * What brings a requirement in. Read on the file's goods lines in Kuwait's tariff (the agencies the tariff names on a
@@ -13,6 +53,8 @@ export type Trigger =
   | { kgac: number[] }
   /** a line whose code starts with one of these */
   | { hs: readonly string[] }
+  /** a line whose own words don't say it is other goods than these (fits): `goods`, the text's own name for them */
+  | { within: Within; goods: Bi }
   /** a line the tariff marks prohibited */
   | { prohibited: true }
   /** a line on PAI's conformity list (a KUCAS decree) */
@@ -38,7 +80,7 @@ export type Trigger =
 
 /** A goods line as a trigger reads it (tariff.ts KwLine has these). */
 /** `origin`: the line's own origin, where its supplier's goods come from elsewhere than the file's first (audit CR9-003). */
-export type TariffLine = { code: string; agencies: number[]; prohibited?: number[]; decree?: string; origin?: string; originGroup?: "gcc" | "arab" | "other" };
+export type TariffLine = { code: string; agencies: number[]; prohibited?: number[]; decree?: string; origin?: string; originGroup?: "gcc" | "arab" | "other"; desc?: { ar: string } };
 /** The file as a trigger reads it: each fact undefined while the file doesn't say it; `on`, the Kuwait day the goods
  * arrive, or today's. */
 /** `parties`: the countries the file's suppliers are registered in. */
@@ -55,6 +97,7 @@ export function meets(t: Trigger, line: TariffLine | undefined, file: FileFacts)
   if ("always" in t) return true;
   if ("kgac" in t) return line ? line.agencies.some((a) => t.kgac.includes(a)) : undefined;
   if ("hs" in t) return line ? onList(t.hs, line.code) : undefined;
+  if ("within" in t) return line?.desc ? fits(t.within, line.desc.ar) !== false : undefined;
   if ("prohibited" in t) return line ? (line.prohibited?.length ?? 0) > 0 : undefined;
   if ("decree" in t) return line ? line.decree !== undefined : undefined;
   // (the line's own origin where it has one, else the file's)
@@ -86,7 +129,7 @@ export function meets(t: Trigger, line: TariffLine | undefined, file: FileFacts)
 
 /** The trigger reads the goods lines (rather than only what the file says). */
 export function readsLines(t: Trigger): boolean {
-  if ("kgac" in t || "hs" in t || "prohibited" in t || "decree" in t) return true;
+  if ("kgac" in t || "hs" in t || "within" in t || "prohibited" in t || "decree" in t) return true;
   if ("all" in t) return t.all.some(readsLines);
   if ("any" in t) return t.any.some(readsLines);
   if ("not" in t) return readsLines(t.not);
