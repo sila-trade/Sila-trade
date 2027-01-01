@@ -49,6 +49,7 @@ export function antiDumpingSaid(ad: { law: string; rate: number; named?: string;
   // where there is one; decision 5 of the A to Z audit run 2, t7-05)
   return renderBi(msg("ad.rate", { rate: { code: String(ad.rate) }, whose: { key: ad.named ? "named" : ad.one ? "one" : ad.unnamed ? "unnamed" : ad.annex !== undefined ? "annex" : "other" }, named: { code: ad.named ?? "" },
     annexed: { key: !ad.named && ad.unnamed && ad.annex !== undefined ? "yes" : "no" },
+    coo: { docType: "COO" },
     annex: { code: ad.annex !== undefined ? String(ad.annex) : "" }, limited: { key: ad.only ? "yes" : "no" }, only: { text: ad.only ?? b("", "") },
     via: { key: ad.exportedFrom ? "yes" : "no" }, land: { text: ad.exportedFrom ? fragment(msg("word.landIn", { land: { country: ad.exportedFrom }, the: { key: ["AE", "GB", "US"].includes(ad.exportedFrom) ? "yes" : "no" } })) : b("", "") }, by: { text: by },
     kuwait: { key: ad.noInstruction ? "no" : "yes" } }));

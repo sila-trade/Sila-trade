@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DESK, VET_POSTS } from "@core/desk";
 import { REQUIREMENT } from "@core/regulation";
+import { FOOD_GOODS } from "@core/regulation/requirements";
 import { ORDERS } from "@core/workflow/flows";
 
 // Audit round 3, agent 2: each agency's procedure step by step against Sila's plan for the goods it governs
@@ -43,7 +44,8 @@ describe("I-18: PAFN's outcomes are the ones Resolution 6/2023 gives, each final
     for (const a of ["14", "40", "41", "42", "47", "48", "49"]) expect(provision("pafn-res-6-2023", a), `Art. ${a} held`).toBeDefined();
   });
   it("the identity check is on every food consignment, whatever its path (Art. 30)", () => {
-    expect(REQUIREMENT["pafn-identity"].when).toEqual({ kgac: [2] });
+    // (on every consignment of food, the goods PAFN's law covers: audit run 2, t6-06)
+    expect(REQUIREMENT["pafn-identity"].when).toEqual({ all: [{ kgac: [2] }, FOOD_GOODS] });
   });
 });
 

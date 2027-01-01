@@ -2,7 +2,7 @@ import { spellOut } from "../spell";
 import type { Bi } from "../../i18n";
 import { type BodyId, BODY_BY_KGAC, type Cite, cite, INSTRUMENT } from "../law";
 import type { DocType, Goods, Milestone, Mode, RuleOwner } from "../types";
-import { ANIMAL_FEED, ASBESTOS, QUALITY_MARK, PORTLAND_CEMENT, CONCRETE_BLOCKS, WATER_FIXTURES, DETERGENTS, MUASSEL, BEEF, MARKABLE, SATELLITE_INTERNET_LINES, SATELLITE_PHONES, CELLULAR_PHONES, EXPLOSIVE_SHAPED, LILIAL_GOODS, MELAMINE_TABLEWARE, RUMINANT_MEAT, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GC_TOYS, CONTROLLED_SUBSTANCES, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
+import { FOR_SOWING, NOT_FOOD, ANIMAL_FEED, ASBESTOS, QUALITY_MARK, PORTLAND_CEMENT, CONCRETE_BLOCKS, WATER_FIXTURES, DETERGENTS, MUASSEL, BEEF, MARKABLE, SATELLITE_INTERNET_LINES, SATELLITE_PHONES, CELLULAR_PHONES, EXPLOSIVE_SHAPED, LILIAL_GOODS, MELAMINE_TABLEWARE, RUMINANT_MEAT, BARRED_ANIMALS, HAZARDOUS_WASTE, BEES, CAVIAR, CHEMICAL_PRODUCTS, CHILLED_MEAT, COLD_CHAIN, CONVENTION_PESTICIDES, DRONES, FIREWORKS, FISH_SHRIMP, GMARK_LIST2, GC_TOYS, CONTROLLED_SUBSTANCES, GROUND_PEPPER, HALAL_HS, MEAT_PRODUCTS, KUCAS_GROUP_III, CAR_EXHAUSTS, CINEMA_EQUIPMENT, AIR_CONDITIONERS, COSMETICS, METHANOL, AROMATIC_AMINES, OTHER_TOYS, ETHANOL, IMPORT_LAW_EXCLUDED, LPG_CYLINDERS, NICOTINE_ORAL, TOBACCO_SEED,
   HIGH_RISK, IVORY, LIVE_ANIMALS, MEAT_HS, NATURAL_FERTILISERS, PESTICIDES, SOIL, MOH_OH_RELEASE, TOBACCO_NICOTINE, VEHICLES, DPRK_BANNED, IRAN_ARMS, IRAN_LISTED, CULTURAL_PROPERTY } from "./lists";
 import type { Trigger } from "./trigger";
 
@@ -167,6 +167,22 @@ const PLANT_GOODS: Trigger = { all: [{ kgac: [26] }, { any: [{ not: { hs: CHEMIC
 const PAAF_PESTICIDES: Trigger = { all: [{ kgac: [1, 26] }, { hs: PESTICIDES }] };
 
 /**
+ * The goods each body's law covers, where the tariff also names the body on other goods: a requirement of the body is
+ * met only on its law's goods; a line the tariff marks for it outside them keeps customs' own rule, that restricted goods
+ * enter only with the competent authority's approval ("restricted"). Audit run 2, t6-06 and t7-06: PAFN's food rules on
+ * chemical pulp and nerve-agent precursors, the Fire Force's "fire equipment approval" on methanol.
+ */
+/** PAFN's: food, any substance for human consumption by eating, drinking or chewing, other than medicines (Law 112/2013, Art. 1) */
+export const FOOD_GOODS: Trigger = { all: [{ kgac: [2] }, { not: { hs: [...FOR_SOWING, ...NOT_FOOD] } }] };
+/** the Kuwait Fire Force's: fire equipment (Law 13/2020, Arts. 5, 7), not the chemicals the tariff also names it on */
+export const FIRE_EQUIPMENT: Trigger = { all: [{ kgac: [14] }, { not: { hs: CHEMICAL_PRODUCTS.filter((c) => c !== "38") } }] };
+export const LAW_GOODS: Partial<Record<BodyId, { goods: Trigger; cite: Cite[] }>> = {
+  pafn: { goods: FOOD_GOODS, cite: cite("kw-law-112-2013", "1") },
+  kff: { goods: FIRE_EQUIPMENT, cite: cite("kw-law-13-2020", "5", "7") },
+};
+const inLaw = (r: Requirement): Requirement => { const g = LAW_GOODS[r.body]; return g ? { ...r, when: { all: [r.when, g.goods] } } : r; };
+
+/**
  * The articles a requirement rests on as a screen shows it: its own, and those of what follows where it is unmet (the
  * import licence's "Customs may not release the goods" is Law 43/1964 Art. 6, not Arts. 1-2; audit r2 FG-115). The
  * library and the law corpus show these beside the requirement and its "otherwise".
@@ -181,7 +197,7 @@ const MOH_ANALYSED = ["30", "2936", "2937", "2938", "2939", "2940", "2941", "901
  * (3306) with them, as the resolution's definition takes in the teeth. */
 const COSMETIC_PRODUCTS = [...COSMETICS, "3306"];
 
-export const REQUIREMENTS: Requirement[] = [
+export const REQUIREMENTS: Requirement[] = ([
   // ---------------------------------------------------------------- customs and the right to import
   // (not on the goods Art. 4 leaves outside the law: fresh produce and live animals for meat)
   R("import-licence", "moci", { not: { hs: IMPORT_LAW_EXCLUDED } }, "licence", b("The importer holds a valid import licence: a Kuwaiti or a company at least 51% Kuwaiti-owned, in the commercial register and the Chamber of Commerce", "أن يحمل المستورد ترخيص استيراد سارياً: كويتياً أو شركة لا تقل نسبة رأس مال الكويتيين فيها عن 51%، مقيداً في السجل التجاري والغرفة"),
@@ -650,7 +666,7 @@ export const REQUIREMENTS: Requirement[] = [
       ask: { rule: "G-VEHEX", owner: "importer", due: "before_declaration", note: b("The Ministry of Commerce and Industry's exemption, if it gave one for a vehicle past the age limit", "استثناء وزارة التجارة والصناعة، إن منحته لمركبة تجاوزت حد العمر"),
         optional: b("With it, a vehicle more than ten years past its year of manufacture shows as exempted, with the Ministry's decision.", "بوجوده تظهر المركبة التي مضى على صنعها أكثر من عشر سنوات مستثناة، بقرار الوزارة.") },
       unmet: { what: b("The Ministry of Commerce and Industry's vehicles committee must approve it", "يلزم أن توافق عليها لجنة المركبات في وزارة التجارة والصناعة"), cite: cite("moci-59-2010", "2") } }),
-];
+] as Requirement[]).map(inLaw);
 
 /** A requirement by its id. */
 export const REQUIREMENT: Record<string, Requirement> = Object.fromEntries(REQUIREMENTS.map((r) => [r.id, r]));
