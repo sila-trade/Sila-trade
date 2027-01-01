@@ -173,6 +173,8 @@ def main():
                            f"{len(unread)} of Sila's lines fall under no subheading the search answered (to read again from Kuwait: "
                            f"scripts/tariff/{REREAD.name}). Its list of goods prohibited from import (read the same day): the lines barred, "
                            f"with the goods a law bars by name")
+    # (the agencies on each line aren't in what customs' search answers: said, not left to look reconciled; audit run 2, t6-04)
+    t["source"]["agencies"] = ("The agencies whose release each line needs are hscode-kw.com's marks (retrieved 2 October 2026), the one source Sila has for them: customs' own search, read on 21 December 2026, gives the code set, duty and Arabic but not the agencies, so they are reconciled with nothing yet; each body's requirements apply only to the goods its law covers (regulation/requirements.ts LAW_GOODS), whatever the marks. To reconcile: customs' line pages, read from Kuwait")
     t["source"]["checked"] = CHECKED_ON
     print(f"{len(added)} lines added from customs, {len(unlisted)} unlisted, {len(renamed)} Arabic taken from customs, "
           f"{len(cut)} cut by the search with Sila's words not carrying them on (read their pages in Kuwait), "

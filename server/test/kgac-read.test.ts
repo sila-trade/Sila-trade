@@ -80,3 +80,10 @@ describe("Kuwait customs' own tariff", () => {
     for (const code of MOH_OH_RELEASE) if (lineOf(code)?.prohibited.length) expect(lineOf(code)!.barred, code).toEqual(["kw-mr-41-1986"]);
   });
 });
+
+describe("the tariff's sources", () => {
+  it("say where each part of a line comes from, the agencies on it included (audit run 2, t6-04)", () => {
+    const src = (JSON.parse(fs.readFileSync(tariffPath(), "utf8")) as { source: Record<string, string> }).source;
+    for (const k of ["tariff", "gcc", "kgac", "agencies"]) expect(src[k]?.length ?? 0, k).toBeGreaterThan(40);
+  });
+});
