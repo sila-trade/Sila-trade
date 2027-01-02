@@ -56,6 +56,7 @@ import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, openNow, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
 import type { DocType, Shipment, State, UnpaidInstruction } from "@core/types";
+import { throughBanks } from "@core/types";
 import { stepOfRow, stepsAfter, stepsOf } from "@core/process";
 import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
@@ -361,10 +362,14 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // (one multimodal bill: by road from China, by sea to a GCC port first; into the port on a paper bill, or the airport)
   [["pace", "carriage", "seller"], (c) => c.pace !== "multimodal" || (c.carriage === "land" && c.seller === "ningbo") || c.carriage === "sea-paper" || c.carriage === "air"],
   [["seller", "supplier"], (c) => c.seller !== "basra" || c.supplier === "new"],
-  // (a supplier named without its e-mail: never under a credit, and only on the turns that ask nothing of it on Sila,
+  // (a supplier named without its e-mail: never paid through the banks (types.ts throughBanks), and only on the turns that ask nothing of it on Sila,
   // its documents the opener's to add)
-  [["pay", "supplier"], (c) => c.supplier !== "unasked" || c.pay !== "lc"],
+  [["pay", "supplier"], (c) => c.supplier !== "unasked" || !throughBanks(PAYS[c.pay as Pay])],
   [["pace", "supplier"], (c) => c.supplier !== "unasked" || UNASKED_PACES.includes(c.pace as Pace)],
+  // (nor the clearance left to it: it names the broker on Sila; actions.ts arrangerOf)
+  [["broker", "supplier"], (c) => c.supplier !== "unasked" || c.broker !== "supplier-names"],
+  // (nor an eBL on Sila, issued to it as the shipper; actions.ts createShipment)
+  [["carriage", "supplier"], (c) => c.supplier !== "unasked" || c.carriage !== "sea-ebl"],
   // the line is named by the supplier that books, by sea; a forwarder booked with is named later only by the importer
   // that books; an eBL is issued in Sila by a line or a forwarder, never by the party itself
   [["books", "term", "carriage"], (c) => c.books !== "line" || (!BUYER_BOOKS.includes(c.term) && c.carriage.startsWith("sea"))],

@@ -30,7 +30,7 @@ import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, 
 import { kwDay, sentences } from "../../format";
 import { importerHand, importerSeat, amendmentWaiting, houseBillExpected, preparable, shippedByWords, shippedOn, shipped as transportIn } from "../engine";
 import { datesInOrder, departureCome } from "../arrival";
-import { releaseByCustoms, releaseHead, isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
+import { releaseByCustoms, releaseHead, isAsk, agentOf, agentIs, agentPartOf, agentRoleOf, deliveredAgainstSaid, issuerOf, UNNAMED_AGENT, AGENT_ISSUES, reusedHere, suppliersOf, askedRecently, CHECK, dueOf, isActionable, rowSender, offSupplierRow, isDeclared, isDueSoon, isOpen, isOverdue, momentPassed, namedParties, openedSinceAsked, releaseOf, remindedToday, transportDoc, underHouseBill, partiesOf } from "../engine";
 import { atCustoms, canClose, onImporterSide } from "../policy";
 import { CUSTOMS } from "../gov";
 import { catalogued } from "../catalogued";
@@ -61,7 +61,9 @@ export function actMsg(file: Shipment, a: ActNow, form: "do" | "other" | "done" 
   // (the carriers, the agents and the banks issue the documents they send; any other company sends what it was given)
   // (a document another company sends for its owner, handed to it: "Send the commercial invoice for Ningbo Everbright
   // Lighting"; seller-forwarder)
-  const forOwner = row && a.org && row.owner !== a.org && rowSender(s, row) === a.org ? row.owner : undefined;
+  // (not the papers of a supplier named without its e-mail: they are simply the file's documents, sent by whoever holds
+  // them, "Send the commercial invoice"; the owner, 2 January)
+  const forOwner = row && a.org && row.owner !== a.org && rowSender(s, row) === a.org && !offSupplierRow(s, row) ? row.owner : undefined;
   // (a row the file numbers, a second invoice, by its own name: the lead said "your commercial invoice" over the row
   // "Commercial invoice 2", the first one already sent; the live run of 23 December)
   if (a.row && a.act.doc) return msg("plan.send", { form: { key: form }, org: { org: a.org ?? s.importer, role: true }, verb: { key: (form === "other" || form === "next" || form === "do") && row && sentBack(row) ? "correct" : forOwner ? "for" : ["line", "forwarder", "agent", "bank"].includes(a.act.by) ? "issue" : a.act.doc === "DO" ? "collect" : a.act.by === "supplier" && SUPPLIER_OWN.includes(a.act.doc) ? "own" : "send" }, doc: { docType: a.act.doc, ...(row?.part ? { label: row.label } : {}) }, owner: { org: forOwner ?? s.importer } });

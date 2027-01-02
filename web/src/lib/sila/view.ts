@@ -6,7 +6,7 @@ import { CARRIAGE_TYPES, isBill } from "./catalog";
 import { stepOrderOf } from "./process";
 import { bodyOf, forAgency, previewDesk } from "./agency";
 import { authority } from "./law";
-import { importerSeat, paperHeldBy, agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
+import { importerSeat, rowSender, paperHeldBy, agentRoleOf, askedOnly, askerOfDoc, askersOf, askOfDoc, CHECK, creditOnly, fileParties, fromFiling, gateOf, importersAsk, inAsk, isAsk, isDeclared, isOpen, isReleased, issuerOf, owedBy, partiesOf, RELEASED_BY, strangersOn, UNNAMED_AGENT } from "./engine";
 import { answersFor, CUSTOMS, govNeeds, govSkips, isGov, usesHere } from "./gov";
 import { valuationUses } from "./value";
 import { clock, deskPreview, sideShared } from "./env";
@@ -706,8 +706,9 @@ function releasedTo(st: State, org: string, now = clock()): State {
       ? s.docs.map((id) => st.docs[id]).find((d) => !!d?.ebl && hide.has(d.id) && (d.ebl.state === "active" || d.ebl.state === "surrendering")) : undefined;
     const checklist = s.checklist
       // customs and an agency don't see the items they have no use for at all (the credit, the arrival notice), nor
-      // what only the credit calls for; the broker sees what it sends or works with (not the banks' papers)
-      .filter((i) => !skipped(i.type, i.question) && !((gov || broker) && i.addedBy === "credit" && creditOnly(st, s, i.type)) && !bankRow(i) && (!broker || i.owner === org || users(i.type).includes(org) || i.asker === org)
+      // what only the credit calls for; the broker sees what it sends or works with (not the banks' papers), its to send
+      // too where it holds another's papers (a supplier named without its e-mail: Shipment.supplierOff)
+      .filter((i) => !skipped(i.type, i.question) && !((gov || broker) && i.addedBy === "credit" && creditOnly(st, s, i.type)) && !bankRow(i) && (!broker || i.owner === org || rowSender(s, i) === org || users(i.type).includes(org) || i.asker === org)
         // what customs or an agency asked of someone else is between them and the importer's side; and each body
         // reads its own questions only
         && !(away && i.addedBy === "customs" && i.owner !== org) && !(gov && !!i.question && askerOf(i.question) !== org)

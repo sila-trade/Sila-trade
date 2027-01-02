@@ -102,8 +102,10 @@ export const sentOutOfView = (s: Pick<Shipment, "sentAway">) => !!s.sentAway;
  * payment (bank.ts proformaPending, advancePending).
  */
 export const dealBehind = (s: Pick<Shipment, "shippedAtOpening"> & Partial<Pick<Shipment, "supplierOff">>) => !!s.shippedAtOpening || !!s.supplierOff;
-/** The supplier is asked nothing on the file: named without its e-mail, its documents are in the opener's hands, who adds
- * them for it (Shipment.supplierOff). */
+/** The supplier is asked nothing on the file: named without its e-mail, its documents are in the opener's hands, who
+ * sends them (Shipment.supplierOff). Never paid through the banks (types.ts throughBanks): there the seller presents its
+ * documents to them on Sila, under a credit after signing its proforma there (UCP 600), under a collection through its
+ * own bank to the importer's (URC 522). */
 export const supplierUnasked = (s: Partial<Pick<Shipment, "supplierOff">>) => !!s.supplierOff;
 /** The order not answered yet by the supplier it went to (a file whose deal is behind it has none to wait for). */
 export const orderAwaited = (s: Shipment) => !!s.exporter && !orderOf(s) && !dealBehind(s);

@@ -131,7 +131,7 @@ export const fromFiling = (it: Pick<ChecklistItem, "type">) => it.type === "PRE"
 export const isDeclared = (s: Pick<Shipment, "declaration">) => ["approved", "filed", "audited", "released"].includes(s.declaration.state);
 export { declarationOf, declStage, beingPrepared, packageDue, filedInCustoms, onOrAfterFiling, registeredAt, releaseOf, releaseByCustoms, releaseHead, releaseMarkedEarly, examinationOf, dutyOf, dutyPaid, customsSide, sharedWithCustoms, customsDeclined, sharesOnAccept, reachedCustomsAt, customsReview, customsQuestions, releasesOf } from "./declared";
 export { orderOf } from "./stage";
-import { declaredAt } from "./stage";
+import { dealBehind, declaredAt } from "./stage";
 import { catalogued } from "./catalogued";
 
 /** A rule about the goods: it reads the tariff once the codes are known, the type of goods until then. */
@@ -295,8 +295,10 @@ export const supplierHand = (s: Partial<Pick<Shipment, "importer" | "broker" | "
   s.supplierOff && (s.supplierOff === s.broker || s.supplierOff === s.importer) ? s.supplierOff : importerHand(s);
 /** The company that sends a row: the one its owner handed it to, else its owner. A supplier named without its e-mail is
  * asked nothing (Shipment.supplierOff): its rows are sent for it by the company holding its papers (supplierHand). */
+/** A row the supplier named without its e-mail owes: its holder sends it, as a document the file requires. */
+export const offSupplierRow = (s: Partial<Pick<Shipment, "supplierOff" | "exporter">>, it: Pick<ChecklistItem, "owner">) => !!s.supplierOff && !!it.owner && it.owner === s.exporter;
 export const rowSender = (s: Pick<Shipment, "handedTo" | "billKind"> & Partial<Pick<Shipment, "importer" | "broker" | "clientOff" | "exporter" | "supplierOff">>, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
-  (!!s.supplierOff && !!it.owner && it.owner === s.exporter && supplierHand(s)) || (it.owner === s.importer && importerHand(s)) || (handable(s, it) && handOf(s, it)?.to) || it.owner;
+  (offSupplierRow(s, it) && supplierHand(s)) || (it.owner === s.importer && importerHand(s)) || (handable(s, it) && handOf(s, it)?.to) || it.owner;
 /** Who does the importer's part on the file: the importer, or, where it isn't on Sila, the customs broker that opened the
  * file for it under its authorization (Shipment.clientOff). Every act and row of the importer's goes to this company. */
 export function importerHand(s: Pick<Shipment, "importer"> & Partial<Pick<Shipment, "broker" | "clientOff">>): string;
@@ -1306,11 +1308,16 @@ export const countStage = (s: Shipment): CountStage => {
  * arrival, against the delivery order the shipping agent issues then (Common Customs Law Art. 30, 38–39): the
  * declaration is prepared without it, before the goods arrive, and approved and filed once it is in.
  */
+/** The deal's own record on a file: the offer and the advance's transfer confirmation. */
+const DEAL_RECORD: DocType[] = ["PROFORMA", "SETTLE"];
 export function preparable(s: Shipment): boolean {
   const k = stage(s);
   if (k === "ready") return true;
   if (k !== "collecting" || s.openElsewhere || s.checklist.some((i) => i.held && i.type !== "DO")) return false;
-  return s.checklist.every((i) => i.type === "DO" || i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || betweenTheSale(i));
+  // (on a file opened after the deal, its record, the proforma and the advance's transfer confirmation, is sent last:
+  // the declaration isn't made from it, and neither the broker nor customs uses it; stage.ts dealBehind, view.ts
+  // BROKER_SKIPS, workflow/sees.ts)
+  return s.checklist.every((i) => i.type === "DO" || i.state === "checked" || gateOf(i) === "release" || fromFiling(i) || betweenTheSale(i) || (DEAL_RECORD.includes(i.type) && dealBehind(s)));
 }
 
 // ------------------------------------------------------------------ checks (07 §5.3)
