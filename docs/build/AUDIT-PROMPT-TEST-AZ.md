@@ -1,12 +1,29 @@
 # A to Z audit on Test: every step, what Sila does now against what it should do
 
-**Run 2 (1 January 2027).** The same audit again, on Test at a4419418 (batch AAA: the developers' audit 228 fixed as the
-owner decided). Changed since run 1: payments on Test go through Tap's sandbox (`PAYMENTS=tap`: Tap's own card page,
-Tap's published test cards), not a simulated page; the fee is KWD 10.000 a file after the free files. Run 1's registers
-went with its machine: each workstream audits its area fresh. The owner's computer isn't connected, so what only
-answers from Kuwait (customs' HS search, Kuwait Al-Youm) is listed under "Not covered" with what it would have checked.
-The lead reviews every finding against the owner's decisions (`docs/audit/OWNER-DECISIONS.md`, the answers to audit
-228) before anything is fixed: report what you see, and the rule you judge it by.
+**Run 3 (2 January 2027).** The same audit again, on Test at 0f75ba5e (batch DDD). Changed since run 2: the owner's
+answers to run 2 (`docs/build/AZ2-WORKPLAN.md`, parts 1 to 11, on Test since batch CCC) and batch DDD:
+- **The supplier named without its e-mail** (the owner, 1 and 2 January): a branch of every file, not a workflow of its
+  own. Whoever opens the file (the importer, or a broker for its client) names the supplier and leaves its e-mail out;
+  nothing is sent to the supplier, no order or proforma is waited for, and the opener sends every document itself, the
+  supplier's own among them. This now works under every payment: open account, advance, letter of credit and
+  documentary collection (D/P, D/A). Paid through the banks, the seller presents to them in their own systems: the
+  importer records its bank's release from the bank's notice, under the bank's reference, and that record ends the
+  bank steps on the file (goods consigned to the bank included). The D/A draft stays with the banks, so it is optional
+  on such a file. Two things stay refused, because they ask the supplier to act on Sila: an eBL issued to it in Sila's
+  register (eBL is off anyway), and the clearance left to the supplier (the opener names the broker itself).
+- **The sender's statement by whose document it is.** Signing a document the sender issued: "I certify that what this
+  document states is accurate." Signing one another issued (the supplier's invoice sent by the broker, a bank's letter,
+  an authority's certificate): "To the best of my knowledge, what this document states is accurate." Nobody on Sila
+  decides anything: they exchange documents that already stand, as they would by any other channel.
+- **The bank's notice of the importer's record** goes only to a bank working on Sila, which is asked to confirm it; a
+  bank working in its own system is sent nothing.
+
+Check the new branch first (stage F rows 23 to 25, below), then the rest as in run 2. Run 2's findings the owner
+answered are fixed on Test: each workstream re-checks those in its area (holds, or reopens with `Reopens: t?-NN`).
+Run 2's registers went with its machine: each workstream audits its area fresh. The owner's computer isn't connected,
+so what only answers from Kuwait (customs' HS search, Kuwait Al-Youm) is listed under "Not covered" with what it would
+have checked. The lead reviews every finding against the owner's decisions (`docs/audit/OWNER-DECISIONS.md` and the
+decisions in `docs/build/AZ2-WORKPLAN.md`) before anything is fixed: report what you see, and the rule you judge it by.
 
 The owner (21 December 2026): "Everything from registration to approvals, everything A-Z. Auditing of what's now vs what
 it should be at every step", with real e-mails. Built on the Kuwait readiness prompt (AUDIT-PROMPT-READINESS-KW.md), run
@@ -289,6 +306,9 @@ duty), approving and signing, recording it filed, the release mark, the delivery
 | 20 | any | Doha Port; Abdali from Iraq (and a GCC truck refused there) | Any | Any | Broker for its client |
 | 21 | any | Any | Collection unpaid: held, returned, protested | Any | Importer |
 | 22 | any | Any | Any | Any | A brokerage new to Sila invited on the file; no broker until later; the broker declining; an appointment ended mid-file; sending by hand against automatically; sharing with customs on and off |
+| 23 | any, a fresh pack | Sea, air and road; opened with the goods at sea, and once they have arrived | Open account; advance | Paper bill, sea waybill, air waybill, CMR | A broker for its client (on Sila and off it), the supplier named without its e-mail: the broker sends every document itself |
+| 24 | any, a fresh pack | Sea, CFR or CIF | Letter of credit; D/P; D/A | Paper bill; a sea waybill consigned to the bank | The importer, then a broker for its client on Sila, the supplier named without its e-mail: the importer records its bank's release from the bank's notice |
+| 25 | any | Any | Any | eBL; the clearance left to the supplier | The supplier named without its e-mail: refused, with the reason on the form and from the server |
 
 **G. Several people at once.** Importer and broker on the same file at the same time; two seats of one company; what
 each seat may do; a signatory and a clerk.
@@ -309,10 +329,10 @@ organisations, verifications, rules, suggestions, monitoring, audit, team, desks
   line or agent claiming from its link); papers, Sila's verification and its mail; colleagues, roles, the account page.
 - **t2, brokers, clients and money (stages D, E, G):** a brokerage's clients (recorded off Sila, invited, appointed by
   an importer on Sila; declined; ended mid-file), its desk; every payer case of stage E; two seats at once.
-- **t3, importer files outside the banks (stage F rows 1, 9, 12, 13, 17, 22):** open account and advance, paper bill,
+- **t3, importer files outside the banks (stage F rows 1, 9, 12, 13, 17, 22, 23, 25):** open account and advance, paper bill,
   telex release, sea waybill, the importer's forwarder, a file opened late, cancelled, two suppliers, no commercial
   value, clearance arranged by another party, a shipping guarantee.
-- **t4, the banks (rows 3, 4, 10, 15, 16, 21):** collections paid, unpaid, returned; letters of credit issued,
+- **t4, the banks (rows 3, 4, 10, 15, 16, 21, 24):** collections paid, unpaid, returned; letters of credit issued,
   presented, honoured, refused, amended, drawn twice; financing; an eBL switched to paper.
 - **t5, brokers' files, other modes, customs and access (rows 2, 5, 6, 7, 8, 11, 14, 18, 19, 20; stages H, I):** air,
   land from the GCC, bulk, multimodal, duty exemptions, the broker for a client off Sila; the customs tools and the
@@ -449,7 +469,7 @@ Then a ninth agent, **the verifier**, takes every blocking and major finding and
 Test or on the local copy where it was found: confirmed, not reproduced (with what it saw), or already fixed. Only confirmed findings reach the report as bugs.
 
 ## What to hand back
-`/tmp/claude-0/s/947390211694/scratchpad/audit-az2/<ws>.md`:
+`/tmp/claude-0/s/947390211694/scratchpad/audit-az3/<ws>.md`:
 1. Findings, most severe first: id (`<ws>-NN`); kind (bug, or gap: what practice needs that Sila lacks); reopens (an earlier id, or "new"); step and window (or mail
    subject); party; **now** (what Sila does, quoted exactly, with the values that show it); **should be** (with the rule
    or article, its version and whether the copy is official, or the owner's decision); what it threatens for the
@@ -463,5 +483,5 @@ Test or on the local copy where it was found: confirmed, not reproduced (with wh
 3. Passed: the steps where now and should be agree, one line each.
 4. Not covered, and why.
 5. Questions for the owner, at most five, each one plain line with an example.
-Screenshots in `audit-az/<ws>/shots/`, numbered. End with: rows run to the end, counts by severity, the ten most
+Screenshots in `audit-az3/<ws>/shots/`, numbered. End with: rows run to the end, counts by severity, the ten most
 important findings.

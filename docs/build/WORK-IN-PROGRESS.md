@@ -7,10 +7,10 @@ This is the state of the work on the morning of 2 January: what is on Test, what
 | What | Where it is |
 |---|---|
 | Production | Unchanged. Nothing goes to Production without the owner's word, each time. |
-| Test | Release CCC (commit 6ee60ac0, release run 53280469864, 2 January): batch BBB and the supplier named without its e-mail (its e-mail optional at opening; with none, the importer or its broker adds the supplier's documents, which stay required, and nothing waits on its deal; a letter of credit still needs it). |
-| Committed, not yet on Test | Nothing: batch CCC (6ee60ac0) carries the supplier named without its e-mail, from the Russian platform, and is on Test. |
+| Test | Release DDD (commit 0f75ba5e, release run 53311637226, 2 January): the supplier named without its e-mail under every payment (under a credit or a collection the importer records its bank's release from the bank's notice, which ends the bank steps; the D/A draft optional; an eBL or the clearance left to the supplier still refused), and the sender's statement by whose document it is ("I certify..." for its own, "To the best of my knowledge..." for another's). |
+| Committed, not yet on Test | Nothing: batch DDD (0f75ba5e) is on Test. |
 | Done (2 January) | Part 11: the six things release run 53240600064 found were fixed at their rules and proven locally (below), pushed as 46c5f589; its change run (53261278436) and release run (53263220203) passed, and it is live on Test (app and sign-in, with the realm's password history). The audit's 98 test companies are removed from Test for good (Q8: 100 people, 72 files, 0 anomalies). RELEASES.md records it as batch BBB. |
-| Next | Film every window once (t6-01), on Test at batch BBB. Production takes BBB only on the owner's word. |
+| Next | A to Z audit run 3 on Test at batch DDD (docs/build/AUDIT-PROMPT-TEST-AZ.md, run 3: the new branch first), once the owner asks for its agents. Production takes SS to DDD only on the owner's word. |
 
 Run 2 went to Test as one batch (BBB), finished and proven before it was pushed, as the owner asked: each push a whole, tested change, the runs paid once.
 
