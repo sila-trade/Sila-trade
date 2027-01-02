@@ -152,6 +152,10 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
               );
             })}
           </nav>
+          {/* on a phone the header has no room for the endorsement: it closes the menu instead */}
+          <a href={ARKAN.url} target="_blank" rel="noopener" className="border-t border-line px-5 py-3 text-small text-muted">
+            {tx("A platform of", "منصة من", "Платформа компании")} <span className="font-semibold text-navy-800">{ARKAN.name}</span>
+          </a>
           <div className="grid grid-cols-2 gap-2 border-t border-line bg-white px-5 py-3">
             {s ? (
               <Link href={homeFor(s)} className={cx(btnLg.primary, "col-span-2")}>{tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет")}</Link>
