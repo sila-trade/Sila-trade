@@ -5,6 +5,7 @@ import { COMMANDS, type NewShipment } from "@core/actions";
 import { FORM } from "./form";
 import { resetEnv, setEnv } from "@core/env";
 import { runChecks } from "@core/engine";
+import { presentationDue } from "@core/bank";
 import { seed } from "@core/seed";
 import type { State } from "@core/types";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
@@ -138,13 +139,19 @@ describe("packs 20 to 22 through Sila's rules", () => {
     coo(id, f, "ECC-GCC-26-40588", "وزارة الصناعة والثروة المعدنية");
     const ins = (late: boolean) => ({ number: f.insurance.number, date: late ? f.dates.insLate : f.dates.ins, currency: f.currency, total: f.insurance.sum, ...(late ? {} : { effective: f.dates.board }) });
     send(id, sup, "INSCERT", ins(true), "ins-v1");
-    const v1 = check(id, "credit"); log(`22 v1 ${v1}`);
-    expect(v1[0]).toMatch(/^fail: .*insurance is dated/);
-    // (the corrected copy comes later, as the supplier sends it after the bank's refusal: the file's insurance is its latest)
+    // (Sila checks no document against the credit's terms, the bank's to examine: decision 7; the insurance dated after
+    // shipment is flagged for the buyer, whose cover it is)
+    const v1 = check(id, "insurance-clauses"); log(`22 v1 ${v1}`);
+    expect(v1[0]).toMatch(/^warn: .*after the goods were shipped/);
+    // (and it holds nothing: the bank examines the presentation against the credit)
+    expect(presentationDue(st, file(id))?.held.some((r) => /after the goods were shipped/.test(r.detail.en)) ?? false).toBe(false);
+    // the buyer, whose cover it is, sends it back; the supplier has the insurer state its cover from shipment
+    const it = item(id, "INSCERT");
+    COMMANDS.returnItem(st, imp, id, it.key, { en: "The cover must run from shipment", ar: "يجب أن يسري التأمين من تاريخ الشحن" }, it.doc);
     setEnv({ fabricate: false, now: () => Date.parse(NOW) + 2 * 3600_000 });
     send(id, sup, "INSCERT", ins(false), "ins-v2");
-    const v2 = check(id, "credit"); log(`22 v2 ${v2}`);
-    expect(v2[0]).toMatch(/^(pass|pending)/);
+    const v2 = check(id, "insurance-clauses"); log(`22 v2 ${v2}`);
+    expect(v2.join(" ")).not.toMatch(/after the goods were shipped/);
     all(id, "22 at the end");
     expect(failing(id)).toEqual([]);
   });

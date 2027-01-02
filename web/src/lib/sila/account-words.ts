@@ -46,13 +46,6 @@ export const revokeKeyWords = (name: string): Bi => renderBi(msg("account.revoke
 export const emailLinkSentWords = (to?: string | null): Bi => to ? renderBi(msg("account.emailLinkSentWords.1", { to: { code: `${to}` } })) : catalogued("accountWords.t1");
 export const emailUntilWords = (current: string): Bi => renderBi(msg("account.emailUntilWords.1", { current: { code: `${current}` } }));
 
-/** The device's own time zone, by its name where the browser gives it. */
-// (the zone named as each language names it, never its identifier: "منطقة جهازكم (Asia/Kuwait)" read on the Arabic
-// account page, FF-101 reopening FC-06)
-// (`zone`: the device's zone as each language names it, time-zone.ts zoneLabel, the browser's to give)
-export const deviceZoneWords = (zone?: Bi): Bi =>
-  zone?.en ? renderBi(msg("account.deviceZoneWords.1", { z: { text: zone } })) : renderBi(msg("account.deviceZoneWords.2"));
-
 /** A company paper about to expire: renew it, as every new file uses it. */
 /** What a renewed paper replaces, as the company that holds it reads it: its shipments and its broker's, its clients'. */
 export const paperReplacesWords = (kind: OrgKind): Bi => renderBi(msg("account.paperReplaces", { on: { key: kind === "trading" || kind === "broker" ? kind : "other" } }));

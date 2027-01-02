@@ -8,7 +8,7 @@ import { versionChanges } from "./doc-words";
 import { canonDay, CONTACT, HOME, isHome, releaseHolidays, setHolidays, type Holiday } from "./home";
 import { latinDigits, paperNumber } from "./paper-number";
 import { type Bi, listBi, lowerFirst, arFem, noStop, side, upperFirst, listIn } from "../i18n";
-import { GCC, NUMBERED, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersAsked, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
+import { GCC, NUMBERED, SELF_ISSUED, BUYER_INSURANCE, insuresAtChoice, issuesOriginals, CONSIGNMENT_NOTES, customsAt, itemsNamed, ruleName, nthOf, openingPlace, termsWords, originGroup, postTakes, isBill, billRow, transportRow, transportRowType, transportDocType, LADING_DOCS, CARRIAGE_TYPES, againName, AGENT_NAME, BILL_KINDS, WAYBILLS, COUNTRY, DOC, DOC_GROUPS, billOn, docAs, docNamed, docOn, FROM_ABROAD, hasAgent, incotermOf, PAPER_TYPES, papersAsked, papersFor, PAYMENTS, POSTS, RULES, sellerCarries, TRANSPORT_ITEMS, paymentOf, givesSailing, billType } from "./catalog";
 import { landFilingLapse, releaseByCustoms, releaseHead, linksFile, namesFile, importerSeat, signedFor, importerHand, datesInReach, offTheBill, addDays, addEvent, termsPlaceFromInvoice, servedOut, filedInCustoms, onOrAfterFiling, ONCE_KINDS, papersIndexed, goodsLines, measureBody, measureCovers, agentAtOpening, agentIs, agentPartOf, agentRoleOf, arrivalCome, banFacts, blComplete, blDraft, buildChecklist, canonRule, CHECK, codesAt, containerList, creditBank, creditDoc, datesInOrder, DAY, docOf, dueAt, exemptible, fileCodeAt, fileParties, forwarderAsks, fullBanAt, fullBanWords, goodsBySupplier, goodsCallFor, goodsOf, goodToAdd, handable, hasArrived, inParts, invoiceCurrency, isActionable, isAsk, isClosed, isDeclared, isDone, isOpen, isReleased, itemFor, linesAnswering, lotsAnswering, kybNeed, land, namedParties, nameItems, openedSinceAsked, orderOf, originalsHow, owedBy, owedFrom, ownerOf, packingKept, packingListOwed, packingOwedSaid, paperOf, partDocs, partiesOf, partyCountries, partLabel, postNotice, priceDecision, readDocument, recarry, recheck, RELEASED_BY, reorigin, repack, repay, rerule, retariff, reterms, rowSender, ruleApplies, ruleDueAt, ruleNote, rulesAt, shipped, shippedInvoice, stage, standInLines, strangersOn, suppliersOf, uid, wanted } from "./engine";
 import { bannedAs, dotted, goodsName, type KwLine, lineOf, linesUnder, nameFileGoods, tariffLines, tariffReady, keepRates } from "./tariff";
 import { filesUnder } from "./regulation/impact";
@@ -6442,7 +6442,7 @@ export function renewPaper(st: State, a: Actor, type: DocType, file?: DocFile, e
  * read (audit run 2 t1-27). */
 function issuedAsTyped(st: State, a: Actor, type: DocType, doc: Doc) {
   // (the statement of legal address is the company's own, stamped with its stamp)
-  const by = type === "ADDRESS" ? st.orgs[a.org].name : isHome(st.orgs[a.org].country) ? paperIssuer(type) : undefined;
+  const by = SELF_ISSUED(type) ? st.orgs[a.org].name : isHome(st.orgs[a.org].country) ? paperIssuer(type) : undefined;
   if (by) doc.issuingBody = by;
 }
 

@@ -24,7 +24,7 @@ export type Reading = Partial<Record<Scalar, ReadValue>> & { lines?: ReadLine[];
 
 type Scalar = "number" | "date" | "currency" | "incoterm" | "total" | "packages" | "grossKg" | "netKg" | "vessel" | "voyage" | "flight" | "plate" | "haulier" | "seals" | "container" | "masterNo" | "freight" | "releases" | "madeOut" | "against" | "dutyPaid" | "form"
   | "pol" | "pod" | "consigneeName" | "notifyName" | "producerName" | "agentName" | "issuingBody" | "validUntil" | "issuedIn" | "legalised" | "verifyRef" | "produced" | "latestShipment" | "creditBy" | "freeUntil" | "premium" | "premiumCurrency" | "clauses" | "onBoard" | "boarding" | "marks"
-  | "creditRef" | "calls" | "afterImport" | "originCertified" | "cover" | "availableWith" | "rules" | "amendment" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
+  | "creditRef" | "calls" | "afterImport" | "originCertified" | "cover" | "availableWith" | "rules" | "amendment" | "amendedOn" | "eta" | "bic" | "payBank" | "payBic" | "payAccount" | "effective" | "buyerName"
   | "presentationDays" | "tolerance" | "toleranceLess" | "availableBy" | "usanceDays" | "usanceFrom" | "partials" | "tranship" | "transhipAt" | "creditGoods" | "creditConditions" | "confirmation" | "receiptAt" | "finalAt" | "about" | "consigneeAsked" | "invoiceStates" | "entitlement" | "customsOffice" | "originals" | "charterParty" | "inspectedAt";
 type Spec = { type: "string" | "number" | "boolean"; about: string; format?: string };
 
@@ -101,6 +101,7 @@ const F: Record<Scalar, Spec> = {
   availableWith: { type: "string", about: "the bank the credit is available with, as it names it (\"Any bank\" when it is freely available), without the manner (\"by negotiation\")" },
   rules: { type: "string", about: "the rules the credit is subject to, as field 40E states them: \"UCP LATEST VERSION\" or \"EUCP LATEST VERSION\"" },
   amendment: { type: "string", about: "on a credit as amended: the amendment's number (MT707 field 26E), only when it prints one" },
+  amendedOn: { type: "string", format: "date", about: "on a credit as amended: the date of the amendment (MT707 field 30), YYYY-MM-DD" },
   payBank: { type: "string", about: "the seller's bank its bank details name (the beneficiary's bank), as printed" },
   payBic: { type: "string", about: "the SWIFT code (BIC) of the seller's bank, as printed" },
   payAccount: { type: "string", about: "the seller's account number or IBAN at that bank, as printed" },
@@ -121,7 +122,7 @@ export const SCALARS: Record<EntryKind, Scalar[]> = {
   transit: ["number", "date", "issuingBody", "validUntil", "haulier", "plate", "seals", "pol", "pod", "packages", "grossKg"],
   certificate: ["number", "date", "issuingBody", "validUntil", "verifyRef", "produced"],
   paper: ["number", "date", "issuingBody", "validUntil", "bic"],
-  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates", "pol", "pod", "creditGoods", "creditConditions", "confirmation", "receiptAt", "finalAt", "about"],
+  credit: ["number", "date", "issuingBody", "currency", "total", "latestShipment", "validUntil", "calls", "cover", "availableWith", "rules", "amendment", "amendedOn", "presentationDays", "tolerance", "toleranceLess", "availableBy", "usanceDays", "usanceFrom", "partials", "tranship", "consigneeAsked", "invoiceStates", "pol", "pod", "creditGoods", "creditConditions", "confirmation", "receiptAt", "finalAt", "about"],
   charges: ["number", "date", "issuingBody", "currency", "total", "afterImport", "premium", "premiumCurrency", "clauses"],
 };
 /**

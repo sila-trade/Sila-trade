@@ -204,7 +204,7 @@ function Inner() {
               </div>
             </section>}
             <section>
-              <h2 className="text-[16px] font-semibold">{say(A_REGISTER_UI.nextYourCompanySPapers)}</h2>
+              <h2 className="text-[16px] font-semibold">{say(kind === "broker" ? A_REGISTER_UI.nextYourBrokerageSPapers : A_REGISTER_UI.nextYourCompanySPapers)}</h2>
               <p className="mt-1 text-[13px] text-muted">{LIVE ? say(A_REGISTER_UI.onceYouVeConfirmedYour) : say(A_REGISTER_UI.straightAfterThisBeforeAnything)}</p>
               <ul className="mt-3 list-disc space-y-1 ps-5 text-[13px] text-fg">{needs.map((n) => <li key={n}>{n}</li>)}</ul>
             </section>

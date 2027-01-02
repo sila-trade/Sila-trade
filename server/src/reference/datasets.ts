@@ -18,7 +18,7 @@ export const DATASETS: Dataset[] = [
   { id: "holidays", what: "Kuwait's official and bank holidays", source: "the Cabinet's and the Civil Service Commission's circulars; the Central Bank and the banks' published lists",
     owner: "Sila's legal desk", read: "2026-12-23", refresh: { by: "announcement", days: 90, watched: false }, where: ["web/src/lib/sila/home.ts"] },
   { id: "weekend", what: "Kuwait's weekend (Friday and Saturday since 2007) and time zone (UTC+3, no daylight saving)", source: "Decree of 2007 moving the weekend; Asia/Kuwait",
-    owner: "Sila's legal desk", read: "2026-12-22", refresh: { by: "code" }, where: ["web/src/lib/sila/home.ts", "web/src/lib/time-zone.ts"] },
+    owner: "Sila's legal desk", read: "2026-12-22", refresh: { by: "code" }, where: ["web/src/lib/sila/home.ts"] },
   { id: "fx", what: "exchange rates for the customs value in KWD", source: "the Central Bank of Kuwait's exchange-rates page (cbk.gov.kw)",
     owner: "the Central Bank of Kuwait", read: "2026-12-23", refresh: { by: "job", days: 1, job: "reference:fx" }, where: ["server/src/reference/fx.ts"] },
   { id: "comtrade", what: "price benchmarks by HS6 and origin (customs' valuation signals)", source: "UN Comtrade public API, Kuwait's imports CIF",

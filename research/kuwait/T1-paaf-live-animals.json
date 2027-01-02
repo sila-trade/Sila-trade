@@ -1270,7 +1270,7 @@
     "grade": "Text",
     "checked_on": "2026-12-21",
     "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 22, read from \"Customs تعاميم 22\".",
-    "exceptions_ar": "باستثناء فينكيز في مدينة بونا",
+    "exceptions_ar": "فينكيز في مدينة بونا",
     "hazard": "avian influenza",
     "hazard_ar": "إنفلونزا الطيور"
   },
@@ -1381,7 +1381,7 @@
     "grade": "Text",
     "checked_on": "2026-12-21",
     "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 100, read from \"Customs تعاميم 100\".",
-    "exceptions_ar": "ما عدا الإبل",
+    "exceptions_ar": "الإبل",
     "hazard": "foot-and-mouth disease",
     "hazard_ar": "الحمى القلاعية"
   },
@@ -1416,7 +1416,7 @@
     "grade": "Text",
     "checked_on": "2026-12-21",
     "notes": "Checked against the circular's own text on 21 December 2026 (customs' PDF, OCR): it says what is recorded here. Subject line only, from customs' own list of circulars (customs.gov.kw/CustomAnnouncement, fetched 28-29 Oct 2026); the circular text was not opened (no local copy). Status is derived from the order of circulars in that list: a later lift ends a ban. Verify against the circular before relying on it. Sila: recorded under KGAC circular 101, read from \"Customs تعاميم 101\".",
-    "exceptions_ar": "ما عدا الإبل",
+    "exceptions_ar": "الإبل",
     "hazard": "Rift Valley fever",
     "hazard_ar": "حمى الوادي المتصدع"
   },
@@ -2662,7 +2662,7 @@
       ]
     },
     "exceptions": "birds imported for personal use, every consignment under the veterinary health procedures PAAF's Animal Health Department sets",
-    "exceptions_ar": "يسمح باستيراد الطيور للغرض الشخصي على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة العامة لشئون الزراعة والثروة السمكية",
+    "exceptions_ar": "الطيور المستوردة للغرض الشخصي، على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة العامة لشئون الزراعة والثروة السمكية",
     "conditions": "",
     "text_ar": "حظر استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من ولاية تكساس في الولايات المتحدة الأمريكية وذلك بسبب ظهور مرض أنفلونزا الطيور",
     "summary_en": "Ban on all kinds of live birds, hatching eggs and day-old chicks of layers and broilers from Texas, US, for avian influenza; birds for personal use allowed under PAAF's veterinary procedures (customs circular 82 of 29/4/2018).",
@@ -2707,7 +2707,7 @@
       ]
     },
     "exceptions": "birds imported for personal use, every consignment under the veterinary health procedures PAAF's Animal Health Department sets",
-    "exceptions_ar": "يسمح باستيراد الطيور للغرض الشخصي على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية",
+    "exceptions_ar": "الطيور المستوردة للغرض الشخصي، على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية",
     "conditions": "",
     "text_ar": "فرض الحظر عن استيراد جميع أنواع الطيور الحية وبيض التفريخ والصيصان عمر يوم واحد للدجاج البياض واللاحم من ولاية ميسوري في الولايات المتحدة الأمريكية وذلك لسبب ظهور مرض أنفلونزا الطيور",
     "summary_en": "Ban on all kinds of live birds, hatching eggs and day-old chicks of layers and broilers from Missouri, US, for avian influenza; birds for personal use allowed under PAAF's veterinary procedures (customs circular 58 of 10/4/2018).",

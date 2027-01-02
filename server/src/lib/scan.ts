@@ -13,9 +13,10 @@ import { PNG_MAX_PIXELS, pngTooBig, sniff } from "./sniff";
 // anything or can't be reached.
 
 /** The names that make a PDF do something rather than show something. */
+// (each kind by one description, so a PDF that carries both names of one thing is told it once: audit run 2 t8-12)
 const ACTIVE = new Map<string, string>([
   ["JavaScript", "JavaScript"], ["JS", "JavaScript"], ["Launch", "a launch action"], ["EmbeddedFile", "an embedded file"],
-  ["EmbeddedFiles", "embedded files"], ["RichMedia", "rich media"], ["XFA", "an XFA form"], ["SubmitForm", "a form that submits data"],
+  ["EmbeddedFiles", "an embedded file"], ["RichMedia", "rich media"], ["XFA", "an XFA form"], ["SubmitForm", "a form that submits data"],
   ["ImportData", "a data import"], ["GoToE", "a link into an embedded file"],
 ]);
 

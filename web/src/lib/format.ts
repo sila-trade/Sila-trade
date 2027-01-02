@@ -30,29 +30,14 @@ export function numberFormat(locale: string, options: Intl.NumberFormatOptions =
 }
 
 /**
- * The time zone the viewer reads clock times in (the owner, 3 November): its browser's, or the one it chose in its
- * account; Kuwait's where none is set (the server: e-mails and PDFs, which carry dates, not clock times). Dates stay
- * Kuwait's days wherever the viewer is: deadlines are counted in them (banking days, customs), so a day stored as the
- * start of Kuwait's day (`kwStart`) stays that day.
+ * One clock (audit run 2 t3-11, the owner's work plan of 1 January: "one time rule, Kuwait time labelled"): every clock
+ * time, on a screen, in a printed page and in a PDF, is the home zone's (Kuwait's), named beside it the same way
+ * everywhere: "11:30 (Kuwait time)", "11:30 (بتوقيت الكويت)". Dates are Kuwait's days as ever: deadlines are counted in
+ * them (banking days, customs), so a day stored as the start of Kuwait's day (`kwStart`) stays that day.
  */
-let viewZone: string | null = null;
-const knownZone = (z: string) => { try { dateFormat("en-US", { timeZone: z }); return true; } catch { return false; } };
-export function setViewZone(z?: string | null) { viewZone = z && knownZone(z) ? z : null; }
-/** A document printed or saved as PDF carries Kuwait's clock, as the server's PDFs do, wherever it was saved (O9; audit
- * CR3-013): set while the print pages are on screen. */
-let printing = false;
-export function printInHomeZone(on: boolean) { printing = on; }
-export const viewTimeZone = () => (printing ? HOME.timeZone : viewZone ?? HOME.timeZone);
-/** The viewer's zone named where it isn't Kuwait's: in English its city ("New York"), as the zone's name gives it; in
- * Arabic as the browser names it ("توقيت نيويورك", or "توقيت الخليج" where its short name is Latin). */
-export function zoneName(lang: Lang = "en", z = viewTimeZone()) {
-  if (z === HOME.timeZone) return "";
-  if (lang !== "ar") return (z.split("/").pop() ?? z).replace(/_/g, " ");
-  const part = (o: Intl.DateTimeFormatOptions["timeZoneName"]) => dateFormat("ar", { timeZone: z, timeZoneName: o }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "";
-  const short = part("shortGeneric");
-  return /[\u0600-\u06FF]/.test(short) ? short : part("longGeneric") || z;
-}
-const named = (x: string, lang: Lang) => { const n = zoneName(lang); return n ? `${x} (${n})` : x; };
+const homeTime = (lang: Lang) => formatMessage(MESSAGES["date.homeTime"][lang], lang, { city: HOME.city[lang] }, false);
+// (joined by a no-break space: a time and the clock it is read on stay on one line, dates-whole.test)
+const named = (x: string, lang: Lang) => `${x}\u00a0(${homeTime(lang)})`;
 
 /**
  * A time a formatter can read; undefined where there is none, or what it is given is no time (a form's field emptied
@@ -74,7 +59,7 @@ export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: withTime ? viewTimeZone() : HOME.timeZone,
+    timeZone: HOME.timeZone,
     ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(d);
   return withTime ? named(out, lang) : out;
@@ -83,22 +68,22 @@ export function fmtDate(iso: string | undefined, lang: Lang, withTime = false) {
 /** A message's time, as short as it can be: "07:00" today, "30 Sept, 11:23" this year, the full date before that (the
  * viewer's clock and days). */
 export function fmtWhen(iso: string, lang: Lang, now = Date.now(), withTime = true) {
-  const z = viewTimeZone();
+  const z = HOME.timeZone;
   const day = (t: number | string) => dateFormat("en-CA", { timeZone: z }).format(new Date(t));
   const d = timeOf(iso);
   if (!d) return said("date.notKnown", lang);
   const time = dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: z }).format(d);
-  if (day(iso) === day(now)) return time;
+  if (day(iso) === day(now)) return named(time, lang);
   const sameYear = day(iso).slice(0, 4) === day(now).slice(0, 4);
   const date = dateFormat(loc(lang), { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: z }).format(d);
-  return withTime ? `${date}, ${time}` : date;
+  return withTime ? named(`${date}, ${time}`, lang) : date;
 }
 
 /** The time of day on the viewer's clock, "07:00", its zone named where it isn't Kuwait's. */
 export function fmtTime(iso: string, lang: Lang) {
   const d = timeOf(iso);
   if (!d) return said("date.notKnown", lang);
-  return named(dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: viewTimeZone() }).format(d), lang);
+  return named(dateFormat(loc(lang), { hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone }).format(d), lang);
 }
 
 // (each instant's offset worked out once: Intl's formatToParts is slow, and a desk's view asks it for the same days

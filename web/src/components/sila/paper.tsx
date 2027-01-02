@@ -3,7 +3,7 @@ import { craftField } from "@/lib/sila/mode-words";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CircleAlert, Copy, FileDown, PackageCheck, ShieldCheck, X } from "lucide-react";
-import { fmtDate, fmtNum, fmtPrice, printInHomeZone, short } from "@/lib/format";
+import { fmtDate, fmtNum, fmtPrice, short } from "@/lib/format";
 import { type Bi, initialsOf, kgIn } from "@/lib/i18n";
 import { CARRIAGE_TYPES, COUNTRY, DOC, docOn, POSTS } from "@/lib/sila/catalog";
 import type { Me } from "@/lib/sila/me";
@@ -314,25 +314,21 @@ export function EblTitle({ doc, st, me }: { doc: Doc; st: State; me?: Me }) {
  */
 export function PrintDocs({ ids, st, cover, onDone }: { ids: string[]; st: State; cover?: React.ReactNode; onDone: () => void }) {
   const [ready, setReady] = useState(false);
-  // the pages draw only once Kuwait's clock is set for them (CR3-013)
-  const [zoned, setZoned] = useState(false);
   const finish = useRef(onDone);
   useEffect(() => { finish.current = onDone; });
   useEffect(() => {
     document.body.dataset.print = "docs";
-    printInHomeZone(true);
-    const z = setTimeout(() => setZoned(true), 0);
-    const done = () => { delete document.body.dataset.print; printInHomeZone(false); finish.current(); };
+    const done = () => { delete document.body.dataset.print; finish.current(); };
     window.addEventListener("afterprint", done, { once: true });
     // the pages mount, then print
     const t = setTimeout(() => { setReady(true); window.print(); }, 150);
-    return () => { clearTimeout(z); clearTimeout(t); window.removeEventListener("afterprint", done); delete document.body.dataset.print; printInHomeZone(false); };
+    return () => { clearTimeout(t); window.removeEventListener("afterprint", done); delete document.body.dataset.print; };
   }, []);
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="print-root" aria-hidden={!ready}>
-      {zoned && cover && <section className="pkg-page bg-white">{cover}</section>}
-      {zoned && ids.map((id) => st.docs[id] && <section key={id} className="pkg-page bg-white"><Paper doc={st.docs[id]} st={st} /></section>)}
+      {cover && <section className="pkg-page bg-white">{cover}</section>}
+      {ids.map((id) => st.docs[id] && <section key={id} className="pkg-page bg-white"><Paper doc={st.docs[id]} st={st} /></section>)}
     </div>,
     document.body,
   );

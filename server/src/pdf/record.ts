@@ -4,7 +4,7 @@ import { originsNamed } from "@core/engine";
 import { modeTerms } from "@core/mode-words";
 import { roleOn } from "@core/parties-card";
 import { currentDocs } from "@core/view";
-import { HOME } from "@core/home";
+import { fmtDate } from "../../../web/src/lib/format";
 import type { Shipment, State } from "@core/types";
 import { A4, both, day, fontsOf, type Lead, M, MUTED, stamp, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
@@ -18,7 +18,8 @@ import { finish, type Seal } from "./seal";
 export async function recordPdf(st: State, s: Shipment, viewer: string, when: Date, seal: Seal | null = null, lead: Lead = "en") {
   const t2 = (b: { en: string; ar: string }) => two(b, lead);
   const w2 = (en: string, ar: string) => both(en, ar, lead);
-  const at = (iso: string) => new Date(iso).toLocaleString(HOME.locale[lead], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: HOME.timeZone });
+  // (a step's time as every screen writes it: Kuwait's clock, named beside it; audit run 2 t3-11)
+  const at = (iso: string) => fmtDate(iso, lead, true);
   const out = await PDFDocument.create({ updateMetadata: false });
   const f = await fontsOf(out);
   const w = writer(out, f, lead);

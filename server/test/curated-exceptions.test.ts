@@ -33,6 +33,15 @@ describe("LW-04 an exception the circular doesn't state", () => {
   beforeAll(() => { installServerEnv(); loadTariffFile(tariffPath()); });
   beforeEach(() => { resetEnv(); installServerEnv(); st = seed(AT); });
 
+  // (audit run 2 t5-15) An exception is what it excepts: the ban's sentence says "except" itself, so no record's exception
+  // opens with an exception word of its own or is a sentence ("يسمح باستيراد…"), in any of the curated files.
+  it("every curated exception names what it excepts, with no exception word of its own", () => {
+    const dir = path.resolve(__dirname, "../../research/kuwait");
+    const own = fs.readdirSync(dir).filter((f) => /^T\d.*\.json$/.test(f)).flatMap((f) => (JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { id: string; exceptions?: string; exceptions_ar?: string }[])
+      .filter((r) => /^(?:فيما عدا|ما عدا|عدا|باستثناء|يسمح|يستثنى)/.test(r.exceptions_ar?.trim() ?? "") || /^(?:except|excluding|other than)\b/i.test(r.exceptions?.trim() ?? "")).map((r) => `${f} ${r.id}`));
+    expect(own).toEqual([]);
+  });
+
   it("no curated ban carries an exception its source text doesn't state", () => {
     const invented = T3.filter((r) => (r as { exceptions?: string }).exceptions && !/فيما عدا|المعالج|يستثنى/.test((r as { text_ar?: string }).text_ar ?? "")).map((r) => r.id);
     expect(invented).toEqual([]);

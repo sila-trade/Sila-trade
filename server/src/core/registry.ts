@@ -166,10 +166,17 @@ const trigger: z.ZodType<unknown> = z.lazy(() => z.union([
   z.object({ always: z.literal(true) }).strict(),
   z.object({ kgac: z.array(z.number().int().min(0).max(999)).min(1).max(50) }).strict(),
   z.object({ hs: z.array(z.string().regex(/^\d{2,12}$/)).min(1).max(500) }).strict(),
+  // (a line whose own Arabic words say it is these goods, or gives a quantity in their range: regulation/trigger.ts Within)
+  z.object({ within: z.union([
+    z.object({ says: z.array(text(T.line)).min(1).max(100), not: z.array(text(T.line)).max(100) }).strict(),
+    z.object({ range: z.tuple([z.number(), z.number()]), reads: text(T.note) }).strict(),
+  ]), goods: bi }).strict(),
   z.object({ prohibited: z.literal(true) }).strict(),
   z.object({ decree: z.literal(true) }).strict(),
   z.object({ origin: z.enum(ORIGIN_GROUPS) }).strict(),
   z.object({ country: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(250) }).strict(),
+  z.object({ shippedFrom: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(250) }).strict(),
+  z.object({ party: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(250) }).strict(),
   z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict(),
   z.object({ mode: z.array(z.enum(MODES)).min(1).max(MODES.length) }).strict(),
   z.object({ firstImport: z.literal(true) }).strict(),

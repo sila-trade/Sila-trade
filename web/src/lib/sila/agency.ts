@@ -3,7 +3,7 @@ import { spellOut, spelled } from "./spell";
 import { kwDay, kwDays, validYearsFrom } from "../format";
 import { agenciesOn, clock, deskActs, deskOn, deskPreview, sideShared } from "./env";
 import { type Bi, arFem, lowerFirst, unitIn } from "../i18n";
-import { certLines, docOf, MADE_FROM, fileContainers, openedBefore, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
+import { certLines, docOf, exceptedWords, MADE_FROM, fileContainers, openedBefore, hasArrived, healthCover, isDeclared, isOpen, issuedAfterShipping, landIn, measuresOn, RELEASED_BY, ruleApplies, CHECK, wholeBan } from "./engine";
 import { called, DESK, type Desk, type DeskCheck, GERMPLASM, MEDICAL_DEVICES, type Step, VET_POSTS } from "./desk";
 export { PLAN_RULES } from "./desk";
 import { approvedBody, DOC, GMARK_LIST2, HALAL_HS, insuresAtChoice, MEAT_HS, onList, RULES, VEHICLES } from "./catalog";
@@ -376,7 +376,7 @@ export function measureText(st: Pick<State, "orgs">, m: Measure): Bi {
   const where = { from: { key: m.exporter && st.orgs[m.exporter] ? "exp" : m.country ? "land" : "any" }, exp: { org: m.exporter ?? "" }, land: { text: m.country ? m.regions?.length ? fragment(msg("word.regionsIn", { regions: { list: m.regions.map((r) => ({ text: r })) }, land: { text: landIn(m.country) } })) : landIn(m.country) : { en: "", ar: "" } } };
   const p = lower(m.product);
   return m.action === "ban"
-    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: lower(m.hazard) }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ? lower(m.except) : { en: "", ar: "" } } }), { st }))
+    ? spelled(renderBi(msg("agencyRules.measureText.1", { p: { text: p }, ...where, hazard: { text: lower(m.hazard) }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ? exceptedWords(m.except) : { en: "", ar: "" } } }), { st }))
     : spelled(renderBi(msg("agencyRules.measureText.2", { p: { text: p }, ...where, hazard: { text: lower(m.hazard) } }), { st }));
 }
 

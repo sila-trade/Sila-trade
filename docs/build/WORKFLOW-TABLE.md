@@ -9,16 +9,16 @@ and is checked against them all. Sources: docs/build/TRADE-FLOWS.md.
 
 | Step | This | Only after | When | Rule |
 |---|---|---|---|---|
-| S2–S3 | the seller's proforma invoice is in | the supplier accepted the order | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S2–S3; Incoterms 2020 (the contract of sale comes first) |
-| S3–S4 | the seller is asked for its shipping documents | the seller's proforma invoice is in | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma |
-| S5 | the importer's forwarder is asked for the transport document | the seller's proforma invoice is in | a sale, whatever the payment; the importer's forwarder books; not a further shipment under a credit on another file | TRADE-FLOWS S5; Incoterms 2020 A4/B4 |
+| S2–S3 | the seller's proforma invoice is in | the supplier accepted the order | a sale, whatever the payment | TRADE-FLOWS S2–S3; Incoterms 2020 (the contract of sale comes first) |
+| S3–S4 | the seller is asked for its shipping documents | the seller's proforma invoice is in | a sale, whatever the payment | TRADE-FLOWS S3; Incoterms 2020; KFH's credit form ties the credit to the proforma |
+| S5 | the importer's forwarder is asked for the transport document | the seller's proforma invoice is in | a sale, whatever the payment, the importer's forwarder books | TRADE-FLOWS S5; Incoterms 2020 A4/B4 |
 | P1.1 | the importer's transfer confirmation is in | the seller's proforma invoice is in | paid in advance | TRADE-FLOWS P1.1 |
 | P1.1 | the importer says it has paid | the seller's proforma invoice is in | paid in advance | TRADE-FLOWS P1.1 |
 | P1.3 | the seller confirms the payment reached it | the importer's transfer confirmation is in, or the importer says it has paid | paid in advance | TRADE-FLOWS P1.2–P1.3 |
 | P1.3 | the seller is asked for its shipping documents | the seller confirms the payment reached it | paid in advance | TRADE-FLOWS P1.3 |
 | P1.3 | the importer's forwarder is asked for the transport document | the seller confirms the payment reached it | paid in advance, the importer's forwarder books | TRADE-FLOWS P1.3, S5 |
-| P4.2 | the importer applies to its bank for the credit | the seller's proforma invoice is in; the permits the goods need before they ship are in | paid by credit, not a further shipment under a credit on another file | TRADE-FLOWS P4.2; Kuwaiti LC forms (Gulf Bank GB92, Burgan, KFH) |
-| P4.4 | the bank's credit is in | the importer applies to its bank for the credit | paid by credit, not a further shipment under a credit on another file | UCP 600 Art. 7(b); TRADE-FLOWS P4.4 |
+| P4.2 | the importer applies to its bank for the credit | the seller's proforma invoice is in; the permits the goods need before they ship are in | paid by credit | TRADE-FLOWS P4.2; Kuwaiti LC forms (Gulf Bank GB92, Burgan, KFH) |
+| P4.4 | the bank's credit is in | the importer applies to its bank for the credit | paid by credit | UCP 600 Art. 7(b); TRADE-FLOWS P4.4 |
 | P4.9 | the seller is asked for its shipping documents | the bank's credit is in | paid by credit | UCP 600 Art. 14(d), 18; TRADE-FLOWS P4.7–P4.9 |
 | P4.9 | the importer's forwarder is asked for the transport document | the bank's credit is in | paid by credit, the importer's forwarder books | UCP 600 Art. 19–25; TRADE-FLOWS S5 |
 | P4.10 | the documents go to the importer's bank | the bank's credit is in; the documents the credit calls for are in; the transport document is in | paid by credit | UCP 600 Art. 6(d), 14(c); TRADE-FLOWS P4.10 |
@@ -46,7 +46,7 @@ and is checked against them all. Sources: docs/build/TRADE-FLOWS.md.
 | S6 | the exporting country's veterinary certificate is in | the permits the goods need before they ship are in | always | GCC Common Veterinary Quarantine Law, Arts. 3 and 5 |
 | S6 | the seller's shipping documents are in | the seller is asked for its shipping documents | always | TRADE-FLOWS S6, S11 |
 | P4.9 | the documents the credit calls for are in | the seller is asked for its shipping documents | paid by credit | UCP 600 Art. 14(c); TRADE-FLOWS P4.9 |
-| S5–S8 | the goods are loaded | the seller's proforma invoice is in | a sale, whatever the payment, not a further shipment under a credit on another file | TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4 |
+| S5–S8 | the goods are loaded | the seller's proforma invoice is in | a sale, whatever the payment | TRADE-FLOWS S3–S8; Incoterms 2020 A4/B4 |
 | P4.9 | the goods are loaded | the bank's credit is in | paid by credit | UCP 600 Art. 14(c), 20(a)(ii); TRADE-FLOWS P4.9 |
 | P1.3 | the goods are loaded | the seller confirms the payment reached it | paid in advance | TRADE-FLOWS P1.3 |
 | S12 | the goods arrive | the goods are loaded | always | TRADE-FLOWS S9–S12 |

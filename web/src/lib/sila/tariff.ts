@@ -876,6 +876,16 @@ export function namesOf(ls: KwLine[], underHeading = false): Bi[] {
  * dates, in what an agency or customs is told of it (runs C16 and C17, "Long-life whole milk …, batch NJ-M-2709, produced
  * …"); the line's own words where the tariff lacks it. */
 export const tariffNamed = (l: { hs?: string; desc: Bi }): Bi => { const kw = l.hs ? lineOf(l.hs) : undefined; return kw ? goodsName([kw]) : l.desc; };
+/** A goods line as a sentence names it: in English as its invoice describes it; in Arabic by its own Arabic description
+ * where it has one, else by customs' name for its tariff line, never its English inside an Arabic sentence (a line read
+ * without an Arabic description carries its English in both: entry-rules.ts, form-reading.ts; audit run 2 t5-16). */
+export function lineGoodsWords(l: { desc: Bi; hs: string }): Bi {
+  const en = noStop(l.desc.en), own = noStop(l.desc.ar ?? "");
+  if (/[\u0600-\u06FF]/.test(own)) return { en, ar: own };
+  const kw = lineOf(l.hs);
+  return { en, ar: kw ? lineName(kw).ar : own || en };
+}
+
 export function goodsName(kw: KwLine[], whole = false): Bi {
   // (the same lines are named the same until the tariff changes: a state of many files names each set once)
   // (`whole`: the English name not cut at 48 characters, "Chandeliers and other electric ceiling or wall lighting

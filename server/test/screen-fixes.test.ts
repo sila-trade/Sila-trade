@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { fmtDate, printInHomeZone, relDays, setViewZone } from "../../web/src/lib/format";
+import { describe, expect, it } from "vitest";
+import { fmtDate, relDays } from "../../web/src/lib/format";
 import { linkFailedWords, PARTY_UI } from "../../web/src/lib/sila/party-words";
 import { withdrawnWords } from "../../web/src/lib/sila/link-words";
 import { EBL_NEEDS, dcsaRefusesWords, goodsLineContainerWords } from "../../web/src/lib/sila/ebl-words";
@@ -8,15 +8,8 @@ import { MAX_WANTED, wantedList } from "../../web/src/lib/live/wanted";
 // Audit 3's screen findings, guarded where the screens draw their words and state from (REMAINING.md step 5).
 
 describe("screens (audit 3, step 5)", () => {
-  afterEach(() => { printInHomeZone(false); setViewZone(null); });
-
-  it("a document printed or saved as PDF carries Kuwait's clock, wherever the viewer is (CR3-013)", () => {
-    const at = "2026-12-09T06:30:00Z";
-    setViewZone("Asia/Shanghai");
-    expect(fmtDate(at, "en", true)).toMatch(/14:30|2:30/);
-    printInHomeZone(true);
-    expect(fmtDate(at, "en", true)).toMatch(/09:30|9:30/);
-    expect(fmtDate(at, "en", true)).not.toMatch(/Shanghai/);
+  it("a document printed or saved as PDF carries Kuwait's clock, named, as the screen does (CR3-013, t3-11)", () => {
+    expect(fmtDate("2026-12-09T06:30:00Z", "en", true)).toBe("9 Dec 2026, 09:30\u00a0(Kuwait time)");
   });
 
   it("the relative days read in both languages from the catalogue", () => {

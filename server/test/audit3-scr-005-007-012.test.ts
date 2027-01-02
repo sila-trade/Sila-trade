@@ -5,7 +5,7 @@ import { BROKER_DESK_UI } from "@core/broker-ui";
 import { BRIEF_UI } from "@core/customs-ui";
 import { installServerEnv, loadTariffFile, tariffPath } from "../src/core/env";
 
-// Re-check of SCR-005, SCR-007 and SCR-012 (first audit; fixed in 205dbda7). Belongs in: server/test/manual12-words.test.ts
+// Re-check of SCR-005 and SCR-007 (first audit; fixed in 205dbda7; SCR-012, the zone names, went with the zone choice: audit run 2 t3-11). Belongs in: server/test/manual12-words.test.ts
 // (core lane), beside SCR-006's.
 
 const AT = "2026-12-07T09:00:00.000Z";
@@ -30,17 +30,5 @@ describe("SCR-007 a document already in", () => {
       for (const s of st.shipments) for (const it of s.checklist) if (it.doc && notYet(st, s, it, now)) bad.push(`${s.id} ${it.type} +${d}`);
     }
     expect(bad).toEqual([]);
-  });
-});
-
-describe("SCR-012 the account page's time zones in Arabic", () => {
-  it("name nearly every zone without a Latin word", async () => {
-    // (loaded at run time: the server's typecheck has no browser names for the web module's other imports)
-    const tz: string = new URL("../../web/src/lib/time-zone.ts", import.meta.url).pathname;
-    const { allZones, zoneLabel } = (await import(tz)) as { allZones: () => string[]; zoneLabel: (z: string, lang: "en" | "ar") => string };
-    const zones = allZones();
-    const latin = zones.filter((z) => /[A-Za-z]{3,}/.test(zoneLabel(z, "ar")));
-    // (a zone the browser has no Arabic name for keeps its city: a handful at most)
-    expect(latin.length).toBeLessThan(zones.length * 0.05);
   });
 });

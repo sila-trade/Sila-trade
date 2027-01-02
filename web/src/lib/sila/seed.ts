@@ -3,7 +3,7 @@ import { GTC_VERSION } from "./gtc";
 import { checked as ddChecked, domainOf } from "./diligence";
 import type { Bi } from "../i18n";
 import { kwDay } from "../format";
-import { DOC, RULES } from "./catalog";
+import { DOC, RULES, SELF_ISSUED } from "./catalog";
 import { forAgency, pathName } from "./agency";
 import { placesFor } from "./agency-words";
 import { BANK_DOCS, creditAsks } from "./bank";
@@ -346,7 +346,7 @@ function seedWorld(nowIso: string): State {
   // company papers, given when each registered and kept on its account
   for (const p of PAPERS) {
     const id = `DOC-${p.org.toUpperCase()}-${p.type}`;
-    const by = p.type === "ADDRESS" ? st.orgs[p.org].name : p.by;
+    const by = SELF_ISSUED(p.type) ? st.orgs[p.org].name : p.by;
     const doc: Doc = { id, type: p.type, number: p.number, issuer: p.org, submittedBy: p.org, person: PEOPLE.some((x) => x.org === p.org) ? signer(p.org) : "", at: at(-120), version: 1,
       fingerprint: hash(id + p.number), source: "papers", date: at(-120), holder: p.org, validUntil: p.valid ? at(p.valid) : undefined, issuingBody: by,
       file: { name: `${p.type.toLowerCase()}${p.number ? "-" : ""}${p.number.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.pdf`, size: 48_000 } };

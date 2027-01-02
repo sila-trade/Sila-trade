@@ -2,7 +2,7 @@
 import Link from "@/components/site/site-link";
 import { Fragment } from "react";
 import { useT } from "@/components/i18n-provider";
-import { type LegalBlock, type LegalDoc, versionDay } from "@/lib/legal";
+import { DIRECTION_MARKS, LEGAL_PARTS, type LegalBlock, type LegalDoc, versionDay } from "@/lib/legal";
 import { GTC_EARLIER } from "@/lib/sila/gtc";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { tap } from "../ui";
@@ -10,13 +10,14 @@ import { PageHero, Section, SitePage, useTx } from "./shell";
 
 const link = "font-medium text-accent-text hover:text-navy-800";
 
-/** Legal text with its links: [label](href) and {email}. */
+/** Legal text with its links: [label](href) and {email}, found whatever direction marks surround them (lib/legal.ts). */
 function Rich({ text }: { text: string }) {
-  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\{email\})/g);
+  const parts = text.split(LEGAL_PARTS);
   return <>{parts.map((s, i) => {
-    if (s === "{email}") return <a key={i} href={`mailto:${CONTACT_EMAIL}`} className={`ltr ${link}`}>{CONTACT_EMAIL}</a>;
+    if (s.replace(DIRECTION_MARKS, "") === "{email}") return <a key={i} href={`mailto:${CONTACT_EMAIL}`} className={`ltr ${link}`}>{CONTACT_EMAIL}</a>;
     const m = s.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (!m) return <Fragment key={i}>{s}</Fragment>;
+    m[2] = m[2].replace(DIRECTION_MARKS, "");
     return m[2].startsWith("/") ? <Link key={i} href={m[2]} className={link}>{m[1]}</Link> : <a key={i} href={m[2]} target="_blank" rel="noreferrer" className={link}>{m[1]}</a>;
   })}</>;
 }

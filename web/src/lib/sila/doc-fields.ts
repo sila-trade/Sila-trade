@@ -1,7 +1,7 @@
 import type { Bi } from "../i18n";
 import type { Entered } from "./actions";
 import { financedBy } from "./bank";
-import { billForm, NUMBERED, chargesAfterImport, COUNTRY, DOC_GROUPS, transportDocType, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, POSTS } from "./catalog";
+import { billForm, NUMBERED, SELF_ISSUED, chargesAfterImport, COUNTRY, DOC_GROUPS, transportDocType, transportRow, GCC, incotermOf, issuesOriginals, NEGOTIABLE_BILLS, POSTS } from "./catalog";
 import { amendmentWaiting, asksBank, producerOwed } from "./engine";
 import { ENTRY_UI, originIssuerLabel } from "./entry-ui";
 import { formSeller, namesProducerWords, payBankLabels, presentationDaysWords } from "./entry-words";
@@ -158,7 +158,8 @@ export function docFields(type: DocType): Row[] {
   const rows: Row[] = [];
   const add = (...r: Row[]) => rows.push(...r);
   const inv = ofInvoice(type);
-  add(text("number", ui(type === "SDS" ? ENTRY_UI.revision : type === "SETTLE" ? ENTRY_UI.sendersReference : ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => (!NUMBERED(type) ? undefined : type === "SDS" ? catalogued("docFields.t8") : catalogued("docFields.t9")), start: () => "", show: () => NUMBERED(type) }));
+  // (a paper that carries no number has no number row: nothing to ask, read or check; catalog.ts NUMBERED)
+  if (NUMBERED(type)) add(text("number", ui(type === "SDS" ? ENTRY_UI.revision : type === "SETTLE" ? ENTRY_UI.sendersReference : ENTRY_UI.numberOnTheDocument), { ltr: true, why: "Every check, the declaration sheet and a bank's examination name a document by its number.", need: () => (type === "SDS" ? catalogued("docFields.t8") : catalogued("docFields.t9")), start: () => "", show: () => NUMBERED(type) }));
   // the date printed on the invoice, the packing list, the transport document and the delivery order: never the day it
   // was sent (audit DCT-02: the declaration prints the invoice's, and a credit's periods count from the bill's)
   add(day("date", ui(ENTRY_UI.dateOnTheDocument), DATED.includes(type) ? { why: "The declaration prints the invoice's date; a credit's periods count from the transport document's date of shipment (UCP 600 Arts. 14(c), 20(a)(ii)).", need: () => catalogued("docFields.t10") } : {}));
@@ -381,7 +382,7 @@ export function docFields(type: DocType): Row[] {
     { key: "gcc", widget: "text", ltr: true, label: ui(ENTRY_UI.orTheGccConformityCertificate), show: (c) => !c.value.ter?.number?.trim() });
   // (a Kuwaiti company's paper names no issuer to type: its type says who issues it, parties.ts PAPER_ISSUER, and Sila
   // fills it in; audit run 2 t1-27, the reader's right "Ministry of Commerce and Industry" doubted and cleared)
-  if (PAPER.includes(type)) add(text("issuingBody", ui(ENTRY_UI.issuedBy), { start: () => "", show: (c) => type !== "ADDRESS" && !(PAPER_ISSUER[type] && isHome(c.st?.orgs[c.by ?? ""]?.country ?? "")) }), day("validUntil", ui(ENTRY_UI.validUntil), { start: () => "" }),
+  if (PAPER.includes(type)) add(...(SELF_ISSUED(type) ? [] : [text("issuingBody", ui(ENTRY_UI.issuedBy), { start: () => "", show: (c) => !(PAPER_ISSUER[type] && isHome(c.st?.orgs[c.by ?? ""]?.country ?? "")) })]), day("validUntil", ui(ENTRY_UI.validUntil), { start: () => "" }),
     // (a bank's licence names its BIC, confirmed with the company's identifiers on its papers page)
     ...(type === "BANKLIC" ? [{ key: "bic", widget: "text" as const, label: ui(ENTRY_UI.swiftCodeBic), read: "bic", confirmed: "papers" as const }] : []));
   // (the repairer's invoice: what it charged, the value the repair added that duty falls on; engine.ts repairAdded)

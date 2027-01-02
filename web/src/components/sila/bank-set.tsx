@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 import { ArrowLeft, CircleCheck, CircleX, FileDown, FileStack, Minus, Plus } from "lucide-react";
-import { fmtDate, fmtMoney, short as shortHash } from "@/lib/format";
+import { fmtDate, fmtMoney } from "@/lib/format";
 import { type Lang } from "@/lib/i18n";
 import { bankSetDefault, creditCurrency, creditOf, setFooter, setGoods, setTransport } from "@/lib/sila/bank";
 import { partOfWords } from "@/lib/sila/broker-words";
@@ -308,7 +308,8 @@ export function BankSetPrint({ s, me, set, token, back }: { s: Shipment; me: Me;
                     {/* a certificate is issued by its chamber or authority; the company that sent it is on its page */}
                     {/* (a transport document the shipper uploaded is the carrier's: it is named as sent, never as the shipper's own) */}
                     <td className="py-1 pe-3">{say(setIssuerOf(st, d))}</td>
-                    <td className="ltr py-1 text-start font-mono text-muted">{shortHash(d.fingerprint)}</td>
+                    {/* (in full, as the PDF prints it: a shortened fingerprint proves nothing; audit run 2 t1-07) */}
+                    <td className="ltr py-1 text-start font-mono text-[11px] text-muted break-all">{d.fingerprint}</td>
                   </tr>
                 ))}
               </tbody>

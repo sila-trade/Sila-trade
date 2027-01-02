@@ -110,6 +110,13 @@ export function face(lat: PDFFont, ar: PDFFont): Face {
 export const rtl = (text: string) => bidi.getEmbeddingLevels(text).paragraphs[0]?.level === 1;
 
 /**
+ * The features the Arabic face is laid out with. Its contextual alternates (calt) swap a letter for a variant drawn to
+ * sit against the next one by kerning a browser applies and pdf-lib doesn't (raa or zain before ain: "موزّع" printed as
+ * "مو ز ع"), so the PDF takes each letter's own joining form, as print writes it (audit run 2 t5-03).
+ */
+export const ARABIC_FEATURES = { calt: false };
+
+/**
  * The type a PDF is set in, embedded: Inter regular and semibold, IBM Plex Sans Arabic regular and semibold. Inter is
  * cut to the glyphs used; the Arabic face goes in whole, as pdf-lib's cut loses the forms the shaping picks.
  */
@@ -117,8 +124,8 @@ export async function embedType(pdf: PDFDocument): Promise<{ r: Face; b: Face; m
   pdf.registerFontkit(fontkit);
   const inter = await pdf.embedFont(bytesOf("Inter-Regular.ttf"), { subset: true });
   const interB = await pdf.embedFont(bytesOf("Inter-SemiBold.ttf"), { subset: true });
-  const arabic = await pdf.embedFont(bytesOf("IBMPlexSansArabic-Regular.ttf"), { subset: false });
-  const arabicB = await pdf.embedFont(bytesOf("IBMPlexSansArabic-SemiBold.ttf"), { subset: false });
+  const arabic = await pdf.embedFont(bytesOf("IBMPlexSansArabic-Regular.ttf"), { subset: false, features: ARABIC_FEATURES });
+  const arabicB = await pdf.embedFont(bytesOf("IBMPlexSansArabic-SemiBold.ttf"), { subset: false, features: ARABIC_FEATURES });
   const r = face(inter, arabic);
   return { r, b: face(interB, arabicB), m: r };
 }

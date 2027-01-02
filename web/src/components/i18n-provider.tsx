@@ -3,15 +3,11 @@ import { tabTitle } from "@/lib/tab-titles";
 import { SPELLED } from "@/lib/sila/spell";
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { DICT, isolateLatin, isolateNames, keepDates, tidy, type Bi, type DictKey, type Lang, type SiteLang } from "@/lib/i18n";
-import { applyZone } from "@/lib/time-zone";
 import { CHOSEN, chainLang, LANG_EVENT as EVT } from "@/lib/lang-chain";
 import { arPath, enPath, pathLang } from "@/lib/site-pages";
 import { usePathname, useRouter } from "next/navigation";
 import { HOME } from "@/lib/sila/home";
 import { langOfCountry } from "@/lib/sila/countries";
-
-// clock times read in the viewer's own time zone (the owner, 3 November): its choice, else its device's
-applyZone();
 
 const KEY = CHOSEN;
 const HOME_LANG = langOfCountry(HOME.country);

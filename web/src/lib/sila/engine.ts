@@ -13,7 +13,7 @@ import { antiDumping } from "./regulation/antidumping";
 import { PACKAGE_KINDS, ORIGINALS_BILLS, dueWords, agentName, agentPart, agentRole, docRef, hasAgent, eblBill, HOUSE_BILLS, approvedBody, APPROVED_BODIES, CARRIAGE_TYPES, TITLE_BILLS, SEA_BILLS, LADING_DOCS, transportRow, transportRowType, transportDocType, COUNTRY, DOC, docOn, entryKind, GCC, GMARK_LIST2, GOODS, incotermOf, ANY_MODE_RULE, seaRule, MEAT_HS, nthOf, onList, originGroup, PAPER_TYPES, POSTS, postNamed, RULES, sellerCarries, termsOf, TRANSPORT_ITEMS, termsWords } from "./catalog";
 import { paperBills } from "./paper-bills";
 export { paperBills };
-import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, type KwLine, lineName, lineOf, nameFileGoods, tariffLines, OTHER_AGENCY, tariffCopyDay, tariffDay, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
+import { type Who, agencyName, agencyRef, bannedAs, dutyLine, hasRate, dotted, type KwLine, lineGoodsWords, lineName, lineOf, nameFileGoods, tariffLines, OTHER_AGENCY, tariffCopyDay, tariffDay, tariffNamed, tariffReady, toKwd, kwFrom } from "./tariff";
 import type { BlForm, BlKind, Check, ChecklistItem, Collection, Doc, DocType, Paper, Goods, ItemState, LedgerEvent, Line, Measure, Milestone, Mode, Org, Originals, Payment, Request, Rule, Shipment, Stage, State } from "./types";
 import { throughBanks } from "./types";
 import { listBi, lowerFirst, noStop, listIn, unitIn } from "../i18n";
@@ -1449,7 +1449,7 @@ export function healthCover(st: Pick<State, "docs"> & Partial<Pick<State, "paper
   const gross = need.reduce((t, { l, p }) => t + (p?.grossKg || l.grossKg || 0), 0);
   const cert = { text: docRef(docOn(s, "HEALTH", "short"), hc.number) }, from = { msg: msg("plan.owed.docs", { docs: { list: [{ docType: pl ? "PL" : "INV" }] } }) };
   // (which goods need it, where not all of them do)
-  const which = need.length < goods.length ? { list: need.map(({ l }) => ({ text: b(noStop(l.desc.en), noStop(l.desc.ar)) })) } : undefined;
+  const which = need.length < goods.length ? { list: need.map(({ l }) => ({ text: lineGoodsWords(l) })) } : undefined;
   const goodsSaid = { all: { key: which ? "no" : "yes" }, lines: which ?? { list: [] } };
   const short: Bi[] = [];
   // (each weight against its own kind: a certificate stating only the total, gross, weight, as PAFN Resolution 6/2023
@@ -2037,6 +2037,13 @@ export function measureBody(st: Pick<State, "orgs">, m: Pick<Measure, "org" | "i
 /** Whether a measure bans a file's goods outright: on the whole country, with no condition the goods can meet, on a line
  * its exception can't cover. One on some of a country's regions, with a condition, or only on lines the goods may be
  * excepted on, turns on what the file doesn't show. */
+
+/** What a measure excepts, as a ban's sentence says it after its own "except": the exception's text without an exception
+ * word of its own (a circular's Arabic often opens it with "فيما عدا" or "ما عدا"), so the exception is said once (audit
+ * run 2 t5-15: "باستثناء فيما عدا المعالجة حرارياً"). */
+export const exceptedWords = (x: Bi): Bi =>
+  b(lowerFirst(x.en.trim().replace(/^(?:except|excluding|other than)\s+/i, "")), x.ar.trim().replace(/^(?:فيما عدا|ما عدا|عدا|باستثناء|بإستثناء)\s+/, ""));
+
 export function wholeBan(st: Pick<State, "docs">, s: Shipment, m: Measure): boolean {
   if (m.action !== "ban" || m.regions?.length || m.conditions) return false;
   return codesUnder(docOf(st, s, "INV")?.lines ?? s.lines, s, m).some((code) => !(m.exceptOn ?? []).some((x) => code.startsWith(x)));
@@ -2156,7 +2163,7 @@ function lawBars(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "measure
   const banWords = (m: Measure) => ({ body: { text: measureBody(st, m) }, ref: { code: m.ref }, product: { text: b(lowerFirst(m.product.en), m.product.ar) }, land: { text: m.country ? COUNTRY[m.country] ? landIn(m.country) : b(m.country, m.country) : { en: "", ar: "" } },
     // (the reason and the exception sit inside the sentence, in lower case as the goods do: "suspended (Pending a safety
     // review)", manual run 4.5)
-    hazard: { text: b(lowerFirst(m.hazard.en), m.hazard.ar) }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ? b(lowerFirst(m.except.en), m.except.ar) : b("", "") } });
+    hazard: { text: b(lowerFirst(m.hazard.en), m.hazard.ar) }, ex: { key: m.except ? "yes" : "no" }, exText: { text: m.except ? exceptedWords(m.except) : b("", "") } });
   if (bans.length) {
     const said = bans.map((m) => renderBi(msg("engine.measureBan", { ...banWords(m), from: { key: m.country ? "land" : "any" } }), { st }));
     out.push({ key: "measures", label: checkLabel("measures"), state: "fail", docs: [], ban: true, bars: catalogued("engine.t5"), detail: { en: [...new Set(said.map((x) => x.en))].join(" "), ar: [...new Set(said.map((x) => x.ar))].join(" ") } });
@@ -3794,7 +3801,7 @@ function originDiffs(file: Line[], inv: Doc, coo: Doc | undefined): { text: Bi; 
     diffs.push({ docs: said.filter((x) => x.doc && x.cc !== l.origin).map((x) => x.doc!),
       // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
       text: (() => { const on = parts.map((p) => fragment(msg("engine.origin.on", { land: { country: p.cc }, on: { text: p.on } })));
-        return fragment(msg("engine.origin.lines", { many: { key: file.length > 1 ? "yes" : "no" }, goods: { text: b(noStop(l.desc.en), noStop(l.desc.ar)) }, origins: { text: listed(on, "side") } })); })() });
+        return fragment(msg("engine.origin.lines", { many: { key: file.length > 1 ? "yes" : "no" }, goods: { text: lineGoodsWords(l) }, origins: { text: listed(on, "side") } })); })() });
   });
   return diffs;
 }
@@ -3841,7 +3848,7 @@ function goodsDiffs(st: Pick<State, "docs" | "orgs"> & Partial<Pick<State, "pape
     const x = own ? own[i] : lotted ? lotsTotal(lots![i]) : j === undefined ? undefined : d.lines![j];
     if (!x) return;
     // (the goods line named where the file has several: one alone is the file's goods, named beside it already)
-    const g = b(noStop(l.desc.en), noStop(l.desc.ar)), many = s.lines.length > 1;
+    const g = lineGoodsWords(l), many = s.lines.length > 1;
     // (a packing list that gives no code for a line has nothing to compare)
     if (x.hs && six(x.hs) !== six(l.hs)) diffs.push({ code: true, doc: own ? d.id : from(j!), text: fragment(many ? msg("engine.runChecks.13", { g: { goods: l }, hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }) : msg("engine.runChecks.13b", { hs: { code: `${six(l.hs)}` }, hs2: { code: `${six(x.hs)}` }, on }), { st, s }) });
     if (!l.estimate && d.id === inv.id && x.qty !== l.qty) diffs.push({ doc: from(i), text: fragment(msg("engine.declared.qty", { many: { key: many ? "yes" : "no" }, goods: { text: g }, qty: { code: fmt(l.qty) }, unit: { text: { en: l.unit, ar: unitIn(l.unit, "ar") } }, other: { code: fmt(x.qty) }, on }), { st, s }) });

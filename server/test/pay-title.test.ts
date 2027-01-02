@@ -133,8 +133,9 @@ describe("payment and title, every combination", () => {
     // by sea and air the shipping agent in Kuwait issues the delivery order, the bill naming it (a line abroad issues none:
     // run C1, N7)
     const agent = d.mode !== "land";
-    // a short credit (by road): Sila's pre-check holds the documents; the other credits are refused once, then corrected
-    const short = pay === "lc" && form === "land", refuse = pay === "lc" && !short;
+    // a credit's documents are presented with the last one and refused once by the bank, then corrected: Sila checks none
+    // of them against the credit's terms, the bank's to examine (decision 7 of the A to Z audit run 2)
+    const refuse = pay === "lc";
     // a waybill under a collection names the bank as consignee, so the bank is named first; a bill to order, after
     const bankFirst = (pay === "dp" || pay === "da") && ["swb", "air", "land"].includes(form);
     id = COMMANDS.createShipment(st, actor("gulf"), { share: true, broker: "mirqab", exporter: "ningbo", currency: "USD", codes: ["940542000000"], autoRelease: true, etd: iso(AT + 10 * DAY), eta: iso(ETA), ...d } as NewShipment) as string;
@@ -208,18 +209,10 @@ describe("payment and title, every combination", () => {
     // duty-free origin: Customs Instruction 43/2024)
     const duty = ["gcc", "arab"].includes(originGroup(file().origin.country));
     const expected = ["INV", ...(duty ? ["COO"] : []), st.docs[item("BL").doc!].type, ...(insured ? ["INSCERT"] : []), ...(pay === "da" ? ["BOE"] : [])].sort();
-    if (short) {
-      // Sila's pre-check finds the invoice over the credit: held for the seller to decide, never by anyone else
-      if (sets().length || !due()?.held.some((r) => r.label.en === "Amount")) fail("short credit", "not held by the pre-check");
-      plan("ningbo", "short credit", /^Sila found a problem before presenting to /, "fix");
-      const r = refused(() => COMMANDS.presentAsTheyAre(st, actor("qibla"), id), "not_seller");
-      if (r) fail("short credit", `the bank presenting: ${r}`);
-      COMMANDS.presentAsTheyAre(st, actor("ningbo"), id);
-    }
     if (byBank) {
       const set = sets()[0];
       if (sets().length !== 1 || set.to !== "qibla" || JSON.stringify(set.docs.map((x) => st.docs[x].type).sort()) !== JSON.stringify(expected)) fail("presented", `sets ${JSON.stringify(sets().map((x) => [x.to, x.docs.map((y) => st.docs[y].type)]))}, expected one of ${expected}`);
-      if (!short && !file().events.some((e) => /are all in: (presented|sent for collection) to Qibla Bank/.test(e.action.en))) fail("presented", "not presented by Sila with the last document");
+      if (!file().events.some((e) => /are all in: (presented|sent for collection) to Qibla Bank/.test(e.action.en))) fail("presented", "not presented by Sila with the last document");
       // the scans are in; the seller sends the originals, and the bank examines or presents them once it holds them; an
       // eBL goes on the register, never by courier: the set is received once the eBL reaches the bank (below)
       // (against acceptance the draft is the exception: a bill of exchange is signed, presented and protested on paper,

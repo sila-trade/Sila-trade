@@ -464,6 +464,10 @@ async function project(q: Q, v: Viewer, reach: Reach = {}): Promise<State> {
   seen.bankSets = (seen.bankSets ?? []).filter((x) => { const s = byId.get(x.shipment); return admin || x.org === v.org || x.to === v.org || x.via === v.org || (s && onImporterSide(s, v.org)); });
   // (Sila's rules and the posts change for everyone, and a screen then reads everything again: a change's files go
   // without them, refresh.ts)
+  // (and its companies only those its files name: such a read knows whom the viewer deals with on its files alone, so
+  // one it deals with on another file would come as a directory entry and overwrite what the screen holds of it; the
+  // rest stay as the whole read gave them. Worked out above with every company, as the whole read is)
+  if (reach.only && !admin) seen.orgs = Object.fromEntries(Object.entries(seen.orgs).filter(([id]) => traders.has(id)));
   return reach.only ? { ...seen, rules: [], posts: {} } : seen;
 }
 

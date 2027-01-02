@@ -5,7 +5,7 @@ import { unpaidDo } from "@core/bank-words";
 import { docNamed, POSTS } from "@core/catalog";
 import { docOf, originsNamed } from "@core/engine";
 import type { BankSet, Doc, Shipment, State } from "@core/types";
-import { type Keep, A4, both, type Bytes, day, type Fonts, inParts, M, MUTED, shortHash, two, writer } from "./kit";
+import { type Keep, A4, both, type Bytes, day, type Fonts, inParts, M, MUTED, two, writer } from "./kit";
 import { finish, type Seal } from "./seal";
 
 // A bank document set as one PDF, made by Sila on the server: a schedule (the case, the parties, Sila's check against
@@ -78,16 +78,20 @@ function schedule(pdf: PDFDocument, f: Fonts, st: State, s: Shipment, set: BankS
   // set it is presented carries them alone
   w.space(8);
   w.text(w2("Documents in this set", "مستندات هذه المجموعة"), { size: 12, font: f.b, gap: 2 });
-  const cols = [{ h: w2("Page", "الصفحة"), x: M, w: 30 }, { h: w2("Document", "المستند"), x: M + 34, w: 100 }, { h: w2("Number", "الرقم"), x: M + 138, w: 96 }, { h: w2("Dated", "التاريخ"), x: M + 238, w: 58 }, { h: w2("Issued by", "الجهة المصدرة"), x: M + 300, w: 84 }, { h: w2("Fingerprint (SHA-256)", "البصمة (SHA-256)"), x: M + 388, w: A4.w - 2 * M - 388 }];
+  const cols = [{ h: w2("Page", "الصفحة"), x: M, w: 30 }, { h: w2("Document", "المستند"), x: M + 34, w: 100 }, { h: w2("Number", "الرقم"), x: M + 138, w: 96 }, { h: w2("Dated", "التاريخ"), x: M + 238, w: 58 }, { h: w2("Issued by", "الجهة المصدرة"), x: M + 300, w: A4.w - 2 * M - 300 }];
   w.row(cols.map((c) => ({ t: c.h, x: c.x, w: c.w, color: MUTED })), 8);
-  docs.forEach((d, i) => w.row([
+  // (each document's fingerprint in full, on its own line under it, as the filing package prints it: the bank compares
+  // it with the file's, never a shortened one; audit run 2 t1-07, KGV-07)
+  docs.forEach((d, i) => { w.row([
     { t: String(starts[i]), x: cols[0].x, w: cols[0].w },
     { t: `${t2(docNamed(s, d))}${d.version > 1 ? ` v${d.version}` : ""}`, x: cols[1].x, w: cols[1].w },
     { t: d.number || "-", x: cols[2].x, w: cols[2].w, font: f.m },
     { t: day(d.date), x: cols[3].x, w: cols[3].w },
     { t: short(d.issuer), x: cols[4].x, w: cols[4].w },
-    { t: shortHash(d.file?.sha256 ?? d.fingerprint), x: cols[5].x, w: cols[5].w, font: f.m, color: MUTED },
-  ], 8));
+  ], 8);
+  const sha = d.file?.sha256 ?? d.fingerprint;
+  if (sha) w.row([{ t: `SHA-256 ${sha}`, x: cols[1].x, w: A4.w - M - cols[1].x, font: f.m, color: MUTED }], 7);
+  });
 
   w.rule(8);
   w.text(t2(setFooter(s, transport, set.id, true)), { size: 7.5, color: MUTED });

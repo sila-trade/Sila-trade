@@ -70,7 +70,6 @@ export function accountPage(o: { seat?: Seat; daily?: boolean; creds: AccountCre
       sub: b("Once a morning, what is new for you on Sila, with a link. Never a document.", "مرة كل صباح، الجديد لكم في صلة مع رابط، ولا يحمل أي مستند."),
       on: o.daily,
     },
-    zone: { title: b("Time zone", "المنطقة الزمنية"), sub: b("Times on Sila show in this zone. Dates and deadlines stay Kuwait's days.", "تظهر الأوقات في صلة بهذه المنطقة. وتبقى التواريخ والمواعيد النهائية بأيام الكويت.") },
     password: { title: b("Password", "كلمة المرور"), sub: b("At least 12 characters.", "12 حرفاً على الأقل.") },
     data: { title: b("Your data", "بياناتكم"), sub: b("What Sila holds about you, in one file: your account and how you sign in, sessions, signatures, the documents you sent, your messages and notices, what you did in Sila and the e-mails it sent you.", "ما تحتفظ به صلة عنكم في ملف واحد: حسابكم وطريقة دخولكم وجلساتكم وتوقيعاتكم والمستندات التي أرسلتموها ورسائلكم وإشعاراتكم وما قمتم به في صلة والرسائل التي أرسلتها إليكم.") },
     signOut: { line: b("Sign out of Sila on this device.", "تسجيل الخروج من صلة على هذا الجهاز.") },

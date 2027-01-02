@@ -39,8 +39,8 @@ export default function Checks() {
           ))}
         </ul>
         <div className="mt-4">
-          <Callout icon={Cpu} title={tx("Rules, not AI", "قواعد، لا ذكاء اصطناعي", "Правила, а не ИИ")}>
-            {tx("Each check is a fixed rule that gives the same answer every time. AI only reads uploads into fields, and the sender confirms them.", "كل فحص قاعدة ثابتة تعطي النتيجة نفسها في كل مرة. ويقتصر الذكاء الاصطناعي على قراءة الملفات المرفوعة وتعبئة حقولها، ويؤكدها المرسل.", "Каждая проверка — фиксированное правило, которое всегда даёт один и тот же ответ. ИИ только переносит данные из загруженных документов в поля, а отправитель их подтверждает.")}
+          <Callout icon={Cpu} title={tx("Fixed rules", "قواعد ثابتة", "Фиксированные правила")}>
+            {tx("Each check is a fixed rule that gives the same answer every time. Uploads are read by OCR, and the sender confirms or corrects anything read with low confidence.", "كل فحص قاعدة ثابتة تعطي النتيجة نفسها في كل مرة. وتُقرأ الملفات المرفوعة بالتعرّف الضوئي على الحروف، ويؤكد المرسل أو يصحّح ما قُرئ بثقة منخفضة.", "Каждая проверка — фиксированное правило, которое всегда даёт один и тот же ответ. Загрузки читаются распознаванием текста (OCR), а отправитель подтверждает или исправляет то, что прочитано с низкой уверенностью.")}
           </Callout>
         </div>
       </Section>

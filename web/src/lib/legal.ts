@@ -17,6 +17,13 @@ const PRICING_TERMS = b(`${fmtFils(PRICE.feeFils / 1000, "en")} per file, the fi
 const operator = (): LegalBlock[] => { const w = entityWords(); return [{ p: b(w.en, w.ar) }]; };
 
 /** A paragraph (`p`), a list (`ul`), a sub-heading (`h`) or defined terms (`dl`). */
+/** The parts of a legal text: its links, [label](href), and the contact address, {email}. A Latin run in Arabic text
+ * comes set apart by direction isolates (i18n.ts isolateLatin): "{⁨email⁩}" on the Arabic pages, so the placeholder is
+ * found whatever isolates or marks surround its word (audit run 2 t1-05). */
+export const LEGAL_PARTS = /(\[[^\]]+\]\([^)]+\)|\{[\u2066-\u2069\u200e\u200f]*email[\u2066-\u2069\u200e\u200f]*\})/g;
+/** The direction marks a part carries, taken off before it is read as a placeholder or an address. */
+export const DIRECTION_MARKS = /[\u2066-\u2069\u200e\u200f]/g;
+
 export type LegalBlock = { p: Bi } | { ul: Bi[] } | { h: Bi } | { dl: [Bi, Bi][] };
 export type LegalSection = { title: Bi; blocks: LegalBlock[] };
 /** `clauses`: each paragraph is numbered (1.1, 1.2); otherwise only the sub-headings are. */

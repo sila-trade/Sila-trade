@@ -1,11 +1,11 @@
 import { listed, msg, renderBi } from "./msg";
-import { type Bi, lowerFirst, noStop } from "../i18n";
+import { type Bi, lowerFirst } from "../i18n";
 import { roundTo } from "../format";
 import { HOME } from "./home";
 import { COUNTRY } from "./catalog";
 import { fabricating } from "./env";
 import { kgPer } from "./units";
-import { dutyLine, hasRate, toKwd } from "./tariff";
+import { dutyLine, hasRate, lineGoodsWords, toKwd } from "./tariff";
 import type { Line, Shipment } from "./types";
 import { catalogued } from "./catalogued";
 
@@ -119,6 +119,6 @@ export function priceStand(ratio: number): { state: "ok" | "bad"; word: Bi } {
 export function valuationText(l: Line, v: NonNullable<ReturnType<typeof valuationOf>>): Bi {
   const land = COUNTRY[l.origin] ?? b(l.origin, l.origin);
   const pct = Math.round(v.ratio * 100), stand = priceStand(v.ratio).word;
-  return renderBi(msg("valuation.line", { line: { text: { en: noStop(l.desc.en), ar: noStop(l.desc.ar) } }, stand: { text: { en: lowerFirst(stand.en), ar: stand.ar } }, pct: { code: String(pct) }, declared: { money: v.declared },
+  return renderBi(msg("valuation.line", { line: { text: lineGoodsWords(l) }, stand: { text: { en: lowerFirst(stand.en), ar: stand.ar } }, pct: { code: String(pct) }, declared: { money: v.declared },
     per: { text: v.per }, benchmark: { money: v.benchmark }, world: { key: v.world ? "yes" : "no" }, land: { text: land }, years: { text: yearsSaid(v.years) }, stake: { key: v.stake > 0 ? "yes" : "no" }, atStake: { money: v.stake, digits: 0 } }));
 }

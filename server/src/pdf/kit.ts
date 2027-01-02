@@ -71,7 +71,6 @@ export function wrap(f: Face, size: number, text: string, width: number): string
  * server/test/pdf-dates.test.ts holds every Arabic line of the PDFs to it) */
 export const day = (iso?: string, lang: "en" | "ar" = "en") => (!iso ? "-" : lang === "ar" ? fmtDate(iso, "ar")
   : new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: HOME.timeZone }));
-export const shortHash = (h?: string) => (h ? `${h.slice(0, 8)}...${h.slice(-6)}` : "-");
 
 /** A writer that flows text down pages, starting a new one when the space runs out. `lead` "ar": the page reads right to
  * left, as an Arabic reader's copy does (audit 228 KUX-11): every cell and line set from the right, the columns mirrored. */

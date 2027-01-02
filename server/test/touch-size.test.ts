@@ -21,7 +21,7 @@ const LEFT: Record<string, number> = {
   "app/admin/organisations/page.tsx": 6, "components/sila/party-screen.tsx": 10, "components/sila/file-view.tsx": 4,
   "components/sila/paper.tsx": 4, "components/sila/place-picker.tsx": 4, "components/sila/tariff-codes.tsx": 4,
   "app/trade/documents/page.tsx": 3, "components/sila/bank-space.tsx": 3, "components/sila/verify-company.tsx": 3,
-  "app/admin/suggestions/page.tsx": 2, "app/broker/clients/page.tsx": 2, "components/date-field.tsx": 2,
+  "app/admin/suggestions/page.tsx": 2, "components/date-field.tsx": 2,
   "components/ledger.tsx": 2, "components/sila/add-document.tsx": 2, "components/sila/checklist.tsx": 2,
   "components/sila/checks.tsx": 2, "components/sila/doc-inline.tsx": 2, "components/sila/entry.tsx": 2,
   "app/workspaces/page.tsx": 1, "components/film-intro.tsx": 1, "components/lang-toggle.tsx": 1,

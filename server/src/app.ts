@@ -129,7 +129,13 @@ export async function buildApp(config: Config, pool: Pool, bus = new Bus(), dcsa
     if (status === 500) { req.log.error({ err: e }, "unhandled"); return reply.code(500).send({ error: "internal" }); }
     // (a body past the route's limit, said by its own code the screens word, not Fastify's English: audit t8-12)
     // (an upload past its own limit by the code the screens word for a file, never the command's: final audit FB-10)
-    if (e.code === "FST_ERR_CTP_BODY_TOO_LARGE") return reply.code(413).send({ error: req.url.split("?")[0] === "/api/blobs" ? "file_too_large" : "body_too_large" });
+    const upload = req.url.split("?")[0] === "/api/blobs";
+    if (e.code === "FST_ERR_CTP_BODY_TOO_LARGE") return reply.code(413).send({ error: upload ? "file_too_large" : "body_too_large" });
+    // (a body of a type the route doesn't take, an HTML page or an SVG sent as an upload among them: the file refusal the
+    // screens word, never Fastify's English; audit run 2 t8-11. Any other refusal of Fastify's own is said by Sila's code
+    // for a malformed request, its detail in the log)
+    if (e.code === "FST_ERR_CTP_INVALID_MEDIA_TYPE") return reply.code(415).send({ error: upload ? "unsupported_file" : "invalid_request" });
+    if (e.code?.startsWith("FST_")) { req.log.info({ code: e.code }, "refused by the framework"); return reply.code(status).send({ error: "invalid_request" }); }
     return reply.code(status).send({ error: e.code ?? "invalid", message: e.message });
   });
   await app.register(cookie);

@@ -47,10 +47,14 @@ const FIX = {
   "T1-024": { hs: WITH_CAMELS, goods: "live ruminants and camels", goods_ar: "الحيوانات المجترة الحية والإبل" },
   "T1-059": { hs: WITH_CAMELS, goods: "live ruminants and camels", goods_ar: "الحيوانات المجترة الحية والإبل" },
   "T1-067": { hs: WITH_CAMELS, goods: "live ruminants and camels", goods_ar: "الحيوانات المجترة الحية والإبل" },
-  "T1-045": { exceptions: "camels", exceptions_ar: "ما عدا الإبل" },
-  "T1-046": { exceptions: "camels", exceptions_ar: "ما عدا الإبل" },
+  "T1-045": { exceptions: "camels", exceptions_ar: "الإبل" },
+  "T1-046": { exceptions: "camels", exceptions_ar: "الإبل" },
   "T1-071": { regions: ["California"], regions_ar: ["كاليفورنيا"] },
-  "T1-041": { exceptions: "Venky's, in Pune", exceptions_ar: "باستثناء فينكيز في مدينة بونا" },
+  "T1-041": { exceptions: "Venky's, in Pune", exceptions_ar: "فينكيز في مدينة بونا" },
+  // (an exception is what it excepts, the sentence says "except" itself: audit run 2 t5-15; the circular's "يسمح باستيراد
+  // الطيور للغرض الشخصي…" as the goods it leaves out, as the English has it)
+  "T1-070": { exceptions_ar: "الطيور المستوردة للغرض الشخصي، على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية بالهيئة العامة لشئون الزراعة والثروة السمكية" },
+  "T1-085": { exceptions_ar: "الطيور المستوردة للغرض الشخصي، على أن تخضع جميع الإرساليات للإجراءات الصحية البيطرية التي تحددها إدارة الصحة الحيوانية" },
   "T1-074": { countries: ["DJ"] },               // Denmark lifted by circular 87 of 29/6/2020
   "T1-081": { countries: ["IQ", "NG", "IT"] },   // Slovenia lifted 2018 (circular 78); Bulgaria under PAAF 2121/2021
   "T1-083": { countries: ["TR"] },               // Romania lifted 2009, banned again by circular 189/2018
@@ -184,8 +188,8 @@ const DISEASE = {
   anthrax: ["anthrax", "الجمرة الخبيثة"], fmd: ["foot-and-mouth disease", "الحمى القلاعية"],
 };
 // the exception as the subject line words it: at 70 °C, or heat-treated enough to kill the virus (as MOCI's 2026 decisions)
-const HEATED = { en: "products heat-treated at 70 °C", ar: "فيما عدا المعالجة حرارياً على درجة حرارة 70 درجة مئوية" };
-const KILLED = { en: "poultry products heat-treated enough to kill the virus that causes the disease", ar: "فيما عدا المعالجة حراريا بدرجة كافية للقضاء على الفيروس المسبب للمرض" };
+const HEATED = { en: "products heat-treated at 70 °C", ar: "المنتجات المعالجة حرارياً على درجة حرارة 70 درجة مئوية" };
+const KILLED = { en: "poultry products heat-treated enough to kill the virus that causes the disease", ar: "منتجات الدواجن المعالجة حرارياً بدرجة كافية للقضاء على الفيروس المسبب للمرض" };
 const NAME = { ES: "Spain", AR: "Argentina", CZ: "the Czech Republic", DZ: "Algeria", DK: "Denmark", MX: "Mexico", GB: "the United Kingdom", CA: "Canada",
   NL: "the Netherlands", SE: "Sweden", SN: "Senegal", BE: "Belgium", NE: "Niger", RO: "Romania", SK: "Slovakia", LS: "Lesotho", PL: "Poland", HU: "Hungary",
   IN: "India", LA: "Laos", TG: "Togo", BI: "Burundi", MG: "Madagascar", KE: "Kenya", BW: "Botswana", NA: "Namibia", KR: "South Korea", RU: "Russia" };

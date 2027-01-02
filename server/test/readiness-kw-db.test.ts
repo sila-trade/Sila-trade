@@ -18,7 +18,7 @@ const seatOf = async (org: string): Promise<Caller> => {
 
 describe("ws2-29: a second brokerage records a client another one recorded first", () => {
   it("both record it, the same client, its licence copy replaced, never \"Someone changed this at the same time\"", async () => {
-    const client = { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734", authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } };
+    const client = { name: "Al-Rayyan General Trading Co.", cr: "CR 561207", licence: "IL-2026-561207", customsCode: "118734", address: "Block 3, Street 12, Shuwaikh Industrial", authorization: { no: "TF-2026/311", on: "2026-09-01", file: { name: "authorization.pdf", size: 1000, sha256: "b".repeat(64) } } };
     const copy = { file: { name: "IL.pdf", size: 1000, sha256: "a".repeat(64) }, validUntil: "2027-12-31" };
     const run = async (org: string, n: number) => { const c = await seatOf(org); return execute(pool, c, "recordClient", parseArgs("recordClient", [client, copy], c).args, `kw-rc-${n}`); };
     const first = await run("mirqab", 1), second = await run("bahar", 2);

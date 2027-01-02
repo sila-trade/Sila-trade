@@ -8,7 +8,6 @@ import { ArrowLeft, Check, Copy, Fingerprint, FolderOpen, KeyRound, KeySquare, M
 import { HOME, logout } from "@/lib/auth";
 import { LIVE } from "@/lib/mode";
 import { api, ApiError } from "@/lib/live/api";
-import { allZones, chooseZone, chosenZone, deviceZone, zoneLabel } from "@/lib/time-zone";
 import { accountStepUrl, currentMe, ensureMe, refreshMe, seatOf, subscribeMe } from "@/lib/live/session";
 import { Done, Problem, problemWords, useSay, useTx } from "@/components/live/auth";
 import { useT } from "@/components/i18n-provider";
@@ -16,7 +15,7 @@ import { Logo } from "@/components/logo";
 import { LangToggle } from "@/components/lang-toggle";
 import { Badge, btn, Card, cx, field, Select, useConfirm, Btn } from "@/components/ui";
 import { DeleteAccountCard } from "@/components/sila/close-account";
-import { deviceZoneWords, emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
+import { emailLinkSentWords, emailUntilWords, removePasskeyWords, revokeKeyWords, tooManyKeysWords } from "@/lib/sila/account-words";
 import { takesKeys } from "@/lib/sila/policy";
 import { type AccountCredentials as Credentials, type AccountKey as ApiKey, type AccountPage, accountPage, apiKeysCard, KEY_ACCESS } from "@/lib/sila/account-page";
 import { A_ACCOUNT_UI } from "@/lib/sila/account-ui";
@@ -151,7 +150,6 @@ export default function Account() {
             </label>
           </Card>
         )}
-        <TimeZoneCard card={page.zone} />
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
             <h2 className="text-[15px] font-semibold">{say(page.password.title)}</h2>
@@ -381,31 +379,3 @@ function EmailCard({ current, card }: { current: string; card: AccountPage["emai
   );
 }
 
-const noSub = () => () => {};
-/** The time zone this person reads clock times in: its device's, or one it chooses (kept in this browser). Dates and
- * deadlines stay Kuwait's days, as the rules count them. */
-function TimeZoneCard({ card }: { card: AccountPage["zone"] }) {
-  const say = useSay();
-  const { lang } = useT();
-  // (read in the browser once shown: the page is built ahead without it)
-  const shown = useSyncExternalStore(noSub, () => true, () => false);
-  const [picked, setZone] = useState<string | null>(null);
-  if (!shown) return null;
-  const zone = picked ?? chosenZone() ?? "", device = deviceZone(), zones = allZones();
-  const byName = new Map<string, string>();
-  for (const z of zones) { const name = zoneLabel(z, lang); if (!byName.has(name) || z === zone) byName.set(name, z); }
-  const listed = [...byName].map(([name, z]) => [z, name] as const);
-  return (
-    <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
-      <div className="min-w-0 flex-1 basis-64">
-        <h2 className="text-[15px] font-semibold">{say(card.title)}</h2>
-        <p className="mt-1 text-[13px] text-muted">{say(card.sub)}</p>
-      </div>
-      <Select aria-label={say(card.title)} value={zone} onChange={(e) => { setZone(e.target.value); chooseZone(e.target.value || null); }} className={cx(field, "w-auto max-w-full")}>
-        <option value="">{say(deviceZoneWords(device ? { en: zoneLabel(device, "en"), ar: zoneLabel(device, "ar") } : undefined))}</option>
-        {/* (zones of one name read once, the chosen one kept: the same clock, one line each) */}
-        {listed.map(([z, name]) => <option key={z} value={z}>{name}</option>)}
-      </Select>
-    </Card>
-  );
-}

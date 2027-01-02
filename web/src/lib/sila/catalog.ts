@@ -174,6 +174,9 @@ export const billOn = (s: OnFile): Bi => { const d = docOn(s, billType(s)); retu
 /** whether a document carries a number of its own: all but the company's statement of its legal address, which
  * customs asks stamped and nothing more (Customs Instruction 28/2020; audit run 2 t1-10) */
 export const NUMBERED = (type: DocType) => type !== "ADDRESS";
+/** A paper the company issues itself (its statement of legal address, under its stamp: Customs Instruction 28/2020):
+ * its issuer is the company, never asked, read or checked. */
+export const SELF_ISSUED = (type: DocType) => type === "ADDRESS";
 export const PAPER_TYPES: DocType[] = ["CR", "IL", "SIG", "ADDRESS", "KCCI", "CBL", "EXTRACT", "UBO", "AUTH", "BANKLIC", "KPALIC", "AGENTAPPT", "CARRIAGE"];
 /** The certificates an agency takes as originals at the port: PAFN's health and halal certificates (Resolution 6/2023
  * Art. 18), PAAF's phytosanitary certificate. */

@@ -179,9 +179,14 @@ describe("commands on a slice match the whole state", () => {
   it("importer sends a document back to the supplier", async () => {
     // (a document the importer may send back, by the rule its button reads: one already back with its sender, the
     // packing list the checks sent back on SF-26-0412, isn't sent back twice, policy.ts canReturn)
+    // (on a file of its own, the supplier's invoice sent: no other test's file is relied on)
     const a = { org: "gulf", person: "p-fatima" };
-    const s = world.shipments.find((x) => x.importer === "gulf" && x.checklist.some((i) => canReturn(world, a, x, i)))!;
-    const it = s.checklist.find((i) => canReturn(world, a, s, i))!;
+    const id = (await both(seat("trade", "gulf", "p-fatima"), "createShipment", [{ mode: "sea", country: "CN", post: "shuwaikh", exporter: "ningbo", currency: "USD", incoterm: "FOB Ningbo", codes: ["940330100000"], share: false, payment: "open", billKind: "swb" }])).result as string;
+    const inv = world.shipments.find((x) => x.id === id)!.checklist.find((i) => i.type === "INV")!;
+    await both(seat("trade", "ningbo", "p-chen"), "submitDocument", [id, inv.key, { name: "inv.pdf", size: 1000 }, null, null, { date: "2026-09-28", number: "NB-INV-26-90", currency: "USD", total: 12000, payBank: "Bank of China, Ningbo Branch", payBic: "BKCHCNBJ92A", payAccount: "3590 0210 1234 5678", lines: [{ desc: { en: "Wooden office desks", ar: "مكاتب خشبية" }, hs: "940330100000", qty: 1200, unit: "pcs", unitPrice: 10, value: 12000, netKg: 600, grossKg: 840, packages: 24, origin: "CN" }] }]);
+    const s = world.shipments.find((x) => x.id === id)!;
+    const it = s.checklist.find((i) => i.key === inv.key)!;
+    expect(canReturn(world, a, s, it)).toBe(true);
     // (with the version its sender read: registry.ts returnItem, audit R3-4-005)
     await both(seat("trade", "gulf", "p-fatima"), "returnItem", [s.id, it.key, { en: "Weights don't match the invoice", ar: "الأوزان لا تطابق الفاتورة" }, it.doc]);
     expect(world.shipments.find((x) => x.id === s.id)!.checklist.find((i) => i.key === it.key)!.state).toBe("needs_correction");

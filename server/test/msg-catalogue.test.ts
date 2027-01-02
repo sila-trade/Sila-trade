@@ -72,6 +72,29 @@ describe("the message catalogue", () => {
     for (const f of forms(e.en)) expect(f.keys.includes("one") || f.keys.includes("=1"), `${id}: English count {${f.name}} has no "one"`).toBe(true);
   });
 
+  // A count said beside the thing it counts goes through the plural rule in both languages, and never stands in brackets
+  // inside an Arabic sentence as a way round it (audit run 2 t1-29, t8-13: "None of the 1 people", "ملفات الشحنة التالية
+  // (5) مجانية"). A count at the end of a label ("Show all (5)") and a number that isn't a count (line 3, 2 of 5) stay.
+  it.each(entries)("%s says every count by the plural rule", (id, e) => {
+    for (const [p, kind] of Object.entries(e.p ?? {})) {
+      if (kind !== "n") continue;
+      const beside = new RegExp(`\\{${p}\\} (?:[a-z-]+ )?(?!(?:is|its|this|has|was|as)\\b)(?:[a-z]+s|people)\\b`).exec(e.en);
+      expect(beside?.[0], `${id}: "${beside?.[0]}" counts without the plural rule`).toBeUndefined();
+      const bracketed = new RegExp(`\\((?:#|\\{${p}\\})\\)\\s*[\\u0621-\\u064A]`).exec(e.ar);
+      expect(bracketed?.[0], `${id}: a count in brackets inside the Arabic sentence`).toBeUndefined();
+    }
+  });
+
+  // A company is feminine in Arabic (شركة), wherever a sentence points back to one it names: invited, registering, appointed,
+  // answering (audit run 2 t1-17: "دُعي اليوم: بانتظار تسجيله" beside "يصلها رابط لتسجيلها"). A sentence that names it by a
+  // masculine noun of its own ("مكتب التخليص", "البنك") agrees with that noun.
+  it.each(entries)("%s points back to a company in the feminine", (id, e) => {
+    if (!/\b(?:it registers|to register|its answer|it answers|invited|its appointment|reach it|send it the link)\b/.test(e.en)) return;
+    if (/\b(?:them|person|people)\b/.test(e.en) || /(?:مكتب التخليص|مخلّص|بنك|المصرف|المورد|الشخص)/.test(e.ar)) return;
+    const masc = /(?:تسجيله|ردّه|مدعو|دُعي|دعته|لتصله|يصله|إليه|تفويضه|يمكنه|مسجّل|سمّاه)(?![\u0621-\u0652])/.exec(e.ar);
+    expect(masc?.[0], `${id}: "${masc?.[0]}" points back to the company in the masculine`).toBeUndefined();
+  });
+
   it.each(entries)("%s is written cleanly", (id, e) => {
     for (const [lang, text] of [["en", e.en], ["ar", e.ar]] as const) {
       expect(text, `${id} (${lang}): spaces at an end`).toBe(text.trim());

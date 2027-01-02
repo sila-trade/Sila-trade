@@ -10,7 +10,7 @@ import { nowMinute } from "@/components/sila/bits";
 import { Thread } from "@/components/sila/messages";
 import { InvitationShare } from "@/components/sila/share-link";
 import { SubmitModal } from "@/components/sila/submit";
-import { Badge, btn, Card, CardHeader, cx, TabBar, PageEmpty } from "@/components/ui";
+import { Badge, btn, Card, CardHeader, cx, TabBar, PageEmpty, tap } from "@/components/ui";
 import { HasOwnBack } from "@/components/shell";
 import { assignClient, correctClientCode, endMandate } from "@/lib/sila/store";
 import { catalogued } from "@/lib/sila/catalogued";
@@ -116,7 +116,7 @@ function Profile() {
                 {/* the client's customs code, and the brokerage's correction of its own record of a client off Sila (t2-16) */}
                 {page.customsCode && (code === null ? <div className="flex justify-between gap-3"><span className="text-muted">{say(catalogued("actions.t39"))}</span>
                   <span className="flex items-center gap-2"><span className="ltr">{page.customsCode}</span>
-                    {page.correctsCode && <button onClick={() => setCode(page.customsCode ?? "")} className="text-[12.5px] font-medium text-accent-text">{say(CORRECT_UI.correct)}</button>}</span></div>
+                    {page.correctsCode && <button onClick={() => setCode(page.customsCode ?? "")} className={cx(tap, "text-[12.5px] font-medium text-accent-text")}>{say(CORRECT_UI.correct)}</button>}</span></div>
                   : <div className="space-y-2"><label className="text-muted" htmlFor="client-code">{say(catalogued("actions.t39"))}</label>
                     <input id="client-code" maxLength={TEXT_MAX.paperNo} value={code} onChange={(e) => setCode(e.target.value)} className="ltr w-full rounded-md border border-line px-2 py-1.5" />
                     <div className="flex flex-wrap gap-2">
@@ -147,7 +147,7 @@ function Profile() {
                       <button onClick={async () => { if (await assignClient(me.actor, m.id, picking)) setPicking(null); }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.saveTheTeam)}</button>
                       <button onClick={() => setPicking(null)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
                     </div>
-                  </div> : <button onClick={() => setPicking(m.team ?? [])} className="mt-1 text-[12.5px] font-medium text-accent-text">{say(BROKER_CLIENTS_UI.changeWhoHandlesIt)}</button>)}
+                  </div> : <button onClick={() => setPicking(m.team ?? [])} className={cx(tap, "mt-1 text-[12.5px] font-medium text-accent-text")}>{say(BROKER_CLIENTS_UI.changeWhoHandlesIt)}</button>)}
                 </div></>}
                 {/* the broker ends its appointment too (Civil Code, the agent's withdrawal): the files not declared go back to the client */}
                 {m.state === "active" && <div className="border-t border-line pt-2.5">
@@ -159,7 +159,7 @@ function Profile() {
                       <button onClick={async () => { if (await endMandate(me.actor, m.id)) { setEnding(false); } }} className={cx(btn.secondary, "px-3 py-1.5 text-[12.5px]")}>{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>
                       <button onClick={() => setEnding(false)} className={cx(btn.ghost, "px-3 py-1.5 text-[12.5px]")}>{say(UI.cancel)}</button>
                     </div>
-                  </div> : <button onClick={() => setEnding(true)} className="text-[12.5px] font-medium text-accent-text">{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>}
+                  </div> : <button onClick={() => setEnding(true)} className={cx(tap, "text-[12.5px] font-medium text-accent-text")}>{say(BROKER_CLIENTS_UI.endTheAppointment)}</button>}
                 </div>}
               </div>
             </Card>

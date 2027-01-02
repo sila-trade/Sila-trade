@@ -38,7 +38,7 @@ function decide(org: string, approve: boolean) {
   const v = pending(org)!;
   COMMANDS.screened(st, null, org, { name: st.orgs[org].name.en, matches: [] });
   for (const c of handChecks(st, v)) if (!c.done) COMMANDS.checkByHand(st, sila, v.id, c.key);
-  COMMANDS.decideVerification(st, sila, v.id, approve, approve ? "Checked with its issuers" : "The registry extract names another signatory", st.orgs[org].kyb ? "trader" : undefined);
+  COMMANDS.decideVerification(st, sila, v.id, approve, approve ? "Checked with its issuers" : "The registry extract names another signatory", st.orgs[org].kyb ? "trader" : undefined, approve ? "" : "مستخرج السجل يذكر مفوّضاً آخر بالتوقيع");
 }
 function alertThen(org: string, confirm: boolean) {
   COMMANDS.screened(st, null, org, { name: st.orgs[org].name.en, matches: [{ list: "un", ref: "QDe.161", listed: st.orgs[org].name.en.toUpperCase(),

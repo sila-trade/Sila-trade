@@ -36,7 +36,7 @@ describe("a document sent into a file", () => {
     COMMANDS.releaseDocuments(st, imp, FILE, ["mirqab"], [inv]);
     expect(seesDoc(st, file(), "mirqab", inv)).toBe(true);
     expect(seesDoc(st, file(), CUSTOMS, inv)).toBe(false);
-    expect(st.notices.find((n) => n.org === "mirqab" && n.title.en.includes("sent you"))).toBeDefined();
+    expect(st.notices.find((n) => n.org === "mirqab" && n.title.en.includes("passed on to you"))).toBeDefined(); // (the supplier's documents, named as its: audit run 2 t4-18)
     expect(file().events.at(-1)?.action.en).toMatch(/^Sent 1 document to Al-Mirqab Brokerage/);
   });
 

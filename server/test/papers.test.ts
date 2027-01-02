@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
+import { PAPER_TYPES } from "@core/catalog";
 import { docOf } from "@core/engine";
 import { resetEnv } from "@core/env";
 import { papersMissing } from "@core/policy";
@@ -26,7 +27,6 @@ let k = 0;
 const run = async (c: Caller, name: string, args: unknown[]) => deltaHolds(pool, await everyone(pool), () => execute(pool, c, name as never, args, `pp${k++}`));
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const pdf = (n: string) => ({ name: `${n}.pdf`, size: 40_000, sha256: n.padEnd(64, "0").replace(/[^0-9a-f]/g, "a").slice(0, 64) });
-const PAPER_TYPES = ["CR", "IL", "SIG", "KCCI", "CBL", "EXTRACT"];
 
 beforeAll(async () => {
   resetEnv();
@@ -46,13 +46,16 @@ describe("an importer registering", () => {
       person: { name: "Reem Al-Kandari", role: "General manager", email: "reem@bayanfoods.example" } }])).result as { org: string; person: string };
     imp = seat("trade", reg.org, reg.person);
     let st = await dbState(pool);
-    expect(papersMissing(st, reg.org)).toEqual(["CR", "IL", "SIG"]);
+    expect(papersMissing(st, reg.org)).toEqual(["CR", "ADDRESS", "IL", "SIG"]);
     await expect(open()).rejects.toMatchObject({ refused: "papers_missing" });
     // registering's second step: each paper, its file and what it states
     await run(imp, "addPaper", ["CR", pdf("bayan-cr"), { number: "CR 412233", issuingBody: "Ministry of Commerce and Industry" }]);
     await run(imp, "addPaper", ["IL", pdf("bayan-il"), { number: "IL-2026-120044", validUntil: day(300), issuingBody: "Ministry of Commerce and Industry" }]);
     await expect(open()).rejects.toMatchObject({ refused: "papers_missing" });
     await run(imp, "addPaper", ["SIG", pdf("bayan-sig"), { number: "SA-2026-55120", validUntil: day(300) }]);
+    // (and the statement of legal address a Kuwaiti importer gives, unnumbered and its own: Customs Instruction 28/2020)
+    await expect(open()).rejects.toMatchObject({ refused: "papers_missing" });
+    await run(imp, "addPaper", ["ADDRESS", pdf("bayan-address"), {}]);
     st = await dbState(pool);
     expect(papersMissing(st, reg.org)).toEqual([]);
     // the KYB review has each paper beside the line it proves
