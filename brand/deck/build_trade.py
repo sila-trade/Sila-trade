@@ -43,15 +43,13 @@ slide(place(120, 64, 1100, '<div style="font-size:84px;font-weight:600;line-heig
                            f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">{TAGLINE}</p>'), hero="cover-film.jpg")
 
 # ================================================================================================= 2 in one page
-OVERVIEW = [("One file per shipment.",
-             "By sea, air or land, from any origin and on any payment terms. The supplier, the forwarder, the shipping agent, "
-             "your broker and your bank work from the same file, and each sees what its part needs."),
-            ("Each party sends its own documents.",
-             "The commercial invoice, the packing list, the bill of lading, the certificate of origin and every certificate the goods "
-             "need arrive from whoever issues them, signed, through Sila. Nobody forwards scans, and nobody retypes them."),
-            ("Checked as they arrive.",
-             "Fixed rules compare each document with the others and with Kuwait&#39;s import rules. What is wrong goes back to "
-             "whoever sent it, with the reason, while the goods are still on their way, so the file is complete before they reach the port.")]
+OVERVIEW = [("Today, every document is checked by hand.",
+             "Your broker reads each invoice, packing list, bill of lading and certificate line by line and compares them with each other "
+             "and with the import rules. It takes long hours, and in manual review oversights slip through. A wrong code, a mismatched "
+             "weight or a missing certificate shows up at customs, while demurrage runs at KD 10–20 a container a day."),
+            ("Sila puts every shipment in one file.",
+             "Each party sends its own documents into it, and each document is checked as it arrives. Anything wrong goes back to whoever "
+             "sent it while the goods are still at sea. You run it yourself, or your broker runs it for you.")]
 
 
 def flow_card():
@@ -72,7 +70,7 @@ def flow_card():
 
 
 slide(f"""
-{title("One file per shipment, with every party on it")}
+{title("Every shipment&#39;s documents are checked by hand. Sila checks them as they arrive.")}
 {at(120, 250, 860, '<div class="txt">' + "".join(f'<p style="font-size:26px;line-height:1.5;margin-bottom:48px">{BOLD}{h}</b> {t}</p>' for h, t in OVERVIEW) + '</div>')}
 {at(1040, 226, 760, flow_card())}
 """)
