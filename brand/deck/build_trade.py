@@ -40,7 +40,7 @@ def card(head, lines, dark=False, pad="34px 40px", h=600):
 
 # ================================================================================================= 1 cover
 slide(place(120, 64, 1100, '<div style="font-size:84px;font-weight:600;line-height:1.05">Sila for importers and logistics companies</div>'
-                           f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">{TAGLINE}</p>'), hero="sea-plate.jpg")
+                           f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">{TAGLINE}</p>'), hero="cover-film.jpg")
 
 # ================================================================================================= 2 in one page
 OVERVIEW = [("One file per shipment.",
@@ -107,11 +107,11 @@ slide(f"""
 # ================================================================================================= 4 each party sends its own
 SEND = [("You open the file", "The goods, the route, the terms and the parties, once. Sila lists the documents the shipment needs."),
         ("Sila asks each party", "By e-mail, with a link to its part of the file: no account needed, and nothing to install."),
-        ("The sender uploads and confirms", "Autofill reads the document by OCR into the form; the sender checks each value against it and signs."),
+        ("The sender uploads and confirms", "It uploads its document, confirms the details and signs."),
         ("Every party has it", "The moment it is sent, checked, and seen by each party it concerns.")]
 slide(f"""
 {title("Your supplier and forwarder send their documents straight into the file")}
-{shot("broker-autofill", 120, 196, 740, "A supplier&#39;s commercial invoice, read by Autofill, before the supplier signs it")}
+{shot("broker-autofill", 120, 196, 740, "A supplier&#39;s commercial invoice, before the supplier signs it")}
 {at(940, 196, 860, column(SEND))}
 {band(BOLD + "A supplier that won&#39;t use Sila?</b> Name it without its e-mail and send its documents yourself: Sila asks it nothing, and the file still holds everything the shipment needs.", 760, x=940, w=860, size=19)}
 """, src=SCREENS)
@@ -145,10 +145,9 @@ BEFORE = [("send", "Each party sends its own documents", "Into one file, checked
           ("ban", "Goods Kuwait won&#39;t admit show first", "A ban or suspension is flagged before loading, not after the voyage.")]
 AT_SEA = [("flask-conical", "The agencies plan ahead", "With your consent, they read the documents and set any inspection or sampling, with its day."),
           ("file-search", "What they need comes from origin", "A missing certificate is asked of its issuer now, not fetched while the goods wait."),
-          ("coins", "The duty, estimated", "The customs value and the estimated duty, from the checked invoice."),
+          ("coins", "The duty is known", "The customs value and the estimated duty, from the checked invoice."),
           ("file-check", "Your broker has the documents", "As they come in, checked, with nothing to forward.")]
-ARRIVAL = [("timer", "Ready to declare", "Every document in and checked; your broker declares as soon as the goods arrive."),
-           ("file-check", "The delivery order, on the file", "Asked of the shipping agent and issued there once the goods arrive."),
+ARRIVAL = [("timer", "Ready to declare and clear quickly", "Every document in and checked; your broker declares as soon as the goods arrive."),
            ("hourglass", "Free time watched", "You and your broker are warned three days before it ends, and the day before."),
            ("badge-check", "Free to sell", "Shown once the goods are released, received and every hold is met.")]
 slide(f"""
@@ -175,19 +174,6 @@ slide(f"""
 {band(BOLD + "Kuwait&#39;s import rules in one place:</b> the tariff line by line, what each agency requires, and the customs circulars in force, kept current from the regulators&#39; published sources.", 760, x=1240, w=560, size=18)}
 """, src=SCREENS)
 
-# ================================================================================================= 8 customs and the agencies
-EARLY = [("Shared with your consent", "You choose to share a file with customs and the agencies before the goods arrive; nothing reaches them without it."),
-         ("Read while the goods travel", "The signed documents and the checks on them, with nothing sent by hand and nothing typed again."),
-         ("Inspections set in advance", "Any inspection or sampling is set with its day and place, so you and your broker know what happens at arrival, and when."),
-         ("Their questions on the file", "Asked and answered where the documents are. Every decision is the agency&#39;s, under its own reference.")]
-slide(f"""
-{title("Customs and the agencies plan your shipment before it arrives")}
-{shot("screen-agency-plan", 120, 196, 760, "An agency&#39;s plan for a shipment still at sea, on its desk", h=500)}
-{shot("broker-agency", 940, 196, 860, "An agency&#39;s plan for another shipment, as the importer sees it")}
-{points(120, 196 + 500 + 70, 760, EARLY[:2], gap=26, hs=23, ls=19.5)}
-{points(940, 196 + 500 + 70, 860, EARLY[2:], gap=26, hs=23, ls=19.5)}
-""", src=SCREENS)
-
 # ================================================================================================= 9 logistics companies
 YOU_SEND = [("Transport documents", "Bills of lading, sea and air waybills, road consignment notes and freight invoices, into the file they belong to."),
             ("Dates and releases", "Departure and arrival, a telex release, and where the original bills are: set once on the file, and every party sees them at once."),
@@ -197,7 +183,7 @@ YOU_GET = [("One request, one link", "Each file asks only what is yours to send,
            ("Fewer calls", "Nobody calls to ask whether the goods have left, where the bills are or which invoice is the right one: the file shows it."),
            ("Free for logistics companies", "Forwarders, carriers and shipping agents work on Sila at no cost.")]
 slide(f"""
-{title("Logistics companies: send each document once, at no cost")}
+{title("Send once, and every party has it")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
 {card("What you send", YOU_SEND)}{card("What you gain", YOU_GET, dark=True)}
 </div>
@@ -237,18 +223,18 @@ slide(f"""
 
 # ================================================================================================= 12 your team
 TEAM = [("Every shipment at a glance", "What each file still needs, from whom and by when, and what is ready. The files that need you come first."),
-        ("Arrivals by date", "Every shipment on its way, soonest first, with anything that stands before its clearance: a document still owed, a certificate to come, an inspection set."),
+        ("Arrivals by date", "Every shipment on its way, soonest first, with anything that stands before its clearance."),
         ("Your whole team", "Colleagues by e-mail, each with their role, on the same files. Every step on every file records who took it and when."),
         ("Any file, found at once", "By file, invoice, bill of lading, container, goods or company. Finished files stay in the archive with every document and every version."),
-        ("Your broker on the file", "Appoint your customs broker for every file or one at a time; it sees the checked documents as they come in, with nothing to forward."),
-        ("Your broker keeps filing", "It declares in the customs system as it does today, from documents already complete and checked.")]
+        ("Your broker on the file", "Your customs broker works from the same documents as you, with nothing to forward."),
+        ("Arabic and English", "Every screen in both languages, for every colleague and every partner.")]
 slide(f"""
 {title("Every shipment, every arrival, every step, in one view for your team")}
 <div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
 {"".join(f'<div class="card" style="padding:34px 38px;height:285px"><div style="font-size:27px;font-weight:600;line-height:1.3;color:{NAVY}">{h}</div>'
          f'<p style="font-size:21px;line-height:1.5;color:{BODY};margin-top:14px">{t}</p></div>' for h, t in TEAM)}
 </div>
-{band(BOLD + "Arabic and English</b> on every screen, in a browser on a computer or a phone, with nothing to install; API keys for your own software.", 850, size=21)}
+{band("In a browser on a computer or a phone, with nothing to install.", 850, size=21)}
 """)
 
 # ================================================================================================= 13 Arkan Labs
@@ -302,7 +288,7 @@ slide(f"""
 
 # ================================================================================================= 13 start
 START = [("Register your company", "Its details and its papers, uploaded as PDFs or photos."),
-         ("Sila verifies it", "Sila&#39;s reviewers check each paper against its issuer&#39;s register before your company works on a file."),
+         ("Sila verifies it", "Your company is verified once, before its first file."),
          ("Add your team", "Each person by e-mail."),
          ("Open your first file", "Sila asks your supplier and logistics partners for their documents.")]
 start, _ = strip(START, 206, 180, gap=44, dark_last=False, hs=23, ls=18.5)
@@ -342,8 +328,8 @@ slide(place(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-heig
                         f'<p style="margin-top:44px;font-size:26px;line-height:1.5;color:{INK}">sila-trading.com<br>sila.team.kw@gmail.com</p>'), hero="hero-emblem-brand-right.jpg")
 
 
-# the order told: the weeks at sea as the recap once the agencies are met; Arkan Labs after how to start, before the close
-ORDER = [0, 1, 2, 3, 4, 6, 7, 5, 8, 9, 10, 11, 13, 12, 14]
+# the order told: the weeks at sea after what to know before shipping; Arkan Labs after how to start, before the close
+ORDER = [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 12, 11, 13]
 assert sorted(ORDER) == list(range(len(SLIDES)))
 SLIDES[:] = [SLIDES[i] for i in ORDER]
 
