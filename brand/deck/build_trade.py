@@ -16,7 +16,7 @@ goods,agency,library,verify}.jpg and screen-agency-plan.jpg, taken on the platfo
 import os
 
 import build_plan as P
-from build_plan import (IMG, NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, OK_SOFT, BAD, PALE, CARD_LINE, at, title, mix,
+from build_plan import (IMG, NAVY, INK, BODY, MUTED, SEA, SEA_SOFT, LINE, OK, OK_SOFT, BAD, PALE, CARD_LINE, at, title, mix, ic,
                         journey_axis, journey_col, journey_band, JX)
 from build_broker import BOLD, SCREENS, item, points, grid, band, shot, place, tall, column, strip, chip, down
 
@@ -197,7 +197,7 @@ YOU_SEND = [("Transport documents", "Bills of lading, sea and air waybills, road
 YOU_GET = [("One request, one link", "Each file asks only what is yours to send, with the shipper&#39;s details to draft from. No account needed, or one account for all your files."),
            ("No more re-sending", "A document sent once reaches every party it concerns: no forwarding chains, no &ldquo;please resend&rdquo;."),
            ("Fewer calls", "Nobody calls to ask whether the goods have left, where the bills are or which invoice is the right one: the file shows it."),
-           ("Free for logistics companies", "Forwarders, carriers and shipping agents work on Sila at no cost.")]
+           ("Every file you are on, in one place", "What is still owed on each shipment you handle, by whom and by when.")]
 slide(f"""
 {title("Send once, and every party has it")}
 <div style="position:absolute;left:120px;top:196px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
@@ -315,8 +315,8 @@ NEEDED = [("Commercial registration", "Ministry of Commerce and Industry"),
           ("Import licence", "Ministry of Commerce and Industry"),
           ("Signature authentication", "Kuwait Chamber of Commerce and Industry"),
           ("Statement of legal address", "Your company, under its stamp")]
-TERMS = [("Your first files free", "Then one fee for each file you open; everything on the file is included."),
-         ("Free for everyone you invite", "Suppliers, forwarders, carriers, shipping agents and banks pay nothing."),
+TERMS = [("KD 10 per shipment", "Everything on the file included, and your first files free."),
+         ("Your partners answer from a link", "Suppliers and logistics partners send what is asked of them, with no account needed."),
          ("Nothing to integrate", "Your systems and your partners&#39; stay as they are.")]
 
 
@@ -333,12 +333,28 @@ def needed_card(y, h):
 
 
 slide(f"""
-{title("Start with your company&#39;s papers, and your first files free")}
+{title("Start with your company&#39;s papers")}
 {start}
 {needed_card(436, 470)}
 {at(1160, 436, 640, f'<div class="card dark" style="padding:34px 38px;height:470px;display:flex;flex-direction:column;justify-content:space-between">'
     + "".join(f'<div><div style="font-size:23px;font-weight:600;line-height:1.3;color:#fff">{h}</div><p style="font-size:18.5px;line-height:1.45;color:{PALE};margin-top:6px">{t}</p></div>'
               for h, t in TERMS) + '</div>')}
+""")
+
+# ================================================================================================= conclusion
+GAINS = [("clock", "Hours back on every shipment", "No chasing documents, no retyping them, no reviewing them line by line."),
+         ("shield-check", "Fewer errors reaching customs", "Mistakes are found and put right while the goods are still on their way."),
+         ("timer", "Fewer days at the port", "Goods ready to declare when they land, and the carrier&#39;s free time watched."),
+         ("list-checks", "Every shipment in view", "What is in, what is still owed, by whom and by when, for your whole team."),
+         ("users", "Your broker on the same file", "Working from the same documents as you, or running the shipment for you."),
+         ("coins", "KD 10 per shipment", "Everything on the file included, with nothing to install or integrate.")]
+slide(f"""
+{title("What changes for your company")}
+<div style="position:absolute;left:120px;top:206px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+{"".join(f'<div class="card" style="padding:36px 40px;height:330px;display:flex;flex-direction:column;gap:18px">{ic(i, 40, SEA, 1.8)}'
+         f'<div style="font-size:28px;font-weight:600;line-height:1.3;color:{NAVY}">{h}</div>'
+         f'<p style="font-size:22px;line-height:1.5;color:{BODY}">{t}</p></div>' for i, h, t in GAINS)}
+</div>
 """)
 
 # ================================================================================================= 14 close
@@ -348,7 +364,7 @@ slide(place(120, 300, 900, '<div style="font-size:96px;font-weight:600;line-heig
 
 
 # the order told: the weeks at sea after what to know before shipping; Arkan Labs after how to start, before the close
-ORDER = [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 12, 11, 13]
+ORDER = [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 12, 13, 11, 14]
 assert sorted(ORDER) == list(range(len(SLIDES)))
 SLIDES[:] = [SLIDES[i] for i in ORDER]
 
