@@ -343,7 +343,7 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
    and names another; no "importer's brokers first" list. The importer only signs the broker's authorization, because
    customs takes it from the goods owner (GCC Common Customs Law Arts. 110-111).
 
-### Part 1. Money and accounts: Done (commit 5eb893d, not yet on Test)
+### Part 1. Money and accounts: Done (commit 5eb893d, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -354,7 +354,7 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | Tap page shows Sila and "Shipment file fee SF-…" (t2-15); the note says 5 free files (t2-21). | t2-15, t2-21 | t2-15: the page reads "PAYMENT FOR Tap Payments", with no Sila name. t2-21: server/src/config.ts:177: "the first 3 free", while config.ts:184 and Test say 5 ("This file is free: 1 of your 5 free files"). | Done |
 | R2: one e-mail per company; the confirmation e-mail names the company; an old link says it was replaced (t1-22). | t1-22 | t1-22: two identical "Confirm your e-mail address — Hello Nasser Al-Rashed, confirm this address to finish setting up your Sila account" mails. Neither names the company. The first link then says "This link … | Done |
 
-### Part 2. Brokers and clearance: Done (commit 073dbb0, not yet on Test)
+### Part 2. Brokers and clearance: Done (commit 073dbb0, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -366,7 +366,7 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | Record client asks the registered address from the same company facts as registration (t5-23); its field checks give the reason (t2-17); the importer's customs code shown and correctable (t2-16); one name per identifier and per document (t2-18, t2-19, t5-24). | t5-23, t2-17, t2-16, t2-18, t2-19, t5-24 | t5-23: "Buyer … Registered address / Kuwait": only the country. "Record a client" asks for no address. t2-17: code "K-12" or "12" gives "Not done: Give the client's importer code in Kuwait Customs' system"; - licence "IL 2026 493021" gives "Not done: Give the client's import licence number"; - an … | Done |
 | Home for an importer with nothing yet: "Start a shipment" and "Appoint a broker" (t1-30). | t1-30 | t1-30: "Needs you — Nothing needs you right now." The company has no broker and no file. Its mail says "You can open shipments and appoint your customs broker." | Done |
 
-### Part 3. Steps and flow: Done (commit b26c726, not yet on Test)
+### Part 3. Steps and flow: Done (commit b26c726, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -380,7 +380,7 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | "Released by customs" only when customs released; otherwise who recorded it (t3-02). | t3-02 | t3-02: The lead's heading is "Released by customs", with the body "You marked it released on 1 Jan 2027, not checked against MicroClear." The broker's status uses the same words. | Done |
 | PAFN pre-shipment steps under their own step (t7-07); held presentation wording (t4-04); the wizard's lead wording (t4-11); the certificate-of-origin condition written once (t3-20); border posts by country of dispatch (t5-07); producer field on the supplier's invoice form (t5-08); agent label by the transport document chosen (t3-16); the airline's agent issues the delivery order after arrival (t5-04). | t7-07, t4-04, t4-11, t3-20, t5-07, t5-08, t3-16, t5-04 | t7-07: F1: "Send the import permit (PAAF) for T7 Al-Sanabel … / Before the goods ship, with Public Authority for Food and Nutrition (PAFN): The Public Authority for Food and Nutrition's prior approval … / … … t4-04: the lead "Settle with Sila Test Bank to receive the documents — The bank examines the documents presented under your letter of credit once it has them…". The set is still held, and the secondary line … | Done |
 
-### Part 4. Banks: Done (commit a4c2bfb, not yet on Test)
+### Part 4. Banks: Done (commit a4c2bfb, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -391,7 +391,7 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | Collection instruction asks whether charges may be waived, as for interest (t4-12). | t4-12 | t4-12: the form asks for account, bank, charges, Keep holding/Return, interest, case of need and other instructions. | Done |
 | The broker's request closes when a collection's documents go back (t4-13); amount hint by document (t4-14); the importer and the bank see the same fact on held documents (t4-16); HS code on every line of the credit application (t4-17); issue and amendment dates kept apart (t4-07). | t4-13, t4-14, t4-16, t4-17, t4-07 | t4-13: the broker's Requests still list SF-27-01362 with "Accept". Pressing it only gives the toast "Not done: Sila Test Bank returned the documents to T4 Coastal Distribution FZE unpaid: the collection has … t4-14: the hint reads "Enter the amount the request asks, and its currency." This is the request-for-payment hint. | Done |
 
-### Part 5. Notices and e-mails: Done (commit 5787b5c, not yet on Test)
+### Part 5. Notices and e-mails: Done (commit 5787b5c, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -402,17 +402,17 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | Terms banner for someone who never accepted; /accept shows the terms (t1-12); the refusal reason and the internal note apart (t1-20); the invitation subject like every other (t2-20); no double full stop after "Ltd." (t1-18). | t1-12, t1-20, t2-20, t1-18 | t1-12: "A new version is in force: accept, for yourself and your company, Sila's general terms and conditions…". The /accept page had shown no terms at all. t1-20: in the Arabic half, "لم يُعتمد التوثيق" is followed by the reviewer's English text: "The commercial registration you uploaded shows 731924…". | Done |
 | EMAILS.html built from the templates (t4-22). | t4-22 | t4-22: docs/build/EMAILS.html shows bilingual subjects (KUX-06 made them monolingual). It shows no bank mail after "asks you for the letter of credit", although the bank receives amendment, waiver, … | Done |
 
-### Part 6. Verification and access: Done (commit 641dfc5a, not yet on Test)
+### Part 6. Verification and access: Done (commit 641dfc5a, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
-| The review card and the approval read one screening result (t1-01). | t1-01 | t1-01: the card reads "Sila's checks: 7 passed", and its passed list includes "Sanctions lists — No match for the company or its people on the UN Security Council list of 1 Jan 2027, the EU sanctions list … | Done (commit 641dfc5a, not yet on Test) |
-| PEP: in office now or in the last 5 years, and alive; nothing more (t1-04). | t1-04 | t1-04: "Politically exposed people — High — A possible politically exposed person acts for it, not yet reviewed". Monitoring: "Yousef Al-Khaled: يوسف الخالدي (Q2578232) · Mayor of Jerusalem". Verify then … | Done (commit 641dfc5a, not yet on Test) |
-| The checked signature authentication shows its result (t1-24); search finds a review by its number (t1-26); the issuing body filled from the paper type (t1-27); 10 reviews per page (t8-10). | t1-24, t1-26, t1-27, t8-10 | t1-24: "Sila's checks: 7 passed / Authorised signatory / PAM-SIG-731942: uploaded, to be checked against the issuer / Open". This shows after "Signature authentication … Checked with the Public Authority … t1-26: "Search by company, person, e-mail or identifier". The application reference "KYB-JCSWMBP4X2T6TEB8" finds nothing; the company's name finds it. | Done (commit 641dfc5a, not yet on Test) |
-| The Arabic name changes only with a paper (t1-03); chamber membership not asked (t1-09); the statement of legal address asked per KGAC 28/2020 (t1-10); one initials rule (t1-13); one password rule on screen and server, new not equal to old (t1-14); disposable-mail list with source and date (t1-25); licence number as printed (t3-15). | t1-03, t1-09, t1-10, t1-13, t1-14, t1-25, t3-15 | t1-03: for the verified company, "Change" opens a plain text field holding "شركة دار السعادة للتجارة العامة ذ.م.م" with "Save". It asks for no paper and sends no review. The page heading says "Each detail … t1-09: "Chamber membership (KCCI) — Not uploaded yet", counted as "1 still coming in", after the three papers were checked. | Done (commit 641dfc5a, not yet on Test) |
-| Each screen gets only the names of companies it picks from, not their e-mails or numbers (t5-05); reading messages on another's file refused (t5-26); an agency officer whose desk is not open is told so (t8-08); an officer accepts the terms for themselves (t7-09). | t5-05, t5-26, t8-08, t7-09 | t5-05: the broker's state carries 34 other brokers, 37 carriers, banks and agencies, each with contact e-mail, CR, licence and address. Examples: humoudfhalsabah@gmail.com, vas.vozyakov123@proton.me, … t5-26: 200 `{"result":null,"changed":false}`. Other commands on that file answer 404 (correctDetails) or are refused with a reason (sendMessage). | Done (commit 641dfc5a, not yet on Test) |
+| The review card and the approval read one screening result (t1-01). | t1-01 | t1-01: the card reads "Sila's checks: 7 passed", and its passed list includes "Sanctions lists — No match for the company or its people on the UN Security Council list of 1 Jan 2027, the EU sanctions list … | Done (commit 641dfc5a, on Test in BBB) |
+| PEP: in office now or in the last 5 years, and alive; nothing more (t1-04). | t1-04 | t1-04: "Politically exposed people — High — A possible politically exposed person acts for it, not yet reviewed". Monitoring: "Yousef Al-Khaled: يوسف الخالدي (Q2578232) · Mayor of Jerusalem". Verify then … | Done (commit 641dfc5a, on Test in BBB) |
+| The checked signature authentication shows its result (t1-24); search finds a review by its number (t1-26); the issuing body filled from the paper type (t1-27); 10 reviews per page (t8-10). | t1-24, t1-26, t1-27, t8-10 | t1-24: "Sila's checks: 7 passed / Authorised signatory / PAM-SIG-731942: uploaded, to be checked against the issuer / Open". This shows after "Signature authentication … Checked with the Public Authority … t1-26: "Search by company, person, e-mail or identifier". The application reference "KYB-JCSWMBP4X2T6TEB8" finds nothing; the company's name finds it. | Done (commit 641dfc5a, on Test in BBB) |
+| The Arabic name changes only with a paper (t1-03); chamber membership not asked (t1-09); the statement of legal address asked per KGAC 28/2020 (t1-10); one initials rule (t1-13); one password rule on screen and server, new not equal to old (t1-14); disposable-mail list with source and date (t1-25); licence number as printed (t3-15). | t1-03, t1-09, t1-10, t1-13, t1-14, t1-25, t3-15 | t1-03: for the verified company, "Change" opens a plain text field holding "شركة دار السعادة للتجارة العامة ذ.م.م" with "Save". It asks for no paper and sends no review. The page heading says "Each detail … t1-09: "Chamber membership (KCCI) — Not uploaded yet", counted as "1 still coming in", after the three papers were checked. | Done (commit 641dfc5a, on Test in BBB) |
+| Each screen gets only the names of companies it picks from, not their e-mails or numbers (t5-05); reading messages on another's file refused (t5-26); an agency officer whose desk is not open is told so (t8-08); an officer accepts the terms for themselves (t7-09). | t5-05, t5-26, t8-08, t7-09 | t5-05: the broker's state carries 34 other brokers, 37 carriers, banks and agencies, each with contact e-mail, CR, licence and address. Examples: humoudfhalsabah@gmail.com, vas.vozyakov123@proton.me, … t5-26: 200 `{"result":null,"changed":false}`. Other commands on that file answer 404 (correctDetails) or are refused with a reason (sendMessage). | Done (commit 641dfc5a, on Test in BBB) |
 
-### Part 7. Legal corpus and rules: Done (commit 7681eb2, not yet on Test)
+### Part 7. Legal corpus and rules: Done (commit 7681eb2, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -424,13 +424,13 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | Holidays re-checked against one official source, each citing its decision (t6-13). | t6-13 | t6-13: 2027-02-25 and 2027-02-26 carry the source "The Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026" (home.ts:77-78). That meeting declared Sunday 3 and Thursday 7 January … | Done |
 | The producer rate by decision 5 (t7-05); customs sees the same first-import samples as trade (t7-01); one department's plan never becomes the file's (t7-02); the agencies on each line reconciled (t6-04); Test's measure data reloaded (t6-01). | t7-05, t7-01, t7-02, t6-04, t6-01 | t7-05: F11, supplier "United Aluminum Co., Ltd", no certificate of origin on the file: "anti-dumping duty: 7.1% of the CIF value on top of the duty, the rate for United Aluminum Co., Ltd (Customs … t7-01: F2 and F3 (pepper, stuffed dates, date molasses, orange juice; broken rice, sesame oil, cola, guava, sweets). The PAFN desk list says "Samples for the lab · Documents to come"; the file page and … | Done |
 
-### Part 8. Customs tools: Done (commit 6b72cdc7, not yet on Test)
+### Part 8. Customs tools: Done (commit 6b72cdc7, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
 | The green shield only on a document its issuer sent on Sila; the uploader stays named (t7-03). | t7-03 | t7-03: "MCI-T7-11-2027" gives "Registered documents / Insurance certificate · MCI-T7-11-2027 · T7 Al-Bayan Customs Clearance Co. W.L.L. / View" beside a green ShieldCheck. The certificate was issued by T7 … | Done |
 
-### Part 9. Arabic and public text: Done (commit d17ac4e4, not yet on Test)
+### Part 9. Arabic and public text: Done (commit d17ac4e4, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -438,7 +438,7 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | The Arabic legal pages show the address (t1-05); site claims checked against what is built: no "verified by number", no "AI", no "authorised signatory signs every document" (t1-07, t1-08, t1-32). | t1-05, t1-07, t1-08, t1-32 | t1-05: "للاستفسار عن هذه الشروط راسلونا على {email}." and "تكتب الشركة التي تعترض على رسم إلى صلة على {email}". The same holds on the privacy policy (3 places) and the eBL Rulebook (2). The English pages … t1-07: /solutions/banks/: "One PDF to verify — A document set with each document's fingerprint, verifiable by its reference." - /solutions/exporters/: "… buyers and banks can verify it". - … | Done |
 | Each PDF problem named once (t8-12); an unsupported upload refused in Sila's words (t8-11); one time rule, Kuwait time labelled (t3-11). | t8-12, t8-11, t3-11 | t8-12: "The PDF carries an embedded file, embedded files. Save it as a plain PDF (print to PDF) and upload that." t8-11: `415 {"error":"FST_ERR_CTP_INVALID_MEDIA_TYPE","message":"Unsupported Media Type"}`. | Done |
 
-### Part 10. Scale: Done (commit 4816dfc, not yet on Test)
+### Part 10. Scale: Done (commit 4816dfc, on Test in BBB)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -468,18 +468,18 @@ Fixes made between 26 December and 1 January that no audit 228 item or run 2 car
 
 | What was done | Why | Where | Commit |
 |---|---|---|---|
-| Anti-dumping: a named producer's own rate applies only once a document on the file (usually the certificate of origin) names the producer; until then the rate for all others, and the broker is told why. The GCC's aluminium alloy duty added. | The seller's name stood in for the producer, so a file could get a producer's lower rate no document supported (owner's decision 5). | With the run 2 batch | a6f2fc68 |
-| Trade measures read a line's goods from its words by whole phrases ("coated" inside "not coated" no longer counts), with no Arabic words written into the rule's code. | A measure could catch goods it doesn't cover, or miss ones it does, on how a description happened to be worded. | With the run 2 batch | d9c593bc |
-| Tariff: 582 lines now carry customs' own Arabic text where Sila's copy differed only in punctuation or was cut short; the source says what was read. | The declaration must carry customs' wording; a guard now holds every line customs gives in full. | With the run 2 batch | 91db0ac0 |
-| Tariff: the source says the agencies marked on each line are hscode-kw.com's, not yet reconciled with customs' own tariff. | So nobody reads those marks as customs' word. | With the run 2 batch | c8df294c |
-| Goods names: an Arabic name lists as many goods as its English one ("Table, kitchen or other household articles" is no longer only "tableware"). | The Arabic name said less than the English one. | With the run 2 batch | b476ba4b |
-| Requirements: an agency's rules apply only to the goods its law covers (PAFN's to food as Law 112/2013 defines it, the Fire Force's to fire equipment, not methanol). | The tariff marks agencies on goods outside their law, which sent files to the wrong desks. | With the run 2 batch | f013296f |
-| Agency plans: each goods line goes on its own department's plan, with one list of samples in every view. | One line of sheep sent bulbs, timber, semen and feed to the same desk. | With the run 2 batch | c114d046 |
-| Legal sources: each act links the page it was read from or its official copy; an unofficial copy names the official publication it reproduces; the holidays cite what set them. | A link to a publisher's home page, or a copy with no official source, is no citation. | With the run 2 batch | c50f5e68 |
-| A client's files on the broker's page come a page at a time. | A large client's 818 files took 3.2 seconds to draw (audit run 2). | With the run 2 batch | 8b9e5a3f |
-| The declaration sheet's lines come a page at a time, the lines to look at first leading. | A 5,000-line sheet took 6 to 12 seconds to draw (audit run 2 t8-09). | With the run 2 batch | 2f27a3db |
-| The worker keeps a queue per company, and reads documents apart from making PDFs. | One company's 5,000-line package took 26 minutes and held every other company's reads for up to 19 (t8-03). | With the run 2 batch | 8b9d4dcd |
-| The broker's desk works out each file's next step once for the whole desk. | It was worked out six times per file: 625 files took ten seconds, close to a minute on a phone (t8-01). | With the run 2 batch | a12b8b6a |
+| Anti-dumping: a named producer's own rate applies only once a document on the file (usually the certificate of origin) names the producer; until then the rate for all others, and the broker is told why. The GCC's aluminium alloy duty added. | The seller's name stood in for the producer, so a file could get a producer's lower rate no document supported (owner's decision 5). | On Test (BBB) | a6f2fc68 |
+| Trade measures read a line's goods from its words by whole phrases ("coated" inside "not coated" no longer counts), with no Arabic words written into the rule's code. | A measure could catch goods it doesn't cover, or miss ones it does, on how a description happened to be worded. | On Test (BBB) | d9c593bc |
+| Tariff: 582 lines now carry customs' own Arabic text where Sila's copy differed only in punctuation or was cut short; the source says what was read. | The declaration must carry customs' wording; a guard now holds every line customs gives in full. | On Test (BBB) | 91db0ac0 |
+| Tariff: the source says the agencies marked on each line are hscode-kw.com's, not yet reconciled with customs' own tariff. | So nobody reads those marks as customs' word. | On Test (BBB) | c8df294c |
+| Goods names: an Arabic name lists as many goods as its English one ("Table, kitchen or other household articles" is no longer only "tableware"). | The Arabic name said less than the English one. | On Test (BBB) | b476ba4b |
+| Requirements: an agency's rules apply only to the goods its law covers (PAFN's to food as Law 112/2013 defines it, the Fire Force's to fire equipment, not methanol). | The tariff marks agencies on goods outside their law, which sent files to the wrong desks. | On Test (BBB) | f013296f |
+| Agency plans: each goods line goes on its own department's plan, with one list of samples in every view. | One line of sheep sent bulbs, timber, semen and feed to the same desk. | On Test (BBB) | c114d046 |
+| Legal sources: each act links the page it was read from or its official copy; an unofficial copy names the official publication it reproduces; the holidays cite what set them. | A link to a publisher's home page, or a copy with no official source, is no citation. | On Test (BBB) | c50f5e68 |
+| A client's files on the broker's page come a page at a time. | A large client's 818 files took 3.2 seconds to draw (audit run 2). | On Test (BBB) | 8b9e5a3f |
+| The declaration sheet's lines come a page at a time, the lines to look at first leading. | A 5,000-line sheet took 6 to 12 seconds to draw (audit run 2 t8-09). | On Test (BBB) | 2f27a3db |
+| The worker keeps a queue per company, and reads documents apart from making PDFs. | One company's 5,000-line package took 26 minutes and held every other company's reads for up to 19 (t8-03). | On Test (BBB) | 8b9d4dcd |
+| The broker's desk works out each file's next step once for the whole desk. | It was worked out six times per file: 625 files took ten seconds, close to a minute on a phone (t8-01). | On Test (BBB) | a12b8b6a |
 | The rules read the day from Sila's clock alone, and a guard holds that over every rule file. | On 1 January a price rule took the year from the machine's clock and the Comtrade price tests failed. | On Test (AAA) | a4419418 |
 | An officer told a file isn't at their post, never that it wasn't sent; every screen is read only once its page has settled. | A fixed wait guesses a machine's speed; one release run failed on it. | On Test (AAA) | 642907d3 |
 | The value's open questions (no rate, old rates, premium unknown) are read from the documents the broker holds. | Under a credit the invoice reaches the bank first, so the broker was asked about documents it couldn't see yet. | On Test (AAA) | 8c278183 |
@@ -500,7 +500,7 @@ Fixes made between 26 December and 1 January that no audit 228 item or run 2 car
 | Core tests reach the calendar's day comparison, the anchor's time and a company with no papers. | The coverage floor required it. | On Test (AAA) | 41f53c63 |
 | Coverage floor for plain-text.ts as the change run measured it. | The floor was set above what the run measures. | On Test (AAA) | 73613543 |
 | Walks reach the new steps (the question at a GCC port, the free-zone choice). | The coverage floor failed: no walk reached them. | On Test (AAA) | ee9f1607 |
-| Audit run 2's prompt, its work plan from the owner's answers, the clearance-by-supplier decision, and RELEASES.md for batch AAA. | Records of the audit and the release. | With the run 2 batch | 3ecc0d7f, b54868db, 980ac31f, 304722d4 |
+| Audit run 2's prompt, its work plan from the owner's answers, the clearance-by-supplier decision, and RELEASES.md for batch AAA. | Records of the audit and the release. | On Test (BBB) | 3ecc0d7f, b54868db, 980ac31f, 304722d4 |
 
 ## Carried over from the Russian platform (1 January 2027)
 
@@ -509,7 +509,7 @@ The Russian platform's run on real shipments found that a broker who opens a fil
 - By collection or on open account, the seller's documents wait for its proforma only until the goods ship: once a transport document is in, the wait ends, and what the seller and the importer's forwarder owe is asked at once, without telling anyone a proforma was received (`bank.ts` proformaPending, `actions.ts` submitDocument).
 - By collection or on open account, the proforma is no longer asked once the supplier's invoice is in: nothing is done against a proforma there, customs and the collection work on the invoice. Under a credit or payment in advance the proforma came first and stays. A proforma already sent stays on the file (`engine.ts` wanted).
 
-State: done (commit 641dfc5a, not yet on Test); all 381 quick walks and the proforma, collection and opening tests pass.
+State: done (commit 641dfc5a, on Test in BBB); all 381 quick walks and the proforma, collection and opening tests pass.
 
 ## Still open from audit 228
 

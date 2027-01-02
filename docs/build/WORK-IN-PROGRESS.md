@@ -1,18 +1,18 @@
 # Sila: where the work stands, 2 January 2027
 
-This is the state of the work tonight: what is on Test, what is finished but not yet on Test, what is being done now and how, and how to check each item in the morning. The second half of this PDF is the record of everything already done since the developers' audit of 26 December (audit 228), with the reason for each fix.
+This is the state of the work on the morning of 2 January: what is on Test, what is finished but not yet on Test, what is being done now and how, and how to check each item in the morning. The second half of this PDF is the record of everything already done since the developers' audit of 26 December (audit 228), with the reason for each fix.
 
 ## Where things stand
 
 | What | Where it is |
 |---|---|
 | Production | Unchanged. Nothing goes to Production without the owner's word, each time. |
-| Test | Release AAA (commit a4419418, release run 53068476323): all the audit 228 fixes marked "Fixed" in the second half. |
-| Committed, not yet on Test | 29 commits after AAA on branch `wip/fix-r3-2026-12-24`: audit run 2 parts 1 to 10, the fix from the Russian platform, and 16 other fixes (listed in the second half under "Other fixes since the audit", marked "With the run 2 batch"). |
-| Being done now | Part 11: the release run (53240600064) on 36387a4d found six things the change runs cannot see (below: the walks with every screen checked, and the live suites in a real browser against a real sign-in). All six are fixed and proven here on a local copy of CI's live stack. Next: one push, the change run, the release run again, then the deploy to Test. |
-| Then | Part 11: every check, one push, the change run, the release run, the deploy to Test, RELEASES.md. |
+| Test | Release BBB (commit 46c5f589, release run 53263220203, 2 January): everything in this PDF marked "Fixed", audit run 2 parts 1 to 11 included, with the audit's test companies removed. |
+| Committed, not yet on Test | Nothing: batch BBB carries every commit on `wip/fix-r3-2026-12-24` (audit run 2 parts 1 to 11, the fix from the Russian platform, and the 16 other fixes under "Other fixes since the audit", marked "On Test (BBB)"). |
+| Done (2 January) | Part 11: the six things release run 53240600064 found were fixed at their rules and proven locally (below), pushed as 46c5f589; its change run (53261278436) and release run (53263220203) passed, and it is live on Test (app and sign-in, with the realm's password history). The audit's 98 test companies are removed from Test for good (Q8: 100 people, 72 files, 0 anomalies). RELEASES.md records it as batch BBB. |
+| Next | Film every window once (t6-01), on Test at batch BBB. Production takes BBB only on the owner's word. |
 
-Why nothing of run 2 is on Test yet: the owner asked for the work to be finished and proven as one batch before it is pushed, so each push is a whole, tested change and the runs are paid once.
+Run 2 went to Test as one batch (BBB), finished and proven before it was pushed, as the owner asked: each push a whole, tested change, the runs paid once.
 
 ## How to check the work in the morning
 
