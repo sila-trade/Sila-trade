@@ -57,9 +57,9 @@ OVERVIEW = [("One file per shipment.",
             ("Each party sends its own documents.",
              "The commercial invoice, the packing list, the bill of lading, the certificate of origin and every certificate the goods "
              "need arrive from whoever issues them, signed, through Sila. Nobody forwards scans, and nobody retypes them."),
-            ("Checked as they arrive.",
-             "Fixed rules compare each document with the others and with Kuwait&#39;s import rules. What is wrong goes back to "
-             "whoever sent it, with the reason, while the goods are still on their way, so the file is complete before they reach the port.")]
+            ("Complete and correct before the goods arrive.",
+             "Anything wrong or missing goes back to whoever sent it while the goods are still on their way. No hours of review by hand, "
+             "oversights caught before customs, and no goods waiting at the port for a missing paper.")]
 
 
 def flow_card():
