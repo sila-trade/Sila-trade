@@ -2,6 +2,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { advancePending, proformaPending } from "@core/bank";
 import { PAYMENTS } from "@core/catalog";
+import { checklistCard } from "@core/checklist-card";
+import { dealMeansWords, openingWords, orderGoesWords } from "@core/goods-words";
 import { rowSender } from "@core/engine";
 import { submitBlockers } from "@core/procedure";
 import { resetEnv, setEnv } from "@core/env";
@@ -65,10 +67,25 @@ describe("a supplier named without its e-mail", () => {
       const owed = s.checklist.filter((i) => i.owner === sup);
       // (its commercial invoice among them: required as on any file)
       expect(owed.some((i) => i.type === "INV"), k).toBe(true);
+      // (on the opener's checklist none of them waits on the supplier: each is the opener's own to send)
+      const card = checklistCard(st, s, imp.org, Date.parse(AT)).data;
+      expect(card.othersNow.filter((i) => i.owner === sup).map((i) => i.type), k).toEqual([]);
+      expect(owed.filter((i) => card.open.includes(i)).every((i) => card.mineNow.includes(i) || card.later.includes(i)), k).toBe(true);
       for (const i of owed) {
         expect(rowSender(s, i), `${k} ${i.type}`).toBe(imp.org);
         expect(submitBlockers(st, s, imp, i).filter((x) => x.code === "not_yours"), `${k} ${i.type}`).toEqual([]);
       }
+    }
+  });
+  it("the opening says so under every payment and booking: nothing goes to it, no deal waits, its dates are the opener's", () => {
+    const sup = { en: "Harbin Lamps Co.", ar: "Harbin Lamps Co." };
+    for (const { k } of PAYMENTS.filter((p) => p.k !== "lc")) for (const client of [false, true]) {
+      expect(orderGoesWords({ name: sup.en, payment: k, docs: 4, client, off: true }).en, k).toMatch(/^Nothing is sent to/);
+      // (the deal's own line, the proforma first, is left out: Sila waits on no deal)
+      const on = dealMeansWords({ incoterm: "CIF", payment: k, client }, sup), off = dealMeansWords({ incoterm: "CIF", payment: k, client, off: true }, sup);
+      expect(off.length, k).toBe(on.length - 1);
+      for (const youBook of [false, true]) for (const fwd of [false, true])
+        expect(openingWords.bookingDates({ en: "bill of lading", ar: "بوليصة الشحن" }, youBook, sup, fwd, { mode: "sea" }, true).en, `${k} ${youBook} ${fwd}`).not.toMatch(/or its forwarder adds them/);
     }
   });
   it("under a credit: refused, as the supplier signs its proforma on Sila", () => {
