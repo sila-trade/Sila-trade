@@ -43,9 +43,15 @@ slide(place(120, 64, 1100, '<div style="font-size:84px;font-weight:600;line-heig
                            f'<p style="margin-top:30px;font-size:36px;line-height:1.3;font-weight:500;color:{NAVY}">{TAGLINE}</p>'), hero="sea-plate.jpg")
 
 # ================================================================================================= 2 in one page
-OVERVIEW = [("One file per shipment.", "Sea, air or land, from any origin, on any payment terms."),
-            ("Each party sends its own documents.", "Nobody forwards scans, and nobody retypes them."),
-            ("Checked as they arrive.", "What is wrong goes back to its sender while the goods are still on their way.")]
+OVERVIEW = [("One file per shipment.",
+             "By sea, air or land, from any origin and on any payment terms. The supplier, the forwarder, the shipping agent, "
+             "your broker and your bank work from the same file, and each sees what its part needs."),
+            ("Each party sends its own documents.",
+             "The commercial invoice, the packing list, the bill of lading, the certificate of origin and every certificate the goods "
+             "need arrive from whoever issues them, signed, through Sila. Nobody forwards scans, and nobody retypes them."),
+            ("Checked as they arrive.",
+             "Fixed rules compare each document with the others and with Kuwait&#39;s import rules. What is wrong goes back to "
+             "whoever sent it, with the reason, while the goods are still on their way, so the file is complete before they reach the port.")]
 
 
 def flow_card():
@@ -67,7 +73,7 @@ def flow_card():
 
 slide(f"""
 {title("One file per shipment, with every party on it")}
-{at(120, 330, 840, '<div class="txt">' + "".join(f'<p style="font-size:30px;line-height:1.45;margin-bottom:64px">{BOLD}{h}</b><br>{t}</p>' for h, t in OVERVIEW) + '</div>')}
+{at(120, 250, 860, '<div class="txt">' + "".join(f'<p style="font-size:26px;line-height:1.5;margin-bottom:48px">{BOLD}{h}</b> {t}</p>' for h, t in OVERVIEW) + '</div>')}
 {at(1040, 226, 760, flow_card())}
 """)
 
@@ -170,23 +176,25 @@ slide(f"""
 """, src=SCREENS)
 
 # ================================================================================================= 8 customs and the agencies
-EARLY = [("Read while the goods travel", "With your consent, customs and the agencies read the signed documents and the checks on them, with nothing sent by hand."),
+EARLY = [("Shared with your consent", "You choose to share a file with customs and the agencies before the goods arrive; nothing reaches them without it."),
+         ("Read while the goods travel", "The signed documents and the checks on them, with nothing sent by hand and nothing typed again."),
          ("Inspections set in advance", "Any inspection or sampling is set with its day and place, so you and your broker know what happens at arrival, and when."),
          ("Their questions on the file", "Asked and answered where the documents are. Every decision is the agency&#39;s, under its own reference.")]
 slide(f"""
 {title("Customs and the agencies plan your shipment before it arrives")}
-{shot("screen-agency-plan", 120, 196, 760, "An agency&#39;s plan for a shipment still at sea, on its desk")}
+{shot("screen-agency-plan", 120, 196, 760, "An agency&#39;s plan for a shipment still at sea, on its desk", h=500)}
 {shot("broker-agency", 940, 196, 860, "An agency&#39;s plan for another shipment, as the importer sees it")}
-{points(940, 196 + tall("broker-agency", 860) + 64, 860, EARLY, gap=22, hs=21, ls=18)}
+{points(120, 196 + 500 + 70, 760, EARLY[:2], gap=26, hs=23, ls=19.5)}
+{points(940, 196 + 500 + 70, 860, EARLY[2:], gap=26, hs=23, ls=19.5)}
 """, src=SCREENS)
 
 # ================================================================================================= 9 logistics companies
 YOU_SEND = [("Transport documents", "Bills of lading, sea and air waybills, road consignment notes and freight invoices, into the file they belong to."),
-            ("Dates and releases", "Departure and arrival, a telex release, and where the original bills are, set once on the file."),
+            ("Dates and releases", "Departure and arrival, a telex release, and where the original bills are: set once on the file, and every party sees them at once."),
             ("Delivery orders", "The importer asks for it on the file; the shipping agent issues it there.")]
 YOU_GET = [("One request, one link", "Each file asks only what is yours to send, with the shipper&#39;s details to draft from. No account needed, or one account for all your files."),
            ("No more re-sending", "A document sent once reaches every party it concerns: no forwarding chains, no &ldquo;please resend&rdquo;."),
-           ("Fewer calls", "Departure, arrival, the telex release and where the original bills are: every party sees them without asking you."),
+           ("Fewer calls", "Nobody calls to ask whether the goods have left, where the bills are or which invoice is the right one: the file shows it."),
            ("Free for logistics companies", "Forwarders, carriers and shipping agents work on Sila at no cost.")]
 slide(f"""
 {title("Logistics companies: send each document once, at no cost")}
@@ -197,10 +205,14 @@ slide(f"""
 """)
 
 # ================================================================================================= 10 any payment terms
-PAY = [("Open account and advance", "The documents go straight from the supplier and the forwarder into the file."),
-       ("Documentary collections (URC 522)", "D/P and D/A: the documents wait at the bank, the file shows where they are, and the bank releases them to you once you pay or accept."),
-       ("Letters of credit (UCP 600)", "The documents are checked against the credit before they are presented; the bank examines them as it always does."),
-       ("A bank not on Sila", "You record its release from the bank&#39;s own notice, under its reference.")]
+PAY = [("Open account and advance", "The supplier and the forwarder send the documents straight into the file, and you see each one as it arrives. "
+        "Where there are original bills of lading, the file shows where they are until they reach you."),
+       ("Documentary collections (URC 522)", "D/P and D/A. The documents travel through the remitting bank to yours; the file shows where they are at each step, "
+        "and your bank releases them to you once you pay or accept the draft."),
+       ("Letters of credit (UCP 600)", "Each document is checked against the terms of the credit before it is presented, so a discrepancy goes back to the "
+        "beneficiary first. The banks examine the presentation as they always do, and their decision is recorded on the file."),
+       ("A bank not on Sila", "The file still runs. You record the bank&#39;s release from its own notice, under its reference, and the notice stays on the file "
+        "with every other document.")]
 slide(f"""
 {title("Open account, collections or credits: the bank only where one is involved")}
 <div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
@@ -224,12 +236,12 @@ slide(f"""
 """, src=SCREENS)
 
 # ================================================================================================= 12 your team
-TEAM = [("Every shipment at a glance", "What each file still needs, from whom and by when, and what is ready."),
-        ("Arrivals by date", "Every shipment on its way, soonest first, with anything that stands before its clearance."),
-        ("Your whole team", "Colleagues by e-mail, each with their role, on the same files."),
-        ("Any file, found at once", "By file, invoice, bill of lading, container, goods or company; finished files stay in the archive."),
-        ("Your broker on the file", "Appoint your customs broker once; it sees the checked documents as they come in."),
-        ("Your broker keeps filing", "It declares in the customs system as today, from documents already checked.")]
+TEAM = [("Every shipment at a glance", "What each file still needs, from whom and by when, and what is ready. The files that need you come first."),
+        ("Arrivals by date", "Every shipment on its way, soonest first, with anything that stands before its clearance: a document still owed, a certificate to come, an inspection set."),
+        ("Your whole team", "Colleagues by e-mail, each with their role, on the same files. Every step on every file records who took it and when."),
+        ("Any file, found at once", "By file, invoice, bill of lading, container, goods or company. Finished files stay in the archive with every document and every version."),
+        ("Your broker on the file", "Appoint your customs broker for every file or one at a time; it sees the checked documents as they come in, with nothing to forward."),
+        ("Your broker keeps filing", "It declares in the customs system as it does today, from documents already complete and checked.")]
 slide(f"""
 {title("Every shipment, every arrival, every step, in one view for your team")}
 <div style="position:absolute;left:120px;top:200px;width:1680px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
@@ -239,41 +251,53 @@ slide(f"""
 {band(BOLD + "Arabic and English</b> on every screen, in a browser on a computer or a phone, with nothing to install; API keys for your own software.", 850, size=21)}
 """)
 
-# ================================================================================================= 13 the team
-# the people and the places they worked, as Arkan Labs publishes them (arkanlabs.ae/team, the pirumbirum/arkanlabs
-# repository, public/team.html); Sila is in the Arkan ecosystem, as Arkan Labs' own site lists it
-PEOPLE = [("vasif", "Vasif Voziakov", "Investment and capital allocation: deal origination, investment analysis and structuring."),
-          ("omar", "Omar Amiri", "Legal and commercial: the DIFC Courts and Clyde &amp; Co, across multi-jurisdictional litigation."),
-          ("joel", "Joel Niklaus", "Formerly a Research Scientist at Harvey, with earlier work at Google X and Thomson Reuters Labs. PhD, Stanford NLP Group."),
-          ("sohila", "Sohila Zadran", "A former lecturer at Stanford with a PhD; executive experience at McKinsey and BCG Digital Ventures."),
-          ("joshua", "Joshua Mitts", "The David J. Greenwald Professor of Law at Columbia University, formerly at Sullivan &amp; Cromwell. PhD, Columbia; JD, Yale."),
-          ("stan", "Stan Khodakov", "More than 25 years in corporate, M&amp;A, compliance and international arbitration, including KYC, AML and sanctions.")]
-# each logo's height on the row, so the wide ones don't outweigh the rest (the pictures' own proportions)
-LOGO_H = {"harvey": 34, "sullivan": 18, "mckinsey": 34, "bcg": 30, "clyde": 36, "ey": 44, "stanford": 46, "columbia": 44, "difc": 40}
+# ================================================================================================= 13 Arkan Labs
+# Arkan Labs is the company; people in its ecosystem (most not employed by it) are shown inside it, as Arkan Labs publishes them (arkanlabs.ae/team, the
+# pirumbirum/arkanlabs repository, public/team.html). Sila is one of the platforms of its ecosystem, as its own site lists it
+PEOPLE = [("vasif", "Vasif Voziakov", "A background in investment and capital allocation, spanning deal origination, investment analysis and structuring."),
+          ("omar", "Omar Amiri", "A legal and commercial specialist, with experience at the DIFC Courts and at Clyde &amp; Co across multi-jurisdictional litigation."),
+          ("joel", "Joel Niklaus", "Formerly a Research Scientist at Harvey, with earlier work at Google X and Thomson Reuters Labs. PhD, with research at "
+           "Stanford&#39;s NLP Group and benchmarks published at ACL, NeurIPS and EMNLP."),
+          ("sohila", "Sohila Zadran", "A former lecturer at Stanford and a neuroscientist with a PhD, with executive experience at McKinsey and BCG Digital "
+           "Ventures; a Partner at Archangel-1."),
+          ("joshua", "Joshua Mitts", "The David J. Greenwald Professor of Law at Columbia University and a former associate at Sullivan &amp; Cromwell. "
+           "PhD, Columbia; JD, Yale."),
+          ("stan", "Stan Khodakov", "A lawyer with more than 25 years in corporate, M&amp;A and compliance work and international arbitration, including KYC, "
+           "AML and sanctions frameworks. Formerly with a Swiss law firm in Zurich.")]
 WORKED = ["difc", "clyde", "harvey", "thomson", "stanford", "mckinsey", "bcg", "ey", "columbia", "sullivan"]
+# each logo's height on the row, so the wide ones don't outweigh the rest (the pictures' own proportions)
+LOGO_H = {"harvey": 30, "sullivan": 16, "mckinsey": 30, "bcg": 26, "clyde": 32, "ey": 38, "stanford": 40, "columbia": 38, "difc": 36, "thomson": 34}
+COLS = 3 if len(PEOPLE) <= 6 else 4
 
 
 def person(key, name, line):
-    return (f'<div style="display:flex;gap:22px;align-items:flex-start">'
-            f'<img src="{IMG}/team/{key}.webp" style="width:104px;height:104px;border-radius:50%;flex:none;object-fit:cover;border:1px solid {CARD_LINE}" alt="">'
-            f'<div><div style="font-size:23px;font-weight:600;line-height:1.3;color:{NAVY}">{name}</div>'
-            f'<p style="font-size:17.5px;line-height:1.45;color:{BODY};margin-top:6px">{line}</p></div></div>')
+    return (f'<div style="display:flex;gap:20px;align-items:flex-start">'
+            f'<img src="{IMG}/team/{key}.webp" style="width:92px;height:92px;border-radius:50%;flex:none;object-fit:cover;border:1px solid {CARD_LINE}" alt="">'
+            f'<div><div style="font-size:22px;font-weight:600;line-height:1.3;color:{NAVY}">{name}</div>'
+            f'<p style="font-size:16.5px;line-height:1.45;color:{BODY};margin-top:6px">{line}</p></div></div>')
 
 
-ARKAN = (f'<div class="card dark" style="height:610px;padding:36px 40px;display:flex;flex-direction:column">'
-         f'<img src="{IMG}/team/arkan-crescent.webp" style="width:190px;height:190px;margin:0 auto 18px" alt="">'
-         f'<div style="font-size:34px;font-weight:600;color:#fff;text-align:center">Arkan Labs</div>'
-         f'<p style="font-size:19px;line-height:1.5;color:{PALE};margin-top:22px">A technology lab in the Dubai International Financial Centre. Sila is one of the '
-         f'platforms of its ecosystem, built for the contracts, disputes and trade whole economies depend on, and run by the lab that builds them.</p>'
-         f'<p style="font-size:19px;line-height:1.5;color:{PALE};margin-top:16px">Researchers, engineers, lawyers and investors, with engineering built for banks, '
-         f'a stock exchange, retailers and consumer brands.</p></div>')
+ARKAN = (f'<div style="border-radius:22px;overflow:hidden;border:1px solid {CARD_LINE};background:#fff;height:836px;display:flex;flex-direction:column">'
+         # the company
+         f'<div style="background:{NAVY};padding:30px 44px;display:flex;gap:40px;align-items:center">'
+         f'<img src="{IMG}/team/arkan-crescent.webp" style="width:150px;height:150px;flex:none" alt="">'
+         f'<div><div style="font-size:40px;font-weight:600;color:#fff">Arkan Labs</div>'
+         f'<p style="font-size:19px;line-height:1.5;color:{PALE};margin-top:10px">A technology lab in the Dubai International Financial Centre; '
+         f'<i style="font-style:normal">arkān</i> is Arabic for pillars. Its ecosystem brings together researchers who have published at ACL, NeurIPS and EMNLP and taught at Stanford '
+         f'and Columbia; engineers who have built software and automation for banks, a stock exchange, retailers and consumer brands; and lawyers and '
+         f'investors experienced in complex litigation, transactions and investments across markets. Sila is one of the platforms of its ecosystem.</p></div></div>'
+         # the people inside it
+         f'<div style="padding:32px 44px 30px;flex:1;display:flex;flex-direction:column">'
+         f'<div style="font-size:20px;font-weight:600;color:{NAVY};margin-bottom:26px">Some of the people in the Arkan Labs ecosystem</div>'
+         f'<div style="display:grid;grid-template-columns:repeat({COLS},1fr);column-gap:40px;row-gap:34px">' + "".join(person(*p) for p in PEOPLE) + '</div>'
+         f'<div style="margin-top:auto;padding-top:22px;border-top:1px solid {LINE}">'
+         f'<div style="font-size:16px;font-weight:600;color:{MUTED};margin-bottom:14px">Where they have worked</div>'
+         f'<div style="display:flex;align-items:center;justify-content:space-between">'
+         + "".join(f'<img src="{IMG}/team/{k}.webp" style="height:{LOGO_H.get(k, 34)}px;width:auto;filter:brightness(0);opacity:.5" alt="">' for k in WORKED)
+         + '</div></div></div></div>')
 slide(f"""
-{title("Behind Sila: Arkan Labs")}
-{at(120, 196, 520, ARKAN)}
-{at(700, 196, 1100, f'<div style="font-size:17px;font-weight:600;color:{MUTED};margin-bottom:22px">The Arkan Labs team</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:48px;row-gap:62px">' + "".join(person(*p) for p in PEOPLE) + '</div>')}
-{at(120, 862, 1680, f'<div style="font-size:17px;font-weight:600;color:{MUTED};margin-bottom:18px">Where the Arkan Labs team has worked</div>'
-    f'<div style="display:flex;align-items:center;justify-content:space-between">'
-    + "".join(f'<img src="{IMG}/team/{k}.webp" style="height:{LOGO_H.get(k, 40)}px;width:auto;filter:brightness(0);opacity:.5" alt="">' for k in WORKED) + '</div>')}
+{title("Arkan Labs, the company behind Sila")}
+{at(120, 176, 1680, ARKAN)}
 """, src="Arkan Labs, arkanlabs.ae/team.")
 
 # ================================================================================================= 13 start
