@@ -72,7 +72,7 @@ export default function Home() {
       {/* The ecosystem in a line, on the sea film's light band (the Sea horizon direction, the owner, 21 December); on a
           phone the first screen whole, the sea dissolving into the page as it scrolls away (the owner, 22 December) */}
       <SeaBand film className="sea-home">
-        <div className="sea-home-in relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-end px-5 pb-[76px] pt-[120px] sm:min-h-[min(78vh,760px)] sm:justify-start sm:px-8 sm:pb-[148px] sm:pt-28 md:justify-center md:pb-28 md:pt-24 lg:min-h-[max(640px,min(78vh,760px))]">
+        <div className="sea-home-in relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-end px-5 pb-[76px] pt-[120px] sm:min-h-[min(78vh,760px)] sm:justify-start sm:px-8 sm:pb-[148px] sm:pt-36 md:justify-center md:pb-28 md:pt-32 lg:min-h-[max(640px,min(78vh,760px))]">
           <h1 className="hx-display text-fg max-sm:text-white sm:max-w-[14ch]">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
           <p className="mt-4 max-w-[440px] text-[16.5px] leading-[1.55] text-[#33476a] max-sm:text-white/85 sm:mt-6 sm:text-[19px] sm:leading-relaxed">
             {tx("One verified file for every party to a trade deal, from the order to release.",
