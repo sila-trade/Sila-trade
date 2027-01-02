@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpRight, BarChart3, Boxes, BrainCircuit, Building2, Cloud, CodeXml, Globe, KeyRound, PenTool, Scale, ShieldCheck, Smartphone, Workflow, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
+import { ArrowUpRight, Building2, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
 import { Card, CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { useT } from "@/components/i18n-provider";
 import { ARKAN } from "@/lib/site";
@@ -43,22 +43,8 @@ export default function About() {
     { icon: Clock, title: tx("Time and money lost", "وقت ومال ضائعان", "Потери времени и денег"),
       line: tx("Business pays for delays, storage and repeated requests.", "يدفع قطاع الأعمال ثمن التأخير ورسوم الأرضيات والطلبات المتكررة.", "Бизнес платит за простои, хранение и повторные запросы.") },
   ];
-  // Arkan Labs' site in the page's language, and its services by the names it gives them
+  // Arkan Labs' site in the page's language
   const arkan = `${ARKAN.url}${lang === "en" ? "" : `/${lang}`}`;
-  const services = [
-    { path: "/services/ai", icon: BrainCircuit, name: tx("AI systems", "أنظمة الذكاء الاصطناعي", "ИИ-системы") },
-    { path: "/services/automation", icon: Workflow, name: tx("Agentic workflow automation", "أتمتة سير العمل بوكلاء الذكاء الاصطناعي", "Автоматизация процессов на базе ИИ-агентов") },
-    { path: "/services/software", icon: CodeXml, name: tx("Software and platforms", "البرمجيات والمنصات", "Программное обеспечение и платформы") },
-    { path: "/services/mobile", icon: Smartphone, name: tx("Mobile applications", "تطبيقات الهواتف الذكية", "Мобильные приложения") },
-    { path: "/services/web", icon: Globe, name: tx("Websites", "المواقع الإلكترونية", "Веб-сайты") },
-    { path: "/services/design", icon: PenTool, name: tx("Product and UX design", "تصميم المنتجات وتجربة المستخدم", "Дизайн продуктов и интерфейсов") },
-    { path: "/services/data", icon: BarChart3, name: tx("Data and analytics", "البيانات والتحليلات", "Данные и аналитика") },
-    { path: "/services/erp", icon: Boxes, name: tx("ERP and CRM systems", "أنظمة \u2066ERP\u2069 و\u2066CRM\u2069", "ERP- и CRM-системы") },
-    { path: "/services/cloud", icon: Cloud, name: tx("Cloud and operations", "الحوسبة السحابية والتشغيل", "Облачная инфраструктура и сопровождение") },
-    { path: "/services/security", icon: ShieldCheck, name: tx("Security reviews", "المراجعات الأمنية", "Аудит безопасности") },
-    { path: "/services/governance", icon: Scale, name: tx("AI governance and compliance", "حوكمة الذكاء الاصطناعي والامتثال", "Управление ИИ и комплаенс") },
-    { path: "/post-quantum", icon: KeyRound, name: tx("Post-quantum encryption", "التشفير ما بعد الكمّي", "Постквантовое шифрование") },
-  ];
   return (
     <SitePage>
       <PageHero
@@ -83,12 +69,12 @@ export default function About() {
           and credibility should be described"); every line as arkanlabs.ae has it */}
       <Section tone="white">
         <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-card">
-          <div className="grid grid-cols-1 gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:p-14">
+          <div className="p-6 sm:p-10 lg:p-14">
             <div>
               {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the logo is served as it is */}
               <img src="/media/arkan/arkan-labs-navy.webp" alt={ARKAN.name} width={463} height={120} className="h-11 w-auto max-w-none sm:h-14" />
               <h2 className="hx-2 mt-8 text-fg">{tx("Built by Arkan Labs", "من تطوير \u2066Arkan Labs\u2069", "Создано Arkan Labs")}</h2>
-              <p className="mt-4 text-body text-muted">
+              <p className="mt-4 max-w-3xl text-body text-muted">
                 {tx("Sila is built and run by Arkan Labs, a technology company in the Dubai International Financial Centre. Arkan Labs designs, builds and runs the technology institutions depend on: AI systems, software platforms and applications, the data and cloud infrastructure beneath them, and the security, AI governance and post-quantum encryption that protect them.",
                   "تطوّر صلة وتشغّلها \u2066Arkan Labs\u2069، وهي شركة تقنية في مركز دبي المالي العالمي. تصمّم \u2066Arkan Labs\u2069 التقنيات التي تعتمد عليها المؤسسات وتبنيها وتشغّلها: أنظمة الذكاء الاصطناعي، والمنصات البرمجية والتطبيقات، والبنية التحتية للبيانات والحوسبة السحابية التي تقوم عليها، والأمن وحوكمة الذكاء الاصطناعي والتشفير ما بعد الكمّي التي تحميها.",
                   "Sila создаёт и сопровождает Arkan Labs, технологическая компания в Международном финансовом центре Дубая (DIFC). Arkan Labs проектирует, разрабатывает и сопровождает технологии, на которых держится работа государства и бизнеса: ИИ-системы, программные платформы и приложения, данные и облачную инфраструктуру, а также их защиту: информационную безопасность, управление ИИ и постквантовое шифрование.")}
@@ -96,20 +82,9 @@ export default function About() {
               <p className="mt-4 text-small text-faint">
                 {tx("Arkān is Arabic for pillars, the supports a structure stands on.", "«أركان» كلمة عربية تعني الدعائم التي يقوم عليها البناء.", "Arkān по-арабски означает «опоры», то, на чём держится здание.")}
               </p>
-            </div>
-            {/* the services Arkan Labs builds and runs, each to its page on arkanlabs.ae, under the way to the site */}
-            <div className="self-center">
-            <a href={arkan} target="_blank" rel="noopener" className="mb-4 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800">
-              <span className="ltr">arkanlabs.ae</span><ArrowUpRight className="size-[18px] rtl:-scale-x-100" />
-            </a>
-            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
-              {services.map((s) => (
-                <a key={s.path} href={`${arkan}${s.path}`} target="_blank" rel="noopener" className="group flex items-center gap-3 bg-white px-4 py-3.5 transition hover:bg-ice-50">
-                  <s.icon className="size-[18px] shrink-0 text-sea-600" strokeWidth={1.75} />
-                  <span className="text-[15px] font-medium text-fg">{s.name}</span>
-                </a>
-              ))}
-            </div>
+              <a href={arkan} target="_blank" rel="noopener" className="mt-6 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800">
+                <span className="ltr">arkanlabs.ae</span><ArrowUpRight className="size-[18px] rtl:-scale-x-100" />
+              </a>
             </div>
           </div>
         </div>
