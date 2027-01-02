@@ -90,6 +90,15 @@ export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick
   return passedOn(bills(x).replace(/\s+/g, " ").trim());
 }
 
+/** Every part a company plays on the file, as the catalogue names them: a forwarder acting as the agent at arrival is
+ * both (a notice to it as either is its own). */
+const partsOn = (st: Pick<State, "orgs">, s: Shipment, org: string): string[] => {
+  const first = partOn(st, s, org);
+  const also: [boolean, string][] = [[org === s.forwarder, "forwarder"], [org === s.agent, "agent"], [org === s.line || org === s.bl?.issuer, "line"],
+    [org === s.bank || org === s.bankHold?.bank, "importer's bank"], [org === s.clearance?.by, "clearance"]];
+  return [first, ...also.filter(([on, p]) => on && p !== first).map(([, p]) => p)];
+};
+
 /** The part a company plays on the file, as the catalogue names it. */
 export function partOn(st: Pick<State, "orgs">, s: Shipment, org: string): string {
   const o = st.orgs[org];
@@ -131,7 +140,7 @@ export function catalogueProblems(st: State, s: Shipment, notices: Notice[], mai
     const r = ROWS.get(en);
     if (!r) out.push(`a message the catalogue doesn't list: "${en}" (to the ${part})`);
     // (the broker doing the importer's part for a client off Sila is told what the importer would be: engine.ts importerSeat)
-    else if (!r.to.includes(part) && !(part === "broker" && importerSeat(s, org) && r.to.includes("importer"))) out.push(`"${en}" goes to the ${part}, which the catalogue doesn't name for it (${r.to.join(", ")})`);
+    else if (!partsOn(st, s, org).some((p) => r.to.includes(p)) && !(part === "broker" && importerSeat(s, org) && r.to.includes("importer"))) out.push(`"${en}" goes to the ${part}, which the catalogue doesn't name for it (${r.to.join(", ")})`);
     else if (mail && !r.mail.includes(mail)) out.push(`"${en}" goes as the "${mail}" e-mail, which the catalogue doesn't name for it`);
   };
   for (const n of notices.filter(about)) check(n.title, n.org);
