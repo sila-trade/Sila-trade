@@ -58,7 +58,8 @@ let t;
     ok(/Check your e-mail/.test(await main(p)), `${who} asks for its account from its link; Sila e-mails its contact`);
     await p.goto(t.local(await t.mailTo(email))); await p.waitForTimeout(1200);
     await p.fill("#password", pw); await p.fill("#again", pw);
-    await p.getByRole("button", { name: /^Accept$/ }).click();
+    // (the Terms, accepted on the invitation as on a registration: audit run 2 t1-12)
+    await p.check("#gtc-accept"); await p.getByRole("button", { name: /^Accept$/ }).click();
     await t.keycloak(p, email, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     return p;
   };

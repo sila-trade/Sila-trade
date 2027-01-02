@@ -64,20 +64,23 @@ const FX = path.resolve(__dirname, "../../../server/test/fixtures/sanctions");
   await kc.keycloak(own, "owner@rasheed.example", RPW);
   await own.waitForURL((u) => !/\/realms\/|verify-email/.test(u.toString()), { timeout: 20000 }); await own.waitForTimeout(1500);
   await own.goto(`${B}/trade/`); await own.waitForTimeout(1500);
-  let given = 0;
-  for (let i = 0; i < 5; i++) {
+  // (a number only where the paper carries one: its statement of legal address has none, Customs Instruction 28/2020)
+  let given = 0, numbered = 0;
+  for (let i = 0; i < 6; i++) {
     const add = own.locator("main").getByRole("button", { name: /^Add$/ });
     if (!(await add.count())) break;
     await add.first().click(); await own.waitForTimeout(400);
     const f = path.join(OUT, `rasheed-paper-${i}.pdf`); const tag = `Al Rasheed paper ${i}`; fs.writeFileSync(f, `%PDF-1.7\n% ${tag}\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`);
     await own.locator("input[type=file]").first().setInputFiles(f); await own.waitForTimeout(1500);
-    await own.fill("#e-number", ["CR-901177", "IL-2026-09"][i] ?? `RT-${i}-901177`);
+    await own.getByRole("button", { name: /^Sign and add$/ }).waitFor();
+    if (await own.locator("#e-number").count()) { await own.fill("#e-number", ["CR-901177", "IL-2026-09"][numbered] ?? `RT-${numbered}-901177`); numbered++; }
     if (await own.locator("#e-validUntil").count()) await own.fill("#e-validUntil", "2027-06-30");
     await own.getByRole("button", { name: /^Sign and add$/ }).click(); await own.waitForTimeout(400);
     await kc.signHere(own, RPW); await own.waitForTimeout(1500); given++;
   }
-  // (a Kuwaiti importer's registration, import licence and signatories: no Chamber certificate, audit 228 KON-09)
-  ok(given === 3, `the new company gives its three papers (${given})`);
+  // (a Kuwaiti importer's registration, statement of legal address, import licence and signatories: no Chamber
+  // certificate, audit 228 KON-09; the address statement, Customs Instruction 28/2020, audit run 2 t1-10)
+  ok(given === 4, `the new company gives its four papers (${given})`);
   const imp = await page();
   await login(imp, "fatima@gulfhorizon.example.com", /\/trade\//);
   const csrf = (await (await imp.request.get(`${B}/api/auth/me`)).json()).csrf;

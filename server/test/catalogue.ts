@@ -27,6 +27,12 @@ const BILL_NAMES = (() => {
 })();
 const bills = (x: string) => BILL_NAMES.reduce((t, n) => t.split(n).join("{bill}"), x);
 /**
+ * A document passed on, one row whatever the document ("title.sendOn"): who hears of it is the party it was passed to, not
+ * the kind of document, so one row per document named would miss the next one (the release run of 2 January met the
+ * master's report on live animals and "3 documents" after two rows were added by hand).
+ */
+const passedOn = (x: string) => x.replace(/^(\{name\} passed on to you ).+?( \{name\} sent(?: · \{file\})?)$/, "$1{doc}$2");
+/**
  * Every other name a file gives a document of a kind (catalog.ts docOn), read back as the kind's own name: the declaration
  * at the first point of entry is a transit declaration on a file in transit or trucked in from a free zone (SIM-S2-014),
  * and its messages are the same rows. Taken from docOn over files that name documents their own way, so a name docOn adds
@@ -53,7 +59,7 @@ const OTHER_NAMES = (() => {
 const ownNames = (x: string) => OTHER_NAMES.reduce((t, [n, own]) => t.split(n).join(own), x);
 // (rows recorded under each name are one row: who it goes to and as what, together)
 const ROWS = new Map<string, Row>();
-for (const r of CATALOGUE.rows) { const en = bills(r.en), was = ROWS.get(en); ROWS.set(en, was ? { ...was, to: [...new Set([...was.to, ...r.to])], mail: [...new Set([...was.mail, ...r.mail])] } : { ...r, en }); }
+for (const r of CATALOGUE.rows) { const en = passedOn(bills(r.en)), was = ROWS.get(en); ROWS.set(en, was ? { ...was, to: [...new Set([...was.to, ...r.to])], mail: [...new Set([...was.mail, ...r.mail])] } : { ...r, en }); }
 const RECORD = process.env.MESSAGES_RECORD;
 const seen = new Map<string, Row>();
 
@@ -81,7 +87,7 @@ export function shape(st: Pick<State, "orgs" | "people">, text: string, s?: Pick
   for (const n of [s?.guarantee?.bankName, ...namesIn(st)]) if (n && n.length > 2) x = x.split(n).join("{name}");
   x = x.replace(new RegExp(`\\b\\d{1,2} (${MONTHS})[a-z]* \\d{4}\\b`, "g"), "{date}").replace(/\d{1,2} [؀-ۿ]+ \d{4}/g, "{date}");
   x = x.replace(/\b(?=[A-Z0-9/.-]*\d)[A-Z0-9][A-Z0-9/.-]{2,}\b/g, "{ref}").replace(/\d[\d,.]*/g, "{n}");
-  return bills(x).replace(/\s+/g, " ").trim();
+  return passedOn(bills(x).replace(/\s+/g, " ").trim());
 }
 
 /** The part a company plays on the file, as the catalogue names it. */

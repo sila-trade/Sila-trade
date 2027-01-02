@@ -58,7 +58,8 @@ let t;
     // the account is set up from the e-mail, which proves the mailbox: holding the link doesn't
     await p.goto(t.local(await t.mailTo(email))); await p.waitForTimeout(1200);
     await p.fill("#password", pw); await p.fill("#again", pw);
-    await p.getByRole("button", { name: /^Accept$/ }).click();
+    // (the Terms, accepted on the invitation as on a registration: audit run 2 t1-12)
+    await p.check("#gtc-accept"); await p.getByRole("button", { name: /^Accept$/ }).click();
     await t.keycloak(p, email, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     // its papers: a foreign company's registry extract, from its own workspace
     await p.goto(`${B}/trade/papers/`); await p.waitForTimeout(1500);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Entered } from "@core/actions";
 import { overLimit } from "@core/limits";
 import { REGISTRY } from "../src/core/registry";
+import { NUMBERED, PAPER_TYPES } from "@core/catalog";
 
 // Finding 66 (fix X): every count and range the server holds on a document's details beyond a field's length, the form
 // says before signing, naming the field; at the limit, both take it. One value over each, then the limit itself.
@@ -83,5 +84,15 @@ describe("every figure the server bounds, the form says before signing (FC-101)"
   it("the wizard's value takes the bound the server holds on a file's value", () => {
     const file = (z.toJSONSchema(REGISTRY.createShipment!.args, { unrepresentable: "any", io: "input" }) as { prefixItems: Js[] }).prefixItems[0];
     expect(objectOf(file).properties!.value.maximum).toBe(ENTERED_LIMITS.amountMax);
+  });
+});
+
+// A company's paper: the server asks its number exactly where the core does, a paper that carries one (catalog.ts
+// NUMBERED); its statement of legal address has none and was refused at signing (release run of 2 January)
+describe("a paper's number, on the server as in the core", () => {
+  it.each(PAPER_TYPES)("%s", (type) => {
+    const paper = (said: { number?: string }) => REGISTRY.addPaper!.args.safeParse([type, { name: "p.pdf", size: 1000, sha256: "a".repeat(64) }, said, undefined]).success;
+    // (a form with no number row sends none: the statement of legal address's)
+    expect({ withNumber: paper({ number: "P-1" }), empty: paper({ number: "" }), none: paper({}) }).toEqual({ withNumber: true, empty: !NUMBERED(type), none: !NUMBERED(type) });
   });
 });

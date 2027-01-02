@@ -117,13 +117,15 @@ const photo = (shade) => {
   ok(await signInv.isDisabled() && /Line \d+: a description/.test(await sup.locator("[role=dialog]").innerText()), "an empty line holds the signature, and says why");
   await sup.fill(`#l${lines}-desc`, "LED driver units"); if (await sup.locator(`#l${lines}-hs`).count()) await sup.fill(`#l${lines}-hs`, "850440900000");
   await sup.fill(`#l${lines}-qty`, "400"); await sup.fill(`#l${lines}-unitPrice`, "3.25");
-  // (a line without its origin: a certificate of origin is then needed; each line giving it, which the signature
-  // certifies, none: Customs Instruction 43/2024)
+  // (a line without its origin: a certificate of origin is then needed; each line giving it, on an invoice the exporter
+  // signed and stamped, none: Customs Instruction 43/2024)
   await sup.selectOption(`#l${lines}-origin`, "");
   { const said = await sup.locator("[role=dialog]").innerText();
     ok(/Certificate of origin · Needed, unless every line above gives its origin/.test(said) && /Required unless you send a certificate of origin/.test(said), "a line without its origin: the form says a certificate of origin is then needed"); }
   await sup.selectOption(`#l${lines}-origin`, "CN");
-  ok(/Certificate of origin · Not needed: every line gives its origin, and your signature certifies it/.test(await sup.locator("[role=dialog]").innerText()), "every line giving its origin, the form says no certificate of origin is needed");
+  // (and the invoice signed and stamped by the exporter with its statement of origin, which the sender confirms)
+  await sup.check("#e-originCertified");
+  ok(/Certificate of origin · Not needed: every line gives its origin, and the invoice is signed and stamped by the exporter/.test(await sup.locator("[role=dialog]").innerText()), "every line giving its origin, the form says no certificate of origin is needed");
   await sup.locator(`#l${lines}-origin`).scrollIntoViewIfNeeded(); await sup.screenshot({ path: `${OUT}/2b-invoice-origin-stated.png` });
   ok(await sup.locator(`#l${lines}-value`).inputValue() === "1300", "the value follows quantity × price");
   ok(await signInv.isEnabled(), "a complete invoice can be signed");
@@ -190,7 +192,10 @@ const photo = (shade) => {
   ok(!!crSha && crPaper.validUntil?.startsWith("2027-06-30"), "the paper is on the server with its file and the expiry it states");
 
   // ---- the rest of its papers: its application, complete, is the reviewer's
-  for (let i = 0; i < 4; i++) {
+  // (a number only where the paper carries one: its statement of legal address has none, Customs Instruction 28/2020;
+  // the photographed paper found as the one it added, whichever it is)
+  let numbered = 0, shot;
+  for (let i = 0; i < 5; i++) {
     await reg.goto(`${B}/trade/`); await reg.waitForTimeout(1200);
     const add = reg.locator("main li").getByRole("button", { name: /^Add$/ });
     if (!(await add.count())) break;
@@ -199,13 +204,16 @@ const photo = (shade) => {
     // one paper photographed page by page, three photos chosen at once: Sila joins them into one PDF
     const pages = [0, 1, 2].map((n) => { const f = path.join(OUT, `paper-${i}-page-${n}.png`); fs.writeFileSync(f, photo(90 + n * 60)); return f; });
     await reg.locator("input[type=file]").first().setInputFiles(i === 1 ? pages : path.join(OUT, `paper-${i}.pdf`)); await reg.waitForTimeout(i === 1 ? 4000 : 1500);
-    await reg.fill("#e-number", i === 0 ? "IL-2026-120044" : `P-${i}-412233`);
+    await reg.getByRole("button", { name: /^Sign and add$/ }).waitFor();
+    if (await reg.locator("#e-number").count()) { await reg.fill("#e-number", numbered === 0 ? "IL-2026-120044" : `P-${numbered}-412233`); numbered++; }
     if (await reg.locator("#e-validUntil").count()) await reg.fill("#e-validUntil", "2027-06-30");
+    const had = i === 1 ? new Set((await until(reg, () => true)).papers.map((p) => p.doc)) : null;
     await reg.getByRole("button", { name: /^Sign and add$/ }).click(); await reg.waitForTimeout(400);
     await signHere(reg, "harbour-lights-2026-x", /^Sign/); await reg.waitForTimeout(1200);
+    if (had) shot = (await until(reg, (st) => st.papers.some((p) => !had.has(p.doc)))).papers.find((p) => !had.has(p.doc));
   }
 
-  const photographed = (await until(reg, (st) => st.papers.some((p) => p.number === "P-1-412233"))).papers.find((p) => p.number === "P-1-412233");
+  const photographed = shot;
   const joined = photographed && (await until(reg, (st) => st.docs[photographed.doc]?.file)).docs[photographed.doc].file;
   ok(joined?.mime === "application/pdf", `a paper photographed page by page is kept as one PDF (${joined?.mime ?? "no paper"})`);
 
@@ -244,7 +252,8 @@ const photo = (shade) => {
   const head = await page();
   await head.goto(invUrl.replace(/^https?:\/\/[^/]+/, B)); await head.waitForTimeout(1200);
   await head.fill("#password", "harbour-watch-2026-q"); await head.fill("#again", "harbour-watch-2026-q");
-  await head.getByRole("button", { name: /^Accept$/ }).click();
+  // (the Terms, accepted on the invitation as on a registration: audit run 2 t1-12)
+  await head.check("#gtc-accept"); await head.getByRole("button", { name: /^Accept$/ }).click();
   await keycloak(head, null, "harbour-watch-2026-q"); await head.waitForURL(/\/customs\//, { timeout: 20000 });
   ok(/\/customs\//.test(head.url()), "they set a password, sign in at Keycloak and land in the customs workspace");
   await adm.screenshot({ path: `${OUT}/5-admin.png`, fullPage: true });

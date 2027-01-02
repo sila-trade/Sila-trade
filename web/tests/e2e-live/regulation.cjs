@@ -38,8 +38,9 @@ const pages = {
   const served = [];
   const mirror = http.createServer((req, res) => {
     const id = decodeURIComponent(req.url.split("/").pop()); served.push(id);
-    // the laws the corpus holds are watched too (law:<id>): each as its publisher serves it, unchanged through the run
-    if (!pages[id] && id.startsWith("law:")) { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(law(id)); }
+    // the laws the corpus holds are watched too (law:<id>): each as its publisher serves it, unchanged through the run;
+    // and every other act cited, by its link, checked only for answering (link:<id>, server/src/regulation/sources.ts)
+    if (!pages[id] && /^(law|link):/.test(id)) { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(law(id)); }
     if (!pages[id]) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(pages[id]);
   });

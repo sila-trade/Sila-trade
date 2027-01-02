@@ -63,7 +63,7 @@ async function parties(t) {
   // an importer: its manager registers it; she adds a colleague in logistics
   const imp = await register(/Trading company/, { name: "Bayan Foods Trading", cr: "CR 412233", city: "Al-Rai", email: "info@bayanfoods.example", licence: "IL-2026-120044", person: "Reem Al-Kandari", role: "General manager", personEmail: "reem@bayanfoods.example", pw: PW.imp });
   ok(/\/trade\//.test(imp.url()), "an importer registers and confirms its e-mail");
-  ok(await papers(imp, PW.imp, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 3, "it finishes registering with its three papers (no Chamber certificate: audit 228 KON-09)");
+  ok(await papers(imp, PW.imp, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 4, "it finishes registering with its four papers (its statement of legal address among them, Customs Instruction 28/2020; no Chamber certificate: audit 228 KON-09)");
   await imp.goto(`${B}/trade/settings/`); await imp.waitForTimeout(1500);
   await imp.getByRole("button", { name: /Add a (colleague|person|member)|Add someone|Invite/ }).first().click(); await imp.waitForTimeout(300);
   await imp.fill("#tm-name", "Faisal Al-Otaibi"); await imp.fill("#tm-email", "faisal@bayanfoods.example"); await imp.fill("#tm-title", "Logistics");
@@ -85,7 +85,7 @@ async function parties(t) {
   ok(!!brokerOrg && Object.values(v.orgs).some((o) => o.name.en === "Bayan Foods Trading" && o.verified === "verified"), "Sila verifies the importer and the brokerage");
   ok(await require("./lib.cjs").giveLicence(B, brk, adm, { no: "BL-2026-118204", name: "Khalid Al-Mutairi", until: "2028-06-30", civilId: "290051200019" }),
     "the brokerage's broker gives his own licence, and Sila confirms it (audit 228 KON-03)");
-  await require("./lib.cjs").addBroker(imp, B, brokerOrg);
+  await require("./lib.cjs").addBroker(imp, B, "office@alwaha.example");
   await signHere(imp, PW.imp);
   const asked = await until(imp, (st) => st.mandates.some((m) => m.broker === brokerOrg.id && m.state === "requested"));
   ok(asked.mandates.some((m) => m.broker === brokerOrg.id && m.state === "requested"), "the importer appoints the brokerage, signed: it waits for the broker's answer");

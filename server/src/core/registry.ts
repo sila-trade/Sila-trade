@@ -9,6 +9,7 @@ import { researchIds, type ResearchRecord } from "@core/regulation/research";
 import { paperNumber, paperNumberSql } from "@core/paper-number";
 import { ONCE_KINDS } from "@core/engine";
 import { ADDED_AGAIN } from "@core/policy";
+import { NUMBERED } from "@core/catalog";
 
 // Every command the API accepts: its arguments (checked before the rules see them), what it reads from the database,
 // and who may send it. The rules themselves check policy.ts as they run; this is the outer wall (docs/adr/0003).
@@ -104,6 +105,9 @@ const enteredFields = {
 };
 const entered = z.object({ number: text(M.number).optional(), ...enteredFields }).strict();
 const stated = z.object({ number: z.string().trim().min(1).max(M.number), ...enteredFields }).strict();
+/** what a company's paper states: its number asked only of a paper that carries one, as the core asks it (catalog.ts
+ * NUMBERED, actions.ts addPaper: its statement of legal address has none, Customs Instruction 28/2020) */
+const paperStated = z.object({ number: z.string().trim().max(M.number).optional(), ...enteredFields }).strict();
 /** a party named by e-mail, not on Sila yet */
 // (a company is added named: audit HLD-003)
 const newParty = z.object({ name: text(T.name).refine((x) => x.trim().length > 0, "name"), email, country: z.string().length(2) }).strict();
@@ -460,7 +464,7 @@ export const TYPED = {
   // a broker's authorization for one shipment ended: the broker comes off that file only (the owner, 1 January)
   endFileAppointment: spec(t(id), onFile),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
-  addPaper: spec(t(docType, file, stated, paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
+  addPaper: spec(t(docType, file, paperStated, paperDetails).refine(([type, , said]) => !NUMBERED(type) || !!said.number, { message: "number", path: [2, "number"] }), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
   inviteOrg: spec(t(text(T.name), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string })),
   inviteClient: spec(t(text(T.name), email), () => ({})),
   // a client that authorized the brokerage outside Sila: the companies of its commercial registration decide whether it

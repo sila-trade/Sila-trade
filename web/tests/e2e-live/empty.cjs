@@ -46,7 +46,8 @@ const out = [];
   const head = await page();
   await head.goto(local(await mailTo("saad.azmi@customs.example"))); await head.waitForTimeout(1200);
   await head.fill("#password", HEAD); await head.fill("#again", HEAD);
-  await head.getByRole("button", { name: /^Accept$/ }).click();
+  // (the Terms, accepted on the invitation as on a registration: audit run 2 t1-12)
+  await head.check("#gtc-accept"); await head.getByRole("button", { name: /^Accept$/ }).click();
   await keycloak(head, null, HEAD); await head.waitForURL(/\/customs\//, { timeout: 20000 });
   ok(/\/customs\//.test(head.url()), `the head of the post (${post}) is in customs`);
 
@@ -77,20 +78,22 @@ const out = [];
   // registering's second step: each uploads its papers
   const papers = async (p, pw, base, nums = {}) => {
     await p.goto(`${B}${base}/`); await p.waitForTimeout(1500);
-    let n = 0;
-    for (let i = 0; i < 4; i++) {
+    // (a number only where the paper carries one: its statement of legal address has none, Customs Instruction 28/2020)
+    let n = 0, numbered = 0;
+    for (let i = 0; i < 6; i++) {
       const up = p.locator("main").getByRole("button", { name: /^Add$/ });
       if (!(await up.count())) break;
       await up.first().click(); await p.waitForTimeout(400);
       await p.locator("input[type=file]").first().setInputFiles(file(`paper-${base.slice(1)}-${i}.pdf`, `${base} paper ${i}`)); await p.waitForTimeout(1500);
-      await p.fill("#e-number", [nums.cr, nums.licence][i] ?? `P-${base.slice(1)}-${i}`);
+      await p.getByRole("button", { name: /^Sign and add$/ }).waitFor();
+      if (await p.locator("#e-number").count()) { await p.fill("#e-number", [nums.cr, nums.licence][numbered] ?? `P-${base.slice(1)}-${numbered}`); numbered++; }
       if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", "2027-06-30");
       await p.getByRole("button", { name: /^Sign and add$/ }).click(); await p.waitForTimeout(400);
       await signHere(p, pw); await p.waitForTimeout(1500); n++;
     }
     return n;
   };
-  ok(await papers(imp, IMP, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 3, "the importer finishes registering with its three papers (no Chamber certificate: audit 228 KON-09)");
+  ok(await papers(imp, IMP, "/trade", { cr: "CR 412233", licence: "IL-2026-120044" }) === 4, "the importer finishes registering with its four papers (its statement of legal address among them, Customs Instruction 28/2020; no Chamber certificate: audit 228 KON-09)");
   { const n = await papers(brk, BRK, "/broker", { cr: "CR 518804", licence: "CB-2026-0417" }); ok(n === 3, `the brokerage finishes registering with its three papers: registration, licence, signatories (the Chamber's certificate is asked, not required: audit 228 KON-09) (${n})`); }
   await imp.screenshot({ path: `${OUT}/empty-1-papers.png`, fullPage: true });
 
@@ -114,7 +117,7 @@ const out = [];
     "the brokerage's broker gives his own licence, and Sila confirms it (audit 228 KON-03)");
 
   // ---- the importer appoints the brokerage, signed
-  await addBroker(imp, B, brkOrg);
+  await addBroker(imp, B, "office@alwaha.example");
   await signHere(imp, IMP); await imp.waitForTimeout(1500);
   const asked = await until(imp, (st) => st.mandates.some((m) => m.broker === brkOrg.id && m.state === "requested"));
   ok(asked.mandates.some((m) => m.broker === brkOrg.id && m.state === "requested"), "the importer appoints the brokerage: it waits for the broker's answer");

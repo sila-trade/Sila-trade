@@ -433,7 +433,8 @@ async function start() {
     const p = await page(email);
     await p.goto(local(await mailTo(email))); await p.waitForTimeout(1200);
     await p.fill("#password", pw); await p.fill("#again", pw);
-    await p.getByRole("button", { name: /^Accept$/ }).click();
+    // (the Terms, accepted on the invitation as on a registration: audit run 2 t1-12)
+    await p.check("#gtc-accept"); await p.getByRole("button", { name: /^Accept$/ }).click();
     await keycloak(p, email, pw);
     await p.waitForURL(home, { timeout: 20000 }); await p.waitForTimeout(800);
     return p;
@@ -458,14 +459,16 @@ async function start() {
   /** registering's second step: every paper the workspace asks for, each uploaded and signed */
   const papers = async (p, pw, base, nums = {}) => {
     await p.goto(`${B}${base}/`); await p.waitForTimeout(1500);
-    let n = 0;
-    for (let i = 0; i < 5; i++) {
+    // (a number only where the paper carries one: its statement of legal address has none, Customs Instruction 28/2020)
+    let n = 0, numbered = 0;
+    for (let i = 0; i < 6; i++) {
       const up = p.locator("main").getByRole("button", { name: /^Add$/ });
       if (!(await up.count())) break;
       await up.first().click(); await p.waitForTimeout(400);
       await p.locator("input[type=file]").first().setInputFiles(file(`paper-${base.slice(1)}-${i}.pdf`)); await p.waitForTimeout(1500);
       // the form starts empty: the paper's own number, the registration's and the licence's as the company registered them
-      await p.fill("#e-number", [nums.cr, nums.licence][i] ?? `P-${base.slice(1)}-${i}`);
+      await p.getByRole("button", { name: /^Sign and add$/ }).waitFor();
+      if (await p.locator("#e-number").count()) { await p.fill("#e-number", [nums.cr, nums.licence][numbered] ?? `P-${base.slice(1)}-${numbered}`); numbered++; }
       if (await p.locator("#e-validUntil").count()) await p.fill("#e-validUntil", "2027-06-30");
       await p.getByRole("button", { name: /^Sign and add$/ }).click(); await p.waitForTimeout(400);
       await signHere(p, pw); await p.waitForTimeout(1500); n++;
@@ -493,7 +496,8 @@ async function start() {
     ok(/Check your e-mail/.test(await p.locator("main").innerText()), `${who} registers from its link; Sila e-mails its contact`);
     await p.goto(local(await mailTo(email, was))); await p.waitForTimeout(1200);
     if (await p.locator("#password").count()) { await p.fill("#password", pw); await p.fill("#again", pw); }
-    await p.getByRole("button", { name: /^Accept$/ }).click();
+    // (the Terms, accepted on the invitation as on a registration: audit run 2 t1-12)
+    await p.check("#gtc-accept"); await p.getByRole("button", { name: /^Accept$/ }).click();
     await keycloak(p, email, pw); await p.waitForURL(/\/trade\//, { timeout: 20000 }); await p.waitForTimeout(800);
     // its link now opens the file in its account, at its seat (a bank keeps its link)
     await p.goto(`${B}/request/?t=${token}`); await p.waitForURL(/\/trade\/shipment\//, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(1800);
@@ -783,11 +787,13 @@ async function onPagesImpl(p, text) {
 /**
  * The importer adds its brokerage by the brokerage's e-mail alone on its partners page: its appointment opens to be
  * signed (the caller signs it); one on Sila is asked at once, one that isn't is invited and asked once it registers.
+ * The address is the one the importer knows, typed: Sila gives no company another's e-mail before they deal with each
+ * other (projection.ts listed; audit run 2 t5-05).
  */
-async function addBrokerImpl(p, base, org) {
+async function addBrokerImpl(p, base, email) {
   await p.goto(`${base}/trade/partners/`); await p.waitForTimeout(1500);
   await p.getByRole("button", { name: /^Add (your|another) broker by its e-mail$/ }).click();
-  await p.fill("#ib-email", org.email);
+  await p.fill("#ib-email", email);
   await p.getByRole("button", { name: "Add the broker" }).click(); await p.waitForTimeout(400);
 }
 

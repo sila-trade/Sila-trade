@@ -1,9 +1,10 @@
 // Who arranges the customs clearance (docs/build/WORKFLOW-GAPS.md §1), from an empty database: the importer opens a
 // shipment by sea under CFR and leaves the clearance to its forwarder in Kuwait, new to Sila; the forwarder names the
-// brokerage from its link, the importer's broker already: its appointment in force covers the shipment, which is asked
+// brokerage from its link, the importer's broker already; the importer signs its authorization for this shipment (a broker
+// is appointed per shipment: the owner, 1 January, audit run 2 t2-06), and the shipment is then asked
 // of it at once with nothing for the importer to sign (the owner, 7 November); the broker takes the shipment. BASE=http://localhost:8080 node tests/e2e-live/clearance.cjs
 const { start } = require("./lib.cjs");
-const { parties } = require("./parties.cjs");
+const { parties, PW } = require("./parties.cjs");
 
 let t;
 (async () => {
@@ -50,11 +51,18 @@ let t;
   await fp.getByRole("dialog").getByRole("button", { name: /^Name the broker$/ }).click(); await fp.waitForTimeout(1200);
   const named = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.clearance?.named);
   const asked = named.shipments.find((x) => x.id === fileId);
-  ok(asked?.awaitingBroker === brokerOrg.id && !!asked?.brokerAskedAt, "the forwarder names the brokerage, the importer's broker already: the shipment is asked of it at once");
+  ok(asked?.awaitingBroker === brokerOrg.id && !asked?.brokerAskedAt, "the forwarder names the brokerage, the importer's broker already: the shipment waits for the importer's authorization for it");
 
-  // ---- nothing for the importer to sign: its appointment of the brokerage covers the shipment
-  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}`); await col.waitForTimeout(1800);
-  ok(!/Confirm the broker|Sign the appointment/.test(await main(col)), "the importer has nothing to sign: its appointment in force covers the shipment");
+  // ---- the importer signs the brokerage's authorization for this shipment, the goods owner's (GCC Common Customs Law
+  // Arts. 110-111): its appointment for other shipments doesn't cover this one
+  await col.goto("about:blank"); await col.goto(`${B}/trade/shipment/?id=${fileId}#broker`); await col.waitForTimeout(1800);
+  const bw = col.getByRole("dialog");
+  ok(/Named by Shuwaikh Clearing & Delivery, and your broker already: sign its authorization for this shipment/.test(await bw.innerText()), "the importer's broker choice names the brokerage the forwarder named, to sign for this shipment");
+  await bw.getByRole("button", { name: new RegExp(brokerOrg.short?.en ?? brokerOrg.name.en) }).first().click(); await col.waitForTimeout(300);
+  await bw.getByRole("button", { name: /^Sign the appointment$/ }).click();
+  await t.signHere(col, PW.colleague);
+  const signed = await until(col, (st) => !!st.shipments.find((x) => x.id === fileId)?.brokerAskedAt);
+  ok(signed.shipments.find((x) => x.id === fileId)?.awaitingBroker === brokerOrg.id, "signed for this shipment, it is asked of the brokerage");
   await t.takeShipment(brk, fileId);
   const done = await until(col, (st) => st.shipments.find((x) => x.id === fileId)?.broker === brokerOrg.id);
   ok(done.shipments.find((x) => x.id === fileId)?.broker === brokerOrg.id, "the broker takes the shipment: the file is its to declare");

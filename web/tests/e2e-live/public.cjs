@@ -116,7 +116,8 @@ const OWN = ["/login/", "/register/", "/forgot-password/"];
     ok(!!invite && invite !== confirm, "approved, Sila e-mails the officer to set the sign-in");
     await officer.goto(invite); await officer.waitForTimeout(1200);
     await officer.fill("#password", "salem-harbi-pass-2026"); await officer.fill("#again", "salem-harbi-pass-2026");
-    await officer.getByRole("button", { name: /^Accept$/ }).click();
+    // (the Terms, accepted on the invitation as on a registration: audit run 2 t1-12)
+    await officer.check("#gtc-accept"); await officer.getByRole("button", { name: /^Accept$/ }).click();
     await keycloak(officer, "s.alharbi@customs.example.com", "salem-harbi-pass-2026");
     await officer.waitForURL(/\/customs\//, { timeout: 20000 }).catch(() => {});
     ok(/\/customs\//.test(officer.url()), "and the officer signs in to customs");

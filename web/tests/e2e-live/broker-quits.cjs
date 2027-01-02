@@ -41,7 +41,8 @@ let t;
   await brk.goto(`${B}/broker/clients/?id=${importer}`); await brk.waitForTimeout(1800);
   await brk.getByRole("button", { name: /^End the appointment$/ }).first().click(); await brk.waitForTimeout(400);
   const asked = await main(brk);
-  ok(/files that aren't declared yet go back to it, to name another broker/.test(asked), "before it ends, the brokerage reads that the files not declared go back to its client");
+  // (the confirmation names the files it touches: audit run 2 t2-06)
+  ok(new RegExp(`These files go back to .+ to name another broker: [^.]*${id}[^.]*\\. Declared files stay as they are\\.`).test(asked), "before it ends, the brokerage reads which files go back to its client, and that declared files stay as they are");
   await brk.screenshot({ path: `${t.OUT}/broker-quits-1-confirm.png`, fullPage: true });
   await brk.getByRole("button", { name: /^End the appointment$/ }).first().click(); await brk.waitForTimeout(1500);
 

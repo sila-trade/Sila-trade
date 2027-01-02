@@ -1,7 +1,7 @@
 // The account page, every step on it (the gap audit of 7 November: none but setting up the authenticator ran in a
 // suite): a new password at Keycloak, the other sessions ended and an e-mail saying so; the authenticator on, recovery
 // codes, the authenticator off, each with its e-mail; a passkey added and removed; what Sila holds downloaded; the
-// daily e-mail and the time zone kept; a new e-mail address confirmed from the link, and the old address taking the
+// daily e-mail kept, and no time zone to choose (one clock, Kuwait time); a new e-mail address confirmed from the link, and the old address taking the
 // account back. Then Keycloak's sign-in page in Arabic. On the demo scenario.
 //   BASE=http://localhost:8080 node tests/e2e-live/account.cjs
 const fs = require("fs");
@@ -146,14 +146,13 @@ const PW2 = "dhow-compass-2026-r";
   const data = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
   ok(JSON.stringify(data).includes(WHO) && /\.json$/.test(dl.suggestedFilename()), `the person's data downloads as one file (${dl.suggestedFilename()})`);
 
-  // ---- the daily e-mail and the time zone, kept
+  // ---- the daily e-mail, kept; and no time zone to choose: Sila keeps one clock, Kuwait time (audit run 2, part 9)
   const daily = p.locator("main").getByRole("checkbox", { name: "Send it" });
   const was = await daily.isChecked();
   await daily.click(); await p.waitForTimeout(1500);
-  await p.locator("main").getByRole("combobox", { name: "Time zone" }).selectOption("Europe/London"); await p.waitForTimeout(400);
   await p.reload(); await p.waitForTimeout(1500);
   ok((await daily.isChecked()) === !was, "the daily e-mail, turned " + (was ? "off" : "on") + ", stays so");
-  ok((await p.locator("main").getByRole("combobox", { name: "Time zone" }).inputValue()) === "Europe/London", "the time zone chosen stays");
+  ok(!(await p.locator("main").getByRole("combobox", { name: "Time zone" }).count()), "no time zone to choose: every time is Kuwait time");
 
   // ---- a new e-mail address: signed in again, confirmed from the link; the old address can take the account back
   n = await count(WHO);
