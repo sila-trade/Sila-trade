@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://sila-trading.com"),
   title: { default: `${BRAND.name.en} · One system connecting trade and customs`, template: `%s · ${BRAND.name.en}` },
   description: DESCRIPTION,
+  // Sila is a platform of Arkan Labs (the owner, 2 January 2027)
+  authors: [{ name: "Arkan Labs", url: "https://arkanlabs.ae" }],
+  creator: "Arkan Labs",
+  publisher: "Arkan Labs AI Ltd",
   openGraph: { type: "website", siteName: BRAND.name.en, title: `${BRAND.name.en} · One system connecting trade and customs`, description: DESCRIPTION, url: "/" },
   twitter: { card: "summary_large_image", title: `${BRAND.name.en} · One system connecting trade and customs`, description: DESCRIPTION },
   // what search engines may read is the server's to say (server/src/http/search.ts): the same build serves Test, hidden

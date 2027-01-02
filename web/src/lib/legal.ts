@@ -22,8 +22,8 @@ export const PRIVACY: LegalDoc = {
     {
       title: b("General", "أحكام عامة"),
       blocks: [
-        { p: b("Sila (\"Sila\", \"we\", \"us\" or \"our\") operates the Services defined in the [General terms and conditions](/terms/): the Sila website, the Sila platform, request links and Sila's interfaces for other systems. This Privacy policy explains how we collect, use, disclose and protect personal data when you use the Services, and the choices you have.",
-          "تدير صلة (\"صلة\" أو \"نحن\") الخدمات المعرّفة في [الشروط والأحكام العامة](/terms/): موقع صلة، ومنصة صلة، وروابط الطلب، وواجهات صلة للأنظمة الأخرى. وتوضح سياسة الخصوصية هذه كيف نجمع البيانات الشخصية ونستخدمها ونفصح عنها ونحميها عند استخدامكم للخدمات، والخيارات المتاحة لكم.") },
+        { p: b("Arkan Labs AI Ltd, a company registered in the Dubai International Financial Centre (licence CL15290), operates Sila (\"Sila\", \"we\", \"us\" or \"our\") and the Services defined in the [General terms and conditions](/terms/): the Sila website, the Sila platform, request links and Sila's interfaces for other systems. This Privacy policy explains how we collect, use, disclose and protect personal data when you use the Services, and the choices you have.",
+          "تدير شركة Arkan Labs AI Ltd، المسجلة في مركز دبي المالي العالمي (رخصة رقم CL15290)، صلة (\"صلة\" أو \"نحن\") والخدمات المعرّفة في [الشروط والأحكام العامة](/terms/): موقع صلة، ومنصة صلة، وروابط الطلب، وواجهات صلة للأنظمة الأخرى. وتوضح سياسة الخصوصية هذه كيف نجمع البيانات الشخصية ونستخدمها ونفصح عنها ونحميها عند استخدامكم للخدمات، والخيارات المتاحة لكم.") },
         { p: b("By using the Services you agree to the collection and use of information in accordance with this Policy. Terms not defined in this Policy have the meaning given to them in the General terms and conditions.",
           "باستخدامكم للخدمات فإنكم توافقون على جمع المعلومات واستخدامها وفقاً لهذه السياسة. وللمصطلحات غير المعرّفة في هذه السياسة المعنى الوارد لها في الشروط والأحكام العامة.") },
       ],
@@ -241,8 +241,8 @@ export const TERMS: LegalDoc = {
       title: b("Agreement", "الاتفاق"),
       blocks: [
         { p: b("The Sila services (the \"Services\") are offered by Sila (\"Sila\", \"we\", \"us\" or \"our\").", "تقدّم صلة (\"صلة\" أو \"نحن\") خدمات صلة (\"الخدمات\").") },
-        { p: b("By using the Services you enter into an agreement with Sila. These General terms and conditions (\"GT&C\"), together with the notices in the Services, the [Privacy policy](/privacy/) and any separate written agreement between Sila and your organisation, form the entire agreement between you and Sila on your use of the Services. Where a separate written agreement conflicts with these GT&C, the separate agreement prevails.",
-          "باستخدامكم للخدمات فإنكم تدخلون في اتفاق مع صلة. وتشكّل هذه الشروط والأحكام العامة (\"الشروط\")، مع الإشعارات الواردة في الخدمات و[سياسة الخصوصية](/privacy/) وأي اتفاق مكتوب منفصل بين صلة وجهتكم، الاتفاق الكامل بينكم وبين صلة بشأن استخدامكم للخدمات. وإذا تعارض اتفاق مكتوب منفصل مع هذه الشروط، يُقدَّم الاتفاق المنفصل.") },
+        { p: b("By using the Services you enter into an agreement with Arkan Labs AI Ltd, which operates Sila (\"Sila\"). These General terms and conditions (\"GT&C\"), together with the notices in the Services, the [Privacy policy](/privacy/) and any separate written agreement between Sila and your organisation, form the entire agreement between you and Sila on your use of the Services. Where a separate written agreement conflicts with these GT&C, the separate agreement prevails.",
+          "باستخدامكم للخدمات فإنكم تدخلون في اتفاق مع شركة Arkan Labs AI Ltd التي تدير صلة (\"صلة\"). وتشكّل هذه الشروط والأحكام العامة (\"الشروط\")، مع الإشعارات الواردة في الخدمات و[سياسة الخصوصية](/privacy/) وأي اتفاق مكتوب منفصل بين صلة وجهتكم، الاتفاق الكامل بينكم وبين صلة بشأن استخدامكم للخدمات. وإذا تعارض اتفاق مكتوب منفصل مع هذه الشروط، يُقدَّم الاتفاق المنفصل.") },
         { p: b("\"Services\" means:", "يُقصد بـ\"الخدمات\":") },
         { ul: [
           b("the Sila website;", "موقع صلة؛"),

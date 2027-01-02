@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, ChevronRight, Menu, Plane, Send, Truck, Undo2, X } from "lucide-react";
 import { homeFor, useSession } from "@/lib/auth";
-import { CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
+import { ARKAN, CONTACT_EMAIL, SITE_NAV, type NavMenu } from "@/lib/site";
 import type { Tri } from "@/lib/i18n";
 import { useT } from "../i18n-provider";
 import { LangToggle } from "../lang-toggle";
@@ -90,7 +90,13 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
   return (
     <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/95" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:h-[72px] sm:px-8">
-        <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")} className="shrink-0"><Logo lang={lang} size="sm" /></Link>
+        <div className="flex shrink-0 items-center gap-3">
+          <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")}><Logo lang={lang} size="sm" /></Link>
+          {/* the endorsement: Sila is a platform of Arkan Labs (the owner, 2 January 2027) */}
+          <a href={ARKAN.url} target="_blank" rel="noopener" className="ltr hidden whitespace-nowrap border-s border-line ps-3 text-[13px] font-medium leading-none text-navy-800/70 transition hover:text-fg sm:inline-block">
+            {tx("by", "من", "от")} <span className="font-semibold text-navy-800">{ARKAN.name}</span>
+          </a>
+        </div>
         <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="hidden items-center gap-0.5 lg:flex">
           {SITE_NAV.map((m) => (
             <div key={m.key} className="relative" onMouseEnter={() => setOpen(m.key)} onMouseLeave={() => setOpen(null)}>
@@ -172,6 +178,9 @@ export function SiteFooter() {
         <div className="col-span-2 max-w-xs lg:col-span-1">
           <Logo lang={lang} size="sm" />
           <p className="mt-4 text-small text-muted">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</p>
+          <p className="mt-2 text-small text-muted">
+            {tx("A platform of", "منصة من", "Платформа компании")} <a href={ARKAN.url} target="_blank" rel="noopener" className="font-semibold text-navy-800 hover:text-accent-text">{ARKAN.name}</a>
+          </p>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ltr mt-4 inline-block text-small font-medium text-accent-text hover:text-navy-800">{CONTACT_EMAIL}</a>
           <div className="mt-4"><LangToggle site up align="start" className="-ms-2.5 rounded-lg text-muted hover:bg-ice-50 hover:text-fg" /></div>
         </div>
@@ -187,7 +196,7 @@ export function SiteFooter() {
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-5 text-caption text-faint sm:px-8">
           <span className="flex flex-wrap gap-x-5 gap-y-1">
-            <span>© 2026 Sila · صلة</span>
+            <span className="ltr">© 2027 {ARKAN.legal}</span>
             <Link href="/privacy/" className="hover:text-fg">{tx("Privacy", "الخصوصية", "Конфиденциальность")}</Link>
             <Link href="/terms/" className="hover:text-fg">{tx("Terms", "الشروط", "Условия")}</Link>
           </span>

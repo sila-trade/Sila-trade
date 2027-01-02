@@ -1,6 +1,8 @@
 "use client";
-import { Building2, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
+import { ArrowUpRight, Building2, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
 import { Card, CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
+import { btn, cx } from "@/components/ui";
+import { ARKAN } from "@/lib/site";
 
 /**
  * Company: about Sila, on the logic of the group's own about page (the name, the mission and the goal, why, what it gives
@@ -78,6 +80,20 @@ export default function About() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {ways.map((w) => <Card key={w.title} icon={w.icon} title={w.title}>{w.line}</Card>)}
         </div>
+      </Section>
+      {/* the company behind Sila (the owner, 2 January 2027: Sila is a platform of Arkan Labs) */}
+      <Section tone="white" title={tx("Built by Arkan Labs", "من تطوير Arkan Labs", "Создано Arkan Labs")}>
+        <p className="max-w-3xl text-body text-muted">
+          {tx("Sila is built and run by Arkan Labs, a technology company in the Dubai International Financial Centre that designs, builds and runs software and AI systems for governments, banks and enterprises.",
+            "تطوّر صلة وتشغّلها Arkan Labs، وهي شركة تقنية في مركز دبي المالي العالمي تصمّم أنظمة البرمجيات والذكاء الاصطناعي وتبنيها وتشغّلها للحكومات والبنوك والشركات.",
+            "Sila создаёт и обслуживает Arkan Labs, технологическая компания в Международном финансовом центре Дубая (DIFC), которая проектирует, разрабатывает и сопровождает программные системы и системы ИИ для государственных органов, банков и крупных компаний.")}
+        </p>
+        <p className="mt-4 text-small text-faint">
+          <span className="ltr">{ARKAN.legal}</span> · {tx("DIFC licence", "رخصة مركز دبي المالي العالمي", "лицензия DIFC")} <span className="ltr">{ARKAN.licence}</span>
+        </p>
+        <a href={ARKAN.url} target="_blank" rel="noopener" className={cx(btn.secondary, "mt-6 inline-flex items-center gap-2")}>
+          <span className="ltr">arkanlabs.ae</span><ArrowUpRight className="size-4 rtl:-scale-x-100" />
+        </a>
       </Section>
       <CtaBand title={tx("Talk to us about your shipments", "تحدّثوا إلينا عن شحناتكم", "Расскажите нам о своих поставках")} sub={tx("We walk you through Sila on your own shipments.", "نعرض عليكم صلة على شحناتكم أنتم.", "Покажем Sila на ваших собственных поставках.")} />
     </SitePage>
