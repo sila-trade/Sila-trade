@@ -1,6 +1,6 @@
 "use client";
-import { ArrowUpRight, Building2, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
-import { Card, CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
+import { ArrowUpRight } from "lucide-react";
+import { CtaBand, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { useT } from "@/components/i18n-provider";
 import { ARKAN } from "@/lib/site";
 
@@ -17,32 +17,6 @@ const TEAM = ["vasif", "omar", "turki", "joel", "sohila", "joshua", "stan"];
 export default function About() {
   const tx = useTx();
   const { site: lang } = useT();
-  const gives = [
-    { icon: Store, title: tx("Business", "قطاع الأعمال", "Бизнесу"),
-      line: tx("Faster clearance, fewer queries and extra duty, and documents customs and the banks trust.", "تخليص أسرع، واستفسارات ورسوم إضافية أقل، ومستندات تثق بها الجمارك والبنوك.", "Быстрый выпуск, меньше запросов и доначислений и документы, которым доверяют таможня и банки.") },
-    { icon: Building2, title: tx("The state", "الدولة", "Государству"),
-      line: tx("Control before the goods arrive, the duty due collected, and analytics for planning and trade policy.", "رقابة قبل وصول البضاعة، وتحصيل الرسوم المستحقة كاملة، وتحليلات للتخطيط والسياسة التجارية.", "Контроль до прибытия товаров, полный сбор причитающейся пошлины и аналитика для планирования и торговой политики.") },
-    { icon: Landmark, title: tx("Banks", "البنوك", "Банкам"),
-      line: tx("Verified documents under credits and collections, the day they are issued.", "مستندات مفحوصة للاعتمادات والتحصيلات، يوم إصدارها.", "Проверенные документы по аккредитивам и инкассо в день их выпуска.") },
-  ];
-  const ways = [
-    { icon: Gift, title: tx("Value first", "القيمة أولاً", "Сначала польза"),
-      line: tx("Every party gets value from Sila before it changes anything or pays.", "يحصل كل طرف على قيمة من صلة قبل أن يغيّر شيئاً أو يدفع.", "Каждый участник получает пользу от Sila до того, как что-либо меняет или платит.") },
-    { icon: Puzzle, title: tx("Alongside existing systems", "إلى جانب الأنظمة القائمة", "Вместе с действующими системами"),
-      line: tx("Sila works with the systems customs, the agencies and the banks run, and does not replace them.", "تعمل صلة مع أنظمة الجمارك والجهات الرقابية والبنوك، ولا تحل محلها.", "Sila работает вместе с системами таможни, контролирующих органов и банков и не заменяет их.") },
-    { icon: Database, title: tx("Verified data from every shipment", "بيانات مفحوصة من كل شحنة", "Проверенные данные по каждой поставке"),
-      line: tx("Every action is recorded in the file's history, and legally binding acts are signed.", "يُسجَّل كل إجراء في سجل الملف، وتُوقَّع الإجراءات الملزمة قانوناً.", "Каждое действие фиксируется в истории файла, а юридически значимые действия подписываются.") },
-  ];
-  const why = [
-    { icon: FileStack, title: tx("Copies, not documents", "نسخ لا مستندات", "Копии вместо документов"),
-      line: tx("Trade documents still travel as copies by email and messaging apps.", "لا تزال مستندات التجارة تنتقل نسخاً عبر البريد الإلكتروني وتطبيقات المراسلة.", "Документы внешней торговли по-прежнему ходят копиями по почте и в мессенджерах.") },
-    { icon: ScanLine, title: tx("Seen only at declaration", "لا تُرى إلا عند التصريح", "Видны только при декларировании"),
-      line: tx("Customs sees them only with the declaration, as scans the broker uploads.", "لا تراها الجمارك إلا مع البيان الجمركي، صوراً يرفعها المخلّص.", "Таможня видит их только с декларацией, сканами от брокера.") },
-    { icon: SearchCheck, title: tx("Checked after release", "تدقيق بعد الإفراج", "Проверка после выпуска"),
-      line: tx("Value and origin are often checked in depth only after the goods are released.", "كثيراً ما لا يُدقَّق في القيمة والمنشأ بعمق إلا بعد الإفراج عن البضاعة.", "Стоимость и происхождение часто углублённо проверяют уже после выпуска товара.") },
-    { icon: Clock, title: tx("Time and money lost", "وقت ومال ضائعان", "Потери времени и денег"),
-      line: tx("Business pays for delays, storage and repeated requests.", "يدفع قطاع الأعمال ثمن التأخير ورسوم الأرضيات والطلبات المتكررة.", "Бизнес платит за простои, хранение и повторные запросы.") },
-  ];
   // Arkan Labs' site in the page's language
   const arkan = `${ARKAN.url}${lang === "en" ? "" : `/${lang}`}`;
   return (
@@ -108,28 +82,6 @@ export default function About() {
                 <ArrowUpRight className="size-6 rtl:-scale-x-100" />
               </span>
             </a>
-        </div>
-      </Section>
-      {/* why: the problem in four plain facts */}
-      <Section title={tx("Why Sila", "لماذا صلة", "Зачем Sila")}>
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[rgb(11_29_59/0.08)] bg-[rgb(11_29_59/0.08)] shadow-card sm:grid-cols-2 lg:grid-cols-4">
-          {why.map((w) => (
-            <div key={w.title} className="bg-white p-5 sm:p-6">
-              <IconTile icon={w.icon} size="sm" />
-              <h3 className="mt-3 text-[15.5px] font-semibold leading-snug text-fg sm:mt-4 sm:text-title">{w.title}</h3>
-              <p className="mt-1 text-small text-muted">{w.line}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-      <Section tone="white" title={tx("What Sila gives", "ما تقدّمه صلة", "Что даёт Sila")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {gives.map((g) => <Card key={g.title} icon={g.icon} title={g.title}>{g.line}</Card>)}
-        </div>
-      </Section>
-      <Section title={tx("How we work", "كيف نعمل", "Как мы работаем")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {ways.map((w) => <Card key={w.title} icon={w.icon} title={w.title}>{w.line}</Card>)}
         </div>
       </Section>
       <CtaBand title={tx("Talk to us about your shipments", "تحدّثوا إلينا عن شحناتكم", "Расскажите нам о своих поставках")} sub={tx("We walk you through Sila on your own shipments.", "نعرض عليكم صلة على شحناتكم أنتم.", "Покажем Sila на ваших собственных поставках.")} />
