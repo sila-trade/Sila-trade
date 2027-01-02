@@ -178,6 +178,7 @@ export const FILE_UI = {
   stopCustomsSeeingThisFile: b("Stop customs seeing this file?", "إيقاف اطّلاع الجمارك على الملف؟"),
   supplier: b("Supplier", "المورد"),
   supplierSCompanyName: b("Supplier's company name", "اسم شركة المورد"),
+  supplierEmailOptional: b("Its e-mail (optional)", "بريدها الإلكتروني (اختياري)"),
   terms: b("Terms", "الشروط"),
   theBrokerageSEMail: b("The brokerage's e-mail", "البريد الإلكتروني لمكتب التخليص"),
   theChangeToTheCredit: b("The change to the credit", "التغيير المطلوب في الاعتماد"),

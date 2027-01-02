@@ -15,7 +15,7 @@ import { CUSTOMS } from "./gov";
 import { bookedOn, RELEASED } from "./desk-card";
 import type { ChecklistItem, Doc, Org, Shipment, State } from "./types";
 import { creditCalls, dueReason, fromQuestion, refusingBank, rowAskedAt, rowDoc, rowDocId, rowQuestion, sentBack, sentBackBy, toSend } from "./rows";
-import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, openedShipped, orderAnswer } from "./stage";
+import { cancellationOf, clearanceNaming, clearanceParty, isCancelled, namedBroker, dealBehind, orderAnswer } from "./stage";
 import { actsOf, amendmentOf, bankSettledAt, financingGranted, financingKind, replacementOf } from "./money";
 import { setStandingWords } from "./bank-words";
 import { placeInArabic } from "./places";
@@ -481,5 +481,5 @@ export function withdrawnWords(): { title: Bi; sub: Bi } {
  * its acceptance, so nothing more is offered to send; undefined where the order isn't what waits.
  */
 export function emailCorrectedWords(s: Shipment | undefined, org: string): Bi | undefined {
-  return s && s.exporter === org && !orderOf(s) && !openedShipped(s) ? catalogued("linkWords.t37") : undefined;
+  return s && s.exporter === org && !orderOf(s) && !dealBehind(s) ? catalogued("linkWords.t37") : undefined;
 }

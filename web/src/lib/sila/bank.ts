@@ -8,7 +8,7 @@ import { nowIso } from "./env";
 import { PERIODS } from "./periods";
 import { byHand, titleNext, type TitleStep } from "./parties";
 import { advanceReceivedOf, collectingAnswer, releasedToImporter, shortIn, unsentCollectionSet } from "./money";
-import { orderAwaited } from "./stage";
+import { dealBehind, orderAwaited } from "./stage";
 import { catalogued } from "./catalogued";
 
 const b = (en: string, ar: string): Bi => ({ en, ar });
@@ -197,9 +197,9 @@ export const dealSeller = (s: Shipment, i: Pick<ChecklistItem, "part">) =>
 /** Paid in advance, whether `seller` (the first supplier, unless named) still waits for its money before it ships. */
 export const advancePending = (s: Shipment, seller?: string) => {
   const own = seller ? ownDeal(s, seller) : undefined;
-  if (own) return !own.received && !isDeclared(s) && !s.shippedAtOpening;
+  if (own) return !own.received && !isDeclared(s) && !dealBehind(s);
   if (seller && seller !== s.exporter) return false;
-  return s.advancePending ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && !s.shippedAtOpening && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.part));
+  return s.advancePending ?? (s.payment === "advance" && !s.advanceReceived && !isDeclared(s) && !dealBehind(s) && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.part));
 };
 /** What waits for the payment: the first supplier's documents (but those it sends before it), its forwarder's and the
  * buyer's carriage, and a further supplier's own while its payment waits. */
@@ -216,7 +216,7 @@ export const proformaPending = (s: Shipment) => s.proformaPending
   // (nor once the goods have shipped since: a transport document in, engine.ts shipped. A broker opening its client's
   // file with the goods on the way, the supplier off Sila, was asked the proforma first and the rest waited on it: the
   // Russian platform's real shipments' run, 1 January 2027)
-  ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && !s.shippedAtOpening && !shipped(s) && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
+  ?? ((s.payment === "cad" || s.payment === "open") && !isDeclared(s) && !dealBehind(s) && !shipped(s) && s.checklist.some((x) => x.rule === "P-PROFORMA" && !x.doc));
 export const heldForProforma = (s: Shipment, i: { owner: string; type: string }) =>
   ((i.owner === s.exporter && i.type !== "PROFORMA") || (!!s.forwarder && s.forwarder !== s.exporter && i.owner === s.forwarder) || buyersCarriage(s, i)) && proformaPending(s);
 /**

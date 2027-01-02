@@ -8,7 +8,7 @@ This is the state of the work on the morning of 2 January: what is on Test, what
 |---|---|
 | Production | Unchanged. Nothing goes to Production without the owner's word, each time. |
 | Test | Release BBB (commit 46c5f589, release run 53263220203, 2 January): everything in this PDF marked "Fixed", audit run 2 parts 1 to 11 included, with the audit's test companies removed. |
-| Committed, not yet on Test | Nothing: batch BBB carries every commit on `wip/fix-r3-2026-12-24` (audit run 2 parts 1 to 11, the fix from the Russian platform, and the 16 other fixes under "Other fixes since the audit", marked "On Test (BBB)"). |
+| Committed, not yet on Test | The supplier named without its e-mail, from the Russian platform (its a313e54, the owner, 2 January): the e-mail is optional at opening; with none, Sila asks the supplier nothing, the importer or its broker adds its documents (the commercial invoice and the rest stay required), and nothing waits on its proforma or an advance payment. Under a letter of credit the e-mail stays required. On `wip/fix-r3-2026-12-24`, its change run next. |
 | Done (2 January) | Part 11: the six things release run 53240600064 found were fixed at their rules and proven locally (below), pushed as 46c5f589; its change run (53261278436) and release run (53263220203) passed, and it is live on Test (app and sign-in, with the realm's password history). The audit's 98 test companies are removed from Test for good (Q8: 100 people, 72 files, 0 anomalies). RELEASES.md records it as batch BBB. |
 | Next | Film every window once (t6-01), on Test at batch BBB. Production takes BBB only on the owner's word. |
 

@@ -24,7 +24,7 @@ import { arFem, lowerFirst, upperFirst } from "../../i18n";
 import { versionChanges } from "../doc-words";
 import { collectsAtPremises, modeTerms, termOf } from "../mode-words";
 import { certBody, originalsOwed, originalsWhat, originalsWhatList, sentSet } from "../originals";
-import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, openedShipped, orderAnswer, orderOf } from "../stage";
+import { brokerAwaited, brokerDeclinedOf, brokerOffOf, cancellationOf, cancelledBy, closedByRemoval, clearanceParty, isCancelled, lastTurnedDown, namedBroker, dealBehind, orderAnswer, orderOf } from "../stage";
 import { eblReady, kybStatus } from "../kyb";
 import { awaitsVerification, bankJoined, bankKeepsGoods, byLink, canReclassify, papersMissing, remindable } from "../policy";
 import { kwDay, sentences } from "../../format";
@@ -1362,7 +1362,7 @@ const NOTICE: Record<string, (s: Shipment, st: St) => Form | undefined | null> =
     mail: "appointment_asked", href: "/broker/requests/", lines: [askBrokerLine(st, s)] }),
   // (the party the clearance is left to, asked to name the brokerage; the seller whose order is still to be read hears of
   // it with the order)
-  "broker.name": (s) => clearanceParty(s) === s.exporter && !!s.exporter && !orderOf(s) && !openedShipped(s) ? null : { title: msg("notice.clearanceAsked.1", { org: { org: s.importer } }), mail: "clearance_asked" },
+  "broker.name": (s) => clearanceParty(s) === s.exporter && !!s.exporter && !orderOf(s) && !dealBehind(s) ? null : { title: msg("notice.clearanceAsked.1", { org: { org: s.importer } }), mail: "clearance_asked" },
   // (the draft eBL to check, from its issuer; asked again with a change, to its issuer, with the shipper's note)
   "bl.check": (s) => { const bl = draftBill(s); return bl ? { title: msg("notice.sendBlForCheck.1", { file: { code: s.id } }), body: msg("bank.callStatus.3", { who: { org: bl.issuer } }), mail: "bill_of_lading" } : undefined; },
   // (or sent back because the goods on the file changed: revised to them, and checked again)

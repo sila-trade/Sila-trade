@@ -15,7 +15,7 @@ import { licenceLapsed } from "../policy";
 import { billAmendAsked, deliveredOnGuarantee, isActiveEbl, originalsAt, billIssuedOnce, eblLive, originalsToReturn, eblHolderOf, eblPasser, billIssuerOnFile, billShipper, billStage, eblActiveHolder, eblBackOnPaper, eblDocsOf, eblToBanks, eblReached, guaranteeOf, guaranteeOut, guaranteeStage, eblOffSila, isSurrenderedEbl, isSurrenderingEbl, surrenderFor, originalsReceived, originalsSending, surrenderAsk, telexRelease } from "../bills";
 import { amendmentAsked, askingBank, docIn, refusingBank, requestOpened, rowDoc, rowDocId } from "../rows";
 import { importerSeat, billsOut, DAY, declStage, holdsApproval, isAsk, isOpen, isReleased, preparable } from "../engine";
-import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, openedShipped, orderAnswer } from "../stage";
+import { brokerAsked, brokerAwaited, clearanceNaming, clearanceOf, isCancelled, dealBehind, orderAnswer, supplierUnasked } from "../stage";
 import { financingAnswer, financingGranted, financingOf, actsOf, bankSettledAt, instructionOf, instructionKind, holdInstruction, holdingBank, adviceOf, replacementOf, bankHoldOf, holdReleased, paysAtMaturity, advanceReceivedOf, advanceSentOf, furtherSellers, amendmentOf, amendmentState, bankReleaseOf, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, creditCancelOf, paperInOf, presentedOn, receivedOf, setOriginalsSent, waiverOf } from "../money";
 
 /**
@@ -79,11 +79,13 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   if (orderAnswer(s) !== "declined") e.add("order:open");
   // (its own: a document another party added for it, its proforma entered by the broker that opened the file, is not the
   // supplier's answer, and asked it for six documents before it had accepted the order; audit run 2 t7-10)
-  if (orderAnswer(s) === "accepted" || openedShipped(s) || (orderAnswer(s) !== "declined" && s.checklist.some((i) => i.owner === s.exporter && docIn(i) && !st.docs[rowDocId(i) ?? ""]?.addedFor))) e.add("order:accepted");
+  if (orderAnswer(s) === "accepted" || dealBehind(s) || (orderAnswer(s) !== "declined" && s.checklist.some((i) => i.owner === s.exporter && docIn(i) && !st.docs[rowDocId(i) ?? ""]?.addedFor))) e.add("order:accepted");
   const transport = (t: string) => CARRIAGE_TYPES.includes(t as never);
   const shipping = s.checklist.filter((i) => i.owner === s.exporter && i.type !== "PROFORMA" && !BEFORE_PAYMENT.includes(i.type) && !transport(i.type));
   for (const i of s.checklist) {
-    if (asked.has(`${i.key}@${i.owner}`)) {
+    // (the supplier named without its e-mail is asked nothing: its documents are in the hands of whoever does the
+    // importer's part, who adds them for it at once, as though asked; Shipment.supplierOff)
+    if (asked.has(`${i.key}@${i.owner}`) || (supplierUnasked(s) && !!i.owner && i.owner === s.exporter)) {
       e.add(`asked:${i.type}@${role(i.owner)}`);
       if (shipping.includes(i)) e.add("asked:seller-docs");
       if (transport(i.type)) e.add(`asked:transport@${role(i.owner)}`);

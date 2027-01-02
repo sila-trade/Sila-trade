@@ -18,7 +18,7 @@ import { customsDeclined } from "./declared";
 import { financeable, importerItself, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
-import { brokerAskedOn, brokerAwaited, clearanceNaming, namedBroker, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, openedShipped, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
+import { brokerAskedOn, brokerAwaited, clearanceNaming, namedBroker, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, dealBehind, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 import { catalogued } from "./catalogued";
 import { accountOf, opensAndPays, refundAsked } from "./billing";
@@ -332,7 +332,7 @@ export const partDone = (s: Shipment, org: string) => {
   if (s.checklist.some((i) => sentForSeller(s, org, i) && isOpen(i))) return false;
   // (an order it hasn't answered while it has sent nothing, or a change to it the importer put to it)
   const order = orderOf(s);
-  if ((!order && !openedShipped(s) && !s.checklist.some((i) => i.owner === org && docIn(i))) || !!orderChange(s)) return false;
+  if ((!order && !dealBehind(s) && !s.checklist.some((i) => i.owner === org && docIn(i))) || !!orderChange(s)) return false;
   if (s.payment === "advance" && advancePending(s)) return false;
   return !(throughBanks(s) && !bankSettledAt(s));
 };
@@ -539,7 +539,7 @@ export const onBanksSide = (s: Shipment, org: string) =>
 
 /** The supplier takes on the order on its file (on its link or in its account), while it hasn't answered it. Not on a
  *  file opened once the goods had shipped: the sale stands, and nothing is left to accept. */
-export const canAcceptOrder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !orderOf(s) && !openedShipped(s);
+export const canAcceptOrder = (s: Shipment, a: Actor) => isLive(s) && a.org === s.exporter && !orderOf(s) && !dealBehind(s);
 /** The supplier declines the order, with its reason, while it has sent nothing on the file (it may have taken it on). */
 export const canDeclineOrder = (s: Shipment, a: Actor) =>
   isLive(s) && a.org === s.exporter && orderAnswer(s) !== "declined" && !s.checklist.some((i) => i.owner === s.exporter && docIn(i));

@@ -465,7 +465,8 @@ export const TYPED = {
   endFileAppointment: spec(t(id), onFile),
   renewPaper: spec(t(docType, file.optional(), entered.optional(), paperDetails), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
   addPaper: spec(t(docType, file, paperStated, paperDetails).refine(([type, , said]) => !NUMBERED(type) || !!said.number, { message: "number", path: [2, "number"] }), (_a, actor) => ({ papersOf: [actor.org], verificationsOf: [actor.org], filesWhere: [{ where: "importer = $1 and decl_state = 'not_ready'", params: [actor.org] }] })),
-  inviteOrg: spec(t(text(T.name), z.string().length(2), email, z.enum(["exporter", "forwarder"]).optional()), (a) => ({ orgEmail: a[2] as string })),
+  // (a supplier may be named without its e-mail: the core refuses it for any other company, actions.ts inviteOrg)
+  inviteOrg: spec(t(text(T.name), z.string().length(2), z.union([email, z.literal("")]), z.enum(["exporter", "forwarder"]).optional()), (a) => (a[2] ? { orgEmail: a[2] as string } : {})),
   inviteClient: spec(t(text(T.name), email), () => ({})),
   // a client that authorized the brokerage outside Sila: the companies of its commercial registration decide whether it
   // is recorded already

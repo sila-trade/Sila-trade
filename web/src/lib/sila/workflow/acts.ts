@@ -5,7 +5,7 @@ import { CARRIAGE_TYPES } from "../catalog";
 import { sellerCarries } from "../incoterms";
 import { advanceFirst, BEFORE_PAYMENT, ownDeal, rowDeal, eucp, presentBy, shortAsked, unpaidAdvice, unpaidCalls, unpaidInstruction } from "../bank";
 import { kwDay } from "../../format";
-import { brokerAwaited, clearanceOf, clearanceParty, openedShipped, orderAnswer } from "../stage";
+import { brokerAwaited, clearanceOf, clearanceParty, dealBehind, orderAnswer } from "../stage";
 import { byDueAt, isApproval, permitsFirst, stepOfEvent, stepOfRow, type StepKey } from "../process";
 import { importerSeat, AGENT_ISSUES, dueNow, rowSender, importerHand, fromFiling, gateOf, isActionable, isOpen, MADE_FROM, ON_ARRIVAL, servedOut } from "../engine";
 import { requestOpen } from "../rows";
@@ -916,7 +916,7 @@ function leadOf(st: Pick<State, "requests" | "notices" | "bankSets" | "docs" | "
   // (a row needed now is due today, as the list says it: engine.ts dueNow, audit run 2 t3-09)
   const due = (a: ActNow) => { const row = a.row ? s.checklist.find((i) => i.key === a.row) : undefined, at = row ? dueNow(s, row, now) : undefined;
     // (a document customs or an agency asked for leads the party's documents: it holds the file's review; manual run M5)
-    return !row ? "1" : fromQuestion(row) ? "0" : row.type === "PROFORMA" && openedShipped(s) ? "4" : at && Date.parse(at) < now ? `0${at}` : at ? `2${at}` : "3"; };
+    return !row ? "1" : fromQuestion(row) ? "0" : row.type === "PROFORMA" && dealBehind(s) ? "4" : at && Date.parse(at) < now ? `0${at}` : at ? `2${at}` : "3"; };
   // (a fix first: something on the file is wrong, as the goods consigned to a bank that declined them)
   // (then what it can do now before what it may take up ahead of a time, as the booking before the bill issued once
   // the goods are loaded)

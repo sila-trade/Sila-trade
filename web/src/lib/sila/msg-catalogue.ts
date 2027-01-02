@@ -492,6 +492,12 @@ export const MESSAGES = {
     p: { n: "n" },
   },
 
+  "order.none": {
+    en: "Nothing is sent to {buyer, select, client {the supplier} other {your supplier}}{named, select, yes { {name}} other {}}: without its e-mail, you add its documents yourself",
+    ar: "لا يُرسل شيء إلى {buyer, select, client {المورد} other {مورّدكم}}{named, select, yes { {name}} other {}}: دون بريده الإلكتروني تضيفون مستنداته بأنفسكم",
+    p: { buyer: "key", named: "key", name: "text" },
+    note: "Said at opening when the supplier is named without an e-mail (Shipment.supplierOff): no order and no request go to it.",
+  },
   "order.goes": {
     en: "{buyer, select, client {The supplier} other {Your supplier}}{named, select, yes {, {name}{mailed, select, yes { ({email})} other {}},} other {}} is sent the order now. Once it accepts, it is asked for {how, select, lc {its {proforma}, and for its {others, plural, one {other document} other {# other documents}} once the {lc} is in} advance {its {proforma}, and for its shipping documents once your payment reaches it} cad {its {proforma}, and for its {others, plural, one {other document} other {# other documents}} and its collection instruction once that is in} other {its {proforma}, and for its {others, plural, one {other document} other {# other documents}} once that is in}}.",
     ar: "يُرسل الطلب إلى {buyer, select, client {المورد} other {مورّدكم}}{named, select, yes { {name}{mailed, select, yes { ({email})} other {}}} other {}} الآن، وبعد قبوله تُطلب منه {how, select, lc {{proforma}، ومستنداته الأخرى ({others, plural, zero {# مستندات} one {مستند واحد} two {مستندان} few {# مستندات} many {# مستنداً} other {# مستند}}) بعد ورود {lc}} advance {{proforma}، ومستندات الشحن بعد وصول دفعتكم إليه} cad {{proforma}، ومستنداته الأخرى ({others, plural, zero {# مستندات} one {مستند واحد} two {مستندان} few {# مستندات} many {# مستنداً} other {# مستند}}) وتعليمات التحصيل بعد ورودها} other {{proforma}، ومستنداته الأخرى ({others, plural, zero {# مستندات} one {مستند واحد} two {مستندان} few {# مستندات} many {# مستنداً} other {# مستند}}) بعد ورودها}}.",
@@ -1300,6 +1306,7 @@ export const MESSAGES = {
   "history.askSupplier.3": { en: "{head}, and for its shipping documents and its collection instruction once it is in", ar: "{head}، وتُطلب مستندات الشحن وتعليمات التحصيل بعد ورودها", p: { head: "msg" } },
   "history.askSupplier.4": { en: "{head}, and for its shipping documents once it is in", ar: "{head}، وتُطلب مستندات الشحن بعد ورودها", p: { head: "msg" } },
   "history.nameSupplier.1": { en: "{id} named as the supplier", ar: "سُمّي {id} مورّداً", p: { id: "org" } },
+  "history.supplierOff": { en: "The supplier {org} was named without its e-mail: nothing is sent to it, and its documents are added for it", ar: "سُمّي المورد {org} دون بريده الإلكتروني: لا يُرسَل إليه شيء، وتُضاف مستنداته عنه", p: { org: "org" } },
   "history.askForOrder.1": { en: "{order} asked of {next}", ar: "طُلب {order} من {next}", p: { next: "org", order: "docType" } },
   "history.loadedAt.stop": { en: "Loaded at {pol}, as the transport document says: the importer says whether the goods were cleared there", ar: "شُحنت من {pol} كما في مستند النقل: ويذكر المستورد هل أُفرج عن البضاعة هناك", p: { pol: "text" } },
   "history.invoiceOriginal": { en: "{got, select, yes {Marked the {doc}'s original received} other {Took back the mark of the {doc}'s original received}}", ar: "{got, select, yes {سجّل استلام أصل {doc}} other {ألغى تسجيل استلام أصل {doc}}}", p: { got: "key", doc: "docType" } },
@@ -1476,6 +1483,7 @@ export const MESSAGES = {
   "history.brokerOff.1": { en: "{broker} is no longer the file's broker: its appointment ended", ar: "لم يعد {broker} مخلّص الملف: انتهى تفويضه", p: { broker: "org" } },
   "history.brokerOff.2": { en: "The declaration sheet {broker} prepared is withdrawn: the next broker prepares its own", ar: "سُحبت ورقة البيان التي أعدّها {broker}، ويُعدّ المخلّص التالي ورقته", p: { broker: "org" } },
   "audit.inviteOrg.1": { en: "Invited {name} ({email})", ar: "دعا {name} ({email})", p: { name: "code", email: "code" } },
+  "audit.inviteOrg.noEmail": { en: "Recorded the supplier {name}, without its e-mail", ar: "سجّل المورد {name} دون بريده الإلكتروني", p: { name: "code" } },
   "client.authorization": { en: "No. {no} of {on}", ar: "رقم {no} بتاريخ {on}", p: { no: "code", on: "date" } },
   "audit.correctClientCode": { en: "Corrected the customs code of {client} from {was} to {now}", ar: "صحّح الكود الجمركي للعميل {client} من {was} إلى {now}", p: { client: "org", was: "code", now: "code" } },
   "audit.recordClient": { en: "Recorded {client} as a client, under its authorization {no} of {on}", ar: "سجّل {client} عميلاً بموجب التفويض رقم {no} بتاريخ {on}", p: { client: "org", no: "code", on: "date" } },
@@ -6318,6 +6326,8 @@ export const MESSAGES = {
   "refuse.hasBroker": { en: "The shipment has its broker: the clearance isn't left to another party", ar: "للشحنة مخلّصها: لا يُترك التخليص لطرف آخر" },
   "refuse.clientNamesSupplier": { en: "The importer or the broker running its file names the supplier", ar: "يسمّي المستوردُ أو المخلّصُ الذي يدير ملفه المورد" },
   "refuse.hasSupplier": { en: "This file has its supplier: correct the details to change it", ar: "لهذا الملف مورّده: صحّحوا التفاصيل لتغييره" },
+  "refuse.supplierEmailLc": { en: "Under a {lc} the supplier signs its {proforma} on Sila: give its e-mail", ar: "في {lc} يوقّع المورد {proforma} على صلة: اذكروا بريده الإلكتروني", p: { lc: "docType", proforma: "docType" } },
+  "refuse.partyEmail": { en: "Give its e-mail: it is asked for its documents on its link", ar: "اذكروا بريدها الإلكتروني: تُطلب منها مستنداتها عبر رابطها" },
   "refuse.datedAhead": { en: "The document is dated after today: correct the date to sign it", ar: "تاريخ المستند بعد اليوم: صحّحوا التاريخ لتوقيعه" },
   "refuse.notYours.4": { en: "The importer or its broker asks for the {do} while it is still to come", ar: "يطلب المستورد أو مخلّصه {do} ما دام لم يصدر بعد", p: { do: "docType" } },
   "refuse.noAgent": { en: "Name the agent at arrival: one on Sila, or its company and e-mail", ar: "سمّوا الوكيل عند الوصول: جهة على صلة، أو اسم شركته وبريده" },

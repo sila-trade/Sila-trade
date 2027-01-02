@@ -289,9 +289,10 @@ export const handable = (s: Pick<Shipment, "billKind">, it: Pick<ChecklistItem, 
 /** The hand-over a document falls under: its owner's, covering all it owes or this one. */
 export const handOf = (s: Pick<Shipment, "handedTo">, it: Pick<ChecklistItem, "owner" | "key">) =>
   s.handedTo?.find((h) => h.from === it.owner && (!h.keys || h.keys.includes(it.key)));
-/** The company that sends a row: the one its owner handed it to, else its owner. */
-export const rowSender = (s: Pick<Shipment, "handedTo" | "billKind"> & Partial<Pick<Shipment, "importer" | "broker" | "clientOff">>, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
-  (it.owner === s.importer && importerHand(s)) || (handable(s, it) && handOf(s, it)?.to) || it.owner;
+/** The company that sends a row: the one its owner handed it to, else its owner. A supplier named without its e-mail is
+ * asked nothing (Shipment.supplierOff): its rows are sent for it by whoever does the importer's part, who holds its papers. */
+export const rowSender = (s: Pick<Shipment, "handedTo" | "billKind"> & Partial<Pick<Shipment, "importer" | "broker" | "clientOff" | "exporter" | "supplierOff">>, it: Pick<ChecklistItem, "owner" | "key" | "type" | "question">) =>
+  ((it.owner === s.importer || (!!s.supplierOff && !!it.owner && it.owner === s.exporter)) && importerHand(s)) || (handable(s, it) && handOf(s, it)?.to) || it.owner;
 /** Who does the importer's part on the file: the importer, or, where it isn't on Sila, the customs broker that opened the
  * file for it under its authorization (Shipment.clientOff). Every act and row of the importer's goes to this company. */
 export function importerHand(s: Pick<Shipment, "importer"> & Partial<Pick<Shipment, "broker" | "clientOff">>): string;

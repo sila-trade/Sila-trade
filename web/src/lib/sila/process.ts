@@ -13,7 +13,7 @@ import { advanceFirst, bankOpen } from "./bank";
 import { choicesOf, holds, ORDERS } from "./workflow/flows";
 import { telexRelease } from "./bills";
 import { askedByBank, isRequested, rowDocId } from "./rows";
-import { clearanceOf, clearanceRole, openedShipped, orderAnswer } from "./stage";
+import { clearanceOf, clearanceRole, dealBehind, openedShipped, orderAnswer } from "./stage";
 import { actsOf, bankReleaseOf, financingKind, financingOf, presentedOn, releasedToImporter, replacementOf } from "./money";
 import { catalogued } from "./catalogued";
 
@@ -178,7 +178,7 @@ export function stepsOf(s: Shipment, now: number, creditIn: boolean, sets: Pick<
   // (the day is the acceptance's: a declined order's read as if accepted on it, manual run E2)
   const answer = orderOf(s);
   const steps: DatedStep[] = [
-    ...(s.exporter && !openedShipped(s) ? [{ key: "order" as const, items: [], state: at("order"), when: orderAnswer(s) === "accepted" ? answer?.at : undefined, since: s.createdAt }] : []),
+    ...(s.exporter && !dealBehind(s) ? [{ key: "order" as const, items: [], state: at("order"), when: orderAnswer(s) === "accepted" ? answer?.at : undefined, since: s.createdAt }] : []),
     ...(proforma.length ? [{ key: "proforma" as const, items: proforma, state: at("proforma"), when: firstDue(proforma) }] : []),
     ...(permitsBefore ? [approvalsStep] : []),
     // (the importer applies for the credit, with the supplier's proforma, and its bank issues it)

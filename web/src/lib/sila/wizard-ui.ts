@@ -75,7 +75,9 @@ export const WIZARD_UI = {
   inContainers: b("In containers", "في حاويات"),
   invitedNotOnSilaYet: b("Invited, not on Sila yet: the file waits for it", "مدعو ولم يسجّل في صلة بعد: ينتظره الملف"),
   itDecidesWhenTheSupplier: b("It decides when the supplier is paid and how the original documents reach you.", "يحدد متى يُدفع للمورد وكيف تصلكم المستندات الأصلية."),
-  itGetsASecureLink: b("It gets a secure link. No account needed", "يصله رابط آمن دون حاجة إلى حساب"),
+  itGetsASecureLink: b("Given its e-mail, it gets a secure link. No account needed", "إن ذكرتم بريدها الإلكتروني يصلها رابط آمن دون حاجة إلى حساب"),
+  supplierEmailOptional: b("Its e-mail (optional)", "بريدها الإلكتروني (اختياري)"),
+  creditNeedsSupplierEmail: b("Under a letter of credit, give the supplier's e-mail: it signs its proforma invoice on Sila", "في الاعتماد المستندي اذكروا البريد الإلكتروني للمورد: فهو يوقّع فاتورته المبدئية على صلة"),
   itGetsItsOwnLink: b("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب."),
   itInvitedYouYouSign: b("It invited you: you sign its appointment as you open the file. The shipment goes to it once it accepts", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله"),
   letCustomsSeeTheFile: b("Let customs see the file before the goods arrive", "اسمحوا للجمارك برؤية الملف قبل وصول البضاعة"),
@@ -98,6 +100,7 @@ export const WIZARD_UI = {
   oneBillFromOriginBy: b("One bill from origin: by sea to a GCC port, then on by truck. Usually a FIATA FBL.", "سند شحن واحد من بلد المنشأ: بحراً إلى ميناء خليجي ثم بالشاحنة. وغالباً سند شحن فياتا FBL."),
   openTheFileAndAsk: b("Open the file and ask your supplier", "افتحوا الملف واطلبوا من مورّدكم"),
   openingTheFile: b("Opening the file…", "يُفتح الملف…"),
+  openTheFile: b("Open the file", "افتحوا الملف"),
   orAnotherPartyArrangesIt: b("Or another party arranges it", "أو يرتّبه طرف آخر"),
   originalsByCourier: b("Originals by courier", "الأصول بالبريد السريع"),
   pickTheGoodsInKuwait: b("Pick the goods in Kuwait's customs tariff: search, or browse it by category. The approvals and documents they need follow from the lines.", "اختاروا البضاعة في التعرفة الجمركية الكويتية بالبحث أو بالتصفح حسب الفئة، وتتبع البنودَ الموافقاتُ والمستندات التي تحتاجها."),
@@ -127,7 +130,7 @@ export const WIZARD_UI = {
   theBillOfLadingIs: b("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part. The banks hold it in turn: Sila's team opens a bank's account, and invites one that isn't on Sila.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا. ويحوزه البنكان تباعاً: يفتح فريق صلة حساب البنك، ويدعو البنك الذي ليس في صلة."),
   theBillOfLadingIsLc: b("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part. Your bank holds it as the credit's security: if it isn't on Sila, Sila's team invites it, and the bill is issued on paper until it joins.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا. ويحوزه بنككم ضماناً للاعتماد: إن لم يكن في صلة يدعوه فريق صلة، ويصدر سند الشحن ورقياً حتى ينضم."),
   theBillOfLadingIs2: b("The bill of lading is electronic: the supplier, whoever issues the bill and the shipping agent register on Sila from their links before they take part.", "سند الشحن إلكتروني: يسجّل المورد ومُصدِر سند الشحن والوكيل الملاحي في صلة من روابطهم قبل أن يشاركوا."),
-  theCompanySellingYouThe: b("The company selling you the goods. It gets one request for exactly the documents this shipment needs.", "الشركة التي تبيعكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط."),
+  theCompanySellingYouThe: b("The company selling you the goods. Given its e-mail, it gets one request for exactly the documents this shipment needs; without it, you add its documents yourself.", "الشركة التي تبيعكم البضاعة. إن ذكرتم بريدها الإلكتروني يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط، ودونه تضيفون مستنداتها بأنفسكم."),
   theShippingLineOrIts: b("The shipping line or its agent", "الخط الملاحي أو وكيله"),
   // (an eBL where eBLs are off: shown, faded, not chosen; the owner, 24 December)
   eblNotYet: b("Not available yet", "غير متاح بعد"),
@@ -193,7 +196,7 @@ export const WIZARD_CLIENT_ON_SILA_UI: Partial<Record<keyof typeof WIZARD_UI, Bi
 export const WIZARD_CLIENT_UI: Partial<Record<keyof typeof WIZARD_UI, Bi>> = {
   youBookTheTransport: b("Your client books the transport", "يحجز عميلكم النقل"),
   whoIsYourSupplier: b("Who is your client's supplier?", "من مورّد عميلكم؟"),
-  theCompanySellingYouThe: b("The company selling your client the goods. It gets one request for exactly the documents this shipment needs.", "الشركة التي تبيع عميلكم البضاعة. يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط."),
+  theCompanySellingYouThe: b("The company selling your client the goods. Given its e-mail, it gets one request for exactly the documents this shipment needs; without it, you add its documents yourself.", "الشركة التي تبيع عميلكم البضاعة. إن ذكرتم بريدها الإلكتروني يصلها طلب واحد بالمستندات التي تحتاجها هذه الشحنة بالضبط، ودونه تضيفون مستنداتها بأنفسكم."),
   whatAreYouImporting: b("What is your client importing?", "ماذا يستورد عميلكم؟"),
   coveredByYourAppointmentOf: b("Covered by your client's authorization to", "يغطّيه تفويض عميلكم الممنوح إلى"),
   // (the needs panel's senders said of the client, never "You" for its rows: audit ws2-34)

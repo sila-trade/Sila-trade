@@ -104,7 +104,7 @@ function Wizard({ client }: { client: string }) {
   // (the buyer's own words said of the client where its broker opens the file: wizard-ui.ts WIZARD_CLIENT_UI)
   const WIZARD_UI = wizardUiFor(st, importer, forClient ? me.org.id : undefined);
   // the form's answers as data (wizard-page.ts): what each step asks, whether it is answered, the documents the file needs
-  const { asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, shipsFrom, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
+  const { supplierOff, asksZone, zoneHere, clientOff, clearsAs, coveredBy, pays, bills, stepNeeds, atMail, keys, last, exporters, usual, allSuppliers, suppliers, pw, forwarders, brokers, ownBrokers, invited, pick, mandate, broker, awaited, mail, onSila, mailedYours, signing, byEmail, signs, covering, others, otherHome, shipsFrom, goods, supplierCountry, claims, country, group, asksFrom, leaves, zone, asksMarket, market, fromZone, barred, mode, posts, post, terms, incoterm, arranging, carriers, newFwd, clrPick, telex, bulk, multimodal, fwdPick, supplierEmail, draft, payBi, checklist, optional, asking, senderOfDraft, sections, fromSupplier, fwdAsk, valid, found, asksInsured } = wizardModel(st, importer, f, supQuery, brokerAt, me.org.id);
   // (where Sila charges per file: billing.ts)
   // (where Sila charges per file: billing.ts; a broker opening for its client on Sila sees only that the client pays,
   // its view carries no client's account: readiness audit ws4-02, ws4-07)
@@ -223,7 +223,7 @@ function Wizard({ client }: { client: string }) {
 
   // what this deal means for the file: who books the transport, whether a bank is in it, how the originals travel (goods-words.ts)
   const supplierBi = f.exporter === "__new" ? { en: f.newName.trim(), ar: f.newName.trim() } : st.orgs[f.exporter]?.short;
-  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal, bulk, client: forClient }, supplierBi);
+  const means = dealMeansWords({ incoterm, payment: f.payment as Payment | "", collection: f.collection, financing: f.financing || undefined, mode, bill: f.bill, telex, multimodal, bulk, client: forClient, off: supplierOff }, supplierBi);
   // a bank holds title to the goods through the documents: under a credit or a collection
   const banks = throughBanks(f);
 
@@ -329,7 +329,7 @@ function Wizard({ client }: { client: string }) {
                 </div>
                 {f.exporter === "__new" && (
                   <NewCompanyFields id="new" role="exporter" className="mt-3" value={{ name: f.newName, email: f.newEmail, country: f.newCountry }} onChange={(v) => set({ newName: v.name, newEmail: v.email, newCountry: v.country })}
-                    nameLabel={say(WIZARD_UI.supplierSCompanyName)} except={[HOME.country]} />
+                    nameLabel={say(WIZARD_UI.supplierSCompanyName)} emailLabel={say(WIZARD_UI.supplierEmailOptional)} except={[HOME.country]} />
                 )}
                 {f.exporter && originField}
               </div>
@@ -520,7 +520,7 @@ function Wizard({ client }: { client: string }) {
               <div>
                 <h2 className="text-[17px] font-semibold">{say(WIZARD_UI.whereTheGoodsArrive)}</h2>
                 <div className="mt-3 max-w-sm"><label className={label} htmlFor="post">{say(WIZARD_UI.arrivingAt)}</label><Select id="post" value={post} onChange={(e) => set({ post: e.target.value })} className={field}>{!post && <option value="" disabled>{say(UI.choose)}</option>}{posts.map(([k, p]) => <option key={k} value={k}>{L(p.name)}</option>)}</Select></div>
-                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder, { mode, bulk }))}</p>
+                <p className="mt-2 text-[12px] text-faint">{say(openingWords.bookingDates(transportDoc(mode, f.bill, { bulk, multimodal }), buyerCarries(incoterm), supplierBi, !!f.forwarder, { mode, bulk }, supplierOff))}</p>
               </div>
               {/* import for home use, the one regime Sila files; another is declared in MicroClear, never refused here (audit 228 KCF-06) */}
               <div>
@@ -647,7 +647,7 @@ function Wizard({ client }: { client: string }) {
                 <h3 className="text-[14px] font-semibold">{say(WIZARD_UI.whatHappensWhenYouOpen)}</h3>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-fg">
                   {/* the order first; under a credit the supplier's proforma follows, and what it ships and presents follows the credit */}
-                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(orderGoesWords({ name: supplierName, email: supplierEmail, payment: f.payment, docs: fromSupplier, client: forClient }))}</li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{L(orderGoesWords({ name: supplierName, email: supplierEmail, payment: f.payment, docs: fromSupplier, client: forClient, off: supplierOff }))}</li>
                   {/* each further supplier: its own invoice, asked as the file opens, on its own link (D248) */}
                   {others.map((_, k) => <li key={`other-${k}`} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sea-600" />{say(ow.asked(otherName(k)))}</li>)}
                   {/* the importer's forwarder books once the deal stands: after the proforma, the credit, or the payment in advance */}
@@ -724,8 +724,8 @@ function Wizard({ client }: { client: string }) {
               : at === "payment" && (payBy === "knet" || payBy === "card") && (fee.kind === "fee" || fee.kind === "short")
                 ? <Btn busy={paying} onClick={async () => { setPaying(true); setPayFailed(false); if (await pay(toPay(fee), payBy, me.ws === "broker" ? PAY_BACK.brokerNewFile : PAY_BACK.newFile)) { setPayFailed(true); setPaying(false); } }} className={btn.primary}><CreditCard className="size-4" />{say(payWords(toPay(fee)))}</Btn>
               : at === "payment" && fee.kind !== "free" && fee.kind !== "off" && (!payBy || (payBy === "code" && !code.trim()) || fee.kind === "short")
-                ? <Btn wait={payBy === "code" ? PAYMENT_STEP_UI.enterCode : PAYMENT_STEP_UI.payWith} className={btn.primary}><FilePlus2 className="size-4" />{say(WIZARD_UI.openTheFileAndAsk)}</Btn>
-              : <Btn busy={busy} wait={keys.map((k) => stepNeeds[k]).find(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? say(WIZARD_UI.openingTheFile) : say(WIZARD_UI.openTheFileAndAsk)}</Btn>}
+                ? <Btn wait={payBy === "code" ? PAYMENT_STEP_UI.enterCode : PAYMENT_STEP_UI.payWith} className={btn.primary}><FilePlus2 className="size-4" />{say(supplierOff ? WIZARD_UI.openTheFile : WIZARD_UI.openTheFileAndAsk)}</Btn>
+              : <Btn busy={busy} wait={keys.map((k) => stepNeeds[k]).find(Boolean)} onClick={submit} className={btn.primary}><FilePlus2 className="size-4" />{busy ? say(WIZARD_UI.openingTheFile) : say(supplierOff ? WIZARD_UI.openTheFile : WIZARD_UI.openTheFileAndAsk)}</Btn>}
           </div>
         </Card>
 

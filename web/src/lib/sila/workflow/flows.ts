@@ -1,7 +1,7 @@
 import { sellerCarries } from "../incoterms";
 import { OUTSIDE_BANKS, PAYMENT_KINDS, SALES, throughBanks, type Mode, type Payment, type Shipment } from "../types";
 import { guaranteeOf } from "../bills";
-import { openedShipped } from "../stage";
+import { dealBehind } from "../stage";
 
 /**
  * The order an import runs in, as the trade runs it (docs/build/TRADE-FLOWS.md): for each step, what must have
@@ -333,7 +333,7 @@ export const choicesOf = (s: Shipment): Choices => ({
   payment: s.payment, collection: s.payment === "cad" ? s.collection ?? "dp" : undefined, mode: s.mode,
   bill: s.mode === "sea" ? (s.billKind ?? "paper") as Choices["bill"] : undefined, books: sellerCarries(s.incoterm) ? "seller" : "buyer",
   ...(guaranteeOf(s) ? { guarantee: true } : {}),
-  ...(openedShipped(s) ? { late: true } : {}),
+  ...(dealBehind(s) ? { late: true } : {}),
   ...(s.multimodal ? { multimodal: true } : {}),
 });
 

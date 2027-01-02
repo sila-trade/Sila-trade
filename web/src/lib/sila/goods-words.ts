@@ -135,7 +135,9 @@ export const autoSendWords = (listed: number) => (listed
  * reference are set apart from the sentence's direction (a phone in Arabic showed "(sila.team.kw+sup-) … (w1@gmail.com"
  * scrambled around the name, 7 November).
  */
-export function orderGoesWords(o: { name: string; email?: string; payment: string; docs: number; client?: boolean }): Bi {
+export function orderGoesWords(o: { name: string; email?: string; payment: string; docs: number; client?: boolean; off?: boolean }): Bi {
+  // (named without an e-mail: nothing goes to it, its documents are added for it; Shipment.supplierOff)
+  if (o.off) return renderBi(msg("order.none", { buyer: { key: o.client ? "client" : "you" }, named: { key: o.name ? "yes" : "no" }, name: { text: b(o.name, isolate(o.name)) } }));
   const who = { name: { text: b(o.name, isolate(o.name)) }, email: { text: b(o.email ?? "", o.email ? isolate(o.email) : "") }, named: { key: o.name ? "yes" : "no" }, mailed: { key: o.email ? "yes" : "no" } };
   const how = o.payment === "lc" || o.payment === "advance" || o.payment === "cad" ? o.payment : "other";
   return renderBi(msg("order.goes", { ...who, buyer: { key: o.client ? "client" : "you" }, how: { key: how }, others: { n: o.docs - 1 }, proforma: { docType: "PROFORMA" }, lc: { docType: "LC" } }));
@@ -148,7 +150,7 @@ export function orderGoesWords(o: { name: string; email?: string; payment: strin
  * `client`: a broker opens it for its client.
  */
 export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; collection?: "dp" | "da"; financing?: Financing;
-  mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean; client?: boolean }, supplier?: Bi): Bi[] {
+  mode?: Mode | ""; bill?: BlKind | ""; telex?: boolean; multimodal?: boolean; bulk?: boolean; client?: boolean; off?: boolean }, supplier?: Bi): Bi[] {
   // (said to whoever opens the file: the importer, or a broker opening it for its client, as the order line is)
   const buyer = { key: d.client ? "client" : "you" };
   const sup = supplier?.en.trim() ? supplier : catalogued("part.supplier");
@@ -158,7 +160,10 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
   if (d.incoterm) out.push(buyerCarries(d.incoterm)
     ? renderBi(msg("goodsWords.t20", { buyer }))
     : renderBi(msg("goods.deal.sellerBooks", { ...named, buyer, terms: { key: d.incoterm === "DDP" ? "ddp" : d.incoterm === "CIF" || d.incoterm === "CIP" ? "insured" : "other" } })));
-  if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
+  // (the supplier named without its e-mail: no order goes and no proforma is waited for, its papers are added for it, as
+  // the opening says (orderGoesWords); the deal is behind the file, stage.ts dealBehind)
+  if (d.off && d.payment !== "lc") { /* nothing said of the deal's order */ }
+  else if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
   // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
   else if (d.payment === "cad" && d.collection === "da") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "acceptance" }, buyer })));
   else if (d.payment === "cad") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "payment" }, buyer })));
@@ -211,8 +216,9 @@ export const openingWords = {
   },
   /** the sailing dates come with the booking, from whoever books: the importer's forwarder, the importer itself with
    * none (manual run 7, M101: "your forwarder adds them" with "None, or not yet" chosen), or the supplier's side */
-  bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi, forwarder = true, carried?: { mode?: Mode; bulk?: boolean }): Bi => {
-    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook ? "supplier" : forwarder ? "forwarder" : "you" }, named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, doc: { text: doc }, booking: termOf(carried, "booking") }));
+  bookingDates: (doc: Bi, youBook: boolean, supplier?: Bi, forwarder = true, carried?: { mode?: Mode; bulk?: boolean }, off = false): Bi => {
+    // (a supplier named without its e-mail adds nothing: whoever opened the file adds its dates, from its papers)
+    return renderBi(msg("wizard.bookingDates", { who: { key: !youBook && !off ? "supplier" : forwarder ? "forwarder" : "you" }, named: { key: supplier?.en.trim() ? "yes" : "no" }, sup: { text: supplier ?? { en: "", ar: "" } }, doc: { text: doc }, booking: termOf(carried, "booking") }));
   },
   /** what the importer needn't send: its company papers, from its account, and the broker's appointment, signed before
    * or signed now as the file opens (never "already signed" before it is: run K, 10 November) */
