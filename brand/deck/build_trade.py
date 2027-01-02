@@ -52,13 +52,13 @@ OPENING = [("Today, every shipment is worked by hand.",
             "It puts everyone around a shipment into one ecosystem: importers, exporters, forwarders, shipping agents, brokers, banks, customs "
             "and the approving agencies. You run your shipments yourself, or your broker runs them for you.")]
 OVERVIEW = [("One file per shipment.",
-             "By sea, air or land, from any origin and on any payment terms. The supplier, the forwarder, the shipping agent, "
-             "your broker and your bank work from the same file, and each sees what its part needs."),
-            ("Each party sends its own documents.",
+             "By sea, air or land, from any origin and on any payment terms. Everyone on the shipment works from the same file, "
+             "and each sees what its part needs."),
+            ("Every document in one place.",
              "The commercial invoice, the packing list, the bill of lading, the certificate of origin and every certificate the goods "
-             "need arrive from whoever issues them, signed, through Sila. Nobody forwards scans, and nobody retypes them."),
+             "need are submitted into the file once, by the party that issued them or on its behalf. Nobody forwards scans, and nobody retypes them."),
             ("Complete and correct before the goods arrive.",
-             "Anything wrong or missing goes back to whoever sent it while the goods are still on their way. No hours of review by hand, "
+             "Anything wrong or missing is flagged and put right while the goods are still on their way. No hours of review by hand, "
              "oversights caught before customs, and no goods waiting at the port for a missing paper.")]
 
 
@@ -69,7 +69,7 @@ def flow_card():
                                           f'<p style="font-size:19px;line-height:1.45;color:{PALE if dark else BODY};margin-top:4px">{line}</p></div>')
     three = lambda a, b, c: f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">{chip(a, h=68, fs=20)}{chip(b, h=68, fs=20)}{chip(c, h=68, fs=20)}</div>'
     return (f'<div class="card" style="padding:34px 36px;background:{SEA_SOFT};border-color:{mix(SEA, .2, SEA_SOFT)}">'
-            + label("Each document from whoever issues it")
+            + label("Every party&#39;s documents")
             + three("Supplier", "Forwarder or carrier", "Shipping agent")
             + f'<div style="height:14px"></div>' + three("Certificate issuers", "Bank", "Insurer")
             + down(30, 14)
@@ -92,9 +92,9 @@ TODAY = ["You chase the supplier, the forwarder and the shipping agent for docum
          "Documents arrive as scans and photos, and each party retypes what it needs from them.",
          "A wrong or missing document shows up at the port, while the containers wait.",
          "Nobody sees where a shipment stands without calling round."]
-WITH = ["Each party sends its own documents into the file. Sila asks them, and reminds whoever is late.",
-        "Each document arrives as data its sender confirmed, and every party reads the same values.",
-        "Each document is checked as it arrives, and put right by its sender while the goods travel.",
+WITH = ["Every document is submitted into one file, by its party or on its behalf, and whoever is late is reminded.",
+        "Each document arrives as confirmed data, and every party reads the same values.",
+        "Each document is checked as it arrives, and put right while the goods travel.",
         "Every shipment shows what is in, what is still owed, by whom and by when."]
 
 
@@ -120,10 +120,10 @@ SEND = [("You open the file", "The goods, the route, the terms and the parties, 
         ("The sender uploads and confirms", "It uploads its document, confirms the details and signs."),
         ("Every party has it", "The moment it is sent, checked, and seen by each party it concerns.")]
 slide(f"""
-{title("Your supplier and forwarder send their documents straight into the file")}
+{title("Every party&#39;s documents go straight into the file")}
 {shot("broker-autofill", 120, 196, 740, "A supplier&#39;s commercial invoice, before the supplier signs it")}
 {at(940, 196, 860, column(SEND))}
-{band(BOLD + "A supplier that won&#39;t use Sila?</b> Name it without its e-mail and send its documents yourself: Sila asks it nothing, and the file still holds everything the shipment needs.", 760, x=940, w=860, size=19)}
+{band(BOLD + "A supplier not on Sila?</b> Its documents are submitted for it, by you or your broker, and the file still holds everything the shipment needs.", 760, x=940, w=860, size=19)}
 """, src=SCREENS)
 
 # ================================================================================================= 5 checks
@@ -150,8 +150,8 @@ slide(f"""
 """, src=SCREENS)
 
 # ================================================================================================= 6 the weeks at sea
-BEFORE = [("send", "Each party sends its own documents", "Into one file, checked as they come in."),
-          ("undo-2", "Errors go back to their sender", "While the supplier can still fix them."),
+BEFORE = [("send", "Every document in one file", "Submitted once, checked as they come in."),
+          ("undo-2", "Errors put right at origin", "While they can still be fixed."),
           ("ban", "Goods Kuwait won&#39;t admit show first", "A ban or suspension is flagged before loading, not after the voyage.")]
 AT_SEA = [("flask-conical", "The agencies plan ahead", "With your consent, they read the documents and set any inspection or sampling, with its day."),
           ("file-search", "What they need comes from origin", "A missing certificate is asked of its issuer now, not fetched while the goods wait."),
@@ -201,7 +201,7 @@ slide(f"""
 """)
 
 # ================================================================================================= 10 any payment terms
-PAY = [("Open account and advance", "The supplier and the forwarder send the documents straight into the file, and you see each one as it arrives. "
+PAY = [("Open account and advance", "The documents go straight into the file, and you see each one as it arrives. "
         "Where there are original bills of lading, the file shows where they are until they reach you."),
        ("Documentary collections (URC 522)", "D/P and D/A. The documents travel through the remitting bank to yours; the file shows where they are at each step, "
         "and your bank releases them to you once you pay or accept the draft."),
@@ -219,9 +219,9 @@ slide(f"""
 """)
 
 # ================================================================================================= 11 signed and proven
-SEALED = [("Sent by whoever issued it", "Each party sends its own documents; a copy sent on someone else&#39;s behalf says so."),
+SEALED = [("Who submitted it, always shown", "Every document shows who submitted it; one submitted on another party&#39;s behalf says so."),
           ("Signed and sealed", "Signed by the person who sent it and sealed by its fingerprint: nobody can alter it between the parties."),
-          ("A correction is a new version", "It comes from its sender again, and every version stays on the file."),
+          ("A correction is a new version", "It is submitted again, and every version stays on the file."),
           ("Verified by anyone", "By its number or the copy received: who sent it, when, and whether it has changed since."),
           ("Only what its part needs", "Each party sees its own part of the file; customs and the agencies see it only with your consent."),
           ("Every step recorded", "Who did what on every file, and when.")]
@@ -303,7 +303,7 @@ slide(f"""
 START = [("Register your company", "Its details and its papers, uploaded as PDFs or photos."),
          ("Sila verifies it", "Your company is verified once, before its first file."),
          ("Add your team", "Each person by e-mail."),
-         ("Open your first file", "Sila asks your supplier and logistics partners for their documents.")]
+         ("Open your first file", "Sila requests every document the shipment needs.")]
 start, _ = strip(START, 206, 180, gap=44, dark_last=False, hs=23, ls=18.5)
 NEEDED = [("Commercial registration", "Ministry of Commerce and Industry"),
           ("Import licence", "Ministry of Commerce and Industry"),
