@@ -402,7 +402,7 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | Terms banner for someone who never accepted; /accept shows the terms (t1-12); the refusal reason and the internal note apart (t1-20); the invitation subject like every other (t2-20); no double full stop after "Ltd." (t1-18). | t1-12, t1-20, t2-20, t1-18 | t1-12: "A new version is in force: accept, for yourself and your company, Sila's general terms and conditions…". The /accept page had shown no terms at all. t1-20: in the Arabic half, "لم يُعتمد التوثيق" is followed by the reviewer's English text: "The commercial registration you uploaded shows 731924…". | Done |
 | EMAILS.html built from the templates (t4-22). | t4-22 | t4-22: docs/build/EMAILS.html shows bilingual subjects (KUX-06 made them monolingual). It shows no bank mail after "asks you for the letter of credit", although the bank receives amendment, waiver, … | Done |
 
-### Part 6. Verification and access: In progress
+### Part 6. Verification and access: Done (commit 641dfc5a, not yet on Test)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
@@ -424,19 +424,19 @@ The run-2 audit on Test found 167 cards; the owner answered each in the audit pa
 | Holidays re-checked against one official source, each citing its decision (t6-13). | t6-13 | t6-13: 2027-02-25 and 2027-02-26 carry the source "The Cabinet, 8 December 2026; Civil Service Commission circulars 15 and 16 of 2026" (home.ts:77-78). That meeting declared Sunday 3 and Thursday 7 January … | Done |
 | The producer rate by decision 5 (t7-05); customs sees the same first-import samples as trade (t7-01); one department's plan never becomes the file's (t7-02); the agencies on each line reconciled (t6-04); Test's measure data reloaded (t6-01). | t7-05, t7-01, t7-02, t6-04, t6-01 | t7-05: F11, supplier "United Aluminum Co., Ltd", no certificate of origin on the file: "anti-dumping duty: 7.1% of the CIF value on top of the duty, the rate for United Aluminum Co., Ltd (Customs … t7-01: F2 and F3 (pepper, stuffed dates, date molasses, orange juice; broken rice, sesame oil, cola, guava, sweets). The PAFN desk list says "Samples for the lab · Documents to come"; the file page and … | Done |
 
-### Part 8. Customs tools: To do
+### Part 8. Customs tools: Done (commit 6b72cdc7, not yet on Test)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
-| The green shield only on a document its issuer sent on Sila; the uploader stays named (t7-03). | t7-03 | t7-03: "MCI-T7-11-2027" gives "Registered documents / Insurance certificate · MCI-T7-11-2027 · T7 Al-Bayan Customs Clearance Co. W.L.L. / View" beside a green ShieldCheck. The certificate was issued by T7 … | To do |
+| The green shield only on a document its issuer sent on Sila; the uploader stays named (t7-03). | t7-03 | t7-03: "MCI-T7-11-2027" gives "Registered documents / Insurance certificate · MCI-T7-11-2027 · T7 Al-Bayan Customs Clearance Co. W.L.L. / View" beside a green ShieldCheck. The certificate was issued by T7 … | Done |
 
-### Part 9. Arabic and public text: To do
+### Part 9. Arabic and public text: Done (commit d17ac4e4, not yet on Test)
 
 | Fix | Cards | Why: what the audit saw on Test | State |
 |---|---|---|---|
-| A company is feminine in Arabic everywhere (t1-17); decision 3 (t2-14); ordinary digits, no brackets, the noun agrees with the number (t1-29); every count through the plural rule (t8-13); each exception said once (t5-15); Arabic goods name in the price sentence (t5-16); Arabic joined in the PDF record (t5-03); broker registration words split by kind (t1-28). | t1-17, t2-14, t1-29, t8-13, t5-15, t5-16, t5-03, t1-28 | t1-17: The client row reads "دُعي اليوم: بانتظار تسجيله وتفويضكم". - The confirmation reads "أرسلت صلة الدعوة إلى ⁨T1 Al-Nakheel Food Trading Co. W.L.L.⁩ بالبريد. لتصله أسرع…". - Both are masculine, where … t2-14: "أدخل مبلغًا من 1.000 د.ك …", in the singular, where every other Sila sentence addresses the company in the plural ("أدخلوا", "حاولوا"). | To do |
-| The Arabic legal pages show the address (t1-05); site claims checked against what is built: no "verified by number", no "AI", no "authorised signatory signs every document" (t1-07, t1-08, t1-32). | t1-05, t1-07, t1-08, t1-32 | t1-05: "للاستفسار عن هذه الشروط راسلونا على {email}." and "تكتب الشركة التي تعترض على رسم إلى صلة على {email}". The same holds on the privacy policy (3 places) and the eBL Rulebook (2). The English pages … t1-07: /solutions/banks/: "One PDF to verify — A document set with each document's fingerprint, verifiable by its reference." - /solutions/exporters/: "… buyers and banks can verify it". - … | To do |
-| Each PDF problem named once (t8-12); an unsupported upload refused in Sila's words (t8-11); one time rule, Kuwait time labelled (t3-11). | t8-12, t8-11, t3-11 | t8-12: "The PDF carries an embedded file, embedded files. Save it as a plain PDF (print to PDF) and upload that." t8-11: `415 {"error":"FST_ERR_CTP_INVALID_MEDIA_TYPE","message":"Unsupported Media Type"}`. | To do |
+| A company is feminine in Arabic everywhere (t1-17); decision 3 (t2-14); ordinary digits, no brackets, the noun agrees with the number (t1-29); every count through the plural rule (t8-13); each exception said once (t5-15); Arabic goods name in the price sentence (t5-16); Arabic joined in the PDF record (t5-03); broker registration words split by kind (t1-28). | t1-17, t2-14, t1-29, t8-13, t5-15, t5-16, t5-03, t1-28 | t1-17: The client row reads "دُعي اليوم: بانتظار تسجيله وتفويضكم". - The confirmation reads "أرسلت صلة الدعوة إلى ⁨T1 Al-Nakheel Food Trading Co. W.L.L.⁩ بالبريد. لتصله أسرع…". - Both are masculine, where … t2-14: "أدخل مبلغًا من 1.000 د.ك …", in the singular, where every other Sila sentence addresses the company in the plural ("أدخلوا", "حاولوا"). | Done |
+| The Arabic legal pages show the address (t1-05); site claims checked against what is built: no "verified by number", no "AI", no "authorised signatory signs every document" (t1-07, t1-08, t1-32). | t1-05, t1-07, t1-08, t1-32 | t1-05: "للاستفسار عن هذه الشروط راسلونا على {email}." and "تكتب الشركة التي تعترض على رسم إلى صلة على {email}". The same holds on the privacy policy (3 places) and the eBL Rulebook (2). The English pages … t1-07: /solutions/banks/: "One PDF to verify — A document set with each document's fingerprint, verifiable by its reference." - /solutions/exporters/: "… buyers and banks can verify it". - … | Done |
+| Each PDF problem named once (t8-12); an unsupported upload refused in Sila's words (t8-11); one time rule, Kuwait time labelled (t3-11). | t8-12, t8-11, t3-11 | t8-12: "The PDF carries an embedded file, embedded files. Save it as a plain PDF (print to PDF) and upload that." t8-11: `415 {"error":"FST_ERR_CTP_INVALID_MEDIA_TYPE","message":"Unsupported Media Type"}`. | Done |
 
 ### Part 10. Scale: Done (commit 4816dfc, not yet on Test)
 
