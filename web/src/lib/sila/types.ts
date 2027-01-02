@@ -1294,10 +1294,10 @@ export type Shipment = {
   /** opened once the goods had already left (the importer came to Sila mid-shipment): the deal was struck and, paid in
    * advance, paid, so nothing waits for the proforma or the payment (bank.ts proformaPending, advancePending) */
   shippedAtOpening?: true;
-  /** opened with the supplier named without an e-mail: whoever opened the file, the importer or the broker running it,
-   * holds its papers and adds them for it, so Sila sends the supplier nothing, no order and no request (stage.ts
-   * dealBehind). Its documents stay required as for any supplier. */
-  supplierOff?: true;
+  /** the supplier named without an e-mail: the company that named it (the importer, or the broker that opened and runs
+   * the file) holds its papers and sends them for it, so Sila sends the supplier nothing, no order and no request
+   * (stage.ts dealBehind, engine.ts supplierHand). Its documents stay required as for any supplier. */
+  supplierOff?: string;
   /** another supplier's original certificates, sent by it (types.ts Shipment.suppliers) */
   originalsSentBy?: Record<string, OriginalsSending>;
   /** a paper bill sent back for correction once its originals were out: the full set goes back from whoever holds it

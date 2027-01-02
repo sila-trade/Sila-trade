@@ -1384,7 +1384,7 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
     // (opened once the goods had left: the deal and its payment are behind it)
     ...((d.etd && kwDay(d.etd) < kwDay(now())) || arrivalCome(d.eta, now()) ? { shippedAtOpening: true as const } : {}),
     // (the supplier named without its e-mail: its papers are in the opener's hands, who adds them for it; stage.ts dealBehind)
-    ...(d.exporter && unreachable(st, d.exporter) ? { supplierOff: true as const } : {}),
+    ...(d.exporter && unreachable(st, d.exporter) ? { supplierOff: a.org } : {}),
     ...(d.financing && importer === a.org && financeable(d) ? { financing: { kind: d.financing, at: now(), by: a.person } } : {}),
     ...(d.bulk && d.mode === "sea" ? { bulk: true as const } : {}),
     ...(d.multimodal ? { multimodal: true as const } : {}),
@@ -1508,7 +1508,7 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
   // what the supplier sends (and, with no forwarder, the transport document) is now its own
   swapParty(st, s, "", id);
   s.exporter = id;
-  if (unreachable(st, id)) s.supplierOff = true;
+  if (unreachable(st, id)) s.supplierOff = a.org;
   addEvent(s, now(), renderBi(msg("history.nameSupplier.1", { id: { org: id } }), { st }), nameOf(st, a));
   askSupplier(st, s, a);
   recheck(st, s);
@@ -4181,7 +4181,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
       s.origin = { ...rest, ...(newAt !== s.origin.country ? { from: newAt } : {}) };
     }
     // (the new one named without its e-mail: asked nothing, its documents added for it; Shipment.supplierOff)
-    if (unreachable(st, c.exporter)) s.supplierOff = true; else delete s.supplierOff;
+    if (unreachable(st, c.exporter)) s.supplierOff = a.org; else delete s.supplierOff;
     s.exporter = c.exporter; ask(c.exporter); changed.push("supplier");
   }
   if (c.forwarder !== undefined && (c.forwarder ?? undefined) !== s.forwarder && (!s.forwarder || untouched(s, s.forwarder))) {

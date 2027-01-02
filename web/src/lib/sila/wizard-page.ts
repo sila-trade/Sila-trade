@@ -249,7 +249,7 @@ export function wizardModel(st: State, importer: string, f: WizardForm, supQuery
     // (in bulk, a charter party bill and a weight certificate; one multimodal bill from origin: as the file will ask them)
     ...(bulk ? { bulk: true } : {}), ...(multimodal ? { multimodal: true } : {}), origin: { country, ...(leaves && leaves !== country ? { from: leaves, ...(fromZone ? { freeZone: true as const } : {}) } : {}), ...(zoneHere ? { freeZone: true as const } : {}) }, post,
     // a new supplier and a new forwarder each stand in under their own id, so the preview names each one's documents right
-    importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x", ...(supplierOff ? { supplierOff: true as const } : {}),
+    importer: importer || "x", exporter: f.exporter === "__new" ? "__new_supplier" : f.exporter || "x", ...(supplierOff ? { supplierOff: (forClient ? by : importer) || "x" } : {}),
     forwarder: fwdPick === "__new" ? "__new_forwarder" : fwdPick || undefined, broker: (forClient ? by : broker) || undefined,
     ...(forClient && clientOffSila(st, importer) ? { clientOff: true as const } : {}),
     // (the file's agent as the opening names it, so the preview asks the delivery order of whom the file will)

@@ -60,7 +60,7 @@ describe("a supplier named without its e-mail", () => {
       const sup = offSupplier();
       const id = open({ exporter: sup, payment: k, ...(k === "cad" ? { collection: "dp" } : {}), etd: "2026-10-10", eta: "2026-10-30" });
       const s = file(id);
-      expect(s.supplierOff, k).toBe(true);
+      expect(s.supplierOff, k).toBe(imp.org);
       expect(asked(id, sup), k).toEqual([]);
       expect(st.mails.filter((m) => m.to === sup), k).toEqual([]);
       expect(proformaPending(s) || advancePending(s), k).toBe(false);

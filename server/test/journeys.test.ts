@@ -12,7 +12,7 @@ import { EBL_RULEBOOK_VERSION } from "@core/parties";
 import { entryKind } from "@core/catalog";
 import { extrasFor } from "@core/library";
 import { kindOf } from "@core/entry-rules";
-import { UNNAMED_BROKER, askedOnly, importerHand, importerSeat, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
+import { UNNAMED_BROKER, askedOnly, importerHand, importerSeat, rowSender, collectingOf, importersAsk, meant, plainError, containerDigit, docOf, fileParties, goodToAdd, handable, hasArrived, isActionable, isDeclared, isOpen, isReleased, partiesOf, preparable, shippedOn as boardedOn } from "@core/engine";
 import { declStage } from "@core/declared";
 import { lineOf, setTariff, tariffNamed, type TariffData } from "@core/tariff";
 import { agenciesAct, resetEnv, setEnv, withEnv } from "@core/env";
@@ -139,6 +139,8 @@ const SELLER_ACCT = "6222 0212 3456 7890", OTHER_ACCT = "AE07 0331 2345 6789 012
 const TERMS = ["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"];
 const SEA_ONLY = ["FAS", "FOB", "CFR", "CIF"], BUYER_BOOKS = ["EXW", "FCA", "FAS", "FOB"];
 const TIMINGS: Pace[] = ["as-told", "bank-late", "takes-late", "pays-late"];
+/** the paces a file whose supplier was named without its e-mail takes: none asks anything of the supplier on Sila */
+const UNASKED_PACES: Pace[] = [...TIMINGS, "opened-arrived", "opened-shipped", "customs-asks", "broker-at-arrival"];
 const TURNS: Pace[] = ["returns-invoice", "broker-declines", "customs-asks", "waived", "not-waived", "unpaid-again", "dishonoured", "bank-declines", "amended",
   "supplier-declines", "forwarder-declines", "cancelled", "arrival-moves", "credit-cancelled", "credit-kept"];
 // the bill's own forms, where no bank holds title (open account, paid in advance): a paper bill released by telex at
@@ -233,7 +235,9 @@ type CreditTerms = "plain" | "terms" | "eucp";
  * and the collection's own terms, the agent at arrival (on Sila,
  * from its link, or another the importer asks), and the line a supplier names (on Sila, or by its e-mail).
  */
-type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; release: "auto" | "hand"; share: boolean; dates: boolean;
+/** the supplier: on Sila, new to it by its e-mail, or named without its e-mail (Shipment.supplierOff: nothing goes to
+ * it, the opener adds its documents; not under a credit, where it signs its proforma on Sila) */
+type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new" | "unasked"; release: "auto" | "hand"; share: boolean; dates: boolean;
   /** the bodies on Sila: the seeded desks, or every body (each only viewing: docs/build/MVP-PLAN.md §1) */
   agencies: "seed" | "all";
   bank: "account" | "link"; sellerBank: boolean; credit: CreditTerms; collect: "plain" | "terms"; agent: "sila" | "link" | "asked"; line: "sila" | "email";
@@ -245,7 +249,7 @@ type Setup = { books: Books; broker: BrokerWay; supplier: "account" | "new"; rel
 const SETUP: Setup = { books: "self", broker: "api", supplier: "account", release: "auto", share: true, dates: true, agencies: "seed",
   bank: "account", sellerBank: false, credit: "plain", collect: "plain", agent: "sila", line: "sila", optional: "none", details: false };
 const DIMS = { pay: Object.keys(PAYS), term: TERMS, carriage: Object.keys(CARRIAGE), post: Object.keys(POSTS), goods: Object.keys(GOODS), seller: Object.keys(SELLERS),
-  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names", "opens", "alone"], supplier: ["account", "new"], release: ["auto", "hand"],
+  books: ["forwarder", "line", "self", "later"], broker: ["api", "signed", "invited", "later", "in-file", "known-in-file", "waits", "forwarder-names", "line-names", "supplier-names", "opens", "alone"], supplier: ["account", "new", "unasked"], release: ["auto", "hand"],
   share: ["yes", "no"], dates: ["known", "later"], agencies: ["seed", "all"], bank: ["account", "link"], sellerBank: ["none", "named"], credit: ["plain", "terms", "eucp"],
   collect: ["plain", "terms"], agent: ["sila", "link", "asked"], line: ["sila", "email"], optional: ["none", "opening", "later"], details: ["plain", "full"],
   pace: [...TIMINGS, ...TURNS, ...FORMS_OF_BILL] };
@@ -357,6 +361,10 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // (one multimodal bill: by road from China, by sea to a GCC port first; into the port on a paper bill, or the airport)
   [["pace", "carriage", "seller"], (c) => c.pace !== "multimodal" || (c.carriage === "land" && c.seller === "ningbo") || c.carriage === "sea-paper" || c.carriage === "air"],
   [["seller", "supplier"], (c) => c.seller !== "basra" || c.supplier === "new"],
+  // (a supplier named without its e-mail: never under a credit, and only on the turns that ask nothing of it on Sila,
+  // its documents the opener's to add)
+  [["pay", "supplier"], (c) => c.supplier !== "unasked" || c.pay !== "lc"],
+  [["pace", "supplier"], (c) => c.supplier !== "unasked" || UNASKED_PACES.includes(c.pace as Pace)],
   // the line is named by the supplier that books, by sea; a forwarder booked with is named later only by the importer
   // that books; an eBL is issued in Sila by a line or a forwarder, never by the party itself
   [["books", "term", "carriage"], (c) => c.books !== "line" || (!BUYER_BOOKS.includes(c.term) && c.carriage.startsWith("sea"))],
@@ -2220,13 +2228,28 @@ function leftovers(what: string) {
  */
 function askedAtOnce() {
   const s = file();
-  if ((pace !== "opened-arrived" && pace !== "opened-shipped") || !s.exporter) return;
+  // (a supplier named without its e-mail is asked nothing: its papers are in the opener's hands, unasked())
+  if ((pace !== "opened-arrived" && pace !== "opened-shipped") || !s.exporter || s.supplierOff) return;
   const inv = s.checklist.find((i) => i.type === "INV" && i.owner === s.exporter && isOpen(i));
   const asked = st.requests.filter((r) => r.shipment === id && r.to === s.exporter).flatMap((r) => r.keys);
   if (inv && !asked.includes(inv.key)) problems.push("opened after the goods shipped, the supplier isn't asked for its invoice at once");
   // (by the document asked, not its name: goods of no commercial value travel on an invoice named a proforma)
   const p = planOf(s.exporter), key = p?.primary && "key" in p.primary ? p.primary.key : undefined;
   if (s.checklist.find((i) => i.key === key)?.type === "PROFORMA") problems.push(`opened after the goods shipped, the supplier is told "${p!.title}" first`);
+}
+/**
+ * Named without its e-mail, the supplier is asked for nothing and written to never: each of its rows is the opener's to
+ * send, on the opener's own list, and nothing waits on its deal (its proforma, an advance).
+ */
+function unasked() {
+  const s = file();
+  if (!s.exporter) return;
+  if (!s.supplierOff) { problems.push("the supplier was named without its e-mail, but the file asks it on Sila"); return; }
+  if (st.requests.some((r) => r.shipment === id && r.to === s.exporter)) problems.push("the supplier was named without its e-mail, but it is sent a link");
+  // (the company that named it holds its papers: the broker that opened the file, or the importer)
+  const by = st.people[s.createdBy ?? ""]?.org ?? s.createdBy ?? importerHand(s);
+  if (s.supplierOff !== by) problems.push(`the supplier was named without its e-mail by ${nm(by)}, but its papers are held by ${nm(s.supplierOff)}`);
+  for (const i of s.checklist.filter((x) => x.owner === s.exporter && isOpen(x) && !x.doc)) if (rowSender(s, i) !== by) problems.push(`the supplier was named without its e-mail, but its ${i.type} isn't ${owns(nm(by))} to send`);
 }
 /**
  * The supplier on Sila hands its document request to its forwarder at origin, which sends its documents for it; or only
@@ -3921,6 +3944,8 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   const o: Partial<NewShipment> = { currency: "USD", share: setup.share, ...(setup.optional === "opening" ? { asked: st.rules.filter((r) => r.optional).map((r) => r.id), insured: true } : {}), ...(setup.release === "auto" ? { autoRelease: true } : {}), ...(setup.dates ? { etd: iso(ETD), eta: iso(ETA) } : {}), ...opening };
   // a supplier new to Sila is named by its e-mail (a maker in Iraq always is)
   if (o.exporter && (setup.supplier === "new" || o.exporter === "basra")) o.exporter = newSupplier(o.from ?? o.country!);
+  // (or named without its e-mail, its documents in the opener's hands: the goods often already on their way)
+  else if (o.exporter && setup.supplier === "unasked") o.exporter = COMMANDS.inviteOrg(st, actor("gulf"), "Harbin Lamps Co.", st.orgs[o.exporter]?.country ?? "CN", "");
   // the importer's forwarder named at opening, under E and F terms, only where it booked with one already
   if (!sellerCarries(o.incoterm) && setup.books === "forwarder") o.forwarder = "wafra"; else delete o.forwarder;
   let by = "gulf";
@@ -3960,6 +3985,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   if (p === "suppliers-named" && file().suppliers?.length) turned = true;
   if (p === "multimodal" && file().multimodal) turned = true;
   if (p === "opened-arrived" || p === "opened-shipped") { askedAtOnce(); turned = !!file().shippedAtOpening; }
+  if (setup.supplier === "unasked") unasked();
   handsOver();
   if (setup.broker === "signed") COMMANDS.appointBroker(st, actor("gulf"), "mirqab", setup.share, id);
   log.push(`# ${name}`, `checklist: ${file().checklist.map((i) => `${i.type}(${nm(i.owner)})`).join(", ")}`);
@@ -4306,6 +4332,11 @@ on("paths")("the paths that go wrong", () => {
     client = k;
     const { label: _l, ...d } = FORMS.paper;
     walk("open-paper-invited-client", { ...PAYS.open, ...d }, "as-told", { ...SETUP, broker: "client", books: PICKED.paper.books as Books });
+  });
+
+  it("the broker opens its client's file for goods already on their way, the supplier named without its e-mail, and adds the supplier's documents itself", () => {
+    const { label: _l, ...d } = FORMS.paper;
+    walk("open-paper-broker-unasked-shipped", { ...PAYS.open, ...d }, "opened-shipped", { ...SETUP, broker: "opens", supplier: "unasked", books: PICKED.paper.books as Books });
   });
 
   it("a file whose bank acts on its credit isn't cancelled from under it", () => {
