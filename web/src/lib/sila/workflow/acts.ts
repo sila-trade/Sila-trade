@@ -544,7 +544,9 @@ export type ActNow = { act: Act; org?: string; doer?: string; row?: string; stat
 /** `before`: what must happen before an event by the trade's order, from the orders that hold on the file read once for
  * all its acts (a file's choices, its Incoterms rule among them, parsed again at every step of the waiting tree made a
  * broker's desk of 625 files take ten seconds: audit run 2 t8-01) */
-export type Acts = ActNow[] & { events?: Set<string>; before?: (events: string[]) => string[] };
+export type Acts = ActNow[] & { events?: Set<string>; before: (events: string[]) => string[] };
+/** A file's acts before it was opened: none, nothing happened, nothing waits. */
+export const noActs = (): Acts => Object.assign([] as ActNow[], { before: () => [] });
 
 /**
  * The acts of the file's checklist: each row is its sender's act, asked for by whoever asked for the row
@@ -635,14 +637,10 @@ export const TIMES: Record<string, StepKey> = { loaded: "shipping", arrived: "ar
 /** Whether an event (or one of "a|b") has happened. */
 const has = (ev: Set<string>, e: string) => e.split("|").some((x) => ev.has(x));
 
-/** What must happen before an event, by the trade's order for this file (ORDERS that hold for its choices). */
-export function before(s: Shipment, events: string[]): string[] {
-  return beforeIn(ORDERS.filter((o) => holds(o, choicesOf(s))), events);
-}
-/** The same, from the orders that hold on the file, read once for all its acts (audit SC-03). */
-const beforeIn = (held: typeof ORDERS, events: string[]): string[] =>
-  [...new Set(held.filter((o) => events.some((e) => e.split("|").includes(o.does) || o.does.split("|").some((d) => e === d))).flatMap((o) => o.after))];
-/** The same as beforeIn, the orders indexed once by the events they're for (each act of a file asks it: audit SC-03). */
+/**
+ * What must happen before an event, by the trade's order for this file (ORDERS that hold for its choices): the orders
+ * indexed once by the events they're for (each act of a file asks it: audit SC-03).
+ */
 function beforeOf(held: typeof ORDERS): (events: string[]) => string[] {
   const whole = new Map<string, number[]>(), part = new Map<string, number[]>();
   const add = (m: Map<string, number[]>, k: string, i: number) => { const l = m.get(k); if (l) l.push(i); else m.set(k, [i]); };
@@ -661,8 +659,6 @@ const beforeOn = (s: Shipment): ((events: string[]) => string[]) => {
   let f: ((events: string[]) => string[]) | undefined;
   return (events) => (f ??= beforeOf(ORDERS.filter((o) => holds(o, choicesOf(s)))))(events);
 };
-/** What must happen before these events on the file the acts are of: by the orders kept with them, else read now. */
-const beforeBy = (s: Shipment, acts: Acts, events: string[]) => (acts.before ? acts.before(events) : before(s, events));
 /** Each file's requests, the state's list read once while one view is made (audit SC-03). */
 let byFile: WeakMap<object, Map<string, State["requests"]>> | undefined;
 function requestsOf(all: Pick<State, "requests">, file: string): State["requests"] {
@@ -857,7 +853,7 @@ export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<strin
   const happened = (x: string) => !!acts.events && has(acts.events, x);
   // (an act waiting only for a time, everything before that time done: the act itself, due once the time comes; who
   // waits on it waits for its doer, as for the bill of lading the carrier issues once the goods are loaded)
-  if (a.on.length && a.on.every((e) => !!TIMES[e] && beforeBy(s, acts, [e]).every(happened))) return a;
+  if (a.on.length && a.on.every((e) => !!TIMES[e] && acts.before([e]).every(happened))) return a;
   const found: (ActNow | { time: string })[] = [];
   // (a document the act itself waits on, not the trade's order behind it (held), that this view holds no row for: the act
   // itself, waiting on it)
@@ -868,14 +864,14 @@ export function waitsOn(s: Shipment, acts: Acts, a: ActNow, seen = new Set<strin
     seen.add(e);
     // (a time the trade's order holds back, as the goods loaded only once the deal stands: what it waits on first)
     if (TIMES[e]) {
-      const held = beforeBy(s, acts, [e]).filter((x) => !seen.has(x) && !happened(x));
+      const held = acts.before([e]).filter((x) => !seen.has(x) && !happened(x));
       const r = held.length ? waitsOn(s, acts, { ...a, state: "waiting", on: held }, seen, true) : undefined;
       found.push(r ?? { time: e });
       continue;
     }
     for (const p of producers(s, acts, e)) { const r = waitsOn(s, acts, p, seen); if (r) found.push(r); }
     // (an event no act produces: Sila's own, as asking for the documents; what it waits for, in turn)
-    const deeper = beforeBy(s, acts, [e]).filter((x) => !seen.has(x) && !happened(x));
+    const deeper = acts.before([e]).filter((x) => !seen.has(x) && !happened(x));
     if (deeper.length) { const r = waitsOn(s, acts, { ...a, state: "waiting", on: deeper }, seen, true); if (r) found.push(r); }
   }
   return found.sort((x, y) => rank(s, acts, x) - rank(s, acts, y))[0] ?? (unseen && a.org ? { ...a, unseen } : undefined);

@@ -51,7 +51,7 @@ import { banHolding, flagsFor } from "./open";
 import { flagTitle } from "./flag-words";
 import { amendmentAsked, brokerAskOpen, brokerRequest, sentBack, stillToCome } from "./rows";
 import { wentAheadAudience, wentAheadSaid } from "./went-ahead";
-import { type Acts, actsNow, fromRow } from "./workflow/acts";
+import { type Acts, actsNow, fromRow, noActs } from "./workflow/acts";
 import { deskWork } from "./conformity";
 import { brokerAwaited, clearanceNaming, clearanceOf, filesWaitingFor, isCancelled, orderAwaited } from "./stage";
 import { bankReleaseOf, bankSettledAt, holdingBank, presentedOn, promiseBy } from "./money";
@@ -10517,7 +10517,7 @@ export const COMMANDS = Object.fromEntries(Object.entries(RAW).map(([name, fn]) 
   const said: { file: string; to: string; acts: string[] }[] = [];
   { const s = told && st.shipments.find((x) => x.id === told.id); if (s && pre) said.push(...tellActs(st, s, pre, a?.org).map((x) => ({ ...x, file: s.id }))); }
   // (a file the command opened: its acts told from nothing before, as they open)
-  if (!outerKnown) for (const s of st.shipments.filter((x) => !shipIds.has(x.id))) said.push(...tellActs(st, s, [] as Acts, a?.org).map((x) => ({ ...x, file: s.id })));
+  if (!outerKnown) for (const s of st.shipments.filter((x) => !shipIds.has(x.id))) said.push(...tellActs(st, s, noActs(), a?.org).map((x) => ({ ...x, file: s.id })));
   // (what the command said of those acts to a company the table told nothing of that file: a corrected transfer
   // confirmation, its act open already; one the table told hears its one notice, as the table words it)
   for (const h of mineHeld ?? []) if (!said.some((x) => x.file === h.file && x.to === h.org)) h.send();

@@ -82,7 +82,7 @@ for the file's particulars.
 |---|---|---|
 | Credit request withdrawn · {file} | سُحب طلب الاعتماد · {file} | bank |
 
-## To the broker (233)
+## To the broker (234)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -118,6 +118,7 @@ for the file's particulars.
 | {name} passed on to you the certificate of analysis {name} sent · {file} | أحال المستورد {name} إليكم شهادة التحليل التي أرسلها المورد {name} · {file} | released |
 | {name} passed on to you the certificate of origin {name} sent · {file} | أحال المستورد {name} إليكم شهادة المنشأ التي أرسلها المورد {name} · {file} | released |
 | {name} passed on to you the commercial invoice {name} sent · {file} | أحال المستورد {name} إليكم الفاتورة التجارية التي أرسلها المورد {name} · {file} | released |
+| {name} passed on to you the customs declaration at the first point of entry {name} sent · {file} | أحال المستورد {name} إليكم البيان الجمركي في منفذ الدخول الأول الذي أرسله وكيل الشحن {name} · {file} | released |
 | {name} passed on to you the freight invoice {name} sent · {file} | أحال المستورد {name} إليكم فاتورة الشحن التي أرسلها وكيل الشحن {name} · {file} | released |
 | {name} passed on to you the GCC certificate of origin {name} sent · {file} | أحال المستورد {name} إليكم شهادة المنشأ الخليجية التي أرسلها المورد {name} · {file} | released |
 | {name} passed on to you the Gulf type-examination certificate (G-mark) {name} sent · {file} | أحال المستورد {name} إليكم شهادة فحص النوع الخليجية (علامة G) التي أرسلها المورد {name} · {file} | released |
@@ -835,7 +836,7 @@ for the file's particulars.
 | Sea waybill: an amended copy is asked · {file} | مستند الشحن البحري: مطلوب نسخة معدّلة · {file} | correction |
 | The goods changed: revise the draft eBL · {file} | تغيّرت البضاعة: عدّلوا مسودة سند الشحن الإلكتروني · {file} | bill_of_lading |
 
-## To the supplier (167)
+## To the supplier (168)
 
 | English | Arabic | E-mail |
 |---|---|---|
@@ -888,6 +889,7 @@ for the file's particulars.
 | {name} needs your proforma invoice (no commercial value) · {file} | يطلب المستورد {name} فاتورة مبدئية (بدون قيمة تجارية) · {file} | documents_asked |
 | {name} paid against your proforma invoice | دفع المستورد {name} بموجب فاتورتكم المبدئية | notice only |
 | {name} paid against your proforma invoice · {file} | دفع المستورد {name} بموجب فاتورتكم المبدئية · {file} | paid |
+| {name} passed on to you the import permit ({name}) {name} sent · {file} | أحال المخلّص {name} إليكم إذن استيراد (الهيئة العامة للزراعة) الذي أرسله المستورد {name} · {file} | released |
 | {name} passed on to you the import permit (PAAF) {name} sent · {file} | أحال المخلّص {name} إليكم إذن استيراد (الهيئة العامة للزراعة) الذي أرسله المستورد {name} · {file} | released |
 | {name} received the originals · {file} | تسلّم {name} الأصول · {file} | update |
 | {name} received the originals it advised of · {file} | تسلّم {name} الأصول التي أبلغ عنها · {file} | update |

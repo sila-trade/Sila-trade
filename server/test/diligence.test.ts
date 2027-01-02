@@ -465,6 +465,8 @@ describe("a company that can't be what it says", () => {
     const sys = { kind: "system" as const, actor: { org, person: `p-${org.slice(4)}` } };
     for (const [type, number, issuer] of [["CR", cr, "Ministry of Commerce and Industry"], ["IL", `IL-${cr}`, "Ministry of Commerce and Industry"], ["SIG", `SIG-${cr.slice(-5)}`, "Kuwait Chamber of Commerce and Industry"]])
       await execute(pool, sys, "addPaper", [type, await textPdf(`${org}-${type}`, [issuer, name, `No. ${number}`, "Valid until 2027-06-30"]), { number, issuingBody: issuer, validUntil: "2027-06-30T00:00:00.000Z" }], `gp-${org}-${type}`);
+    // (and its statement of legal address, under its own stamp, with no number: Customs Instruction 28/2020, audit run 2 t1-10)
+    await execute(pool, sys, "addPaper", ["ADDRESS", await textPdf(`${org}-ADDRESS`, [name, "Statement of legal address", "Block 3, Street 12, Shuwaikh Industrial"]), {}], `gp-${org}-ADDRESS`);
   };
   /** Sila's reviewer checks each of the application's papers with its issuer */
   const checkEach = async (org: string) => {
@@ -505,15 +507,18 @@ describe("a company that can't be what it says", () => {
     // not complete yet: nothing for the reviewer
     expect((await verification(org)).ready).toBeUndefined();
     await paper("SIG", "SIG-77120", "Kuwait Chamber of Commerce and Industry");
+    // (and its statement of legal address, under its own stamp, with no number: Customs Instruction 28/2020, audit run 2 t1-10)
+    expect((await verification(org)).ready).toBeUndefined();
+    await execute(pool, sys, "addPaper", ["ADDRESS", await textPdf("rawabi-ADDRESS", ["Al-Rawabi General Trading", "Statement of legal address"]), {}], "t-rawabi-ADDRESS");
     expect((await verification(org)).ready).toBeTruthy();
     await screenDue(pool, quiet, heard);
     await diligenceDue(pool, ctx, quiet, heard, 50);
     const st = await admin.state(), v = st.verifications.find((x) => x.org === org && !x.person)!;
-    // the checks are in, nothing found; its three papers agree with the registration and their files, which the reviewer
+    // the checks are in, nothing found; its four papers agree with the registration and their files, which the reviewer
     // still checks by hand with their issuers, as its customs code with customs (KON-04), and decides
     expect(v).toMatchObject({ state: "pending_review", checked: expect.any(String) });
-    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0, manual: 4 });
-    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: 4 to check by hand."]);
+    expect(reviewSummary(reviewOf(st, v))).toMatchObject({ high: 0, medium: 0, waiting: 0, manual: 5 });
+    expect(st.notices.filter((n) => n.ws === "admin" && n.title.en === "Ready to review: Al-Rawabi General Trading").map((n) => n.body.en)).toEqual(["Sila's checks are in: 5 to check by hand."]);
     expect(st.orgs[org].verified).toBe("pending");
     // each checked with its issuer by the reviewer, on the record: then verified
     expect((await admin.cmd("decideVerification", [v.id, true, ""])).json().refused).toBe("not_checked");

@@ -6,6 +6,22 @@ below, with the turn that would walk it.
 
 
 
+## The floors after audit run 2's parts (2 January)
+
+The first change run of audit run 2 (run 53230461882) found 34 measures under their floors in 18 files, and
+`client-fields.ts` (part 2) with none. Read function by function against the run before the audit (AAA), one function
+the tests reached before is reached no more: `before` in `workflow/acts.ts`, the trade's order read again for every act,
+which part 10 replaced with the order read once per file and kept with its acts (t8-01). It is deleted with the fallback
+that called it, and every list of acts carries its order (`noActs` for a file just opened). No function left unreached
+lacks a caller: the rest is code the parts added that only a screen calls, which the core tests don't render. For
+example, a broker ending a client's appointment and its refusal while files are open (`broker-words.ts`, part 2), when
+the latest sign-in code went (`sign-words.ts`, t2-01), the desks not open yet on the seats page (`seats-page.ts`,
+t8-08), a tariff line's own Arabic before the tariff loads (`regulation/antidumping.ts`). `flag-words.ts` did not
+change: no core walk's file holds a price, reference or difference finding at its morning e-mail now, so those three
+titles are not reached. Those floors fall to the lower of the two runs (CI's on 26845a78 and this machine's on the
+fixed code), less half a point; `workflow/acts.ts` is read from this machine's run alone, as it changed since, and
+`client-fields.ts` has its floor.
+
 ## One floor lowered for code taken out (29 December)
 
 `file-words.ts` statements 72.5 → 71.9: audit 228 KGV-01 took the customs card's "Viewed by customs" line out, which

@@ -355,7 +355,8 @@ const ACT_BODY: Record<string, (st: St, s: Shipment, now: number) => Msg | Msg[]
     // may still pay, or accept, while it holds them (URC 522 Art. 26(c)(iii); audit t4-03)
     const presented = [...acts].reverse().find((k) => k.kind === "presented") ?? last, held = last.kind === "unpaid";
     const again = { key: last.kind === "presented" && acts.slice(0, -1).some((k) => k.kind === "unpaid") ? "yes" : "no" };
-    const still = held ? [msg("bank.presentationAnswerWords.still", { bank: { org: x.to ?? "" }, accept: { key: s.collection === "da" ? "yes" : "no" } })] : [];
+    // (under the step's heading, which names the bank: "the bank", as the body's own line says it)
+    const still = held ? [msg("bank.presentationAnswerWords.still", { bank: { org: "", or: msg("part.bank") }, accept: { key: s.collection === "da" ? "yes" : "no" } })] : [];
     // (financed by its bank, the importer pays nothing now: it agrees the bank's Murabaha sale, or signs its trust receipt;
     // AAOIFI Shari'ah Standard No. 8, the bank's facility)
     const fin = financedBy(s);

@@ -9,7 +9,7 @@ This is the state of the work tonight: what is on Test, what is finished but not
 | Production | Unchanged. Nothing goes to Production without the owner's word, each time. |
 | Test | Release AAA (commit a4419418, release run 53068476323): all the audit 228 fixes marked "Fixed" in the second half. |
 | Committed, not yet on Test | 27 commits after AAA on branch `wip/fix-r3-2026-12-24`: audit run 2 parts 1 to 10, the fix from the Russian platform, and 16 other fixes (listed in the second half under "Other fixes since the audit", marked "With the run 2 batch"). |
-| Being done now | Part 11: every part is committed (27 commits, the last d17ac4e4); next one push, the change run, the release run, Test. |
+| Being done now | Part 11: the first change run found four things (below); their fixes are made and being proved, then one push, the change run again, the release run, Test. |
 | Then | Part 11: every check, one push, the change run, the release run, the deploy to Test, RELEASES.md. |
 
 Why nothing of run 2 is on Test yet: the owner asked for the work to be finished and proven as one batch before it is pushed, so each push is a whole, tested change and the runs are paid once.
@@ -90,6 +90,15 @@ The whole core lane, run next, found four rules the parts had left half done, ea
 4. The Kuwait-time label (part 9) joined the time with an ordinary space, so "12:30" and "(Kuwait time)" could break across lines: a no-break space now, as every date is.
 
 And tests written before the owner's decisions, brought to them: under decision 7 a credit's documents are no longer pre-checked against the credit (the land credit and pack 22 now go as the bank examines them; the late insurance is flagged for the buyer, who sends it back), the supplier's documents the importer passes on are named as the supplier's (t4-18), a verified company's Arabic name comes from its registration (t1-03), and the zone names' test went with the zone choice. One timing test (volume) failed only while the machine ran two suites at once and passes alone; it asserts on speed, which the owner's rule forbids, and is flagged to the owner rather than changed here.
+
+## The first change run (2 January, run 53230461882 on 26845a78): what it found
+
+The push of the 28 commits started the change run. Its quick checks, types, lint and build passed; the walks, two database tests and the coverage floor failed. Each failure was traced to its rule:
+
+1. The full walks check every screen, which the quick lane on this machine does not. They found three things: (a) two e-mails new in part 5 (a party passing on a document another sent: the first-entry declaration to a broker, an import permit to a supplier) were not in the record of every message Sila sends (`server/test/spec/messages.json`, 653 rows now); (b) the Arabic screen showed a street name in Latin letters ("Shuwaikh"), from the off-Sila client address the walks gained in part 2: the rule that finds a Latin run on an Arabic screen stopped at a figure, so "Block 2, Street 21, Shuwaikh" read as three runs and the last was not recognised as the address as written; a run now takes figures inside it (`workflow/text-props.ts`); (c) the step where the importer holds the documents named the bank in its heading and again in its body: the body line now says "the bank" (`workflow/act-words.ts`).
+2. Two due-diligence tests were written before the statement of legal address (part 6) and expected a Kuwaiti importer ready without it: brought to the rule. They showed a gap: the reviewer's card had no row for a paper the company issues itself. It has one now: "the company's own statement, under its stamp; compare the address on it with the one it registered", and, once done, who compared it and when (`review.ts`); and the printed-number check no longer runs on a paper with no number (`diligence.ts`).
+3. One command replay (deciding a company's verification) failed on CI and passed here: the test that recorded the state first differs between machines. Replayed from every test that records it, one state failed: an approval the demo's own screening allows (the demo screens every company each morning) while the server, holding no screening for a company loaded from a test, asks the reviewer's reason. The recorder now never records an approval only the demo's screening allows (`server/test/record-setup.ts`).
+4. The coverage floor: 34 measures under it and one new file without a floor. Compared file by file with the run before the audit (AAA), the parts added code no core test reaches yet (a broker ending a client's appointment, the self-issued row, new filing and regulation branches) and removed some that was reached. Each file is being closed at its formulas, as on 16 and 20 December (`docs/build/COVERAGE.md`).
 
 ## Then: part 11, prove and ship
 

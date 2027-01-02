@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import type { Diligenced, VatRead } from "@core/actions";
 import { DD_KINDS, domainOf, FREE_MAIL } from "@core/diligence";
 import type { DdCheck, DdItem, Doc, DocType, Org } from "@core/types";
-import { DOC } from "@core/catalog";
+import { DOC, NUMBERED } from "@core/catalog";
 import type { Config } from "../config";
 import { execute, systemCaller } from "../core/execute";
 import type { Change } from "../http/bus";
@@ -258,7 +258,8 @@ async function papersCheck(pool: Pool, p: Party): Promise<Omit<DdCheck, "review"
     const items: DdItem[] = [], read = new Set<string>(), scans = new Set<string>(), short = new Set<string>();
     for (const r of rows) {
       const d = r.data, name = DOC[r.type]?.name.en ?? r.type, label = `${name}${d.number ? ` ${d.number}` : ""}`;
-      const n = await numberPrinted(pool, r.blob, d.number);
+      // (a paper with no number, the company's own statement of its address, has none to look for: catalog.ts NUMBERED)
+      const n = NUMBERED(r.type) ? await numberPrinted(pool, r.blob, d.number) : undefined;
       if (n === "scan") scans.add(r.id); else if (n === "short") short.add(r.id); else if (n) read.add(r.id);
       if (r.made === "sila") items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "made", doc: r.id });
       if (r.copied) items.push({ label, paper: r.type, ...(d.number ? { number: d.number } : {}), finding: "copied", doc: r.id });

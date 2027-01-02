@@ -4,7 +4,7 @@ import { PERIODS } from "./periods";
 import { paperNumber } from "./paper-number";
 import { isHome } from "./home";
 import type { Bi } from "../i18n";
-import { DOC, papersAsked, papersFor } from "./catalog";
+import { DOC, papersAsked, papersFor, SELF_ISSUED } from "./catalog";
 import { paperIssuer } from "./parties";
 import { answerOf, checked as ddChecked, DD_NAME, ddSaid, domainOf, givenProblems, publicMailbox, notOwnPaper, paperNote, riskOf } from "./diligence";
 import { lookalikeWords } from "./review-words";
@@ -131,6 +131,14 @@ function registrationLines(st: State, o: Org, today: string, v?: Verification): 
     // found that not relevant)
     const file = papers && answerOf(papers)?.relevant !== false ? papers.items?.find((i) => i.paper === type && notOwnPaper(i.finding)) : undefined;
     if (file?.finding) return found_(issue(key, name, "high", paperNote(file.finding, file.detail), p.doc));
+    // a paper the company issues itself carries no number to read and no issuer to check it with: the reviewer compares
+    // the address it states with the one the company registered, on the record (catalog.ts SELF_ISSUED)
+    if (SELF_ISSUED(type)) {
+      const street = o.address?.street ?? "";
+      return found_(done
+        ? pass(key, name, fragment(msg("review.selfIssued.done", { by: { person: done.by, or: msg("part.silaReviewer") }, at: { date: done.at } }), { st }), p.doc)
+        : manual(key, name, fragment(msg("review.selfIssued", { registered: { key: street ? "yes" : "no" }, address: { text: { en: street, ar: street } } })), p.doc));
+    }
     if (registered && paperNumberDiffers(o, type, p.number))
       return found_(issue(key, name, "high", renderBi(msg("review.registrationLines.4", { number: { code: `${p.number}` }, registered: { code: `${registered}` } })), p.doc));
     if (p.validUntil && kwDay(p.validUntil) < kwDay(today))

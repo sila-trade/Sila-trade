@@ -72,7 +72,7 @@ import { changedToItself, dayRepeated, dayTwice, eblCalledBill, latinOnArabic, l
 import { flagsFor, flagsOnFile } from "@core/open";
 import { signableSheetFault } from "@core/workflow/sheet-props";
 import { mailKind } from "@core/mail";
-import { ACTS as ACT_TABLE, actsNow, leadAct, stepOfAct, stepsNow, type ActNow } from "@core/workflow/acts";
+import { ACTS as ACT_TABLE, actsNow, leadAct, stepOfAct, stepsNow, type ActNow, type Acts } from "@core/workflow/acts";
 import { cancelOutcome, creditCancelOf } from "@core/money";
 import { ACT_RULES, sendRule } from "@core/workflow/act-rules";
 import { actNotices, leadWords } from "@core/workflow/act-words";
@@ -1525,7 +1525,7 @@ function openFlags(where: string) {
  * accepted the order, its own step list showing Order acceptance under way). The lead and the step list are drawn apart
  * (plan.ts, process.ts stepsOf); this holds them to one another for every party at every step of every walk.
  */
-let lastActs: { config: string; acts: ActNow[] } | undefined;
+let lastActs: { config: string; acts: Acts } | undefined;
 /** The acts open in the engine that their doer's rule doesn't let it take, or that have no rule. */
 /** Every rule asked of a document set (SET_RULES), on every set of the file a newer presentation replaced, for every party. */
 function replacedSetActs(): string[] {

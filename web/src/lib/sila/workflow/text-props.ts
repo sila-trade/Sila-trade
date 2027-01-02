@@ -435,7 +435,9 @@ export function strangersNamed(st: Pick<State, "orgs" | "docs">, s: Shipment, te
 export function latinOnArabic(text: string, named: Bi[]): string[] {
   if (!/[\u0600-\u06FF]/.test(text)) return [];
   // (each run of Latin words standing alone among the Arabic, less a trade code before it, "CIF"; a name inside a longer
-  // run is part of another name printed in Latin, "Basra Date Packing Co", "Bank of Ningbo", "Al Rawdah Foods, Kuwait")
-  const runs = new Set((text.match(/[A-Za-z][A-Za-z'’.,\- ]*[A-Za-z.]/g) ?? []).map((r) => r.replace(/^[A-Z]{3} (?=[A-Z])/, "").replace(/\.$/, "").trim()));
+  // run is part of another name printed in Latin, "Basra Date Packing Co", "Bank of Ningbo", "Al Rawdah Foods, Kuwait";
+  // its figures are part of it: an address as the company wrote it, "Block 2, Street 21, Shuwaikh", is one run, said as
+  // printed, the full walks of 2 January)
+  const runs = new Set((text.match(/[A-Za-z][A-Za-z0-9'’.,\- ]*[A-Za-z.]/g) ?? []).map((r) => r.replace(/^[A-Z]{3} (?=[A-Z])/, "").replace(/\.$/, "").trim()));
   return [...new Set(named.filter((n) => n.en.length >= 4 && n.ar !== n.en && /[\u0600-\u06FF]/.test(n.ar) && runs.has(n.en)).map((n) => n.en))];
 }

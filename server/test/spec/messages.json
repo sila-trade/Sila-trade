@@ -1977,6 +1977,16 @@
    ]
   },
   {
+   "en": "{name} passed on to you the customs declaration at the first point of entry {name} sent · {file}",
+   "ar": "أحال المستورد {name} إليكم البيان الجمركي في منفذ الدخول الأول الذي أرسله وكيل الشحن {name} · {file}",
+   "to": [
+    "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
    "en": "{name} passed on to you the freight invoice {name} sent · {file}",
    "ar": "أحال المستورد {name} إليكم فاتورة الشحن التي أرسلها وكيل الشحن {name} · {file}",
    "to": [
@@ -2021,6 +2031,16 @@
    "ar": "أحال المستورد {name} إليكم الشهادة الصحية التي أرسلها المورد {name} · {file}",
    "to": [
     "broker"
+   ],
+   "mail": [
+    "released"
+   ]
+  },
+  {
+   "en": "{name} passed on to you the import permit ({name}) {name} sent · {file}",
+   "ar": "أحال المخلّص {name} إليكم إذن استيراد (الهيئة العامة للزراعة) الذي أرسله المستورد {name} · {file}",
+   "to": [
+    "supplier"
    ],
    "mail": [
     "released"
