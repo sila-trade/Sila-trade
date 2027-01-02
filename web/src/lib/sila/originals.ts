@@ -34,8 +34,8 @@ export function originalsOwed(st: Pick<State, "docs"> & Partial<Pick<State, "ban
     return { bills: false, certs: own, how: s.mode === "land" ? "truck" : "courier", to: importerHand(s), from: by };
   }
   // (a supplier named without its e-mail sent its papers, the originals among them, to whoever named it, outside Sila:
-  // they are in hand, as a bill the importer's own carrier issued to it is, and nothing travels on Sila; Shipment.supplierOff)
-  // (never through the banks: paid through them, the supplier is on Sila, types.ts throughBanks)
+  // they are in hand, as a bill the importer's own carrier issued to it is, and nothing travels on Sila; paid through the
+  // banks, the importer's bank releases them to it in its own system, as the importer records; Shipment.supplierOff)
   if (s.supplierOff) return undefined;
   // (a bill of lading, or by road the multimodal bill from origin)
   const bl = s.checklist.find((i) => ORIGINALS_BILLS.includes(i.type) && !!i.doc);

@@ -162,7 +162,7 @@ export function dealMeansWords(d: { incoterm: string; payment?: Payment | ""; co
     : renderBi(msg("goods.deal.sellerBooks", { ...named, buyer, terms: { key: d.incoterm === "DDP" ? "ddp" : d.incoterm === "CIF" || d.incoterm === "CIP" ? "insured" : "other" } })));
   // (the supplier named without its e-mail: no order goes and no proforma is waited for, its papers are added for it, as
   // the opening says (orderGoesWords); the deal is behind the file, stage.ts dealBehind)
-  if (d.off && d.payment !== "lc") { /* nothing said of the deal's order */ }
+  if (d.off) { /* nothing said of the deal's order */ }
   else if (d.payment === "lc") out.push(renderBi(msg("goods.deal.lc", { pro: { docType: "PROFORMA", of: "it" }, buyer })));
   // the deal first under every payment: the supplier's proforma states it, and its shipping documents follow
   else if (d.payment === "cad" && d.collection === "da") out.push(renderBi(msg("goods.deal.collection", { pro: { docType: "PROFORMA", of: "it" }, against: { key: "acceptance" }, buyer })));

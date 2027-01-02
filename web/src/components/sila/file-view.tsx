@@ -673,8 +673,8 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
   const forwarders = Object.values(st.orgs).filter((o) => o.kind === "trading" && o.profile === "forwarder" && !o.removed && !turnedDownBy(s, o.id, "forwarder"));
   // a supplier or forwarder new to the importer, named by its e-mail: it gets its own link
   const [fresh, setFresh] = useState<Fresh>({ sup: newCompany(), fwd: newCompany() });
-  // (a supplier's e-mail may be left out, but under a letter of credit: whoever holds its papers adds them; Shipment.supplierOff)
-  const freshOk = (k: "sup" | "fwd") => !!fresh[k].name.trim() && (isEmail(fresh[k].email) || (k === "sup" && !fresh[k].email.trim() && !throughBanks({ payment: f.payment || s.payment }))) && !!fresh[k].country;
+  // (a supplier's e-mail may be left out: whoever holds its papers sends them; Shipment.supplierOff)
+  const freshOk = (k: "sup" | "fwd") => !!fresh[k].name.trim() && (isEmail(fresh[k].email) || (k === "sup" && !fresh[k].email.trim())) && !!fresh[k].country;
   const newOk = (f.exporter !== "__new" || freshOk("sup")) && (f.forwarder !== "__new" || freshOk("fwd"));
   const brokers = st.mandates.filter((m) => m.importer === s.importer && m.state === "active").map((m) => st.orgs[m.broker]).filter(Boolean);
   const supplierFixed = !untouched(s, s.exporter), forwarderFixed = !!s.forwarder && !untouched(s, s.forwarder);
@@ -772,7 +772,7 @@ function DetailsModal({ s, me, onClose, only }: { s: Shipment; me: Me; onClose: 
           {way.mode === "sea" && sel("cd-bill", say(FILE_UI.transportDocument), bill, (v) => setBill(v as BlKind), [...(s.billKind ? [] : [{ v: "", l: "—" }]), ...billChoices(s.billKind).map((k) => ({ v: k.k, l: L(k.name) }))], billFixed ? say(FILE_UI.itSInTheFile) : undefined)}
           {telexOpen && sel("cd-originals", say(FILE_UI.originalBillsOfLading), telex ? "telex" : "courier", (v) => setTelex(v === "telex"), [{ v: "courier", l: say(FILE_UI.sentByCourier) }, { v: "telex", l: say(FILE_UI.releasedByTelexAtOrigin) }])}
           {ownSupplier && sel("cd-supplier", say(FILE_UI.supplier), f.exporter, (v) => setF({ ...f, exporter: v }), [...exporters.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewSupplier) }], supplierFixed ? say(FILE_UI.alreadySentDocuments) : undefined)}
-          {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={say(FILE_UI.supplierSCompanyName)} fresh={fresh} setFresh={setFresh} home={false} optionalEmail={!throughBanks({ payment: f.payment || s.payment })} />}
+          {ownSupplier && f.exporter === "__new" && <NewCompany id="cd-sup" k="sup" what={say(FILE_UI.supplierSCompanyName)} fresh={fresh} setFresh={setFresh} home={false} optionalEmail />}
           {sel("cd-forwarder", say(FILE_UI.forwarder), f.forwarder, (v) => setF({ ...f, forwarder: v }), [{ v: "", l: say(FILE_UI.none) }, ...forwarders.map((o) => ({ v: o.id, l: L(o.short) })), { v: "__new", l: say(FILE_UI.aNewForwarder) }], forwarderFixed ? say(FILE_UI.alreadySentDocuments) : undefined)}
           {f.forwarder === "__new" && <NewCompany id="cd-fwd" k="fwd" what={say(FILE_UI.forwarderSCompanyName)} fresh={fresh} setFresh={setFresh} home />}
           {brokers.length > 0 && sel("cd-broker", say(FILE_UI.broker), f.broker, (v) => setF({ ...f, broker: v }), brokers.map((o) => ({ v: o.id, l: L(o.short) })))}

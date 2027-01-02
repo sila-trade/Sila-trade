@@ -889,6 +889,8 @@ function notify(st: State, ws: Ws, org: string, saying: Said, sayingMore: Said, 
   // for all three)
   if (to?.mail === "documents_asked" && shipment) {
     const s = st.shipments.find((x) => x.id === shipment)!;
+    // (a supplier named without its e-mail asks nobody anything: its documents are the opener's, led by its own steps)
+    if (s.supplierOff && org === s.exporter) return;
     const by = (k: string) => { const it = s.checklist.find((i) => i.key === k); return it ? rowSender(s, it) : org; };
     const theirs = to.asks.filter((k) => by(k) !== org);
     for (const h of new Set(theirs.map(by))) askHanded(st, s, org, h, theirs.filter((k) => by(k) === h));
@@ -983,9 +985,6 @@ const contactOf = (st: State, org: string, shipment?: string) => {
 
 /** A company off Sila named without an e-mail: nothing can be sent to it (inviteOrg), so whoever names it adds its
  * documents for it (Shipment.supplierOff). */
-/** The refusal of a supplier named without its e-mail where the payment needs it on Sila (types.ts throughBanks). */
-const supplierEmailNeeded = (payment: string | undefined) => (payment === "lc"
-  ? msg("refuse.supplierEmailLc", { lc: { docType: "LC" }, proforma: { docType: "PROFORMA" } }) : msg("refuse.supplierEmailCollection"));
 const unreachable = (st: State, org: string) => !!st.orgs[org] && !st.orgs[org].member && !st.orgs[org].email.trim() && !contactOf(st, org);
 
 /** Documents added to a request: when it was last asked, so that an e-mail or an opening from before reads as before. */
@@ -1284,10 +1283,9 @@ export function createShipment(st: State, a: Actor, d: NewShipment): string {
   // the supplier and the forwarder are companies of their kind in the importer's world, as the screens offer them (a
   // broker opening the file for its client may leave the supplier to name later: nameSupplier)
   need(importer !== a.org ? !d.exporter || nameable(st, d.exporter, "exporter") : !!d.exporter && nameable(st, d.exporter, "exporter"), "not_a_supplier", catalogued("refuse.notASupplier"));
-  // a supplier named without its e-mail can't sign the proforma a letter of credit is opened against (UCP 600 Art. 18:
-  // the credit's documents are the beneficiary's own, presented by it)
-  need(!(throughBanks({ payment: d.payment }) && !!d.exporter && unreachable(st, d.exporter)), "supplier_email_lc", renderBi(supplierEmailNeeded(d.payment)));
-  // (nor be issued an eBL on Sila as its shipper, the first to hold it)
+  // a supplier named without its e-mail can't be issued an eBL in Sila's register as its shipper, the first to hold its
+  // title. Paid through the banks, it presents to them in their own systems, and the opener records the bank's release
+  // under its reference (policy.ts bankSettlesOutside): nothing asks it to act here
   need(!(d.billKind === "ebl" && !!d.exporter && unreachable(st, d.exporter)), "supplier_email_ebl", catalogued("refuse.supplierEblEmail"));
   need(!d.forwarder || nameable(st, d.forwarder, "forwarder"), "not_a_forwarder", catalogued("refuse.notAForwarder"));
   need(datesInOrder(d.etd, d.eta), "dates_order", catalogued("refuse.datesOrder"));
@@ -1506,7 +1504,6 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
   const id = typeof pick === "string" ? (nameable(st, pick, "exporter") ? pick : undefined)
     : pick.name.trim() && pick.email.includes("@") && pick.country ? inviteOrg(st, a, pick.name.trim(), pick.country, pick.email.trim()) : undefined;
   need(id && id !== a.org, "not_a_supplier", catalogued("refuse.notASupplier"));
-  need(!(throughBanks({ payment: s.payment }) && unreachable(st, id)), "supplier_email_lc", renderBi(supplierEmailNeeded(s.payment)));
   need(!(s.billKind === "ebl" && unreachable(st, id)), "supplier_email_ebl", catalogued("refuse.supplierEblEmail"));
   // (a supplier the law bars dealing with: audit LW-01)
   const barred = fullBanAt(s.lines, { ...banFacts(st, s), parties: partyCountries(st, [id, ...(s.suppliers ?? [])]) });
@@ -1515,6 +1512,8 @@ export function nameSupplier(st: State, a: Actor, shipId: string, pick: string |
   swapParty(st, s, "", id);
   s.exporter = id;
   if (unreachable(st, id)) s.supplierOff = a.org;
+  // (named without its e-mail: what it presents to the banks with its set is optional now; engine.ts optionalOn)
+  offRows(st, s);
   addEvent(s, now(), renderBi(msg("history.nameSupplier.1", { id: { org: id } }), { st }), nameOf(st, a));
   askSupplier(st, s, a);
   recheck(st, s);
@@ -2688,6 +2687,14 @@ export function handOver(st: State, a: Actor, shipId: string, to: string | NewPa
     : renderBi(msg("history.handOver.all", { from: { org: a.org, role: true }, them: { org: id!, role: true } }), { st, s }), nameOf(st, a));
   tellParties(st, s, [a.org, id!], msg("notice.handOver.3", { them: { org: id!, role: true }, from: { org: a.org }, file: { code: s.id } }), renderBi(msg("act.handOver.line", { some: { key: chosen ? "yes" : "no" }, docs: { text: chosen ? { en: String(chosen.length), ar: countOf("document", chosen.length, "obj").ar } : b("", "") }, from: { org: a.org } }), { st }));
   audit(st, a, wsOf(st, a.org), renderBi(msg("audit.handOver.1", { id: { code: `${s.id}` }, them: { org: id! } }), { st }));
+}
+
+/** The payment rows again once the supplier is named with or without its e-mail: what it presents to the banks with its
+ * set is asked, or optional (engine.ts optionalOn); the requests follow. */
+function offRows(st: State, s: Shipment) {
+  const moved = repay(st, s);
+  for (const x of moved.dropped) addEvent(s, now(), renderBi(msg("history.correctDetails.3", { label: { name: x.label } })), SILA);
+  if (moved.dropped.length || moved.added.length) requestsFollow(st, s, s.importer, moved);
 }
 
 /** A company another handed its documents to is asked for those it sends for it, as it gives them over (handOver). */
@@ -4010,10 +4017,9 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
   need(!c.exporter || c.exporter === s.exporter || untouched(s, s.exporter) || gone(s.exporter), "supplier_sent", catalogued("refuse.supplierSent"));
   need(c.forwarder === undefined || (c.forwarder ?? undefined) === s.forwarder || !s.forwarder || untouched(s, s.forwarder) || gone(s.forwarder), "forwarder_sent", catalogued("refuse.forwarderSent"));
   need(!c.exporter || c.exporter === s.exporter || nameable(st, c.exporter, "exporter"), "not_a_supplier", catalogued("refuse.notASupplier"));
-  // (a credit, opened against the supplier's signed proforma, needs a supplier Sila can reach: changing to one, or to a
-  // credit, with the supplier named without its e-mail is refused)
+  // (an eBL in Sila's register is issued to the supplier as its shipper: changing to one, or to it, with the supplier
+  // named without its e-mail is refused)
   const offAfter = c.exporter && c.exporter !== s.exporter ? unreachable(st, c.exporter) : supplierUnasked(s);
-  need(!throughBanks({ payment: c.payment ?? s.payment }) || !offAfter, "supplier_email_lc", renderBi(supplierEmailNeeded(c.payment ?? s.payment)));
   need((c.billKind ?? s.billKind) !== "ebl" || !offAfter, "supplier_email_ebl", catalogued("refuse.supplierEblEmail"));
   need(!c.forwarder || c.forwarder === s.forwarder || nameable(st, c.forwarder, "forwarder"), "not_a_forwarder", catalogued("refuse.notAForwarder"));
   need(!c.broker || c.broker === s.broker || !st.orgs[c.broker]?.suspended, "broker_suspended", catalogued("refuse.brokerSuspended"));
@@ -4192,7 +4198,7 @@ export function correctDetails(st: State, a: Actor, shipId: string, c: Correctio
     }
     // (the new one named without its e-mail: asked nothing, its documents added for it; Shipment.supplierOff)
     if (unreachable(st, c.exporter)) s.supplierOff = a.org; else delete s.supplierOff;
-    s.exporter = c.exporter; ask(c.exporter); changed.push("supplier");
+    s.exporter = c.exporter; ask(c.exporter); changed.push("supplier"); offRows(st, s);
   }
   if (c.forwarder !== undefined && (c.forwarder ?? undefined) !== s.forwarder && (!s.forwarder || untouched(s, s.forwarder))) {
     const next = c.forwarder ?? undefined, was = s.forwarder;
@@ -5682,7 +5688,11 @@ export function recordBankRelease(st: State, a: Actor, shipId: string, ref: stri
   // (where the bank works on Sila the importer's record is its word until the bank confirms it: audit KWF-03)
   const onSila = bankOnSila(st, s);
   s.bankRelease = { bank: s.bank!, ref: theirs, on: day, at: t, by: a.person, ...(onSila ? { onSila: true as const } : {}) };
-  // (the bank and the seller hear of it every time, whoever's system the bank works in)
+  // (goods consigned to a bank working in its own system: it releases them to the importer there with the documents,
+  // the same notice, the same reference; URC 522 Art. 10)
+  const hold = s.bankHold;
+  if (!onSila && hold && hold.bank === s.bank && !hold.released) hold.released = { at: day, ref: theirs, by: a.person };
+  // (the seller hears of it every time; the bank where it works on Sila, to confirm it)
   tell(st, "bank.releaseRecorded", { s, bank: s.bank!, imp: a.org, onSila });
   addEvent(s, t, renderBi(msg("history.recordBankRelease.1", { imp: { org: a.org }, bank: { org: s.bank ?? "" }, day: { date: day }, theirs: { code: (theirs)?.trim() ?? "" } }), { st }), nameOf(st, a), "banks");
   audit(st, a, "trade", renderBi(msg("audit.recordBankRelease.1", { bank: { org: s.bank ?? "" }, id: { code: `${s.id}` }, theirs: { code: (theirs)?.trim() ?? "" } }), { st }));

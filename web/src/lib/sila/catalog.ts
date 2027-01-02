@@ -698,7 +698,7 @@ export const RULES: Rule[] = [
     note: b("The issued credit: its number, amount, latest shipment date, expiry and the documents it calls for", "الاعتماد الصادر: رقمه ومبلغه وآخر موعد للشحن وتاريخ انتهائه والمستندات التي يطلبها") },
   // a collection against acceptance: the seller's draft goes with the documents, and the importer accepts it at the
   // collecting bank to take them (URC 522, Art. 7)
-  { id: "P-BOE", layer: "payment", type: "BOE", owner: "exporter", due: "before_arrival", when: { payments: ["cad"], collections: ["da"] }, active: true, source: b("ICC Uniform Rules for Collections (URC 522), Art. 2 and 7", "القواعد الموحدة للتحصيل (URC 522) الصادرة عن غرفة التجارة الدولية، المادتان 2 و7"),
+  { id: "P-BOE", layer: "payment", type: "BOE", owner: "exporter", due: "before_arrival", when: { payments: ["cad"], collections: ["da"], presentedHere: true }, active: true, source: b("ICC Uniform Rules for Collections (URC 522), Art. 2 and 7", "القواعد الموحدة للتحصيل (URC 522) الصادرة عن غرفة التجارة الدولية، المادتان 2 و7"),
     note: b("A draft drawn on the importer, sent with the documents for collection: the bank releases them once the importer accepts it", "كمبيالة مسحوبة على المستورد، تُرسل مع المستندات للتحصيل: يسلّمها البنك بعد قبول المستورد لها") },
   // goods: built from the requirements (regulation/requirements.ts): the agencies Kuwait's tariff names on each line and
   // the goods each agency's law covers; the type of goods until the codes are known

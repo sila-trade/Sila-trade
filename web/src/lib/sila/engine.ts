@@ -556,12 +556,16 @@ function noteOf(r: Pick<Rule, "law" | "note"> & Partial<Pick<Rule, "id">>, s?: P
 }
 
 /** A rule's document goes on the file when the law asks for it; an optional one, once the importer asked for it. */
-export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions"> & Partial<Pick<Shipment, "payment">>) => !s.exemptions?.some((x) => x.rule === r.id)
+/** A rule whose document the file may do without: optional in itself, or one the seller presents to the banks with its set
+ * on a file whose supplier was named without its e-mail, where it stays with the banks and a copy is added only by
+ * whoever holds one (Rule.when.presentedHere). */
+export const optionalOn = (r: Rule, s: Partial<Pick<Shipment, "supplierOff">>) => !!r.optional || (!!r.when.presentedHere && !!s.supplierOff);
+export const wanted = (r: Rule, s: Pick<Shipment, "asked" | "checklist" | "exemptions"> & Partial<Pick<Shipment, "payment" | "supplierOff">>) => !s.exemptions?.some((x) => x.rule === r.id)
   // (on open account or by collection nothing is done against a proforma once the supplier's invoice is in: the goods ship
   // on the contract's terms, and customs and the collection work on the invoice; under a credit or paid in advance the
   // proforma came first. A proforma already sent stays on the file. The Russian platform's real shipments' run, 1 January)
   && !(r.id === "P-PROFORMA" && (s.payment === "open" || s.payment === "cad") && invoiceIn(s) && !s.checklist.some((i) => i.rule === r.id && !!i.doc))
-  && (!r.optional || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id));
+  && (!optionalOn(r, s) || !!s.asked?.includes(r.id) || s.checklist.some((i) => i.rule === r.id));
 
 /**
  * The requirement a body may lift behind an item, where it may: every requirement asking the item's document of these
@@ -581,7 +585,7 @@ export function goodToAdd(st: Pick<State, "rules" | "posts" | "docs">, s: Shipme
   // "Add it to the list" for an insurance certificate, manual run 4.4)
   if (filedInCustoms(s)) return [];
   const kw = tariffLines(s.lines);
-  return rulesAt(st).filter((r) => r.optional && ruleApplies(r, s, kw) && !wanted(r, s) && goodToAddFrom(st, s, r).length > 0);
+  return rulesAt(st).filter((r) => optionalOn(r, s) && ruleApplies(r, s, kw) && !wanted(r, s) && goodToAddFrom(st, s, r).length > 0);
 }
 
 /**
@@ -1058,7 +1062,7 @@ function relayer(s: Shipment, layer: "terms" | "payment", rules: Rule[]) {
   const out = { added: [] as ChecklistItem[], dropped: [] as ChecklistItem[] };
   if (isClosed(s)) return out;
   // (an optional document only where the importer's side added it: the buyer's own insurance certificate)
-  const want = rules.filter((r) => r.layer === layer && ruleApplies(r, s) && (!r.optional || wanted(r, s)));
+  const want = rules.filter((r) => r.layer === layer && ruleApplies(r, s) && (!optionalOn(r, s) || wanted(r, s)));
   for (const r of want) if (!s.checklist.some((i) => i.rule === r.id)) { const it = itemFor(r, s); s.checklist.push(it); out.added.push(it); }
   const drop = (i: ChecklistItem) => i.addedBy === "rules" && i.layer === layer && i.state === "to_submit" && !i.doc && !want.some((r) => r.id === i.rule);
   out.dropped = s.checklist.filter(drop);

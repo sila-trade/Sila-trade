@@ -2,7 +2,6 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { COMMANDS, type NewShipment } from "@core/actions";
 import { advancePending, proformaPending } from "@core/bank";
 import { PAYMENTS } from "@core/catalog";
-import { throughBanks } from "@core/types";
 import { checklistCard } from "@core/checklist-card";
 import { dealMeansWords, openingWords, orderGoesWords } from "@core/goods-words";
 import { rowSender } from "@core/engine";
@@ -56,7 +55,7 @@ describe("a file opened after the goods left", () => {
 describe("a supplier named without its e-mail", () => {
   const offSupplier = () => COMMANDS.inviteOrg(st, imp, "Harbin Lamps Co.", "CN", "") as string;
   it("under every payment but a credit: nothing goes to it, nothing waits on its deal, and the opener sends all it owes", () => {
-    for (const { k } of PAYMENTS.filter((p) => !throughBanks({ payment: p.k }))) {
+    for (const { k } of PAYMENTS) {
       st = seed(AT);
       const sup = offSupplier();
       const id = open({ exporter: sup, payment: k, ...(k === "cad" ? { collection: "dp" } : {}), etd: "2026-10-10", eta: "2026-10-30" });
@@ -80,7 +79,7 @@ describe("a supplier named without its e-mail", () => {
   });
   it("the opening says so under every payment and booking: nothing goes to it, no deal waits, its dates are the opener's", () => {
     const sup = { en: "Harbin Lamps Co.", ar: "Harbin Lamps Co." };
-    for (const { k } of PAYMENTS.filter((p) => !throughBanks({ payment: p.k }))) for (const client of [false, true]) {
+    for (const { k } of PAYMENTS) for (const client of [false, true]) {
       expect(orderGoesWords({ name: sup.en, payment: k, docs: 4, client, off: true }).en, k).toMatch(/^Nothing is sent to/);
       // (the deal's own line, the proforma first, is left out: Sila waits on no deal)
       const on = dealMeansWords({ incoterm: "CIF", payment: k, client }, sup), off = dealMeansWords({ incoterm: "CIF", payment: k, client, off: true }, sup);
@@ -89,9 +88,8 @@ describe("a supplier named without its e-mail", () => {
         expect(openingWords.bookingDates({ en: "bill of lading", ar: "بوليصة الشحن" }, youBook, sup, fwd, { mode: "sea" }, true).en, `${k} ${youBook} ${fwd}`).not.toMatch(/or its forwarder adds them/);
     }
   });
-  it("whatever asks the supplier to act on Sila is refused: paid through the banks, an eBL issued to it, the clearance left to it", () => {
-    const acts: [string, Partial<NewShipment>][] = [...PAYMENTS.filter((p) => throughBanks({ payment: p.k })).map((p) => [p.k, { payment: p.k }] as [string, Partial<NewShipment>]),
-      ["ebl", { billKind: "ebl" }], ["clearance", { incoterm: "DAP Shuwaikh", broker: undefined, clearance: { as: "supplier" } }]];
+  it("whatever asks the supplier to act on Sila is refused: an eBL issued to it in Sila's register, the clearance left to it", () => {
+    const acts: [string, Partial<NewShipment>][] = [["ebl", { billKind: "ebl" }], ["clearance", { incoterm: "DAP Shuwaikh", broker: undefined, clearance: { as: "supplier" } }]];
     for (const [k, more] of acts) {
       const sup = offSupplier();
       expect(() => open({ exporter: sup, ...more }), k).toThrow(/e-mail/);

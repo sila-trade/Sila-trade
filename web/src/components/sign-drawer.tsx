@@ -5,7 +5,7 @@ import { type Bi, initialsOf } from "@/lib/i18n";
 import { ApiError } from "@/lib/live/api";
 import { beginSigning, finishSigning, holdSignature, resendCode, type Begun, type Method } from "@/lib/live/sign";
 import type { SignedAct } from "@/lib/sila/actions";
-import { statementOf } from "@/lib/sila/statement";
+import { certifyWords, statementOf } from "@/lib/sila/statement";
 import type { Actor } from "@/lib/sila/policy";
 import type { State } from "@/lib/sila/types";
 import { currentMe, signInHere } from "@/lib/live/session";
@@ -81,8 +81,6 @@ function Panel({ onClose, onSigned, tone = "company", confirmLabel, signer, act:
   // signed out with the form filled: signed in again in a window of its own, the form kept (run C5, 14 December)
   const [out, setOut] = useState(false);
   const [agree, setAgree] = useState(false);
-  // (a document's sender certifies, by signing, that what it states is accurate: its origin, its goods, its figures)
-  const certified = say(SIGN_UI.iCertifyThatWhatThis);
   const [phase, setPhase] = useState<"idle" | "signing" | "done">("idle");
   // what is signed is what the act does: its statement is built from the act's data and Sila's records (lib/sila/
   // statement.ts). Live, the server builds it, fixes and hashes it when the panel opens, and again whenever the act
@@ -93,7 +91,8 @@ function Panel({ onClose, onSigned, tone = "company", confirmLabel, signer, act:
   const begun = made && (made.for === shown || phase !== "idle") ? made.b : null;
   const act = LIVE ? made?.act ?? opened : opened;
   const said = (LIVE && begun?.statement) || (by ? statementOf(by.st, by.actor, opened) : { title: SIGN_UI.couldNotSign, fields: [] });
-  const title = L(said.title), certify = !!said.certify;
+  // (a document's sender certifies, by signing, what it states: its own as accurate, another's to its knowledge)
+  const title = L(said.title), certify = !!said.certify, certified = said.certify ? say(certifyWords(said.certify)) : "";
   const fields = said.fields.map((f) => ({ label: L(f.label), value: L(f.value), mono: f.mono }));
   // signed: "Signed" shows a moment, then the panel eases out before the act goes on
   const [leaving, setLeaving] = useState(false);

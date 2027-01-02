@@ -330,10 +330,10 @@ export const EVENTS = {
       href: "", file: x.s.id, set: x.set, mail: "decision" }],
   /** A bank delivered the documents on the seller's instruction: to the importer itself, it hears it has them (and the
    * goods); to a party the seller named, it hears they went there. */
-  /** The importer recorded its bank's release of the documents, from the bank's notice: the bank and the seller hear it,
-   *  the bank asked to confirm it where it works on Sila (audit KWF-03). */
+  /** The importer recorded its bank's release of the documents, from the bank's notice: the seller hears it, and the bank
+   *  where it works on Sila, asked to confirm it (audit KWF-03); one working in its own system has nothing to hear here. */
   "bank.releaseRecorded": (_st: unknown, x: { s: Pick<Shipment, "id" | "exporter">; bank: string; imp: string; onSila: boolean }): EventNotice[] => [
-    { to: x.bank, title: msg("notice.releaseRecorded", { imp: { org: x.imp }, bank: { org: x.bank }, file: { code: x.s.id } }), body: msg(x.onSila ? "notice.releaseRecorded.ask" : "notice.releaseRecorded.said"), href: "", file: x.s.id, mail: "decision" },
+    ...(x.onSila ? [{ to: x.bank, title: msg("notice.releaseRecorded", { imp: { org: x.imp }, bank: { org: x.bank }, file: { code: x.s.id } }), body: msg("notice.releaseRecorded.ask"), href: "", file: x.s.id, mail: "decision" as const }] : []),
     ...(x.s.exporter ? [{ to: x.s.exporter, title: msg("notice.releaseRecorded", { imp: { org: x.imp }, bank: { org: x.bank }, file: { code: x.s.id } }), body: msg("notice.releaseRecorded.said"), href: "", file: x.s.id, mail: "update" as const }] : [])],
   /** The bank confirmed or refused the importer's record of its release: the importer hears it. */
   "bank.releaseAnswered": (_st: unknown, x: { s: Pick<Shipment, "id" | "importer">; bank: string; ok: boolean }): EventNotice[] =>

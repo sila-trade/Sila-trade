@@ -6328,8 +6328,6 @@ export const MESSAGES = {
   "refuse.hasSupplier": { en: "This file has its supplier: correct the details to change it", ar: "لهذا الملف مورّده: صحّحوا التفاصيل لتغييره" },
   "refuse.supplierEblEmail": { en: "The carrier issues the eBL to the supplier as its shipper on Sila: give its e-mail", ar: "يصدر الناقل سند الشحن الإلكتروني للمورد بصفته الشاحن على صلة: اذكروا بريده الإلكتروني" },
   "refuse.supplierArrangesEmail": { en: "The supplier names the broker on Sila: give its e-mail to leave the clearance to it", ar: "يسمّي المورد المخلص على صلة: اذكروا بريده الإلكتروني لترك التخليص له" },
-  "refuse.supplierEmailCollection": { en: "Under a documentary collection the supplier sends its documents through the banks on Sila: give its e-mail", ar: "في التحصيل المستندي يرسل المورد مستنداته عبر البنوك على صلة: اذكروا بريده الإلكتروني" },
-  "refuse.supplierEmailLc": { en: "Under a {lc} the supplier signs its {proforma} on Sila: give its e-mail", ar: "في {lc} يوقّع المورد {proforma} على صلة: اذكروا بريده الإلكتروني", p: { lc: "docType", proforma: "docType" } },
   "refuse.partyEmail": { en: "Give its e-mail: it is asked for its documents on its link", ar: "اذكروا بريدها الإلكتروني: تُطلب منها مستنداتها عبر رابطها" },
   "refuse.datedAhead": { en: "The document is dated after today: correct the date to sign it", ar: "تاريخ المستند بعد اليوم: صحّحوا التاريخ لتوقيعه" },
   "refuse.notYours.4": { en: "The importer or its broker asks for the {do} while it is still to come", ar: "يطلب المستورد أو مخلّصه {do} ما دام لم يصدر بعد", p: { do: "docType" } },

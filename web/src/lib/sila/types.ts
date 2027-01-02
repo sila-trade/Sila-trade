@@ -1695,6 +1695,10 @@ export type Rule = {
   when: { modes?: Mode[]; posts?: string[]; origin?: OriginGroup; goods?: Goods[]; trigger?: Trigger; agencies?: number[]; hs?: string[]; conformity?: boolean; incoterms?: string[]; payments?: Payment[]; collections?: Collection[];
     /** bulk on a chartered vessel (true), or packed goods (false); absent, either */
     bulk?: boolean;
+    /** true: a document the seller presents to the banks with its set, on Sila. Optional on a file whose supplier was
+     * named without its e-mail: it presents through the banks' own systems, where such a document stays, and whoever
+     * holds a copy may add it (engine.ts optionalOn; Shipment.supplierOff) */
+    presentedHere?: true;
     /** by road under one multimodal bill from origin (true), or under the road consignment note (false); absent, either */
     multimodal?: boolean;
     /** "gcc": the goods leave from a GCC country other than the one they were made in, from its own market (already inside

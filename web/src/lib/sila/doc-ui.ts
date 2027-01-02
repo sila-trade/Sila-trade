@@ -235,6 +235,7 @@ export const SIGN_UI = {
   evidenceLedger: b("Evidence ledger", "سجل الأدلة"),
   fido2BoundToThisDevice: b("FIDO2 · bound to this device", "FIDO2 · مرتبط بهذا الجهاز"),
   iCertifyThatWhatThis: b("I certify that what this document states is accurate.", "أشهد بأن ما يذكره هذا المستند صحيح."),
+  toTheBestOfMyKnowledge: b("To the best of my knowledge, what this document states is accurate.", "على حدّ علمي، ما يذكره هذا المستند صحيح."),
   method: b("Method", "الطريقة"),
   oneOfYourCompanyS: b("One of your company's authorised signatories", "أحد المفوضين بالتوقيع لدى شركتكم"),
   preparingTheStatement: b("Preparing the statement…", "جارٍ تجهيز الإقرار…"),

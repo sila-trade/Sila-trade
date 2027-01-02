@@ -18,7 +18,7 @@ import { customsDeclined } from "./declared";
 import { financeable, importerItself, OUTSIDE_BANKS, throughBanks } from "./types";
 import { bankAtWork, clientOffSila, bankSpace, CUSTOMS, docsOn, needsDoc, releasePlan, seesDoc, sentFromFile, getsLater, usersOf } from "./view";
 import { addedPoint, keptByImporter, amendmentAsked, askerOpened, brokerAskOpen, docIn, fromQuestion, refusingBank, replacedIn, requestOpened, rowAskedBy, rowDoc, rowDocId, rowSharedWith, sentBack, toAskOf, toSend, stillToCome } from "./rows";
-import { brokerAskedOn, brokerAwaited, clearanceNaming, namedBroker, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, dealBehind, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
+import { brokerAskedOn, brokerAwaited, clearanceNaming, namedBroker, clearanceOf, clearanceParty, cancelledBy, closedByRemoval, closedIdle, filedNumber, isCancelled, lastActed, dealBehind, supplierUnasked, orderAnswer, orderAnswered, orderChange, sentOutOfView } from "./stage";
 import { actsOf, advanceReceivedOf, advanceSentOf, adviceOf, bankDeclined, bankHoldOf, bankReleaseOf, bankSettledAt, cancelAccepted, cancelAnswer, cancelOutcome, cancelSent, collectingAnswer, collectionAnsweredBy, creditCancelled, creditCancelOf, financingAnswer, financingGranted, financingKind, financingOf, holdingBank, holdReleased, inBankSet, instructionOf, paperInOf, presentedOn, receivedOf, replacementOf, setOriginalsSent } from "./money";
 import { catalogued } from "./catalogued";
 import { accountOf, opensAndPays, refundAsked } from "./billing";
@@ -1256,7 +1256,10 @@ export const bankOnSila = (st: St & Partial<Pick<State, "bankSets">>, s: Shipmen
 /** The bank says whether the importer's record of its release, made from its notice while it works on Sila, is right. */
 export const canAnswerBankRelease = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment, a: Actor) =>
   !isCancelled(s) && a.org === releaseToConfirm(s)?.bank && !!person(st, a);
-const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !!st.orgs[s.bank ?? ""]?.member || collectingAnswer(s) === "accepted"
+// (with the supplier named without its e-mail, nothing is presented to the bank on Sila: the seller presents through the
+// banks' own systems, so the bank works there on this file, whatever its account, and the importer records its release
+// from its notice, under its reference; Shipment.supplierOff)
+const bankWorksHere = (st: St & Partial<Pick<State, "bankSets">>, s: Shipment) => !supplierUnasked(s) && (!!st.orgs[s.bank ?? ""]?.member || collectingAnswer(s) === "accepted")
   || (st.bankSets ?? []).some((x) => x.shipment === s.id && x.to === s.bank && !replacementOf(x) && (!!presentedOn(x) || !!receivedOf(x) || !!actsOf(x)?.length || !!adviceOf(x)));
 /** Releasing the goods consigned to it: the bank, once, while it holds them (after a collection ended unpaid too: they
  * stay at its disposal until it releases them). */

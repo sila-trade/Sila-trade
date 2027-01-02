@@ -56,7 +56,6 @@ import { sellerCarries } from "@core/incoterms";
 import { agencyDecides, approveBlockers, flags, openNow, outcomeBlockers, prepareBlockers, refusals, submitBlockers } from "@core/procedure";
 import { signalsOf } from "@core/signals";
 import type { DocType, Shipment, State, UnpaidInstruction } from "@core/types";
-import { throughBanks } from "@core/types";
 import { stepOfRow, stepsAfter, stepsOf } from "@core/process";
 import { wcoDataset } from "@core/wco";
 import { seed } from "@core/seed";
@@ -362,9 +361,8 @@ const VALID: [string[], (c: Combo) => boolean][] = [
   // (one multimodal bill: by road from China, by sea to a GCC port first; into the port on a paper bill, or the airport)
   [["pace", "carriage", "seller"], (c) => c.pace !== "multimodal" || (c.carriage === "land" && c.seller === "ningbo") || c.carriage === "sea-paper" || c.carriage === "air"],
   [["seller", "supplier"], (c) => c.seller !== "basra" || c.supplier === "new"],
-  // (a supplier named without its e-mail: never paid through the banks (types.ts throughBanks), and only on the turns that ask nothing of it on Sila,
+  // (a supplier named without its e-mail: only on the turns that ask nothing of it on Sila,
   // its documents the opener's to add)
-  [["pay", "supplier"], (c) => c.supplier !== "unasked" || !throughBanks(PAYS[c.pay as Pay])],
   [["pace", "supplier"], (c) => c.supplier !== "unasked" || UNASKED_PACES.includes(c.pace as Pace)],
   // (nor the clearance left to it: it names the broker on Sila; actions.ts arrangerOf)
   [["broker", "supplier"], (c) => c.supplier !== "unasked" || c.broker !== "supplier-names"],
@@ -3779,6 +3777,9 @@ function moveOnce(): boolean {
   if (s.bankHold?.instruction?.kind === "release" && !s.bankHold.released && rules.canReleaseGoods(st, s, actor(s.bankHold.bank))) { doing(s.bankHold.bank, "releases the goods where the seller instructed", () => COMMANDS.releaseGoods(st, actor(s.bankHold!.bank), id, `QB-G-${step}`, s.bankHold!.instruction!.to)); return true; }
   // goods consigned to the bank: it releases them once it released the documents
   if (s.bankHold && !s.bankHold.released && set?.acts?.some((x) => x.kind === "released" || x.kind === "accepted")) { doing(s.bankHold.bank, "releases the goods", () => COMMANDS.releaseGoods(st, actor(s.bankHold!.bank), id, `QB-G-${step}`)); return true; }
+  // the bank working in its own system (nothing presented to it on Sila: the supplier named without its e-mail): the
+  // importer settles there and records its release from its notice, under its reference
+  if (s.supplierOff && rules.canRecordBankReleaseFromNotice(st, s, actor(imp))) { doing(imp, "records its bank's release of the documents, from its notice", () => COMMANDS.recordBankRelease(st, actor(imp), id, `QB-REL-${step}`)); return true; }
   // customs and the agencies, each when its desk leads with it
   if (regulate()) return true;
   // the broker: prepares the declaration, has it approved, files it in MicroClear, each when its step says so
@@ -4020,7 +4021,7 @@ function walk(name: string, opening: Partial<NewShipment>, p: Pace, setup: Setup
   const ended = endingOf(st, s, now).at(-1);
   // (filed, or marked released by the importer straight after the approval: the number is the broker's to record if it
   // wants, and the file closes on the release; the owner, 6 November)
-  const finished = !!s.cancelled || ((s.declaration.state === "filed" || (s.declaration.state === "approved" && isReleased(s))) && (!ended || ended.state === "done") && (!s.bank || !!s.bankSettled || s.payment === "open" || s.payment === "advance"));
+  const finished = !!s.cancelled || ((s.declaration.state === "filed" || (s.declaration.state === "approved" && isReleased(s))) && (!ended || ended.state === "done") && (!s.bank || !!s.bankSettled || !!s.bankRelease || s.payment === "open" || s.payment === "advance"));
   if (s.cancelled) for (const r of st.requests.filter((x) => x.shipment === id && x.state === "open")) problems.push(`the file is cancelled, but ${owns(nm(r.to))} link still asks for ${r.keys.length} document(s)`);
   // (on its desk, or on its link by e-mail)
   const heard = (org: string) => st.notices.some((x) => x.org === org && x.title.en === `Cancelled · ${id}`) || st.mails.some((m) => m.to === org && m.subject.en === `Cancelled · ${id}`);

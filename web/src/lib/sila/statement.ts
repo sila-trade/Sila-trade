@@ -29,7 +29,7 @@ import { closeTitleWords } from "./org-words";
 import { docForFileWords, newPaperWords } from "./upload-words";
 import { rulebookAcceptedWords } from "./sign-words";
 import { sharedWithWords } from "./file-words";
-import { importerSeat } from "./engine";
+import { importerSeat, ownWord } from "./engine";
 import { fileLine } from "./titles";
 import { waitingFor } from "./requests-card";
 import { amendmentCard, presentCard } from "./bank-card";
@@ -53,7 +53,13 @@ import { sendAdviceWords, instructBankWords, goodsInstructionWords, collectionTe
 /** One line of a statement: what it is, and its value. */
 export type StatementField = { label: Bi; value: Bi; mono?: boolean };
 /** A signed act's statement: its title, its lines, and whether the signer certifies what a document states. */
-export type SignStatement = { title: Bi; fields: StatementField[]; certify?: boolean };
+/** What its sender certifies of a document by signing it: its own, that what it states is accurate; one another issued
+ * (a supplier's invoice, a bank's letter, an authority's certificate), that it is to the best of its knowledge: it sends
+ * a document that already stands, as it would by any other channel. */
+export type Certify = "own" | "other";
+export type SignStatement = { title: Bi; fields: StatementField[]; certify?: Certify };
+/** The sentence a sender signs for a document, by whose it is. */
+export const certifyWords = (c: Certify) => (c === "own" ? SIGN_UI.iCertifyThatWhatThis : SIGN_UI.toTheBestOfMyKnowledge);
 
 const same = (v: string | undefined): Bi => ({ en: v ?? "", ar: v ?? "" });
 const day = (iso: string): Bi => ({ en: fmtDate(iso, "en"), ar: fmtDate(iso, "ar") });
@@ -67,7 +73,7 @@ const none: Bi = { en: "", ar: "" };
 /** The statement of a signed act, as `a` signs it now; a document's sender certifies what it states, in the statement. */
 export function statementOf(st: State, a: Actor, act: SignedAct): SignStatement {
   const s = built(st, a, act);
-  return s.certify ? { ...s, fields: [...s.fields, { label: SIGN_UI.certified, value: SIGN_UI.iCertifyThatWhatThis }] } : s;
+  return s.certify ? { ...s, fields: [...s.fields, { label: SIGN_UI.certified, value: certifyWords(s.certify) }] } : s;
 }
 
 function built(st: State, a: Actor, act: SignedAct): SignStatement {
@@ -106,15 +112,16 @@ function built(st: State, a: Actor, act: SignedAct): SignStatement {
       const [sid, type, , entered] = act.args;
       const s = file(sid);
       // a bank's letter granting the financing: from its bank
-      if (type === "FINLETTER") return { certify: true, title: financingWords(st, s, a.org).letterTitle, fields: [code(FINANCING_UI.shipment, s.id), line(FINANCING_UI.from, s.bank ? short(s.bank) : FINANCING_UI.yourBank), ...numbered(entered)] };
-      if (type === "EXEMPTION") return { certify: true, title: docOn(s, "EXEMPTION"), fields: [code(FINANCING_UI.shipment, s.id), ...numbered(entered)] };
-      return { certify: true, title: docForFileWords(docOn(s, type), s.id), fields: [line(ADD_DOC_UI.document, docOn(s, type)), code(ADD_DOC_UI.shipment, s.id),
+      if (type === "FINLETTER") return { certify: "other", title: financingWords(st, s, a.org).letterTitle, fields: [code(FINANCING_UI.shipment, s.id), line(FINANCING_UI.from, s.bank ? short(s.bank) : FINANCING_UI.yourBank), ...numbered(entered)] };
+      if (type === "EXEMPTION") return { certify: "other", title: docOn(s, "EXEMPTION"), fields: [code(FINANCING_UI.shipment, s.id), ...numbered(entered)] };
+      // (a document added to the file is another's, the party's own word or signature aside: engine.ts ownWord)
+      return { certify: ownWord(type) ? "own" : "other", title: docForFileWords(docOn(s, type), s.id), fields: [line(ADD_DOC_UI.document, docOn(s, type)), code(ADD_DOC_UI.shipment, s.id),
         ...(!importerSeat(s, a.org) ? [line(ADD_DOC_UI.intoTheFileOf, short(s.importer))] : []), ...sharedWithWords(st, a, s, type).map((x) => line(x.label, x.value))] };
     }
     case "sendAdvice": {
       const [sid, setId, , entered] = act.args;
       const s = file(sid), set = setOf(s, setId), w = sendAdviceWords(st, s, set);
-      return { certify: true, title: w.sheetTitle, fields: [code(BANK_ACTS_UI.set, set.id), code(BANK_ACTS_UI.shipment, s.id), line(BANK_ACTS_UI.to, short(s.importer)),
+      return { certify: "own", title: w.sheetTitle, fields: [code(BANK_ACTS_UI.set, set.id), code(BANK_ACTS_UI.shipment, s.id), line(BANK_ACTS_UI.to, short(s.importer)),
         ...(w.withIt ? [line(BANK_ACTS_UI.withIt, w.withIt)] : []), ...numbered(entered),
         // a bank's request: what it asks, and by when
         ...(entered?.total && entered.currency ? [{ label: ADD_DOC_UI.amount, value: money(Number(entered.total), entered.currency), mono: true }] : []),
@@ -123,7 +130,9 @@ function built(st: State, a: Actor, act: SignedAct): SignStatement {
     case "submitDocument": {
       const [sid, key, , , , entered] = act.args;
       const s = file(sid), it = s.checklist.find((i) => i.key === key)!;
-      return { certify: true, title: docForFileWords(it.label, s.id), fields: [line(SUBMIT_UI.document, it.label), code(SUBMIT_UI.number, entered?.number), code(SUBMIT_UI.shipment, s.id),
+      // (its own: the row is the sender's, or the importer's sent from its seat; any other it sends as it stands)
+      const own = it.owner === a.org || (importerSeat(s, a.org) && it.owner === s.importer);
+      return { certify: own ? "own" : "other", title: docForFileWords(it.label, s.id), fields: [line(SUBMIT_UI.document, it.label), code(SUBMIT_UI.number, entered?.number), code(SUBMIT_UI.shipment, s.id),
         ...(!importerSeat(s, a.org) ? [line(SUBMIT_UI.intoTheFileOf, (org(s.importer) ?? org(it.asker))?.short ?? none)] : []), ...sharedWithWords(st, a, s, it.type).map((x) => line(x.label, x.value))] };
     }
     case "appointBroker": {

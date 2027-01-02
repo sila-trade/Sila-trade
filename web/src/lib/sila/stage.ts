@@ -103,9 +103,9 @@ export const sentOutOfView = (s: Pick<Shipment, "sentAway">) => !!s.sentAway;
  */
 export const dealBehind = (s: Pick<Shipment, "shippedAtOpening"> & Partial<Pick<Shipment, "supplierOff">>) => !!s.shippedAtOpening || !!s.supplierOff;
 /** The supplier is asked nothing on the file: named without its e-mail, its documents are in the opener's hands, who
- * sends them (Shipment.supplierOff). Never paid through the banks (types.ts throughBanks): there the seller presents its
- * documents to them on Sila, under a credit after signing its proforma there (UCP 600), under a collection through its
- * own bank to the importer's (URC 522). */
+ * sends them (Shipment.supplierOff). Paid through the banks, it presents to them in their own systems, under a credit
+ * (UCP 600 Art. 2, 14) or through its bank to the importer's (URC 522): the importer records its bank's release from the
+ * bank's notice, under its reference (policy.ts bankWorksHere, canRecordBankReleaseFromNotice). */
 export const supplierUnasked = (s: Partial<Pick<Shipment, "supplierOff">>) => !!s.supplierOff;
 /** The order not answered yet by the supplier it went to (a file whose deal is behind it has none to wait for). */
 export const orderAwaited = (s: Shipment) => !!s.exporter && !orderOf(s) && !dealBehind(s);

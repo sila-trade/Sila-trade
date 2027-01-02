@@ -249,8 +249,10 @@ export function observe(st: Pick<State, "requests" | "notices" | "bankSets" | "d
   // a bank not on Sila released the documents in its own system, as the importer recorded: what that release follows
   // happened there too (the documents reached it, a credit's were taken up, the importer paid, accepted or settled)
   if (bankReleaseOf(s)) {
-    for (const x of ["set:sent", "bank:received", "bank:advised", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : [])]) e.add(x);
+    for (const x of ["set:sent", "bank:received", "bank:advised", "bank:presented", "importer:honoured", ...(s.payment === "lc" ? ["bank:complying"] : ["terms:given", "in:bank-docs"])]) e.add(x);
     e.add(s.payment === "cad" && s.collection === "da" ? "bank:accepted" : "bank:released");
+    // (and under a sight collection the proceeds went on to the seller's bank there, against that payment; URC 522 Art. 16)
+    if (s.payment === "cad" && s.collection !== "da") e.add("bank:remitted");
   }
   // a collection over with the documents elsewhere, settled with the seller: returned to it, or released to another party
   // it named (against that party's payment, once the proceeds went to it); the goods, if consigned to the bank, released

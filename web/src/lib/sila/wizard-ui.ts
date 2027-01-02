@@ -79,8 +79,6 @@ export const WIZARD_UI = {
   supplierEmailOptional: b("Its e-mail (optional)", "بريدها الإلكتروني (اختياري)"),
   eblNeedsSupplierEmail: b("For an eBL, give the supplier's e-mail: the carrier issues it to the supplier as its shipper on Sila", "لسند الشحن الإلكتروني اذكروا البريد الإلكتروني للمورد: يصدره الناقل للمورد بصفته الشاحن على صلة"),
   supplierArrangesNeedsEmail: b("To leave the clearance to the supplier, give its e-mail: it names the broker on Sila", "لترك التخليص للمورد اذكروا بريده الإلكتروني: فهو يسمّي المخلص على صلة"),
-  collectionNeedsSupplierEmail: b("Under a documentary collection, give the supplier's e-mail: it sends its documents through the banks on Sila", "في التحصيل المستندي اذكروا البريد الإلكتروني للمورد: فهو يرسل مستنداته عبر البنوك على صلة"),
-  creditNeedsSupplierEmail: b("Under a letter of credit, give the supplier's e-mail: it signs its proforma invoice on Sila", "في الاعتماد المستندي اذكروا البريد الإلكتروني للمورد: فهو يوقّع فاتورته المبدئية على صلة"),
   itGetsItsOwnLink: b("It gets its own link to name the broker. No account needed.", "يصلها رابط خاص لتسمية المخلّص دون حاجة إلى حساب."),
   itInvitedYouYouSign: b("It invited you: you sign its appointment as you open the file. The shipment goes to it once it accepts", "دعاكم: توقّعون تفويضه عند فتح الملف، ويصله عند قبوله"),
   letCustomsSeeTheFile: b("Let customs see the file before the goods arrive", "اسمحوا للجمارك برؤية الملف قبل وصول البضاعة"),
