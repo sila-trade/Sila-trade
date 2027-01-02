@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Mail, Send } from "lucide-react";
+import { Mail, Phone, Send } from "lucide-react";
 import { PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btnLg, cx, field, label, Select, tap } from "@/components/ui";
-import { CONTACT_EMAIL } from "@/lib/site";
+import { ARKAN, CONTACT_EMAIL, KUWAIT } from "@/lib/site";
 import { mailAppWords } from "@/lib/site-words";
 
 type Role = "broker" | "importer" | "exporter" | "forwarder" | "bank" | "customs" | "other";
@@ -91,6 +91,19 @@ export default function Contact() {
           </form>
 
           <div className="space-y-8 lg:pt-2">
+            {/* the head of Kuwait, who answers for Sila there (the owner, 2 January 2027) */}
+            <div>
+              <h2 className="text-title font-semibold text-fg">{tx("Your contact in Kuwait", "جهة الاتصال في الكويت", "Контакт в Кувейте")}</h2>
+              <div className="mt-3 flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the photo is served as it is */}
+                <img src={`/media/arkan/team/${KUWAIT.photo}.webp`} alt={KUWAIT.name} width={64} height={64} className="size-16 shrink-0 rounded-full object-cover" />
+                <div className="min-w-0">
+                  <div className="ltr text-[16px] font-semibold text-fg">{KUWAIT.name}</div>
+                  <div className="ltr text-small text-muted">{KUWAIT.role} · {ARKAN.name}</div>
+                  <a href={`tel:${KUWAIT.phone.replace(/\s/g, "")}`} className={cx(tap, "mt-1 inline-flex items-center gap-2 text-[15px] font-semibold text-accent-text hover:text-navy-800")}><Phone className="size-4" /><span className="ltr">{KUWAIT.phone}</span></a>
+                </div>
+              </div>
+            </div>
             <div>
               <h2 className="text-title font-semibold text-fg">{tx("E-mail", "البريد الإلكتروني", "E-mail")}</h2>
               <a href={`mailto:${CONTACT_EMAIL}`} className={cx(tap, "mt-2 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800")}><Mail className="size-5" /><span className="ltr">{CONTACT_EMAIL}</span></a>
