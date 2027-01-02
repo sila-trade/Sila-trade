@@ -269,9 +269,9 @@ PEOPLE = [("vasif", "Vasif Voziakov", "A background in investment and capital al
            "PhD, Columbia; JD, Yale."),
           ("stan", "Stan Khodakov", "A lawyer with more than 25 years in corporate, M&amp;A and compliance work and international arbitration, including KYC, "
            "AML and sanctions frameworks. Formerly with a Swiss law firm in Zurich.")]
-WORKED = ["difc", "clyde", "harvey", "thomson", "stanford", "mckinsey", "bcg", "ey", "columbia", "sullivan", "turner"]
+WORKED = ["difc", "clyde", "harvey", "thomson", "stanford", "mckinsey", "bcg", "ey", "columbia", "sullivan", "turner", "kbtec"]
 # each logo's height on the row, so the wide ones don't outweigh the rest (the pictures' own proportions)
-LOGO_H = {"turner": 24, "harvey": 30, "sullivan": 16, "mckinsey": 30, "bcg": 26, "clyde": 32, "ey": 38, "stanford": 40, "columbia": 38, "difc": 36, "thomson": 34}
+LOGO_H = {"turner": 24, "kbtec": 34, "harvey": 30, "sullivan": 16, "mckinsey": 30, "bcg": 26, "clyde": 32, "ey": 38, "stanford": 40, "columbia": 38, "difc": 36, "thomson": 34}
 COLS = 3 if len(PEOPLE) <= 6 else 4
 
 
