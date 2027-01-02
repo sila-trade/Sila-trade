@@ -242,6 +242,9 @@ slide(f"""
 # pirumbirum/arkanlabs repository, public/team.html). Sila is one of the platforms of its ecosystem, as its own site lists it
 PEOPLE = [("vasif", "Vasif Voziakov", "A background in investment and capital allocation, spanning deal origination, investment analysis and structuring."),
           ("omar", "Omar Amiri", "A legal and commercial specialist, with experience at the DIFC Courts and at Clyde &amp; Co across multi-jurisdictional litigation."),
+          ("turki", "Turki Al Noumas", "Head of Kuwait, leading Arkan Labs&#39; work with government, partners and clients. A civil engineer and PMP, he worked on "
+           "Kuwait University&#39;s multibillion-dollar construction programme at Turner Construction, co-founded the Kuwaiti construction firm ProMaCCon, "
+           "and managed Kuwait–UK trading and energy projects."),
           ("joel", "Joel Niklaus", "Formerly a Research Scientist at Harvey, with earlier work at Google X and Thomson Reuters Labs. PhD, with research at "
            "Stanford&#39;s NLP Group and benchmarks published at ACL, NeurIPS and EMNLP."),
           ("sohila", "Sohila Zadran", "A former lecturer at Stanford and a neuroscientist with a PhD, with executive experience at McKinsey and BCG Digital "
@@ -250,34 +253,34 @@ PEOPLE = [("vasif", "Vasif Voziakov", "A background in investment and capital al
            "PhD, Columbia; JD, Yale."),
           ("stan", "Stan Khodakov", "A lawyer with more than 25 years in corporate, M&amp;A and compliance work and international arbitration, including KYC, "
            "AML and sanctions frameworks. Formerly with a Swiss law firm in Zurich.")]
-WORKED = ["difc", "clyde", "harvey", "thomson", "stanford", "mckinsey", "bcg", "ey", "columbia", "sullivan"]
+WORKED = ["difc", "clyde", "harvey", "thomson", "stanford", "mckinsey", "bcg", "ey", "columbia", "sullivan", "turner"]
 # each logo's height on the row, so the wide ones don't outweigh the rest (the pictures' own proportions)
-LOGO_H = {"harvey": 30, "sullivan": 16, "mckinsey": 30, "bcg": 26, "clyde": 32, "ey": 38, "stanford": 40, "columbia": 38, "difc": 36, "thomson": 34}
+LOGO_H = {"turner": 24, "harvey": 30, "sullivan": 16, "mckinsey": 30, "bcg": 26, "clyde": 32, "ey": 38, "stanford": 40, "columbia": 38, "difc": 36, "thomson": 34}
 COLS = 3 if len(PEOPLE) <= 6 else 4
 
 
 def person(key, name, line):
-    return (f'<div style="display:flex;gap:20px;align-items:flex-start">'
-            f'<img src="{IMG}/team/{key}.webp" style="width:92px;height:92px;border-radius:50%;flex:none;object-fit:cover;border:1px solid {CARD_LINE}" alt="">'
-            f'<div><div style="font-size:22px;font-weight:600;line-height:1.3;color:{NAVY}">{name}</div>'
-            f'<p style="font-size:16.5px;line-height:1.45;color:{BODY};margin-top:6px">{line}</p></div></div>')
+    return (f'<div style="display:flex;gap:16px;align-items:flex-start">'
+            f'<img src="{IMG}/team/{key}.webp" style="width:72px;height:72px;border-radius:50%;flex:none;object-fit:cover;border:1px solid {CARD_LINE}" alt="">'
+            f'<div><div style="font-size:20px;font-weight:600;line-height:1.3;color:{NAVY}">{name}</div>'
+            f'<p style="font-size:15px;line-height:1.42;color:{BODY};margin-top:5px">{line}</p></div></div>')
 
 
 ARKAN = (f'<div style="border-radius:22px;overflow:hidden;border:1px solid {CARD_LINE};background:#fff;height:836px;display:flex;flex-direction:column">'
          # the company
-         f'<div style="background:{NAVY};padding:30px 44px;display:flex;gap:40px;align-items:center">'
-         f'<img src="{IMG}/team/arkan-crescent.webp" style="width:150px;height:150px;flex:none" alt="">'
-         f'<div><div style="font-size:40px;font-weight:600;color:#fff">Arkan Labs</div>'
-         f'<p style="font-size:19px;line-height:1.5;color:{PALE};margin-top:10px">A technology lab in the Dubai International Financial Centre; '
+         f'<div style="background:{NAVY};padding:22px 44px;display:flex;gap:36px;align-items:center">'
+         f'<img src="{IMG}/team/arkan-crescent.webp" style="width:120px;height:120px;flex:none" alt="">'
+         f'<div><div style="font-size:36px;font-weight:600;color:#fff">Arkan Labs</div>'
+         f'<p style="font-size:17.5px;line-height:1.45;color:{PALE};margin-top:8px">A technology lab in the Dubai International Financial Centre; '
          f'<i style="font-style:normal">arkān</i> is Arabic for pillars. Its ecosystem brings together researchers who have published at ACL, NeurIPS and EMNLP and taught at Stanford '
          f'and Columbia; engineers who have built software and automation for banks, a stock exchange, retailers and consumer brands; and lawyers and '
          f'investors experienced in complex litigation, transactions and investments across markets. Sila is one of the platforms of its ecosystem.</p></div></div>'
          # the people inside it
-         f'<div style="padding:32px 44px 30px;flex:1;display:flex;flex-direction:column">'
-         f'<div style="font-size:20px;font-weight:600;color:{NAVY};margin-bottom:26px">Some of the people in the Arkan Labs ecosystem</div>'
-         f'<div style="display:grid;grid-template-columns:repeat({COLS},1fr);column-gap:40px;row-gap:34px">' + "".join(person(*p) for p in PEOPLE) + '</div>'
-         f'<div style="margin-top:auto;padding-top:22px;border-top:1px solid {LINE}">'
-         f'<div style="font-size:16px;font-weight:600;color:{MUTED};margin-bottom:14px">Where they have worked</div>'
+         f'<div style="padding:24px 44px 22px;flex:1;display:flex;flex-direction:column">'
+         f'<div style="font-size:19px;font-weight:600;color:{NAVY};margin-bottom:18px">Some of the people in the Arkan Labs ecosystem</div>'
+         f'<div style="display:grid;grid-template-columns:repeat({COLS},1fr);column-gap:32px;row-gap:24px">' + "".join(person(*p) for p in PEOPLE) + '</div>'
+         f'<div style="margin-top:auto;padding-top:16px;border-top:1px solid {LINE}">'
+         f'<div style="font-size:16px;font-weight:600;color:{MUTED};margin-bottom:12px">Where they have worked</div>'
          f'<div style="display:flex;align-items:center;justify-content:space-between">'
          + "".join(f'<img src="{IMG}/team/{k}.webp" style="height:{LOGO_H.get(k, 34)}px;width:auto;filter:brightness(0);opacity:.5" alt="">' for k in WORKED)
          + '</div></div></div></div>')
