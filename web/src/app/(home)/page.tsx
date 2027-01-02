@@ -1,17 +1,23 @@
 "use client";
 import Link from "@/components/site/site-link";
-import { ArrowRight, Package, Send, ShieldCheck, Ship } from "lucide-react";
+import { ArrowRight, ChevronRight, Package, Send, ShieldCheck, Ship } from "lucide-react";
 import { ArrowLink, SitePage, useSiteL, useTx } from "@/components/site/shell";
 import { ScreenMini } from "@/components/site/product-shot";
+import { SeaBand, SeaStage } from "@/components/site/sea";
 import { btnLg, cx } from "@/components/ui";
 import type { SceneId } from "@/lib/scenes";
 import { SITE_NAV } from "@/lib/site";
 import { learnMoreWords } from "@/lib/site-words";
 
 /**
- * The public home page: what Sila does in a line, a shipment followed from the order to its arrival, then each part of
- * the work with the real screen that shows it, and who works in Sila. The home page names no country: Kuwait appears on
- * the pages where it is product fact.
+ * The public home page, the Sea horizon way (the owner chose it from five redesigns, 21 December): the sea film plays in
+ * one light band holding the ecosystem in a line (the narrative set for the Russian site, 17 December); a shipment from
+ * the order to its arrival on frosted cards over the band's edge; each part of the ecosystem with its real screen as a
+ * window on the sea; and who works in Sila. No splash screen. The home page names no country: Kuwait appears on
+ * the pages where it is product fact. On a phone (the owner, 22 December: the words "bunched on top" over an empty sea
+ * looked made by a machine) the film fills the first screen and the words stand low on its dark water, white, like a
+ * title over a picture; as the page scrolls, the rest of it rises over the film as one sheet, and the shipment's four
+ * steps are cards one under another.
  */
 export default function Home() {
   const tx = useTx();
@@ -20,111 +26,125 @@ export default function Home() {
   /** one shipment, from the order to its arrival */
   const stops = [
     { icon: Package, when: tx("Order", "الطلب", "Заказ"),
-      title: tx("Know what you need before you buy", "اعرفوا ما تحتاجونه قبل الشراء", "Знайте, что нужно, ещё до покупки"),
-      line: tx("Pick the goods and Sila tells you which documents, approvals and duty apply.", "اختاروا البضاعة، وتبيّن لكم صلة المستندات والموافقات والرسوم المطلوبة.", "Выберите товар, и Sila покажет, какие документы, разрешения и пошлины к нему применяются.") },
+      title: tx("Requirements known before you buy", "المتطلبات معروفة قبل الشراء", "Требования известны до покупки"),
+      line: tx("The tariff code shows the prohibitions and restrictions, approvals and duty.", "يبيّن البند الجمركي المحظورات والقيود والموافقات والرسوم.", "По коду ГС видны запреты и ограничения, разрешения и пошлины.") },
     { icon: Send, when: tx("Shipping", "الشحن", "Отгрузка"),
-      title: tx("Documents come from the companies that issue them", "المستندات تأتي من الشركات التي تصدرها", "Документы приходят от компаний, которые их выдают"),
-      line: tx("Your supplier uploads the invoice, the carrier the bill of lading, the bank its papers. Sila checks each one as it arrives.", "يرفع المورد الفاتورة، والناقل سند الشحن، والبنك مستنداته، وتفحص صلة كل مستند فور وصوله.", "Поставщик загружает инвойс, перевозчик — коносамент, банк — свои документы. Sila проверяет каждый документ при поступлении.") },
-    { icon: Ship, when: tx("At sea", "في الطريق", "В пути"),
-      title: tx("Problems get fixed while there is still time", "تُصحَّح المشكلات والوقت لا يزال متاحاً", "Ошибки исправляются, пока есть время"),
-      line: tx("If a weight or a value doesn't match, the company that issued the document corrects it. Customs and the agencies can review the file early.", "إذا لم يتطابق وزن أو قيمة، تصحّحه الشركة التي أصدرت المستند. ويمكن للجمارك والجهات الرقابية مراجعة الملف مبكراً.", "Если вес или стоимость не совпадают, компания, выдавшая документ, исправляет его. Таможня и разрешительные органы могут заранее изучить файл.") },
+      title: tx("Every document in one file", "كل المستندات في ملف واحد", "Все документы в одном досье"),
+      line: tx("Each party to the deal adds its documents to the shipment file as they are issued, and each one is checked against the rest as it arrives.", "يضيف كل طرف في الصفقة مستنداته إلى ملف الشحنة فور إصدارها، ويُطابَق كل مستند مع بقية المستندات عند وصوله.", "Каждый участник сделки добавляет свои документы в досье поставки по мере выпуска, и каждый документ сразу сверяется с остальными.") },
+    { icon: Ship, when: tx("On the way", "في الطريق", "В пути"),
+      title: tx("Clearance planned in advance", "تخطيط التخليص مسبقاً", "Оформление спланировано заранее"),
+      line: tx("Discrepancies are corrected on the way. Customs and the agencies see the file before arrival, plan inspection and sampling, and clear the goods quickly.", "تُصحَّح الاختلافات والبضاعة في الطريق. وتطّلع الجمارك والجهات الرقابية على الملف قبل الوصول، فتخطط للمعاينة وسحب العينات ويجري التخليص بسرعة.", "Расхождения исправляются в пути. Таможня и контролирующие органы видят досье до прибытия, планируют досмотр и отбор проб, и товар выпускается быстро.") },
     { icon: ShieldCheck, when: tx("Arrival", "الوصول", "Прибытие"),
-      title: tx("Your broker files straight away", "يقدّم المخلّص البيان فوراً", "Брокер сразу подаёт декларацию"),
-      line: tx("The declaration is prepared from data that has already been checked.", "يُعدّ البيان من بيانات سبق فحصها.", "Декларация готовится по уже проверенным данным.") },
+      title: tx("The declaration prepared in advance", "البيان الجمركي مُعدّ مسبقاً", "Декларация подготовлена заранее"),
+      line: tx("The customs broker gets it prepared from checked data well before arrival, with nothing to check by hand.", "يتسلّمه المخلّص الجمركي مُعدّاً من بيانات مفحوصة قبل الوصول بوقت كافٍ، دون تدقيق يدوي.", "Таможенный брокер получает её подготовленной по проверенным данным задолго до прибытия, без ручных проверок.") },
   ];
 
-  /** each part of the work: a line, the screen that shows it, and its page */
-  const parts: { scene: SceneId; href: string; title: string; line: string }[] = [
-    { scene: "shipments", href: "/platform/shipment-files/",
-      title: tx("All your shipments in one list", "كل شحناتكم في قائمة واحدة", "Все ваши поставки в одном списке"),
-      line: tx("Importers, suppliers, forwarders and brokers work in the same file for each shipment, so nobody chases documents over email or WhatsApp. Everyone sees what they still need to do.",
-        "يعمل المستوردون والموردون ووكلاء الشحن والمخلّصون في الملف نفسه لكل شحنة، فلا يلاحق أحد المستندات عبر البريد الإلكتروني أو واتساب، ويرى كل طرف ما بقي عليه.",
-        "Импортёры, поставщики, экспедиторы и брокеры работают в одном файле по каждой поставке, и никому не нужно собирать документы по почте или в WhatsApp. Каждый видит, что ему ещё осталось сделать.") },
-    { scene: "documents", href: "/platform/checks/",
-      title: tx("Documents checked as they come in", "مستندات تُفحص فور وصولها", "Документы проверяются при поступлении"),
-      line: tx("Sila knows which documents each shipment needs and asks the right company for each one. It compares them with each other and flags a mismatch as soon as a document is uploaded.",
-        "تعرف صلة المستندات التي تحتاجها كل شحنة، وتطلب كلاً منها من الشركة المعنية، وتطابقها مع بعضها، وتنبّه إلى أي اختلاف فور رفع المستند.",
-        "Sila знает, какие документы нужны для каждой поставки, и запрашивает каждый у нужной компании. Она сверяет их между собой и сообщает о расхождении сразу после загрузки документа.") },
-    { scene: "desk", href: "/solutions/brokers/",
-      title: tx("Declarations prepared from checked data", "بيانات جمركية تُعدّ من معلومات مفحوصة", "Декларации по проверенным данным"),
-      line: tx("Brokers get the declaration values ready to copy, taken from documents the senders have already confirmed. All of their clients' files are on one desk.",
-        "يحصل المخلّصون على قيم البيان جاهزة للنسخ، مأخوذة من مستندات أكّدها مرسلوها، وتجتمع ملفات جميع عملائهم في مكتب واحد.",
-        "Брокеры получают значения для декларации, готовые к переносу, из документов, уже подтверждённых отправителями. Файлы всех их клиентов собраны на одном рабочем столе.") },
-    { scene: "customs", href: "/solutions/government/",
-      title: tx("Customs sees the file before the ship docks", "الجمارك ترى الملف قبل وصول السفينة", "Таможня видит файл до прибытия судна"),
-      line: tx("With the importer's consent, customs can review the documents days before arrival, with the problems Sila found already listed. Every decision stays in the customs system.",
-        "بموافقة المستورد، تستطيع الجمارك مراجعة المستندات قبل الوصول بأيام، مع المشكلات التي كشفتها صلة. ويبقى كل قرار في النظام الجمركي.",
-        "С согласия импортёра таможня может изучить документы за несколько дней до прибытия, с уже перечисленными проблемами, которые нашла Sila. Каждое решение остаётся в таможенной системе.") },
-    { scene: "agency-food", href: "/solutions/agencies/",
-      title: tx("The approving agencies see it too", "والجهات الرقابية تراه أيضاً", "Разрешительные органы тоже видят файл"),
-      line: tx("When goods need an agency's approval, such as food or industrial products, the agency gets the file with its certificates before arrival. Its inspectors can plan sampling or an inspection early.",
-        "عندما تحتاج البضاعة إلى موافقة جهة رقابية، كالأغذية أو المنتجات الصناعية، تتسلّم الجهة الملف بشهاداته قبل الوصول، فيخطط مفتشوها لسحب العينات أو المعاينة مبكراً.",
-        "Если товару нужно разрешение органа, например для продовольствия или промышленной продукции, орган получает файл с сертификатами до прибытия. Его инспекторы заранее планируют отбор проб или досмотр.") },
+  /** each part of the ecosystem: a line, the screen that shows it, and its page */
+  // each with the screen that proves it (the owner, 21 December: an error where errors are spoken of, the declaration
+  // where declarations are, the signals where signals are); analytics waits for a screen of its own (the owner, 22
+  // December: no window for it "until this whole side is developed")
+  const parts: { scene?: SceneId; visual?: React.ReactNode; href: string; title: string; line: string }[] = [
+    { scene: "release", href: "/platform/how-it-works/",
+      title: tx("Every party to the deal in one ecosystem", "كل أطراف الصفقة في منظومة واحدة", "Все участники сделки в одной экосистеме"),
+      line: tx("One shipment file for the whole deal: each party does its part in it, sees what is left to do, and works on documents already checked.",
+        "ملف شحنة واحد للصفقة كلها: يؤدي فيه كل طرف دوره، ويرى ما بقي عليه، ويعمل على مستندات سبق فحصها.",
+        "Одно досье поставки на всю сделку: каждая сторона делает в нём свою часть, видит, что осталось, и работает с уже проверенными документами.") },
+    { scene: "dates-checks", href: "/platform/how-it-works/",
+      title: tx("Checked before the goods arrive", "فحص قبل وصول البضاعة", "Проверка до прибытия товаров"),
+      line: tx("Errors are caught and corrected before the goods arrive, not at the port: every document is checked against the others, the requirements for the goods and import prices for similar goods.",
+        "تُكتشف الأخطاء وتُصحَّح قبل وصول البضاعة لا في الميناء: يُطابَق كل مستند مع بقية المستندات ومع متطلبات البضاعة ومع أسعار استيراد السلع المماثلة.",
+        "Ошибки выявляются и исправляются до прибытия товара, а не в порту: каждый документ сверяется с остальными, с требованиями к товару и с ценами импорта однородных товаров.") },
+    { scene: "declaration", href: "/solutions/brokers/",
+      title: tx("Declarations prepared in advance", "بيانات جمركية مُعدّة مسبقاً", "Декларации готовы заранее"),
+      line: tx("The customs broker gets each declaration prepared from documents already checked, well before the goods arrive: no manual checks and no retyping from scans.",
+        "يتسلّم المخلّص الجمركي كل بيان مُعدّاً من مستندات سبق فحصها، قبل وصول البضاعة بوقت كافٍ: لا تدقيق يدوي ولا إعادة إدخال من صور المستندات.",
+        "Таможенный брокер получает каждую декларацию подготовленной по уже проверенным документам задолго до прибытия товара: без ручных проверок и без переноса данных со сканов.") },
+    { scene: "pack", href: "/solutions/government/",
+      title: tx("Customs and the agencies before arrival", "الجمارك والجهات الرقابية قبل الوصول", "Таможня и контролирующие органы до прибытия"),
+      line: tx("Customs and the agencies see the file and its risk signs while the goods are on the way, so they plan inspection and sampling in advance and clear the goods smoothly and quickly.",
+        "ترى الجمارك والجهات الرقابية الملف ومؤشرات المخاطر فيه والبضاعة في الطريق، فتخطط للمعاينة وسحب العينات مسبقاً ويجري التخليص بسلاسة وسرعة.",
+        "Таможня и контролирующие органы видят досье и признаки риска, пока товар в пути, поэтому заранее планируют досмотр и отбор проб, и оформление проходит быстро и без задержек.") },
   ];
   const who = SITE_NAV.find((m) => m.key === "solutions")?.items ?? [];
 
   return (
     <SitePage>
-      {/* What Sila does, and one shipment from the order to its arrival */}
-      <section className="bg-[linear-gradient(180deg,var(--color-ice-50),#ffffff)]">
-        <div className="mx-auto max-w-[1180px] px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-20">
-          <div className="sm:text-center">
-            <h1 className="hx-display mx-auto max-w-[52rem] text-fg">{tx("Your shipment's paperwork, ready before the goods arrive", "مستندات شحنتكم جاهزة قبل وصول البضاعة", "Документы вашей поставки готовы до прибытия товаров")}</h1>
-            <p className="mx-auto mt-5 max-w-[46rem] text-[16px] leading-relaxed text-fg/75 sm:mt-6 sm:text-[17px]">
-              {tx("Sila collects every document for a shipment from the companies that issue it, checks them against each other, and gets them to your broker, your bank and customs while the goods are still at sea.",
-                "تجمع صلة كل مستندات الشحنة من الشركات التي تصدرها، وتطابقها مع بعضها، وتوصلها إلى المخلّص والبنك والجمارك والبضاعة لا تزال في الطريق.",
-                "Sila собирает все документы поставки у компаний, которые их выдают, сверяет их между собой и передаёт брокеру, банку и таможне, пока товар ещё в пути.")}
-            </p>
-            <div className="mt-7 sm:mt-8"><Link href="/contact/" className={btnLg.primary}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link></div>
+      {/* The ecosystem in a line, on the sea film's light band (the Sea horizon direction, the owner, 21 December); on a
+          phone the first screen whole, the sea dissolving into the page as it scrolls away (the owner, 22 December) */}
+      <SeaBand film className="sea-home">
+        <div className="sea-home-in relative mx-auto flex min-h-[100svh] max-w-[1240px] flex-col justify-end px-5 pb-[76px] pt-[120px] sm:min-h-[min(78vh,760px)] sm:justify-start sm:px-8 sm:pb-[148px] sm:pt-36 md:justify-center md:pb-28 md:pt-32 lg:min-h-[max(640px,min(78vh,760px))]">
+          <h1 className="hx-display text-fg max-sm:text-white sm:max-w-[14ch]">{tx("The foreign trade and customs ecosystem", "منظومة التجارة الخارجية والجمارك", "Экосистема внешней торговли и таможни")}</h1>
+          <p className="mt-4 max-w-[440px] text-[16.5px] leading-[1.55] text-[#33476a] max-sm:text-white/85 sm:mt-6 sm:text-[19px] sm:leading-relaxed">
+            {tx("One verified file for every party to a trade deal, from the order to release.",
+              "ملف واحد مفحوص لكل أطراف الصفقة التجارية، من الطلب حتى الإفراج.",
+              "Одно проверенное досье для всех участников сделки, от заказа до выпуска.")}
+          </p>
+          <div className="mt-7 flex flex-wrap gap-2.5 sm:mt-9 sm:gap-3">
+            <Link href="/contact/" className={cx(btnLg.primary, "max-sm:bg-white max-sm:text-navy-900 max-sm:hover:bg-white")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}<ArrowRight className="size-4 rtl:-scale-x-100" /></Link>
+            <Link href="/platform/how-it-works/" className="inline-flex h-11 items-center justify-center rounded-[10px] border border-white/90 bg-white/70 px-[18px] text-[15px] font-medium text-fg shadow-[0_8px_20px_-16px_rgb(8_28_56/0.35)] max-sm:border-white/45 max-sm:bg-white/10 max-sm:text-white max-sm:shadow-none sm:h-12 sm:px-5 sm:font-semibold">{tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}</Link>
           </div>
-          <ol className="relative mt-12 grid grid-cols-1 sm:mt-16 sm:grid-cols-4 sm:gap-6">
-            <span aria-hidden className="absolute inset-x-[5%] top-6 hidden h-0.5 bg-[linear-gradient(90deg,#9fbbe6,var(--color-sea-600))] rtl:bg-[linear-gradient(270deg,#9fbbe6,var(--color-sea-600))] sm:block" />
-            <span aria-hidden className="absolute bottom-10 start-5 top-3 w-0.5 bg-[linear-gradient(180deg,#9fbbe6,var(--color-sea-600))] sm:hidden" />
-            {stops.map((s) => (
-              <li key={s.when} className="relative pb-7 ps-16 sm:pb-0 sm:ps-0">
-                <span className="absolute start-0 top-0 grid size-10 place-items-center rounded-full border-2 border-sea-600 bg-white text-sea-600 sm:static sm:mb-4 sm:size-12">
-                  <s.icon className="size-[18px] sm:size-5" strokeWidth={1.75} />
-                </span>
-                <div className="text-caption font-semibold text-sea-600">{s.when}</div>
-                <h3 className="mt-1 text-[15px] font-semibold leading-snug text-fg sm:text-[16px]">{s.title}</h3>
-                <p className="mt-1.5 text-small text-muted">{s.line}</p>
-              </li>
-            ))}
-          </ol>
         </div>
-      </section>
+      </SeaBand>
 
-      {/* Each part of the work, with the screen that shows it */}
-      <div className="border-t border-line bg-white">
-        <div className="mx-auto max-w-[1180px] space-y-14 px-5 py-14 sm:space-y-24 sm:px-8 sm:py-24">
+      {/* the rest of the page: on a phone one sheet rising over the film */}
+      <div className="home-sheet">
+
+      {/* One shipment, from the order to its arrival: frosted cards over the band's edge; on a phone, under their own
+          heading, cards one under another */}
+      <h2 className="px-5 pb-4 pt-10 text-[22px] font-semibold leading-tight tracking-[-0.015em] text-fg sm:hidden">{tx("From the order to release", "من الطلب حتى الإفراج", "От заказа до выпуска")}</h2>
+      <ol className="sea-steps relative z-10 flex sm:mx-auto sm:-mt-[72px] sm:grid sm:max-w-[1240px] sm:grid-cols-2 sm:gap-4 sm:px-8 lg:grid-cols-4">
+        {stops.map((st) => (
+          <li key={st.when} className="sea-step rounded-[20px] p-5 sm:rounded-2xl sm:p-6">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-sea-600 sm:gap-2.5 sm:text-[14px]"><st.icon className="size-4 sm:size-5" strokeWidth={1.75} />{st.when}</div>
+            <h3 className="mt-3 text-[16px] font-semibold leading-snug text-fg sm:mt-3.5">{st.title}</h3>
+            <p className="mt-1.5 text-[14px] leading-[1.55] text-muted sm:text-small">{st.line}</p>
+          </li>
+        ))}
+      </ol>
+
+      {/* Each part of the ecosystem, its screen a window on the sea */}
+      <div className="overflow-x-clip">
+        <div className="mx-auto max-w-[1240px] space-y-20 px-5 pb-6 pt-16 sm:space-y-24 sm:px-8 sm:pt-28">
           {parts.map((p, i) => (
-            <section key={p.scene} className="reveal grid grid-cols-1 items-center gap-6 md:grid-cols-[1fr_1.35fr] md:gap-14">
-              <div className={cx(i % 2 === 1 && "md:order-2")}>
+            <section key={p.href + p.title} className={cx("grid grid-cols-1 items-center gap-7 lg:gap-14", i % 2 === 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]" : "lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]")}>
+              <div className={cx(i % 2 === 1 && "lg:order-2")}>
                 <h2 className="hx-2 text-fg">{p.title}</h2>
-                <p className="mt-3 text-body text-muted">{p.line}</p>
-                <ArrowLink href={p.href} className="mt-5" label={((w) => tx(w.en, w.ar, w.ru))(learnMoreWords(p.title))}>{tx("Learn more", "اعرفوا المزيد", "Подробнее")}</ArrowLink>
+                <p className="mt-3 text-body text-muted sm:mt-4 lg:mt-5">{p.line}</p>
+                <ArrowLink href={p.href} className="mt-5 sm:mt-6" label={((w) => tx(w.en, w.ar, w.ru))(learnMoreWords(p.title))}>{tx("Learn more", "اعرفوا المزيد", "Подробнее")}</ArrowLink>
               </div>
-              <ScreenMini scene={p.scene} className={cx(i % 2 === 1 && "md:order-1")} />
+              <SeaStage side={i % 2 === 1 ? "start" : "end"} className={cx(i % 2 === 1 && "lg:order-1")}>
+                {p.visual ?? (p.scene && <ScreenMini scene={p.scene} />)}
+              </SeaStage>
             </section>
           ))}
         </div>
       </div>
 
-      {/* Who works in Sila */}
-      <section className="border-t border-line bg-ice-50/60">
-        <div className="mx-auto max-w-[1180px] px-5 py-12 text-center sm:px-8 sm:py-16">
-          <h2 className="hx-2 text-fg">{tx("Who uses Sila", "من يستخدم صلة", "Кто работает в Sila")}</h2>
-          <ul className="mt-6 flex flex-wrap justify-center gap-2.5">
-            {who.map((it) => (
-              <li key={it.href}>
-                <Link href={it.href} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2.5 text-small font-medium text-fg transition hover:border-sea-600/40">
-                  <it.icon className="size-4 text-sea-600" strokeWidth={1.75} />{L(it.title)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* Who works in Sila: pills on a wide screen, a list on a phone */}
+      <section className="mx-auto max-w-[1240px] px-5 py-16 sm:px-8 sm:py-24 sm:text-center">
+        <h2 className="hx-2 text-fg">{tx("Who Sila is for", "لمن صلة", "Для кого Sila")}</h2>
+        <ul className="sheet mt-6 divide-y divide-line overflow-hidden rounded-2xl sm:hidden">
+          {who.map((it) => (
+            <li key={it.href}>
+              <Link href={it.href} className="flex min-h-[52px] items-center gap-3 px-4 text-[15px] text-fg">
+                <it.icon className="size-[18px] shrink-0 text-sea-600" strokeWidth={1.75} />
+                <span className="min-w-0 flex-1">{L(it.title)}</span>
+                <ChevronRight className="size-4 shrink-0 text-faint rtl:-scale-x-100" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-8 hidden flex-wrap justify-center gap-2.5 sm:flex">
+          {who.map((it) => (
+            <li key={it.href}>
+              <Link href={it.href} className="sheet inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-small font-medium text-fg transition hover:border-sea-600/40">
+                <it.icon className="size-4 text-sea-600" strokeWidth={1.75} />{L(it.title)}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
+      </div>
     </SitePage>
   );
 }

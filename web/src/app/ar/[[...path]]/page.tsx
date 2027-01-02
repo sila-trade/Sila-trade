@@ -9,10 +9,9 @@ import Pricing from "../../pricing/page";
 import Terms from "../../terms/page";
 import Privacy from "../../privacy/page";
 import EblRulebook from "../../ebl-rulebook/page";
-import PlatformChecks from "../../platform/checks/page";
 import PlatformEbl from "../../platform/ebl/page";
 import PlatformSecurity from "../../platform/security/page";
-import PlatformShipmentFiles from "../../platform/shipment-files/page";
+import PlatformHowItWorks from "../../platform/how-it-works/page";
 import SolutionsAgencies from "../../solutions/agencies/page";
 import SolutionsBanks from "../../solutions/banks/page";
 import SolutionsBrokers from "../../solutions/brokers/page";
@@ -35,10 +34,9 @@ const PAGES: Record<string, () => React.ReactNode> = {
   "/terms/": Terms,
   "/privacy/": Privacy,
   "/ebl-rulebook/": EblRulebook,
-  "/platform/checks/": PlatformChecks,
   "/platform/ebl/": PlatformEbl,
   "/platform/security/": PlatformSecurity,
-  "/platform/shipment-files/": PlatformShipmentFiles,
+  "/platform/how-it-works/": PlatformHowItWorks,
   "/solutions/agencies/": SolutionsAgencies,
   "/solutions/banks/": SolutionsBanks,
   "/solutions/brokers/": SolutionsBrokers,

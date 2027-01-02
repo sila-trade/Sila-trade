@@ -6,7 +6,7 @@
 const { chromium } = require("playwright");
 const { keycloak, layoutProblems } = require("./lib.cjs");
 const B = process.env.BASE || "http://localhost:8080", PW = "sila-dev-password-2026";
-const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/checks/", "/platform/ebl/", "/platform/security/", "/platform/shipment-files/",
+const PUBLIC = ["/", "/about/", "/contact/", "/faq/", "/platform/ebl/", "/platform/how-it-works/", "/platform/security/",
   "/solutions/banks/", "/solutions/brokers/", "/solutions/exporters/", "/solutions/government/", "/solutions/importers/", "/solutions/logistics/",
   "/privacy/", "/terms/", "/ebl-rulebook/", "/login/", "/register/", "/forgot-password/"];
 // (pages with no Arabic address of their own: they read the language the reader chose)

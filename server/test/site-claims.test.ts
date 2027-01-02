@@ -12,6 +12,9 @@ const ROOTS = ["../../web/src/app", "../../web/src/components/site", "../../web/
 const files = (p: string): string[] => statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => files(join(p, f))) : /\.(tsx?|mdx?)$/.test(p) ? [p] : [];
 const SITE = ROOTS.flatMap(files);
 
+// (the company behind Sila is named as it is registered, Arkan Labs AI Ltd, and the About page says what Arkan Labs
+// itself builds: neither is a claim about Sila)
+const ARKAN_OWN = /Arkan Labs AI Ltd|Arkan Labs designs, builds and runs|تصمّم \\u2066Arkan Labs/;
 const NEVER: [string, RegExp][] = [
   ["AI", /\bAI\b|\bartificial intelligence\b|الذكاء الاصطناعي|\bИИ\b|искусственн/i],
   ["a verification promise", /\b(?:can|may) verify\b|\bverifiable\b|\bverify (?:it|them|the \w+) by\b|\bverified by its (?:number|reference|fingerprint)\b|يُتحقق منها بمرجعها|(?:يتحقق|تتحقق|التحقق) منه(?:ا)? ب(?:رقمه|بصمته|مرجعه)|(?:يتحقق|تتحقق) منه الجمارك|может проверить/i],
@@ -21,7 +24,7 @@ const NEVER: [string, RegExp][] = [
 describe("the public site", () => {
   it("reads its pages", () => expect(SITE.length).toBeGreaterThan(20));
   it.each(NEVER)("never says %s", (_, re) => {
-    const hits = SITE.flatMap((p) => readFileSync(p, "utf8").split("\n").map((l, i) => ({ p, i, l })).filter(({ l }) => !/^\s*(?:\/\/|\/?\*)/.test(l) && re.test(l)))
+    const hits = SITE.flatMap((p) => readFileSync(p, "utf8").split("\n").map((l, i) => ({ p, i, l })).filter(({ l }) => !/^\s*(?:\/\/|\/?\*)/.test(l) && !ARKAN_OWN.test(l) && re.test(l)))
       .map(({ p, i, l }) => `${p.split("web/src/")[1]}:${i + 1} ${l.trim().slice(0, 140)}`);
     expect(hits).toEqual([]);
   });

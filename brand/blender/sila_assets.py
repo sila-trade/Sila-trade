@@ -4,7 +4,7 @@ Clean, defined crystal: crisp bevelled edges, clear blue-tinted glass, studio li
 Run: blender -b --factory-startup --python sila_assets.py -- <outdir> <what> [size] [samples]
   what = all | icons | hero | <icon name>
 """
-import bpy, bmesh, sys, math, os
+import bpy, bmesh, sys, math, os, json
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -1105,7 +1105,7 @@ def render_logo_tile(w=1024, name="logo-glass-tile", yaw=-14):
     bpy.ops.render.render(write_still=True)
     print("SAVED", s.render.filepath)
 
-def glass_word(text, mat, size=1.5, spacing=1.55, weight=600, extrude=0.09, bevel=0.012):
+def glass_word(text, mat, size=1.5, spacing=1.55, weight=600, extrude=0.09, bevel=0.012, bevel_res=4):
     font = bpy.data.fonts.load(f"{FONT_DIR}/cormorant-garamond-latin-{weight}-normal.woff")
     cu = bpy.data.curves.new("Word", "FONT")
     cu.body = text
@@ -1115,7 +1115,7 @@ def glass_word(text, mat, size=1.5, spacing=1.55, weight=600, extrude=0.09, beve
     cu.align_x = "CENTER"
     cu.extrude = extrude
     cu.bevel_depth = bevel
-    cu.bevel_resolution = 4
+    cu.bevel_resolution = bevel_res
     cu.resolution_u = 24
     o = bpy.data.objects.new("Word", cu)
     bpy.context.scene.collection.objects.link(o)
@@ -1518,11 +1518,12 @@ def png_complete(p):
     except OSError:
         return False
 
-def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape"):
+def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf="MEDIUM", alignment=0.6, direction=20.0, ocean_res=18, wave_scale=0.35, lift=0.0, orient="landscape", build=None, encode=True):
     """Seamless loop: render loop+fade frames, crossfade the tail over the head, encode MP4 + poster.
-    Raw frames stay in brand/renders/<name>-work (kept for the future film cut, never shipped)."""
+    Raw frames stay in brand/renders/<name>-work (kept for the future film cut, never shipped). `build` makes the scene
+    (the hero by default); with encode=False the loop's frames are left for brand/film/encode_reel.py."""
     import numpy as np
-    s, sea = build_hero_v1(alignment, direction, ocean_res, wave_scale, lift, orient)
+    s, sea = build() if build else build_hero_v1(alignment, direction, ocean_res, wave_scale, lift, orient)
     s.cycles.use_adaptive_sampling = True
     s.cycles.adaptive_threshold = 0.02
     s.render.fps = 24
@@ -1584,6 +1585,9 @@ def render_hero_anim(w, h, samples, loop_frames, fade, speed, outdir, name, crf=
         bpy.data.images.remove(im)
         paths.append(os.path.join(loop, f"{t + 1:04d}.png"))
     print("LOOP BUILT", len(paths), flush=True)
+    if not encode:
+        print("ANIM DONE", flush=True)
+        return
     poster = bpy.data.images.load(paths[0])
     poster.pixels[0]  # force the pixel buffer to load before saving
     s.render.image_settings.file_format = "JPEG"
@@ -1627,6 +1631,167 @@ if WHAT == "hero-check":
         s.render.filepath = f"{OUTDIR}/check-{fr:04d}.png"
         bpy.ops.render.render(write_still=True)
         print("SAVED", s.render.filepath, flush=True)
+
+# ---------------------------------------------------------------- the sea band behind the site's pages
+# The owner, 21 December: the band's film "has to be stunning quality", "more blueish", giving the screen depth. The hero
+# film was 1920 x 1080 with SILA in its middle, so the band showed its top half stretched two to three times. The band's
+# own cut: the same digital sea without the lettering, framed for a wide band at its full size, the sky bluer, the water
+# deeper navy near the camera and the horizon bright, so the page reads light at its upper left (where the text sits) and
+# deepens toward the lower right.
+BAND = dict(alignment=0.85, direction=-127, ocean_res=22, wave_scale=0.24)
+
+KEY, RIM = 4500.0, 6500.0
+# the band's sign; SIGN (JSON) in the environment overrides any of it for a trial
+# (the owner, 22 December: "make the sign itself crystal clear": heavier letters cut deep with one sharp chamfer, pale clear
+# glass, brighter edge light, standing whole above the swell instead of cut by it)
+SIGN = dict(tint=(0.7, 0.85, 1.0), density=0.5, weight=700, extrude=0.3, bevel=0.035, bevel_res=0, z=-1.2, key=2.5, rim=3.0, fill=0.0, smooth=35)
+# the band's sign region (fractions of the frame; y from the bottom, Blender's border): English, and mirrored for Arabic
+SIGN_BOX = (1310 / 2560, 1930 / 2560, 312 / 1152, 612 / 1152)  # whole pixels at 2560 and at 3840 wide
+
+def build_band(cam_z=1.6, aim_z=0.8, aim_x=0.6, lens=34, base="#0a2f72", dots="#a8cfff", word_x=4.9, word_y=14.0, word_size=2.27, word_rot=-10.0, rtl=False):
+    """The band's film: the sea at 2.22:1, and the glass SILA standing on it on the open water at the right, clear of the
+    words on the left of a laptop's band and inside a phone's slice of it (the owner, 22 December: the sign is the
+    film's own; it was left out of the first band render by mistake)."""
+    # an Arabic page: the scene mirrored, its light side on the right under the words, the sign on the left and still
+    # reading left to right (the page can't mirror a film with letters in it)
+    if rtl:
+        aim_x, word_x, word_rot = -aim_x, -word_x, -word_rot
+    s = reset()
+    s.cycles.max_bounces = 16
+    s.cycles.glossy_bounces = 4
+    s.cycles.transmission_bounces = 16
+    world(0.5, rot=1.1)
+    sg = {**SIGN, **json.loads(os.environ.get("SIGN", "{}"))}
+    glass = mat_clear_glass(tuple(sg["tint"]), sg["density"])
+    col = bpy.data.collections.new("Mark")
+    s.collection.children.link(col)
+    # far out on the water, so cut deeper than the hero's letters to keep their glass edges at this distance
+    word = glass_word("SILA", glass, size=word_size, weight=sg["weight"], extrude=sg["extrude"], bevel=sg["bevel"], bevel_res=sg["bevel_res"])
+    if sg.get("smooth"):  # curves shaded smooth, the cut edges kept sharp: no faceted glints along the S
+        with bpy.context.temp_override(object=word, active_object=word, selected_objects=[word], selected_editable_objects=[word]):
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(sg["smooth"]))
+    s.collection.objects.unlink(word)
+    col.objects.link(word)
+    word.rotation_euler = (math.radians(90), 0, math.radians(word_rot))
+    word.location = (word_x, word_y, sg["z"])
+    key, rim = KEY * sg["key"], RIM * sg["rim"]
+    # lights on the glass only (linked to it), so none falls on the water
+    for L in (area("Key", (word_x - 2.8, word_y - 5.9, 6), size=5, power=key),
+              area("Top", (word_x, word_y - 1.0, 7), size=8, power=key * 0.5, color=(0.86, 0.92, 1)),
+              strip("RimL", (word_x - 1.3, word_y + 3.6, 2.6), (word_x, word_y, -0.5), length=8, width=0.3, power=rim, color=(0.85, 0.92, 1)),
+              strip("RimR", (word_x + 3.8, word_y + 3.1, 1.2), (word_x, word_y, -0.5), length=8, width=0.3, power=rim * 0.8, color=(0.62, 0.78, 1)),
+              *([area("Front", (word_x * 0.6, word_y - 9.0, 1.2), (word_x, word_y, -0.6), size=6, power=KEY * sg["fill"], color=(0.92, 0.96, 1))] if sg["fill"] else [])):
+        L.light_linking.receiver_collection = col
+        L.data.use_shadow = False
+    sea = sea_plane(-1.35, mat_sea(base=base, rough=0.08, scale=2.2, radius=0.04, strength=4.2, centre=(-2.6 if rtl else 2.6, -2.6), reach=13.0),
+                    res=BAND["ocean_res"], alignment=BAND["alignment"], direction=BAND["direction"], wave_scale=BAND["wave_scale"])
+    for n in sea.data.materials[0].node_tree.nodes:
+        if n.type == "BSDF_PRINCIPLED":
+            n.inputs["Emission Color"].default_value = (*lin(dots), 1)
+    # ice at the upper left, through sky blue to deep navy at the lower right
+    gradient_backdrop([(0.0, "#e3eefc"), (0.2, "#b2cbee"), (0.45, "#5c8dd3"), (0.7, "#2154a3"), (1.0, "#08214d")], centre=(16 if rtl else -16, 10), radius=42.0)
+    # no lamp over the water: the sky's own glow lights it, so no glare lies on the near swell
+    camera((0, -12.5, cam_z), (aim_x, 0, aim_z), lens=lens)
+    return s, sea
+
+if WHAT == "band-check":
+    # <outdir> band-check <width> <samples> <frame> <cam_z> <aim_z> <aim_x> <lens>: one still of the band at 2.22:1
+    xs = argv[4:]
+    rtl = "rtl" in xs
+    xs = [x for x in xs if x != "rtl"]
+    s, sea = build_band(*(float(x) for x in xs[1:5]), rtl=rtl, **({"word_x": float(xs[5]), "word_y": float(xs[6]), "word_size": float(xs[7])} if len(xs) > 7 else {}))
+    oc = sea.modifiers["Ocean"]
+    fc = oc.driver_add("time")
+    fc.driver.type = "SCRIPTED"
+    fc.driver.expression = "3.0 + frame / 24 * 0.5"
+    s.render.resolution_x, s.render.resolution_y = SIZE, int(SIZE / 2.2222)
+    s.cycles.samples = SAMPLES
+    s.render.film_transparent = False
+    s.frame_set(int(xs[0]) if xs else 1)
+    s.render.filepath = f"{OUTDIR}/band-check.png"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath, flush=True)
+
+if WHAT == "sign-crop":
+    # <outdir> sign-crop <width> <samples> <frame> <name> [rtl]: the band's sign region only (a trial of the sign's look),
+    # the frame at the film's own ocean time
+    xs = argv[4:]
+    rtl = "rtl" in xs
+    s, sea = build_band(1.6, 0.8, 0.6, 34, rtl=rtl)
+    fc = sea.modifiers["Ocean"].driver_add("time")
+    fc.driver.type, fc.driver.expression = "SCRIPTED", "3.0 + frame / 24 * 0.6"
+    s.render.resolution_x, s.render.resolution_y = SIZE, int(SIZE / 2.2222)
+    s.cycles.samples = SAMPLES
+    s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = 0.01
+    s.render.film_transparent = False
+    s.render.use_border, s.render.use_crop_to_border = True, True
+    x0, x1, y0, y1 = SIGN_BOX
+    if rtl:
+        x0, x1 = 1 - x1, 1 - x0
+    s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = x0, x1, y0, y1
+    s.frame_set(int(xs[0]))
+    s.render.filepath = f"{OUTDIR}/{xs[1]}.png"
+    bpy.ops.render.render(write_still=True)
+    print("SAVED", s.render.filepath, flush=True)
+
+if WHAT == "sign-anim":
+    # <outdir> sign-anim <width> <samples> <frames> <name> [rtl]: the band's sign region alone, every frame of the film at
+    # the film's ocean time, for brand/film/sign_comp.py to lay into the film's own frames (resumable, like band-anim)
+    import time
+    xs = argv[4:]
+    rtl = "rtl" in xs
+    total, name = int(xs[0]), xs[1]
+    s, sea = build_band(1.6, 0.8, 0.6, 34, rtl=rtl)
+    s.render.fps = 24
+    work = os.path.join(RENDER_ROOT, f"{name}-work")
+    raw = os.path.join(work, "sign")
+    os.makedirs(raw, exist_ok=True)
+    bake_ocean(sea, total, 0.6, os.path.join(work, "ocean-cache"))
+    s.render.resolution_x, s.render.resolution_y = SIZE, round(SIZE / 2.2222)
+    s.cycles.samples = SAMPLES
+    s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = float(os.environ.get("SIGN_NOISE", "0.02"))
+    s.cycles.transmission_bounces = int(os.environ.get("SIGN_BOUNCES", "12"))
+    s.render.use_persistent_data = True
+    s.render.film_transparent = False
+    s.render.image_settings.color_mode = "RGB"
+    s.render.use_border, s.render.use_crop_to_border = True, True
+    x0, x1, y0, y1 = SIGN_BOX
+    if rtl:
+        x0, x1 = 1 - x1, 1 - x0
+    s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = x0, x1, y0, y1
+    for stale in os.listdir(raw):
+        p = os.path.join(raw, stale)
+        if stale.endswith(".part.png") or (stale.endswith(".png") and not png_complete(p)):
+            os.remove(p)
+    times = []
+    for fr in range(1, total + 1):
+        path = os.path.join(raw, f"{fr:04d}.png")
+        if os.path.exists(path):
+            continue
+        t0 = time.time()
+        s.frame_set(fr)
+        tmp = path[:-4] + ".part.png"
+        s.render.filepath = tmp
+        bpy.ops.render.render(write_still=True)
+        with open(tmp, "rb") as fh:
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+        times.append(time.time() - t0)
+        left = sum(1 for k in range(fr + 1, total + 1) if not os.path.exists(os.path.join(raw, f"{k:04d}.png")))
+        avg = sum(times[-10:]) / len(times[-10:])
+        print(f"FRAME {fr}/{total} {times[-1]:.1f}s  left {left}  eta {left * avg / 3600:.2f}h", flush=True)
+    print("SIGN DONE", flush=True)
+
+if WHAT == "band-anim":
+    # <outdir> band-anim <width> <samples> <loop_frames> <fade> <speed> <name> [cam_z aim_z aim_x lens]
+    xs = argv[4:]
+    rtl = "rtl" in xs
+    xs = [x for x in xs if x != "rtl"]
+    cam = [float(x) for x in xs[4:8]]
+    render_hero_anim(SIZE, int(SIZE / 2.2222), SAMPLES, int(xs[0]), int(xs[1]), float(xs[2]), os.path.abspath(OUTDIR), xs[3],
+                     build=lambda: build_band(*cam, rtl=rtl), encode=False)
 
 if WHAT == "hero-plate":
     # <outdir> hero-plate <width> <samples>: the hero sea without the wordmark, one still

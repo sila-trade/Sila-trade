@@ -1,39 +1,65 @@
 "use client";
-import { BarChart3, Braces, FileSearch, MonitorSmartphone, Search, ShieldCheck } from "lucide-react";
+import { Crosshair, FileLock, MonitorCheck } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
-/** Solutions: customs and the approving agencies. Every decision stays in their own systems. */
+/**
+ * Customs: what the post gains, said first (the owner, 21 December: "your line should be selling it to them under the
+ * title, not talking about consent"): risk targeted before arrival, duty protected, compliant goods released sooner. Both
+ * ways of misdeclaring value are named (signals.ts: valuation-, overvalue-, antidumping-), nothing suggests Sila proves a
+ * document genuine, and every visual is a computer screen of customs' own (customs/home, customs/pack, broker/package,
+ * customs/brief), each cropped to the part that proves its line. "Today" is as the research found it (research/06 §1, §4:
+ * scans uploaded by the broker at declaration, the sea manifest due 36 hours after arrival, a swapped invoice hard to
+ * spot, agencies seeing goods only when declared). Customs decides; Sila carries what it decides on.
+ */
 export default function Government() {
   const tx = useTx();
   return (
-    <SolutionPage scene="customs"
-      title={tx("The file, ready before the goods arrive", "الملف جاهز قبل وصول البضائع", "Файл готов до прибытия товаров")}
-      sub={tx("With the importer's consent, signed and checked documents reach your post and the approving agencies before arrival. Nothing to integrate.",
-        "بموافقة المستورد تصل المستندات الموقّعة والمفحوصة إلى مركزكم الجمركي وإلى الجهات الرقابية قبل وصول البضاعة، دون أي ربط تقني.", "С согласия импортёра подписанные и проверенные документы поступают на ваш пост и в разрешительные органы до прибытия товаров. Никакой интеграции.")}
+    <SolutionPage scene="pack-origin"
+      title={tx("Know every shipment before it arrives", "اعرفوا كل شحنة قبل وصولها", "Каждая поставка известна до прибытия")}
+      sub={tx("Risk signals and the duty at stake on every file, while the goods are on the way.", "مؤشرات المخاطر والرسوم المعرّضة للخطر في كل ملف، والبضاعة لا تزال في الطريق.", "Признаки риска и пошлина под риском по каждому досье, пока товар ещё в пути.")}
       action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلبوا إحاطة تعريفية", "Договориться о презентации") }}
       compare={[
-        [tx("Supporting documents arrive as scans attached to the declaration, at the last moment.", "تصل المستندات المؤيدة صوراً مرفقة بالبيان في اللحظة الأخيرة.", "Подтверждающие документы приходят сканами, приложенными к декларации, в последний момент."),
-          tx("Signed documents reach the post as they are submitted, often weeks before arrival.", "تصل المستندات الموقّعة إلى المركز الجمركي فور تقديمها، وكثيراً ما يكون ذلك قبل وصول البضاعة بأسابيع.", "Подписанные документы поступают на пост по мере подачи, нередко за несколько недель до прибытия.")],
-        [tx("A scan can't be verified: a forged or altered invoice looks like any other.", "لا يمكن التحقق من الصورة: الفاتورة المزوّرة أو المعدّلة تبدو كأي فاتورة.", "Скан невозможно проверить: поддельный или изменённый инвойс выглядит как любой другой."),
-          tx("Every document is signed by its sender and fingerprinted, and each version is kept.", "كل مستند موقّع من مرسله ويحمل بصمة رقمية، وتُحفظ كل نسخة منه.", "Каждый документ подписан отправителем, имеет цифровой отпечаток, и каждая его версия сохраняется.")],
-        [tx("Problems surface at the port, during inspection.", "تظهر المشكلات في الميناء أثناء المعاينة.", "Проблемы обнаруживаются в порту, во время досмотра."),
-          tx("The checks have already run; each file is ranked by what they found and the duty at stake.", "تكون الفحوصات قد أُجريت، ويُرتَّب كل ملف بحسب ما كشفته الفحوصات وقيمة الرسوم المعرّضة للضياع.", "Проверки уже выполнены; каждый файл ранжирован по их результатам и по сумме пошлин под риском.")],
-        [tx("Undervaluation is hard to prove.", "يصعب إثبات تخفيض القيمة.", "Занижение таможенной стоимости трудно доказать."),
-          tx("Declared values are set against Kuwait's imports of the same goods and the exporter's own export declaration.", "تُقارن القيم المصرّح بها بواردات الكويت من السلع نفسها وببيان التصدير الخاص بالمصدّر.", "Заявленная стоимость сопоставляется с импортом тех же товаров в Кувейт и с экспортной декларацией самого экспортёра.")],
-        [tx("Approving agencies meet regulated goods when they arrive.", "لا تعلم الجهات الرقابية بالبضائع الخاضعة لها إلا عند وصولها.", "Разрешительные органы встречают подконтрольные товары только по их прибытии."),
-          tx("PAFN and PAI see them before arrival and plan sampling and inspection.", "تراها الهيئة العامة للغذاء والتغذية والهيئة العامة للصناعة قبل وصولها، وتخطط كل منهما لسحب العينات والمعاينة.", "Управление по продовольствию и питанию (PAFN) и Управление промышленности (PAI) видят их до прибытия и планируют отбор проб и досмотр.")],
-        [tx("Questions go back and forth by phone and paper.", "تتنقل الأسئلة بالهاتف والورق.", "Вопросы и ответы передаются по телефону и на бумаге."),
-          tx("Questions and answers stay on the file's record.", "تبقى الأسئلة والأجوبة في سجل الملف.", "Вопросы и ответы сохраняются в истории файла.")],
+        [tx("Supporting documents arrive only with the declaration, as scans the broker uploads; a ship's manifest is due 36 hours after it arrives.", "لا تصل المستندات المؤيدة إلا مع البيان، صوراً يرفعها المخلّص؛ ويُستحق بيان حمولة السفينة بعد وصولها بـ36 ساعة.", "Подтверждающие документы поступают только с декларацией, сканами от брокера; манифест судна подаётся через 36 часов после его прихода."),
+          tx("Days or weeks of notice", "إشعار مسبق بأيام أو أسابيع", "Дни и недели на подготовку"),
+          tx("The documents reach the post from the parties to the deal as they are issued, while the goods are on the way.", "تصل المستندات إلى المركز من أطراف الصفقة فور إصدارها، والبضاعة في الطريق.", "Документы поступают на пост от участников сделки по мере выпуска, пока товар в пути.")],
+        [tx("The value is judged on the declarant's own scanned invoice.", "تُقدَّر القيمة من صورة الفاتورة التي يقدّمها المصرّح.", "Стоимость оценивается по скану инвойса, который представил декларант."),
+          tx("Valuation risk caught before release", "مخاطر التقييم تُكتشف قبل الإفراج", "Риск по стоимости выявлен до выпуска"),
+          tx("A price far below or above import prices for similar goods, or the exporter's own export declaration, shows before the declaration is filed, with the duty at stake.", "يظهر السعر الأدنى بكثير أو الأعلى بكثير من أسعار استيراد السلع المماثلة أو من بيان التصدير لدى المصدّر قبل تقديم البيان، مع الرسوم المعرّضة للخطر.", "Цена намного ниже или выше цен импорта однородных товаров или экспортной декларации видна до подачи декларации, с пошлиной под риском.")],
+        [tx("A scanned invoice can be swapped for a lower one, and the change is hard to spot.", "يمكن استبدال صورة الفاتورة بأخرى أقل قيمة، ويصعب اكتشاف ذلك.", "Скан инвойса можно подменить другим, с меньшей суммой, и это трудно заметить."),
+          tx("Documents from their senders, reuse flagged", "المستندات من مُصدريها، والمكرر منها يظهر", "Документы от отправителей, повторы отмечены"),
+          tx("Each document comes into the file from the company that issued it, signed, and one already used on another file shows at once.", "يدخل كل مستند الملف من الشركة التي أصدرته موقّعاً، ويظهر فوراً أي مستند سبق استخدامه في ملف آخر.", "Каждый документ поступает в досье от выпустившей его компании с подписью, а уже использованный в другом досье отмечается сразу.")],
+        [tx("The agencies see regulated goods only when they are declared, and waiting for permits holds goods at the port.", "لا ترى الجهات الرقابية البضائع الخاضعة لرقابتها إلا عند التصريح عنها، وانتظار التصاريح يُبقي البضاعة في الميناء.", "Контролирующие органы видят подконтрольные товары только при декларировании, и ожидание разрешений держит товар в порту."),
+          tx("Inspection planned, compliant goods released sooner", "معاينة مخطط لها، وإفراج أسرع عن البضائع الملتزمة", "Досмотр спланирован, добросовестные товары выпускаются быстрее"),
+          tx("PAFN and PAI see regulated goods before arrival and plan sampling and inspection; attention goes to the files that need it.", "تطّلع الهيئة العامة للغذاء والتغذية والهيئة العامة للصناعة على البضائع الخاضعة للرقابة قبل الوصول وتخططان لسحب العينات والمعاينة، ويتجه الاهتمام إلى الملفات التي تحتاجه.", "PAFN и PAI видят подконтрольные товары до прибытия и планируют отбор проб и досмотр; внимание уходит на досье, которым оно нужно.")],
+      ]}
+      values={[
+        { scene: "pack-reuse", title: tx("Risk signals on every file", "مؤشرات المخاطر في كل ملف", "Признаки риска по каждому досье"),
+          line: tx("What the checks found, before arrival: here an invoice and packing list already used on another shipment to the same importer, the two files side by side.",
+            "نتائج الفحص قبل الوصول: هنا فاتورة وقائمة تعبئة سبق استخدامهما في شحنة أخرى للمستورد نفسه، والملفان جنباً إلى جنب.",
+            "Что нашли проверки до прибытия: здесь инвойс и упаковочный лист, уже использованные в другой поставке тому же импортёру, оба досье рядом.") },
+        { scene: "pack-duty", title: tx("The duty at stake, before release", "الرسوم المعرّضة للخطر قبل الإفراج", "Пошлина под риском до выпуска"),
+          line: tx("The value set against Kuwait's import prices for the product and the exporter's own export declaration, with the duty at stake in Kuwaiti dinars.",
+            "القيمة مقابل أسعار استيراد السلعة في الكويت وبيان التصدير لدى المصدّر، مع الرسوم المعرّضة للخطر بالدينار الكويتي.",
+            "Стоимость против цен импорта товара в Кувейт и экспортной декларации, с пошлиной под риском в кувейтских динарах.") },
+        { scene: "package", title: tx("A verified set with every declaration", "مجموعة مفحوصة مع كل بيان", "Проверенный комплект с каждой декларацией"),
+          line: tx("The check report and every document of the file reach the post with the declaration as one PDF, each document signed by the company that sent it.",
+            "يصل تقرير الفحص وكل مستندات الملف إلى المركز مع البيان في ملف PDF واحد، وكل مستند موقّع من الشركة التي أرسلته.",
+            "Отчёт о проверках и все документы досье поступают на пост вместе с декларацией одним PDF, каждый документ подписан отправившей его компанией.") },
+        { scene: "brief", title: tx("An integrity brief for the head of the post", "تقرير نزاهة لرئيس المركز", "Справка о добросовестности для начальника поста"),
+          line: tx("Each month: files received before arrival, problems found before filing and the duty at stake, for every post.",
+            "كل شهر: الملفات الواردة قبل الوصول، والمشكلات المكتشفة قبل تقديم البيانات، والرسوم المعرّضة للخطر، لكل مركز.",
+            "Каждый месяц: досье, поступившие до прибытия, проблемы, найденные до подачи деклараций, и пошлина под риском по каждому посту.") },
       ]}
       items={[
-        { icon: MonitorSmartphone, title: tx("Nothing to integrate", "دون ربط تقني", "Никакой интеграции"), line: tx("Officers use Sila in the browser, beside the clearance system.", "يستخدم الموظفون صلة من المتصفح، إلى جانب نظام التخليص.", "Инспекторы работают в Sila через браузер, рядом с системой таможенного оформления.") },
-        { icon: Search, title: tx("Look up a shipment", "البحث عن شحنة", "Поиск поставки"), line: tx("By declaration, bill of lading, container or truck plate.", "برقم البيان أو سند الشحن أو الحاوية أو لوحة الشاحنة.", "По декларации, коносаменту, контейнеру или номеру грузовика.") },
-        { icon: ShieldCheck, title: tx("Look up any document", "البحث عن أي مستند", "Поиск любого документа"), line: tx("On Sila, by its number: who sent it, when, and every version since.", "على صلة برقمه: من أرسله ومتى، وكل نسخة بعده.", "В Sila по номеру: кто отправил, когда и каждая версия после этого.") },
-        { icon: FileSearch, title: tx("A filing package with the declaration", "ملف تقديم مع البيان", "Пакет для подачи вместе с декларацией"), line: tx("The check report and every document in one PDF, each with its full SHA-256 fingerprint.", "تقرير الفحص وكل المستندات في ملف PDF واحد، ومع كل مستند بصمته الكاملة SHA-256.", "Отчёт о проверке и все документы одним PDF, у каждого полный отпечаток SHA-256.") },
-        { icon: BarChart3, title: tx("Monthly integrity brief", "تقرير النزاهة الشهري", "Ежемесячная сводка о добросовестности"), line: tx("For the head of each post: problems caught before filing, in aggregate.", "لرئيس كل مركز جمركي: المشكلات المكتشفة قبل البيان، بأرقام مجمّعة.", "Для начальника каждого поста: проблемы, выявленные до подачи деклараций, в обобщённом виде.") },
-        { icon: Braces, title: tx("Data in the WCO structure", "بيانات وفق نموذج منظمة الجمارك العالمية", "Данные в структуре ВТамО"), line: tx("Each file downloads on the WCO Data Model, ready for a clearance system.", "يُنزَّل كل ملف وفق نموذج بيانات منظمة الجمارك العالمية، جاهزاً لنظام التخليص.", "Каждый файл выгружается по Модели данных Всемирной таможенной организации (ВТамО) и готов для системы таможенного оформления.") },
+        { icon: MonitorCheck, title: tx("No integration needed", "دون أي ربط تقني", "Без интеграции"),
+          line: tx("Officers open files in a browser; the customs system stays as it is, and every decision stays in it.", "يفتح الموظفون الملفات في المتصفح؛ ويبقى النظام الجمركي كما هو، وتبقى كل القرارات فيه.", "Инспекторы открывают досье в браузере; таможенная система остаётся как есть, и все решения принимаются в ней.") },
+        { icon: Crosshair, title: tx("Officers' time where the risk is", "وقت الموظفين حيث المخاطر", "Время инспекторов там, где риск"),
+          line: tx("Files with no signals need no extra look, so attention goes to the ones that do.", "الملفات الخالية من المؤشرات لا تحتاج تدقيقاً إضافياً، فيتجه الاهتمام إلى ما يحتاجه.", "Досье без признаков риска не требуют лишней проверки, и внимание уходит туда, где оно нужно.") },
+        { icon: FileLock, title: tx("Evidence for post-clearance audit", "أدلة للتدقيق اللاحق", "Доказательства для постконтроля"),
+          line: tx("Every document signed by its sender and kept unchanged, ready when an audit or a dispute needs it.", "كل مستند موقّع من مرسله ومحفوظ دون تغيير، جاهز حين يحتاجه تدقيق أو نزاع.", "Каждый документ подписан отправителем и хранится без изменений, на случай проверки или спора.") },
       ]}
-      end={{ title: tx("Arrange a briefing for your post", "اطلبوا إحاطة لمركزكم الجمركي", "Договоритесь о презентации для вашего поста"), sub: tx("We walk your officers through a shipment file and its checks.", "نعرض على موظفيكم ملف شحنة وفحوصاته.", "Мы покажем вашим инспекторам файл поставки и его проверки.") }} />
+      end={{ title: tx("Arrange a briefing for your post", "اطلبوا إحاطة لمركزكم الجمركي", "Договоритесь о презентации для вашего поста"),
+        sub: tx("We walk your officers through files before arrival, on examples from your post.", "نعرض على موظفيكم ملفات قبل الوصول، بأمثلة من مركزكم.", "Покажем вашим инспекторам досье до прибытия на примерах вашего поста.") }} />
   );
 }

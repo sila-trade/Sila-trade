@@ -187,7 +187,7 @@ export const choice = (on: boolean) => cx("rounded-xl border px-4 py-3 text-star
 export const reach = "relative print:hidden pointer-coarse:after:absolute pointer-coarse:after:left-1/2 pointer-coarse:after:top-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']";
 
 /** Larger buttons for the public site's heroes and calls to action (44px+ tap targets on phones). */
-const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:min-h-12 print:hidden";
+const baseLg = "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-[15px] font-medium transition max-sm:h-11 max-sm:rounded-[10px] max-sm:px-[18px] max-sm:py-0 print:hidden";
 export const btnLg = {
   primary: cx(baseLg, "bg-accent text-accent-fg shadow-[0_1px_2px_rgb(6_18_42/0.2)] hover:bg-accent-hover"),
   secondary: cx(baseLg, "border border-line-strong bg-surface-solid text-fg hover:bg-ice-50"),

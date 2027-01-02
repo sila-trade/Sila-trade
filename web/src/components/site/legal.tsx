@@ -60,7 +60,7 @@ export function LegalPage({ doc, home, earlier }: { doc: LegalDoc; home?: string
         sub={<><span lang={site === "ru" ? "en" : undefined}>{L(doc.effective)}</span>{site === "ru" && <span className="mt-2 block">Документ опубликован на английском и арабском языках; ниже приведён английский текст.</span>}</>} />
       <div lang={site === "ru" ? "en" : undefined}><Section tone="white">
         <div className="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-16">
-          <nav aria-label={tx("Contents", "المحتويات")} className="lg:sticky lg:top-24 lg:self-start">
+          <nav aria-label={tx("Contents", "المحتويات")} className="lg:sticky lg:top-32 lg:self-start">
             <div className="text-small font-semibold text-fg">{tx("Contents", "المحتويات")}</div>
             <ol className="mt-3 space-y-1.5 text-small">
               {doc.sections.map((s, i) => <li key={i} className="flex gap-2"><span className="w-5 shrink-0 tabular-nums text-faint">{i + 1}.</span><a href={`#s${i + 1}`} className={`text-muted hover:text-fg ${tap}`}>{L(s.title)}</a></li>)}
@@ -74,7 +74,7 @@ export function LegalPage({ doc, home, earlier }: { doc: LegalDoc; home?: string
               </p>
             )}
             {doc.sections.map((s, i) => (
-              <section key={i} id={`s${i + 1}`} className="scroll-mt-24">
+              <section key={i} id={`s${i + 1}`} className="scroll-mt-32">
                 <h2 className="text-title font-semibold text-fg"><span className="tabular-nums">{i + 1}.</span> {L(s.title)}</h2>
                 <Blocks n={i + 1} blocks={s.blocks} clauses={doc.clauses} />
               </section>

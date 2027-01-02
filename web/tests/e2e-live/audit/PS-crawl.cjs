@@ -20,7 +20,7 @@ const PARTIES = {
   agencyHead: ["d.alshatti@pafn.example.com", ["/agency/", "/agency/settings/"]],
   admin: ["mariam@sila.example.com", ["/admin/", "/admin/verifications/", "/admin/reviews/", "/admin/organisations/", "/admin/monitoring/", "/admin/health/", "/admin/suggestions/", "/admin/help/", "/admin/team/", "/admin/rules/", "/admin/desks/", "/admin/audit/", "/admin/reset/"]],
   rulesEditor: ["omar@sila.example.com", ["/admin/", "/admin/organisations/", "/admin/verifications/", "/admin/monitoring/", "/admin/rules/", "/admin/reset/", "/admin/team/"]],
-  public: [null, ["/", "/about/", "/faq/", "/contact/", "/login/", "/register/", "/platform/checks/", "/platform/ebl/", "/platform/security/", "/platform/shipment-files/", "/solutions/importers/", "/solutions/exporters/", "/solutions/brokers/", "/solutions/logistics/", "/solutions/banks/", "/solutions/government/", "/terms/", "/privacy/", "/ebl-rulebook/", "/show/", "/forgot-password/"]],
+  public: [null, ["/", "/about/", "/faq/", "/contact/", "/login/", "/register/", "/platform/ebl/", "/platform/how-it-works/", "/platform/security/", "/solutions/importers/", "/solutions/exporters/", "/solutions/brokers/", "/solutions/logistics/", "/solutions/banks/", "/solutions/government/", "/terms/", "/privacy/", "/ebl-rulebook/", "/show/", "/forgot-password/"]],
 };
 const only = process.argv[2]?.split(",");
 (async () => {

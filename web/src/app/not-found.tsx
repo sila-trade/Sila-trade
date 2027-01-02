@@ -18,7 +18,7 @@ export default function NotFound() {
         </>} />
       <Section tone="white">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Card icon={FileStack} href="/platform/shipment-files/" title={tx("Shipment files", "ملفات الشحنات", "Файлы поставок")}>{tx("Every document a shipment needs, in one file", "كل مستند تحتاجه الشحنة، في ملف واحد", "Все документы поставки в одном файле")}</Card>
+          <Card icon={FileStack} href="/platform/how-it-works/" title={tx("How Sila works", "كيف تعمل صلة", "Как работает Sila")}>{tx("From the order to release", "من الطلب حتى الإفراج", "От заказа до выпуска товаров")}</Card>
           <Card icon={CircleHelp} href="/faq/" title={tx("Questions and answers", "أسئلة وأجوبة", "Вопросы и ответы")}>{tx("Answers for every party on a shipment", "أجوبة لكل أطراف الشحنة", "Ответы для каждого участника поставки")}</Card>
         </div>
       </Section>

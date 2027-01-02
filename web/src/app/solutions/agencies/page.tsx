@@ -1,40 +1,51 @@
 "use client";
-import { BadgeCheck, FileText, MessageCircle, Search, ShieldCheck, TriangleAlert } from "lucide-react";
+import { LayoutList, MessageCircle, ShieldAlert } from "lucide-react";
 import { useTx } from "@/components/site/shell";
 import { SolutionPage } from "@/components/site/solution";
 
-/** Solutions: the approving agencies (food, industry and others). Each decides in its own system. */
+/**
+ * The agencies (food, industry and the other approving bodies). The page sells what an agency gains (the owner,
+ * 21 December: "necessary tests shown, streamline workflow, increase efficiency"): every regulated shipment known before
+ * it lands, the tests the law requires for each product, inspectors' time where the risk is. Sila never checks a
+ * certificate on the agency's behalf: the agency decides. Every visual is a computer screen of the agency's own (its
+ * week of arrivals, a file under its own measure, a file with a document problem), cropped to what proves the line.
+ * Every test shown comes from the corpus the product applies (lib/sila/regulation/tests.ts: the Gulf standards for tyres);
+ * no test made up for the example (the owner, 22 December), so the example scenario's own measure is not shown. "Today" is as the research found it (research/06 §4:
+ * agencies see regulated goods only when declared; permits cause delays).
+ */
 export default function Agencies() {
   const tx = useTx();
   return (
-    <SolutionPage scene="agency-food"
-      title={tx("See regulated goods before they arrive", "اطّلعوا على البضائع الخاضعة للرقابة قبل وصولها", "Подконтрольные товары видны до их прибытия")}
-      sub={tx("Food, industry and other approving agencies see the files the importer shared with customs and the agencies before the goods arrive, with the certificates checked against the goods and the documents. Inspectors plan sampling and inspection early.",
-        "ترى جهات الغذاء والصناعة وغيرها من الجهات الرقابية الملفات التي شاركها المستورد مع الجمارك والجهات الرقابية قبل وصول البضاعة، مع شهادات فُحصت مقابل البضاعة والمستندات. ويخطط المفتشون لسحب العينات والمعاينة مبكراً.",
-        "Органы по продовольствию, промышленности и другие разрешительные органы видят файлы, которые импортёр передал таможне и этим органам, до прибытия товаров, с сертификатами, сверенными с товаром и документами. Инспекторы заранее планируют отбор проб и досмотр.")}
-      action={{ href: "/contact/#government", label: tx("Talk to us", "تواصلوا معنا", "Связаться с нами") }}
+    <SolutionPage scene="agency-plan"
+      title={tx("Inspection planned before the goods arrive", "تخطيط المعاينة قبل وصول البضاعة", "Досмотр планируется до прибытия товара")}
+      sub={tx("Every regulated shipment reaches you before it lands, with the tests its products require.", "تصلكم كل شحنة خاضعة لرقابتكم قبل وصولها، ومعها الاختبارات التي تتطلبها منتجاتها.", "Каждая поднадзорная поставка приходит к вам до прибытия, с испытаниями, которых требуют её товары.")}
+      action={{ href: "/contact/#government", label: tx("Arrange a briefing", "اطلبوا إحاطة تعريفية", "Договориться о презентации") }}
       compare={[
-        [tx("Regulated goods are met at the port.", "تُكتشف البضائع الخاضعة للرقابة عند وصولها إلى الميناء.", "Подконтрольные товары встречают только в порту."),
-          tx("You see them while they are still at sea.", "ترونها وهي لا تزال في الطريق.", "Вы видите их, пока они ещё в пути.")],
-        [tx("Certificates arrive as scans that cannot be checked.", "تصل الشهادات صوراً لا يمكن التحقق منها.", "Сертификаты приходят сканами, которые невозможно проверить."),
-          tx("Each certificate is checked against the goods and the documents, and with the body that issued it where that body has agreed.", "تُفحص كل شهادة مقابل البضاعة والمستندات، ولدى الجهة التي أصدرتها حيث وافقت تلك الجهة.", "Каждый сертификат сверяется с товаром и документами, а у выдавшего его органа — там, где этот орган согласился.")],
-        [tx("Sampling and inspection are planned after arrival.", "يُخطَّط لسحب العينات والمعاينة بعد الوصول.", "Отбор проб и досмотр планируются после прибытия."),
-          tx("Inspectors plan sampling and inspection before the goods arrive.", "يخطط المفتشون لسحب العينات والمعاينة قبل وصول البضاعة.", "Инспекторы планируют отбор проб и досмотр до прибытия товаров.")],
+        [tx("The agencies see regulated goods only when they are declared.", "لا ترى الجهات الرقابية البضائع الخاضعة لرقابتها إلا عند التصريح عنها.", "Контролирующие органы видят подконтрольные товары только при декларировании."),
+          tx("Every regulated shipment known before it lands", "كل شحنة خاضعة للرقابة معروفة قبل وصولها", "Каждая поднадзорная поставка известна до прибытия"),
+          tx("The file arrives when the goods ship, with the products, their tariff codes and the documents the law asks for.", "يصل الملف عند شحن البضاعة، ومعه المنتجات وبنودها الجمركية والمستندات التي يطلبها القانون.", "Досье поступает при отгрузке, с товарами, их кодами ГС и документами, которых требует закон.")],
+        [tx("Permits and certificates are sorted out after the declaration, and the goods wait at the port.", "تُستكمل التصاريح والشهادات بعد التصريح، وتنتظر البضاعة في الميناء.", "Разрешения и сертификаты оформляют после декларирования, и товар ждёт в порту."),
+          tx("Missing documents supplied before arrival", "المستندات الناقصة تُستكمل قبل الوصول", "Недостающие документы поступают до прибытия"),
+          tx("The importer sees what is missing while the goods are on the way, and the supplier provides it.", "يرى المستورد ما ينقص والبضاعة في الطريق، فيقدّمه المورد.", "Импортёр видит, чего не хватает, пока товар в пути, и поставщик это предоставляет.")],
+        [tx("Sampling and inspection are arranged once the goods are declared at the port.", "يُرتَّب سحب العينات والمعاينة بعد التصريح عن البضاعة في الميناء.", "Отбор проб и досмотр организуют после декларирования товара в порту."),
+          tx("Sampling ready when the goods land", "سحب العينات جاهز عند وصول البضاعة", "Отбор проб готов к прибытию товара"),
+          tx("The week's arrivals show the inspection and lab samples each needs, so inspectors and labs are scheduled in advance.", "تُظهر شحنات الأسبوع القادمة ما تحتاجه كل منها من معاينة وعينات للمختبر، فيُجدوَل المفتشون والمختبرات مسبقاً.", "По прибывающим за неделю поставкам видно, какой досмотр и пробы нужны каждой, и инспекторы и лаборатории планируются заранее.")],
+      ]}
+      values={[
+        { scene: "agency", title: tx("Inspection and samples booked by arrival day", "المعاينة والعينات محجوزة حسب يوم الوصول", "Досмотр и пробы запланированы ко дню прибытия"),
+          line: tx("The week's regulated arrivals, each with the inspection and lab samples it needs, so inspectors and labs are scheduled ahead.", "شحنات الأسبوع الخاضعة للرقابة، ولكل منها ما تحتاجه من معاينة وعينات للمختبر، فيُجدوَل المفتشون والمختبرات مسبقاً.", "Поднадзорные поставки недели, у каждой нужный досмотр и пробы для лаборатории, и инспекторы и лаборатории планируются заранее.") },
+        { scene: "agency-goods", title: tx("The route the law sets for each product", "المسار الذي يحدده القانون لكل منتج", "Порядок, который закон задаёт каждому товару"),
+          line: tx("Each product with its tariff code, quantity and category under KUCAS: sampled on arrival, or released on its inspection report.", "كل منتج ببنده الجمركي وكميته وفئته في نظام KUCAS: تُسحب منه عينات عند الوصول، أو يُفرج عنه بتقرير فحصه.", "Каждый товар с кодом ГС, количеством и категорией по KUCAS: отбор проб при прибытии или выпуск по отчёту об инспекции.") },
       ]}
       items={[
-        { icon: FileText, title: tx("Files before the goods arrive", "الملفات قبل وصول البضاعة", "Файлы до прибытия товаров"),
-          line: tx("A file with goods you regulate reaches your desk before arrival once the importer shares it with customs and the agencies.", "يصل إلى مكتبكم الملف الذي فيه بضائع تخضع لرقابتكم قبل الوصول، حين يشاركه المستورد مع الجمارك والجهات الرقابية.", "Файл с подконтрольными вам товарами поступает к вам до прибытия, как только импортёр передаст его таможне и разрешительным органам.") },
-        { icon: BadgeCheck, title: tx("Certificates already checked", "شهادات سبق فحصها", "Сертификаты уже проверены"),
-          line: tx("Health, conformity and other certificates are checked against the goods and the documents, and with their issuer where it has agreed; any problem is listed on the file.", "تُفحص الشهادات الصحية وشهادات المطابقة وغيرها مقابل البضاعة والمستندات، ولدى الجهة المُصدِرة حيث وافقت، وتُدرج أي مشكلة في الملف.", "Санитарные сертификаты, сертификаты соответствия и другие сверяются с товаром и документами, а у выдавшего органа — там, где он согласился; каждая проблема указывается в файле.") },
-        { icon: Search, title: tx("Look up", "البحث", "Поиск"),
-          line: tx("Find a file, container, bill or certificate shared with you by its number.", "ابحثوا برقمه عن أي ملف أو حاوية أو سند أو شهادة شوركت معكم.", "Найдите по номеру файл, контейнер, коносамент или сертификат, переданный вам.") },
-        { icon: TriangleAlert, title: tx("Your measures applied", "تطبيق إجراءاتكم", "Ваши меры применяются"),
-          line: tx("Bans and precautionary measures from your circulars are recorded with their number and applied to every new file.", "تُسجَّل قرارات الحظر والإجراءات الاحترازية الواردة في تعاميمكم بأرقامها، وتُطبَّق على كل ملف جديد.", "Запреты и предупредительные меры из ваших циркуляров записываются с их номерами и применяются к каждому новому файлу.") },
-        { icon: MessageCircle, title: tx("Questions to the importer", "أسئلة إلى المستورد", "Вопросы импортёру"),
-          line: tx("Ask the importer for a document or an answer from inside the file, and see the reply there.", "اطلبوا من المستورد مستنداً أو إجابة من داخل الملف، واطّلعوا على الرد فيه.", "Запросите у импортёра документ или ответ прямо в файле и получите ответ там же.") },
-        { icon: ShieldCheck, title: tx("Your decision stays yours", "القرار يبقى لكم", "Решение остаётся за вами"),
-          line: tx("You, or the broker with your system's reference, enter it on the file, and the file shows who entered it.", "تُدخلونه في الملف أنتم، أو المخلّص برقم مرجع نظامكم، ويظهر في الملف من أدخله.", "Его вносите вы или брокер со ссылкой вашей системы, и в файле видно, кто его внёс.") },
+        { icon: LayoutList, title: tx("Every entry point on one desk", "كل المنافذ في مكتب واحد", "Все пункты пропуска на одном месте"),
+          line: tx("Files for each port, airport and land border, by post and arrival day.", "ملفات كل ميناء ومطار ومنفذ بري، بحسب المنفذ ويوم الوصول.", "Досье по каждому порту, аэропорту и сухопутному пункту, по пункту и дню прибытия.") },
+        { icon: ShieldAlert, title: tx("Repeat offenders flagged", "المخالفون المتكررون يظهرون", "Повторные нарушители отмечены"),
+          line: tx("A supplier whose record shows refusals is marked for strict control on its next file.", "يُحدَّد المورد الذي يُظهر سجله حالات رفض للرقابة المشددة في ملفه التالي.", "Поставщик с отказами в истории отмечается для усиленного контроля в следующем досье.") },
+        { icon: MessageCircle, title: tx("Answers without letters or calls", "أجوبة دون مراسلات أو اتصالات", "Ответы без писем и звонков"),
+          line: tx("Ask the importer for a document or an explanation in the file; the answer comes back there.", "اطلبوا من المستورد مستنداً أو إيضاحاً في الملف، ويصل الرد إليه.", "Запросите у импортёра документ или пояснение в досье, и ответ придёт туда же.") },
       ]}
-      end={{ title: tx("Arrange a briefing for your agency", "اطلبوا إحاطة لجهتكم", "Договоритесь о презентации для вашего органа"), sub: tx("We walk your inspectors through a file and its certificates.", "نعرض على مفتشيكم ملفاً وشهاداته.", "Мы покажем вашим инспекторам файл и его сертификаты.") }} />
+      end={{ title: tx("Arrange a briefing for your agency", "اطلبوا إحاطة لجهتكم", "Договоритесь о презентации для вашего органа"),
+        sub: tx("We walk your inspectors through a file of regulated goods.", "نعرض على مفتشيكم ملف بضائع خاضعة للرقابة.", "Покажем вашим инспекторам досье подконтрольных товаров.") }} />
   );
 }

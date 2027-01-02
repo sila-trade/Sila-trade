@@ -4,7 +4,7 @@ Encode the hero film's web reels from the seamless-loop frames that brand/blende
 (brand/renders/<job>-work/loop/0001.png ...), the way ameen-ae.com ships its film: one H.264 file that every
 browser plays, an AV1 file for devices that decode it smoothly, and a poster for first paint.
 
-  - H.264 High, CRF 20, 24 fps, a keyframe every 2 s, +faststart (the index sits at the front, so playback starts
+  - H.264 High, CRF 20 (REEL_CRF), 24 fps, a keyframe every 2 s, +faststart (the index sits at the front, so playback starts
     while the file is still downloading instead of after it)
   - AV1 (libaom), same frames, about half the size
   - poster: the first frame as JPEG
@@ -17,6 +17,13 @@ Usage: encode_reel.py <loop-frames-dir> <out-dir> <name> [width height]
 Needs ffmpeg: either on PATH or from the imageio-ffmpeg package (pip install imageio-ffmpeg).
 """
 import os, shutil, subprocess, sys
+
+# Quality (the owner, 21 and 22 December: the band's film "has to be stunning quality", "at least decent max which keeps
+# it light"): AV1 at CRF 22, which most browsers load (about 2-3 MB for the band's 10 s at 2560 x 1152), and H.264 at CRF 20
+# for the rest (CRF 18 was 6.2 MB for no visible gain), each overridable (REEL_CRF, REEL_AV1_CRF). The H.264 level follows the frame size: 4.1 holds 8,192 macroblocks
+# a frame (1920 x 1080), a wider cut needs 5.1.
+CRF = os.environ.get("REEL_CRF", "20")
+AV1_CRF = os.environ.get("REEL_AV1_CRF", "22")
 
 def ffmpeg():
     exe = shutil.which("ffmpeg")
@@ -37,28 +44,35 @@ def main():
     src = ["-framerate", "24", "-i", os.path.join(frames, "%04d.png")]
     vf = ["-vf", f"scale={size[0]}:{size[1]}:flags=lanczos,format=yuv420p"] if size else ["-vf", "format=yuv420p"]
     common = ["-an", "-r", "24", "-g", "48", "-movflags", "+faststart"]
-    run([ff, "-y", *src, *vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "20",
+    run([ff, "-y", *src, *vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", CRF,
          "-tune", "film", *common, os.path.join(out, f"{name}.mp4")])
-    run([ff, "-y", *src, *vf, "-c:v", "libaom-av1", "-crf", "32", "-b:v", "0", "-cpu-used", "6", "-row-mt", "1",
+    run([ff, "-y", *src, *vf, "-c:v", "libaom-av1", "-crf", AV1_CRF, "-b:v", "0", "-cpu-used", "6", "-row-mt", "1",
          "-tiles", "2x2", "-threads", "4", *common, os.path.join(out, f"{name}.av1.mp4")])
     run([ff, "-y", "-i", os.path.join(frames, "0001.png"), *(["-vf", f"scale={size[0]}:{size[1]}:flags=lanczos"] if size else []),
          "-q:v", "3", os.path.join(out, f"{name}.jpg")])
-    elementary(ff, src, vf, os.path.join(out, name))
+    w, h = (int(size[0]), int(size[1])) if size else frame_size(os.path.join(frames, "0001.png"))
+    elementary(ff, src, vf, os.path.join(out, name), "5.1" if ((w + 15) // 16) * ((h + 15) // 16) > 8192 else "4.1")
     elementary_av1(ff, src, vf, os.path.join(out, name))
     for f in (f"{name}.mp4", f"{name}.av1.mp4", f"{name}.jpg", f"{name}.frames.bin", f"{name}.frames-av1.bin"):
         print(f, os.path.getsize(os.path.join(out, f)) // 1024, "KB")
 
-def elementary(ff, src, vf, base):
+def frame_size(png):
+    """A PNG's width and height, from its IHDR chunk."""
+    with open(png, "rb") as fh:
+        head = fh.read(24)
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+def elementary(ff, src, vf, base, level="4.1"):
     """
-    The frames for the page to decode itself: H.264 High at the video's quality (CRF 20), no B-frames (so frames come
+    The frames for the page to decode itself: H.264 High at the video's quality (CRF), no B-frames (so frames come
     out of the decoder in the order they go in), an IDR every 2 s, an access unit delimiter before each frame. The
     stream is cut into frames here: each frame's NAL units length-prefixed (AVCC), the SPS and PPS as the decoder's
     description (avcC), and an index of the frames' sizes and which are keyframes.
     """
     import base64, json
     raw = base + ".h264"
-    run([ff, "-y", *src, *vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", "20", "-tune", "film",
-         "-level:v", "4.1", "-bf", "0", "-g", "48", "-x264-params", "aud=1", "-an", "-r", "24", "-f", "h264", raw])
+    run([ff, "-y", *src, *vf, "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-crf", CRF, "-tune", "film",
+         "-level:v", level, "-bf", "0", "-g", "48", "-x264-params", "aud=1", "-an", "-r", "24", "-f", "h264", raw])
     data = open(raw, "rb").read()
     os.remove(raw)
     # NAL units between start codes (00 00 01 or 00 00 00 01)
@@ -118,7 +132,7 @@ def elementary_av1(ff, src, vf, base):
     """
     import json
     raw = base + ".obu"
-    run([ff, "-y", *src, *vf, "-c:v", "libaom-av1", "-crf", "32", "-b:v", "0", "-cpu-used", "6", "-row-mt", "1", "-tiles", "2x2",
+    run([ff, "-y", *src, *vf, "-c:v", "libaom-av1", "-crf", AV1_CRF, "-b:v", "0", "-cpu-used", "6", "-row-mt", "1", "-tiles", "2x2",
          "-threads", "4", "-g", "48", "-an", "-r", "24", "-f", "obu", raw])
     data = open(raw, "rb").read()
     os.remove(raw)
