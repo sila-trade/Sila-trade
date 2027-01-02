@@ -25,6 +25,27 @@ so what only answers from Kuwait (customs' HS search, Kuwait Al-Youm) is listed 
 have checked. The lead reviews every finding against the owner's decisions (`docs/audit/OWNER-DECISIONS.md` and the
 decisions in `docs/build/AZ2-WORKPLAN.md`) before anything is fixed: report what you see, and the rule you judge it by.
 
+**Run 3 is four workstreams, not nine** (the owner, 2 January: every new change in it, fewer agents). They take
+the eight areas below as follows, and the lead reproduces every blocking and major finding itself (no verifier agent):
+- **w1, joining, brokers, clients and money** (t1 and t2: stages A to E and G). New here: a broker's file for a client,
+  the supplier named with its e-mail and without it; the statement the broker signs for the client's and the
+  supplier's documents.
+- **w2, importer files outside the banks** (t3: stage F rows 1, 9, 12, 13, 17, 22, 23, 25). The new branch first: rows
+  23 and 25; then a supplier named with its e-mail whose documents the importer sends for it anyway; the statement on
+  every document sent (own and another's).
+- **w3, the banks** (t4: rows 3, 4, 10, 15, 16, 21, 24). Row 24 first, under a letter of credit, D/P and D/A: the
+  importer records the release from the bank's notice; what ends, what the bank is told (only a bank on Sila, asked to
+  confirm); the D/A draft optional. Then the rest of t4 with a bank on Sila and one by link. From t8, only the clock
+  items on banks (D/A maturity, a credit's expiry) where Test's screens show them.
+- **w4, other modes, customs, agencies, access and Arabic** (t5, and t7 items 1, 3 and 9 for the files w4 opens: what
+  customs and each desk see). One of its files has the supplier named without its e-mail, read from customs' and a
+  desk's side. Its Arabic pass covers the new sentences (the two statements, the release record, the notices).
+Not run this time, because nothing they check changed since run 2 (name them under "Not covered"): t6 (the legal
+database), t7 items 2 and 4 to 8 (the values, anti-dumping, bans, price flags, the sheet against MicroClear's), t8
+(volume, mail at size, Production settings). Each workstream works alone, at most 60 e-mails, screenshots only for
+findings, and hands back `audit-az3/<ws>.md` in the format at the end. Stage F rows a workstream can't reach in time are
+listed under "Not covered", never skipped silently.
+
 The owner (21 December 2026): "Everything from registration to approvals, everything A-Z. Auditing of what's now vs what
 it should be at every step", with real e-mails. Built on the Kuwait readiness prompt (AUDIT-PROMPT-READINESS-KW.md), run
 on Test instead of the local copy, every party with its own real inbox.
