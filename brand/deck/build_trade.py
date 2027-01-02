@@ -134,6 +134,12 @@ FLAGGED = ["Weights a kilogram or more apart, or packages that differ", "An invo
            "An origin the documents don&#39;t agree on", "Goods that differ from what the file declares"]
 
 
+# what the checks catch, by result (about 50 checks in engine.ts runChecks, by their kind in msg-catalogue "check.label")
+CAUGHT = [("Documents that disagree", "Weights, totals, goods, origin, consignee."),
+          ("Goods Kuwait&#39;s rules stop", "Tariff codes, bans, missing or expired certificates, approvals."),
+          ("Documents that can&#39;t be relied on", "One already used on another file, one not signed by its sender, a certificate for other goods.")]
+
+
 def rule_list(head, sub, rows, color):
     return (f'<div class="card" style="padding:24px 32px"><div class="h3" style="font-size:22px">{head}</div>'
             f'<p style="font-size:17px;line-height:1.45;color:{MUTED};margin-top:4px">{sub}</p>'
@@ -142,11 +148,11 @@ def rule_list(head, sub, rows, color):
 
 
 slide(f"""
-{title("Errors are caught at origin, and fixed by whoever made them")}
+{title("Errors are caught at origin, and fixed before the goods arrive")}
 {shot("broker-checks", 120, 196, 740, "The checks on a file, each with the documents it compared")}
-{at(920, 196, 880, rule_list("Sent back to be put right", "To the document&#39;s sender, with the reason, while the goods are on their way.", SENT_BACK, BAD))}
-{at(920, 556, 880, rule_list("Flagged for you and your broker", "Shown on the file with the documents that disagree, for you to weigh.", FLAGGED, SEA))}
-{band(BOLD + "Fixed rules, not AI judgement:</b> every check gives the same answer every time, and names the documents it compared.", 860, size=20)}
+{at(920, 200, 880, '<p style="font-size:24px;line-height:1.5;color:' + BODY + '">Every shipment&#39;s documents are checked against each other and against Kuwait&#39;s import rules, across about 50 checks. Sila catches:</p>')}
+{points(920, 310, 880, CAUGHT, gap=40, hs=25, ls=21)}
+{band(BOLD + "Whatever is wrong is put right while the goods are still on their way,</b> so it never reaches customs.", 678, x=920, w=880, size=21)}
 """, src=SCREENS)
 
 # ================================================================================================= 6 the weeks at sea
