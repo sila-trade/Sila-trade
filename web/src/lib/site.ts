@@ -49,4 +49,4 @@ export const PRICING = b(
 export const CONTACT_EMAIL = CONTACT;
 
 /** The company behind Sila: Sila is a platform of Arkan Labs (the owner, 2 January 2027). */
-export const ARKAN = { name: "Arkan Labs", legal: "Arkan Labs AI Ltd", url: "https://arkanlabs.ae", licence: "CL15290" };
+export const ARKAN = { name: "Arkan Labs", legal: "Arkan Labs AI Ltd", url: "https://arkanlabs.ae", licence: "CL15290", logo: "/brand/arkan-labs-logo.webp" };

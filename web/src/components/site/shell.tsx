@@ -89,13 +89,21 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
     : <Link href="/contact/" className={cx(btn.primary, "whitespace-nowrap max-sm:h-9 max-sm:min-h-0! max-sm:rounded-full max-sm:px-3.5 max-sm:text-[13.5px] max-sm:shadow-none max-sm:after:absolute max-sm:after:-inset-y-1 max-sm:after:inset-x-0 max-sm:relative")}>{tx("Talk to us", "تواصلوا معنا", "Связаться с нами")}</Link>;
   return (
     <header ref={ref} className={cx("site-header fixed inset-x-0 top-0 z-50 transition-[color,background-color,border-color,opacity,transform] duration-700 ease-out", solid ? "border-b border-line bg-white/95" : "bg-transparent")}>
+      {/* on a phone the header row has no room for the box: the logo runs in a bar above it */}
+      <a href={ARKAN.url} target="_blank" rel="noopener" className="flex h-10 items-center justify-between gap-3 bg-navy-950 px-5 md:hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the logo is served as it is */}
+        <img src={ARKAN.logo} alt={ARKAN.name} width={158} height={24} className="h-6 w-auto max-w-none" />
+        <span className="truncate text-[12px] font-medium text-white/70">{tx("A platform of", "منصة من", "Платформа компании")} {ARKAN.name}</span>
+      </a>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:h-[72px] sm:px-8">
-        <div className="flex shrink-0 items-center gap-3">
-          <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")}><Logo lang={lang} size="sm" /></Link>
-          {/* the endorsement: Sila is a platform of Arkan Labs (the owner, 2 January 2027) */}
-          <a href={ARKAN.url} target="_blank" rel="noopener" className="ltr hidden whitespace-nowrap border-s border-line ps-3 text-[13px] font-medium leading-none text-navy-800/70 transition hover:text-fg sm:inline-block">
-            {tx("by", "من", "от")} <span className="font-semibold text-navy-800">{ARKAN.name}</span>
+        <div className="flex shrink-0 items-center gap-4">
+          {/* the endorsement: Sila is a platform of Arkan Labs, its logo in the header's corner on every page (the owner, 2 January 2027) */}
+          <a href={ARKAN.url} target="_blank" rel="noopener" aria-label={`${tx("A platform of", "منصة من", "Платформа компании")} ${ARKAN.name}`}
+            className="ltr hidden shrink-0 items-center rounded-xl bg-navy-950 px-3.5 py-2.5 shadow-card ring-1 ring-navy-950/10 transition hover:bg-navy-900 md:inline-flex">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the logo is served as it is */}
+            <img src={ARKAN.logo} alt={ARKAN.name} width={184} height={28} className="h-7 w-auto max-w-none" />
           </a>
+          <Link href="/" aria-label={tx("Sila home", "الصفحة الرئيسية لصلة", "Главная страница Sila")}><Logo lang={lang} size="sm" /></Link>
         </div>
         <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="hidden items-center gap-0.5 lg:flex">
           {SITE_NAV.map((m) => (
@@ -125,7 +133,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
         </div>
       </div>
       {mobile && (
-        <div className="flex h-[calc(100svh-4rem)] flex-col border-t border-line bg-white lg:hidden">
+        <div className="flex h-[calc(100svh-4rem)] flex-col max-md:h-[calc(100svh-6.5rem)] border-t border-line bg-white lg:hidden">
           <nav aria-label={tx("Main", "القائمة الرئيسية", "Основное меню")} className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
             {SITE_NAV.map((m) => {
               const expanded = section === m.key;
@@ -152,10 +160,6 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
               );
             })}
           </nav>
-          {/* on a phone the header has no room for the endorsement: it closes the menu instead */}
-          <a href={ARKAN.url} target="_blank" rel="noopener" className="border-t border-line px-5 py-3 text-small text-muted">
-            {tx("A platform of", "منصة من", "Платформа компании")} <span className="font-semibold text-navy-800">{ARKAN.name}</span>
-          </a>
           <div className="grid grid-cols-2 gap-2 border-t border-line bg-white px-5 py-3">
             {s ? (
               <Link href={homeFor(s)} className={cx(btnLg.primary, "col-span-2")}>{tx("Open your workspace", "افتحوا مساحة عملكم", "Перейти в кабинет")}</Link>
@@ -221,7 +225,7 @@ export function SitePage({ children, overlay = true }: { children: React.ReactNo
     // (in Russian the page says so itself: the document stays the platform's English)
     <div lang={site === "ru" ? "ru" : undefined} className="site-page min-h-screen text-fg">
       <SiteHeader overlay={overlay} />
-      <main className={overlay ? "" : "pt-16"}>{children}</main>
+      <main className={overlay ? "" : "pt-16 max-md:pt-[6.5rem]"}>{children}</main>
       <SiteFooter />
     </div>
   );
@@ -251,7 +255,7 @@ export function PageHero({ title, sub, actions, visual, children }: { title: Rea
     <SeaBand className="sea-head">
       {/* with no visual, on a phone the words keep to the band's light upper part and the open sea lies below them (the
           owner, 22 December: over the dark water "you can't read" them) */}
-      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-[104px] sm:px-8 sm:pt-32 lg:pt-36", visual ? "pb-12 sm:pb-16 lg:pb-20" : "pb-[34svh] sm:pb-20 lg:pb-24")}>
+      <div className={cx("relative mx-auto max-w-[1240px] px-5 pt-[144px] sm:px-8 sm:pt-32 lg:pt-36", visual ? "pb-12 sm:pb-16 lg:pb-20" : "pb-[34svh] sm:pb-20 lg:pb-24")}>
         <div className={cx(!!visual && "grid gap-9 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14")}>
           <div className={cx("rise", visual ? "max-w-xl" : "max-w-2xl")}>
             <h1 className="hx-1 text-fg">{title}</h1>
@@ -270,7 +274,7 @@ export function Section({ title, sub, children, tone = "plain", className, id, a
   return (
     // (one page colour throughout, the Sea horizon way: sections part by space, not by bands of colour; `tone` is kept for
     // the pages that name one)
-    <section id={id} data-tone={tone} className={cx("scroll-mt-20", className)}>
+    <section id={id} data-tone={tone} className={cx("scroll-mt-20 max-md:scroll-mt-28", className)}>
       <div className={cx("mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-20 lg:py-24", flush && "pb-0 sm:pb-0 lg:pb-0")}>
         {(title || sub) && (
           <div className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 sm:mb-8 lg:mb-12">
