@@ -1,9 +1,9 @@
 "use client";
-import { ArrowUpRight, BadgeCheck, Building2, Cpu, FlaskConical, Phone, Scale, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
+import { ArrowUpRight, BarChart3, Boxes, BrainCircuit, Building2, Cloud, CodeXml, Globe, KeyRound, PenTool, Scale, ShieldCheck, Smartphone, Workflow, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
 import { Card, CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
 import { btn, cx } from "@/components/ui";
 import { useT } from "@/components/i18n-provider";
-import { ARKAN, KUWAIT } from "@/lib/site";
+import { ARKAN } from "@/lib/site";
 
 /**
  * Company: about Sila, on the logic of the group's own about page (the name, the mission and the goal, why, what it gives
@@ -47,55 +47,21 @@ export default function About() {
     { icon: Clock, title: tx("Time and money lost", "وقت ومال ضائعان", "Потери времени и денег"),
       line: tx("Business pays for delays, storage and repeated requests.", "يدفع قطاع الأعمال ثمن التأخير ورسوم الأرضيات والطلبات المتكررة.", "Бизнес платит за простои, хранение и повторные запросы.") },
   ];
-  // what Arkan Labs brings to Sila, in the words of arkanlabs.ae/about and /team
-  const strengths = [
-    { icon: BadgeCheck, title: tx("A licensed company", "شركة مرخّصة", "Лицензированная компания"),
-      line: tx("Arkan Labs AI Ltd is licensed in the Dubai International Financial Centre (CL15290). It operates Sila and answers for it.",
-        "\u2066Arkan Labs AI Ltd\u2069 شركة مرخّصة في مركز دبي المالي العالمي (\u2066CL15290\u2069)، تشغّل صلة وتتحمّل مسؤوليتها.",
-        "Arkan Labs AI Ltd имеет лицензию Международного финансового центра Дубая (CL15290), управляет Sila и отвечает за неё.") },
-    { icon: FlaskConical, title: tx("Research", "البحث", "Исследования"),
-      line: tx("Researchers who have published at ACL, NeurIPS and EMNLP and taught at Stanford and Columbia.",
-        "باحثون نشروا في مؤتمرات \u2066ACL\u2069 و\u2066NeurIPS\u2069 و\u2066EMNLP\u2069 ودرّسوا في \u2066Stanford\u2069 و\u2066Columbia\u2069.",
-        "Исследователи, которые публиковались на ACL, NeurIPS и EMNLP и преподавали в Stanford и Columbia.") },
-    { icon: Cpu, title: tx("Engineering", "الهندسة", "Разработка"),
-      line: tx("Engineers who have built and run software, AI and automation for banks, a stock exchange, retailers and consumer brands.",
-        "مهندسون بنوا البرمجيات وأنظمة الذكاء الاصطناعي والأتمتة وشغّلوها لبنوك وسوق للأوراق المالية وشركات تجزئة وعلامات تجارية استهلاكية.",
-        "Инженеры, которые создавали и сопровождали ПО, ИИ и системы автоматизации для банков, фондовой биржи, ритейлеров и потребительских брендов.") },
-    { icon: Scale, title: tx("Law and investment", "القانون والاستثمار", "Право и инвестиции"),
-      line: tx("Lawyers and investors experienced in complex litigation, transactions and investments across markets.",
-        "محامون ومستثمرون ذوو خبرة في قضايا التقاضي والصفقات والاستثمارات المعقّدة في أسواق متعددة.",
-        "Юристы и инвесторы с опытом сложных судебных споров, сделок и инвестиций на разных рынках.") },
-  ];
-  // the team, as arkanlabs.ae/team has it, with the head of Kuwait (the owner, 2 January 2027: from his CV)
-  const team: { key: string; name: string; bio: string; orgs: string[]; phone?: string }[] = [
-    { key: "vasif", name: "Vasif Voziakov", orgs: [],
-      bio: tx("A background in investment and capital allocation, spanning deal origination, investment analysis and structuring.",
-        "خلفية في الاستثمار وتخصيص رؤوس الأموال، تمتد من استقطاب الصفقات إلى تحليل الاستثمارات وهيكلتها.",
-        "Опыт в инвестициях и управлении капиталом: поиск сделок, инвестиционный анализ и структурирование.") },
-    { key: "omar", name: "Omar Amiri", orgs: ["difc", "clyde", "ey"],
-      bio: tx("A legal and commercial specialist, with experience at the DIFC Courts and at Clyde & Co across multi-jurisdictional litigation.",
-        "متخصص في الشؤون القانونية والتجارية، له خبرة في \u2066DIFC Courts\u2069 وفي \u2066Clyde & Co\u2069 في قضايا تقاضٍ تمتد عبر ولايات قضائية متعددة.",
-        "Специалист по правовым и коммерческим вопросам; опыт работы в DIFC Courts и Clyde & Co по судебным спорам в нескольких юрисдикциях.") },
-    { key: "turki", name: "Turki Al Noumas", orgs: ["turner"], phone: KUWAIT.phone,
-      bio: tx("Head of Kuwait, leading Arkan Labs' work with government, partners and clients. A civil engineer and PMP, he worked on Kuwait University's multibillion-dollar construction programme at Turner Construction, co-founded the Kuwaiti construction firm ProMaCCon, and managed Kuwait–UK trading and energy projects.",
-        "يشغل منصب \u2066Head of Kuwait\u2069 ويقود عمل \u2066Arkan Labs\u2069 مع الجهات الحكومية والشركاء والعملاء. مهندس مدني حاصل على شهادة \u2066PMP\u2069، عمل على برنامج إنشاءات جامعة الكويت الذي تبلغ قيمته مليارات الدولارات لدى \u2066Turner Construction\u2069، وشارك في تأسيس شركة المقاولات الكويتية \u2066ProMaCCon\u2069، وأدار مشاريع في التجارة والطاقة بين الكويت والمملكة المتحدة.",
-        "Head of Kuwait: руководит работой Arkan Labs с государственными органами, партнёрами и клиентами. Инженер-строитель с сертификатом PMP; работал на многомиллиардной программе строительства Кувейтского университета в Turner Construction, стал сооснователем кувейтской строительной компании ProMaCCon, руководил проектами в торговле и энергетике между Кувейтом и Великобританией.") },
-    { key: "joel", name: "Joel Niklaus", orgs: ["harvey", "thomson", "stanford"],
-      bio: tx("Formerly a Research Scientist at Harvey AI, with earlier work at Google X and Thomson Reuters Labs. PhD, with research at Stanford's NLP Group and legal AI benchmarks published at ACL, NeurIPS and EMNLP.",
-        "عمل سابقًا بمنصب \u2066Research Scientist\u2069 في \u2066Harvey AI\u2069، وقبل ذلك في \u2066Google X\u2069 و\u2066Thomson Reuters Labs\u2069. حاصل على \u2066PhD\u2069، وأجرى أبحاثًا في \u2066Stanford NLP Group\u2069، ونشر مقاييس مرجعية للذكاء الاصطناعي القانوني في مؤتمرات \u2066ACL\u2069 و\u2066NeurIPS\u2069 و\u2066EMNLP\u2069.",
-        "Ранее — Research Scientist в Harvey AI, до этого — Google X и Thomson Reuters Labs. PhD; исследования в Stanford NLP Group, бенчмарки для юридического ИИ опубликованы на ACL, NeurIPS и EMNLP.") },
-    { key: "sohila", name: "Sohila Zadran", orgs: ["stanford", "mckinsey", "bcg"],
-      bio: tx("A former AI lecturer at Stanford and a neuroscientist with a PhD, with executive experience at McKinsey and BCG Digital Ventures; a Partner at Archangel-1.",
-        "محاضِرة سابقة في الذكاء الاصطناعي في \u2066Stanford\u2069، وعالمة أعصاب حاصلة على \u2066PhD\u2069، ولها خبرة تنفيذية في \u2066McKinsey\u2069 و\u2066BCG Digital Ventures\u2069؛ وتشغل منصب \u2066Partner\u2069 في \u2066Archangel-1\u2069.",
-        "Бывший преподаватель ИИ в Stanford, нейробиолог, PhD; руководящие позиции в McKinsey и BCG Digital Ventures; Partner в Archangel-\u20601.") },
-    { key: "joshua", name: "Joshua Mitts", orgs: ["columbia", "sullivan"],
-      bio: tx("The David J. Greenwald Professor of Law at Columbia University and a former associate at Sullivan & Cromwell. PhD, Columbia; JD, Yale.",
-        "يحمل لقب \u2066David J. Greenwald Professor of Law\u2069 في \u2066Columbia University\u2069، وعمل سابقًا محاميًا مشاركًا في \u2066Sullivan & Cromwell\u2069. حاصل على \u2066PhD\u2069 من \u2066Columbia\u2069، و\u2066JD\u2069 من \u2066Yale\u2069.",
-        "David J. Greenwald Professor of Law в Columbia University, ранее — associate в Sullivan & Cromwell. PhD, Columbia; JD, Yale.") },
-    { key: "stan", name: "Stan Khodakov", orgs: [],
-      bio: tx("A lawyer with more than 25 years in corporate, M&A and compliance work and international arbitration, including KYC, AML and sanctions frameworks. Formerly with a Swiss law firm in Zurich and head of the corporate function at a major Moscow real estate group.",
-        "محامٍ بخبرة تزيد على 25 عامًا في قانون الشركات والاندماج والاستحواذ والامتثال والتحكيم الدولي، بما في ذلك أطر «اعرف عميلك» ومكافحة غسل الأموال والعقوبات. عمل سابقًا لدى مكتب محاماة سويسري في زيورخ، وترأّس قسم شؤون الشركات في مجموعة عقارية كبرى في موسكو.",
-        "Юрист с опытом более 25 лет в корпоративном праве, M&A, комплаенсе и международном арбитраже, включая KYC, AML и санкционный комплаенс. Работал в швейцарской юридической фирме в Цюрихе, руководил корпоративным направлением крупной московской группы компаний в сфере недвижимости.") },
+  // Arkan Labs' site in the page's language, and its services by the names it gives them
+  const arkan = `${ARKAN.url}${lang === "en" ? "" : `/${lang}`}`;
+  const services = [
+    { path: "/services/ai", icon: BrainCircuit, name: tx("AI systems", "أنظمة الذكاء الاصطناعي", "ИИ-системы") },
+    { path: "/services/automation", icon: Workflow, name: tx("Agentic workflow automation", "أتمتة سير العمل بوكلاء الذكاء الاصطناعي", "Автоматизация процессов на базе ИИ-агентов") },
+    { path: "/services/software", icon: CodeXml, name: tx("Software and platforms", "البرمجيات والمنصات", "Программное обеспечение и платформы") },
+    { path: "/services/mobile", icon: Smartphone, name: tx("Mobile applications", "تطبيقات الهواتف الذكية", "Мобильные приложения") },
+    { path: "/services/web", icon: Globe, name: tx("Websites", "المواقع الإلكترونية", "Веб-сайты") },
+    { path: "/services/design", icon: PenTool, name: tx("Product and UX design", "تصميم المنتجات وتجربة المستخدم", "Дизайн продуктов и интерфейсов") },
+    { path: "/services/data", icon: BarChart3, name: tx("Data and analytics", "البيانات والتحليلات", "Данные и аналитика") },
+    { path: "/services/erp", icon: Boxes, name: tx("ERP and CRM systems", "أنظمة \u2066ERP\u2069 و\u2066CRM\u2069", "ERP- и CRM-системы") },
+    { path: "/services/cloud", icon: Cloud, name: tx("Cloud and operations", "الحوسبة السحابية والتشغيل", "Облачная инфраструктура и сопровождение") },
+    { path: "/services/security", icon: ShieldCheck, name: tx("Security reviews", "المراجعات الأمنية", "Аудит безопасности") },
+    { path: "/services/governance", icon: Scale, name: tx("AI governance and compliance", "حوكمة الذكاء الاصطناعي والامتثال", "Управление ИИ и комплаенс") },
+    { path: "/post-quantum", icon: KeyRound, name: tx("Post-quantum encryption", "التشفير ما بعد الكمّي", "Постквантовое шифрование") },
   ];
   return (
     <SitePage>
@@ -127,24 +93,29 @@ export default function About() {
               <img src="/media/arkan/arkan-labs-navy.webp" alt={ARKAN.name} width={463} height={120} className="h-11 w-auto max-w-none sm:h-14" />
               <h2 className="hx-2 mt-8 text-fg">{tx("Built by Arkan Labs", "من تطوير \u2066Arkan Labs\u2069", "Создано Arkan Labs")}</h2>
               <p className="mt-4 text-body text-muted">
-                {tx("Sila is built and run by Arkan Labs, a technology company in the Dubai International Financial Centre. Arkan Labs brings together researchers who publish at the frontier of the field, engineers who ship systems that run every day, and people who know how institutions actually work, and points them at the contracts, disputes, trade and public services whole economies depend on. It builds those systems itself, puts its name on them, and stays to run them.",
-                  "تطوّر صلة وتشغّلها \u2066Arkan Labs\u2069، وهي شركة تقنية في مركز دبي المالي العالمي. تجمع \u2066Arkan Labs\u2069 باحثين ينشرون في طليعة هذا المجال، ومهندسين يطلقون أنظمة تعمل كل يوم، وأشخاصًا يعرفون كيف تعمل المؤسسات فعلًا، وتوجّههم نحو العقود والنزاعات والتجارة والخدمات العامة التي تعتمد عليها اقتصادات بأكملها. وتبني هذه الأنظمة بنفسها، وتضع اسمها عليها، وتبقى لتتولّى تشغيلها.",
-                  "Sila создаёт и сопровождает Arkan Labs, технологическая компания в Международном финансовом центре Дубая (DIFC). Arkan Labs объединяет исследователей, которые публикуются на ведущих научных конференциях, инженеров, чьи системы работают в промышленной эксплуатации, и людей, которые знают, как на самом деле устроены государственные и корпоративные институты, и берётся за договоры, споры, торговлю и государственные услуги, на которых держатся целые экономики. Компания сама создаёт эти системы, отвечает за них своим именем и продолжает их сопровождать.")}
+                {tx("Sila is built and run by Arkan Labs, a technology company in the Dubai International Financial Centre. Arkan Labs designs, builds and runs the technology institutions depend on: AI systems, software platforms and applications, the data and cloud infrastructure beneath them, and the security, AI governance and post-quantum encryption that protect them. It builds those systems itself, puts its name on them, and stays to run them.",
+                  "تطوّر صلة وتشغّلها \u2066Arkan Labs\u2069، وهي شركة تقنية في مركز دبي المالي العالمي. تصمّم \u2066Arkan Labs\u2069 التقنيات التي تعتمد عليها المؤسسات وتبنيها وتشغّلها: أنظمة الذكاء الاصطناعي، والمنصات البرمجية والتطبيقات، والبنية التحتية للبيانات والحوسبة السحابية التي تقوم عليها، والأمن وحوكمة الذكاء الاصطناعي والتشفير ما بعد الكمّي التي تحميها. وتبني هذه الأنظمة بنفسها، وتضع اسمها عليها، وتبقى لتتولّى تشغيلها.",
+                  "Sila создаёт и сопровождает Arkan Labs, технологическая компания в Международном финансовом центре Дубая (DIFC). Arkan Labs проектирует, разрабатывает и сопровождает технологии, на которых держится работа государства и бизнеса: ИИ-системы, программные платформы и приложения, данные и облачную инфраструктуру, а также их защиту: информационную безопасность, управление ИИ и постквантовое шифрование. Компания сама создаёт эти системы, отвечает за них своим именем и продолжает их сопровождать.")}
               </p>
               <p className="mt-4 text-small text-faint">
                 {tx("Arkān is Arabic for pillars, the supports a structure stands on.", "«أركان» كلمة عربية تعني الدعائم التي يقوم عليها البناء.", "Arkān по-арабски означает «опоры», то, на чём держится здание.")}
               </p>
-              <a href={ARKAN.url} target="_blank" rel="noopener" className={cx(btn.secondary, "mt-8 inline-flex items-center gap-2")}>
-                <span className="ltr">arkanlabs.ae</span><ArrowUpRight className="size-4 rtl:-scale-x-100" />
-              </a>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a href={`${arkan}/team`} target="_blank" rel="noopener" className={cx(btn.primary, "inline-flex items-center gap-2")}>
+                  {tx("Meet the team", "تعرّفوا على الفريق", "Познакомиться с командой")}<ArrowUpRight className="size-4 rtl:-scale-x-100" />
+                </a>
+                <a href={arkan} target="_blank" rel="noopener" className={cx(btn.secondary, "inline-flex items-center gap-2")}>
+                  <span className="ltr">arkanlabs.ae</span><ArrowUpRight className="size-4 rtl:-scale-x-100" />
+                </a>
+              </div>
             </div>
-            <div className="grid grid-cols-1 content-start gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
-              {strengths.map((s) => (
-                <div key={s.title} className="bg-white p-5 sm:p-6">
-                  <IconTile icon={s.icon} size="sm" />
-                  <h3 className="mt-3 text-[15.5px] font-semibold leading-snug text-fg sm:mt-4 sm:text-title">{s.title}</h3>
-                  <p className="mt-1 text-small text-muted">{s.line}</p>
-                </div>
+            {/* the services Arkan Labs builds and runs, each to its page on arkanlabs.ae */}
+            <div className="grid grid-cols-1 gap-px self-center overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
+              {services.map((s) => (
+                <a key={s.path} href={`${arkan}${s.path}`} target="_blank" rel="noopener" className="group flex items-center gap-3 bg-white px-4 py-3.5 transition hover:bg-ice-50">
+                  <s.icon className="size-[18px] shrink-0 text-sea-600" strokeWidth={1.75} />
+                  <span className="text-[15px] font-medium text-fg">{s.name}</span>
+                </a>
               ))}
             </div>
           </div>
@@ -158,40 +129,6 @@ export default function About() {
               ))}
             </div>
           </div>
-        </div>
-      </Section>
-      {/* the people behind it, as arkanlabs.ae/team has them */}
-      <Section title={tx("The team", "الفريق", "Команда")}
-        action={<a href={`${ARKAN.url}${lang === "en" ? "" : `/${lang}`}/team`} target="_blank" rel="noopener" className={cx(btn.secondary, "inline-flex items-center gap-2")}>
-          {tx("Meet the Arkan Labs team", "تعرّفوا على فريق \u2066Arkan Labs\u2069", "Команда Arkan Labs")}<ArrowUpRight className="size-4 rtl:-scale-x-100" /></a>}
-        sub={tx("The people behind Arkan Labs: researchers who have published at ACL, NeurIPS and EMNLP and taught at Stanford and Columbia; engineers who have built software, AI and automation for banks, a stock exchange, retailers and consumer brands; and lawyers and investors experienced in complex litigation, transactions and investments across markets.",
-          "فريق \u2066Arkan Labs\u2069: باحثون نشروا في مؤتمرات \u2066ACL\u2069 و\u2066NeurIPS\u2069 و\u2066EMNLP\u2069 ودرّسوا في \u2066Stanford\u2069 و\u2066Columbia\u2069؛ ومهندسون بنوا البرمجيات وأنظمة الذكاء الاصطناعي والأتمتة لبنوك وسوق للأوراق المالية وشركات تجزئة وعلامات تجارية استهلاكية؛ ومحامون ومستثمرون ذوو خبرة في قضايا التقاضي والصفقات والاستثمارات المعقّدة في أسواق متعددة.",
-          "Команда Arkan Labs: исследователи, которые публиковались на ACL, NeurIPS и EMNLP и преподавали в Stanford и Columbia; инженеры, создававшие ПО, ИИ и системы автоматизации для банков, фондовой биржи, ритейлеров и потребительских брендов; юристы и инвесторы с опытом сложных судебных споров, сделок и инвестиций на разных рынках.")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {team.map((p) => (
-            <article key={p.key} className="flex gap-5 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a static export: the photos are served as they are */}
-              <img src={`/media/arkan/team/${p.key}.webp`} alt={p.name} width={72} height={72} className="size-16 shrink-0 rounded-full object-cover sm:size-[72px]" />
-              <div className="min-w-0">
-                <h3 className="ltr text-title font-semibold text-fg">{p.name}</h3>
-                <p className="mt-1.5 text-small text-muted">{p.bio}</p>
-                {/* the head of Kuwait is Sila's point of contact there (the owner, 2 January 2027) */}
-                {p.phone && (
-                  <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="mt-3 inline-flex items-center gap-2 text-small font-semibold text-accent-text hover:text-navy-800">
-                    <Phone className="size-4" /><span className="ltr">{p.phone}</span>
-                  </a>
-                )}
-                {p.orgs.length > 0 && (
-                  <div className="ltr mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 opacity-80">
-                    {p.orgs.map((o) => (
-                      // eslint-disable-next-line @next/next/no-img-element -- a static export: the logos are served as they are
-                      <img key={o} src={`/media/arkan/orgs/${o}.webp`} alt={ORGS[o]} className={cx("w-auto max-w-none", ORG_H[o] ?? "h-5")} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
         </div>
       </Section>
       {/* why: the problem in four plain facts */}
