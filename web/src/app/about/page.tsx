@@ -1,7 +1,6 @@
 "use client";
 import { ArrowUpRight, BarChart3, Boxes, BrainCircuit, Building2, Cloud, CodeXml, Globe, KeyRound, PenTool, Scale, ShieldCheck, Smartphone, Workflow, Clock, Database, FileStack, Gift, Landmark, Puzzle, ScanLine, SearchCheck, Store } from "lucide-react";
 import { Card, CtaBand, IconTile, PageHero, Section, SitePage, useTx } from "@/components/site/shell";
-import { btn, cx } from "@/components/ui";
 import { useT } from "@/components/i18n-provider";
 import { ARKAN } from "@/lib/site";
 
@@ -12,11 +11,8 @@ import { ARKAN } from "@/lib/site";
  * the stack of headed paragraphs was "unprofessional"; the language of the screens is no principle). It names no market
  * and talks no market strategy.
  */
-/** the organisations a member of the team worked at, by the name each goes by, and each logo's height beside the others */
-const ORGS: Record<string, string> = { difc: "DIFC Courts", clyde: "Clyde & Co", ey: "EY", turner: "Turner Construction", harvey: "Harvey",
-  thomson: "Thomson Reuters", stanford: "Stanford University", mckinsey: "McKinsey & Company", bcg: "Boston Consulting Group",
-  columbia: "Columbia University", sullivan: "Sullivan & Cromwell" };
-const ORG_H: Record<string, string> = { stanford: "h-7", columbia: "h-7", difc: "h-7", clyde: "h-7", mckinsey: "h-7", ey: "h-6", sullivan: "h-3" };
+/** the team on arkanlabs.ae/team, in its order */
+const TEAM = ["vasif", "omar", "turki", "joel", "sohila", "joshua", "stan"];
 
 export default function About() {
   const tx = useTx();
@@ -100,17 +96,13 @@ export default function About() {
               <p className="mt-4 text-small text-faint">
                 {tx("Arkān is Arabic for pillars, the supports a structure stands on.", "«أركان» كلمة عربية تعني الدعائم التي يقوم عليها البناء.", "Arkān по-арабски означает «опоры», то, на чём держится здание.")}
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a href={`${arkan}/team`} target="_blank" rel="noopener" className={cx(btn.primary, "inline-flex items-center gap-2")}>
-                  {tx("Meet the team", "تعرّفوا على الفريق", "Познакомиться с командой")}<ArrowUpRight className="size-4 rtl:-scale-x-100" />
-                </a>
-                <a href={arkan} target="_blank" rel="noopener" className={cx(btn.secondary, "inline-flex items-center gap-2")}>
-                  <span className="ltr">arkanlabs.ae</span><ArrowUpRight className="size-4 rtl:-scale-x-100" />
-                </a>
-              </div>
             </div>
-            {/* the services Arkan Labs builds and runs, each to its page on arkanlabs.ae */}
-            <div className="grid grid-cols-1 gap-px self-center overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
+            {/* the services Arkan Labs builds and runs, each to its page on arkanlabs.ae, under the way to the site */}
+            <div className="self-center">
+            <a href={arkan} target="_blank" rel="noopener" className="mb-4 inline-flex items-center gap-2 text-[17px] font-semibold text-accent-text hover:text-navy-800">
+              <span className="ltr">arkanlabs.ae</span><ArrowUpRight className="size-[18px] rtl:-scale-x-100" />
+            </a>
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
               {services.map((s) => (
                 <a key={s.path} href={`${arkan}${s.path}`} target="_blank" rel="noopener" className="group flex items-center gap-3 bg-white px-4 py-3.5 transition hover:bg-ice-50">
                   <s.icon className="size-[18px] shrink-0 text-sea-600" strokeWidth={1.75} />
@@ -118,17 +110,29 @@ export default function About() {
                 </a>
               ))}
             </div>
-          </div>
-          {/* where the team has worked, as the wall on arkanlabs.ae/team */}
-          <div className="border-t border-line bg-ice-50/60 px-6 py-8 sm:px-10 lg:px-14">
-            <h3 className="text-small font-semibold text-fg">{tx("Where the team has worked", "جهات عمل فيها أعضاء الفريق", "Где работала команда")}</h3>
-            <div className="ltr mt-6 grid grid-cols-2 items-center gap-x-8 gap-y-7 sm:grid-cols-4 lg:grid-cols-6">
-              {Object.keys(ORGS).map((o) => (
-                // eslint-disable-next-line @next/next/no-img-element -- a static export: the logos are served as they are
-                <img key={o} src={`/media/arkan/orgs/${o}.webp`} alt={ORGS[o]} className={cx("mx-auto w-auto max-w-full opacity-75", ORG_H[o] ?? "h-5")} />
-              ))}
             </div>
           </div>
+        </div>
+        {/* the people of the Arkan ecosystem, on its own page: they are the ecosystem's, not Sila's staff (the owner, 2 January 2027) */}
+        <div className="mt-6">
+            <a href={`${arkan}/team`} target="_blank" rel="noopener"
+              className="group flex flex-col gap-6 rounded-2xl bg-navy-950 p-6 text-white shadow-card transition hover:bg-navy-900 sm:p-8 lg:flex-row lg:items-center lg:gap-10">
+              <span className="ltr flex shrink-0 -space-x-2.5 sm:-space-x-3">
+                {TEAM.map((k) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- a static export: the photos are served as they are
+                  <img key={k} src={`/media/arkan/team/${k}.webp`} alt="" width={64} height={64} className="size-11 rounded-full object-cover ring-[3px] ring-navy-950 sm:size-16" />
+                ))}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[24px] font-semibold leading-tight sm:text-[28px]">{tx("The Arkan ecosystem team", "فريق منظومة \u2066Arkan\u2069", "Команда экосистемы Arkan")}</span>
+                <span className="mt-2 block text-[15px] leading-relaxed text-white/70">
+                  {tx("The people behind the Arkan ecosystem, on arkanlabs.ae.", "الأشخاص الذين تقوم عليهم منظومة \u2066Arkan\u2069، على \u2066arkanlabs.ae\u2069.", "Люди экосистемы Arkan на arkanlabs.ae.")}
+                </span>
+              </span>
+              <span className="grid size-14 shrink-0 place-items-center rounded-full bg-white/10 transition group-hover:bg-white/20">
+                <ArrowUpRight className="size-6 rtl:-scale-x-100" />
+              </span>
+            </a>
         </div>
       </Section>
       {/* why: the problem in four plain facts */}
