@@ -51,5 +51,5 @@ export const CONTACT_EMAIL = CONTACT;
 /** The company behind Sila: Sila is a platform of Arkan Labs (the owner, 2 January 2027). */
 export const ARKAN = { name: "Arkan Labs", legal: "Arkan Labs AI Ltd", url: "https://arkanlabs.ae", licence: "CL15290", logo: "/brand/arkan-labs-logo.webp" };
 
-/** Sila's contact in Kuwait: Arkan Labs' head of Kuwait (the owner, 2 January 2027; the number from his CV). */
-export const KUWAIT = { name: "Turki Al Noumas", role: "Head of Kuwait", phone: "+965 9697 8815", photo: "turki" };
+/** Sila's point of contact in Kuwait: Arkan Labs' head of Kuwait (the owner, 2 January 2027; the number from his CV). */
+export const KUWAIT = { name: "Turki Al Noumas", phone: "+965 9697 8815" };
